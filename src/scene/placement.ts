@@ -1,5 +1,6 @@
 import { DEFAULT_ROT, DIRS, RULES } from '../data/rules';
 import { state } from '../state';
+import { LEVELS } from '../data/levels';
 import { COLS, D, ROWS } from '../theme';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -12,8 +13,11 @@ export class PlacementPart {
   nb(i, d) {
     const c = i % COLS + DIRS[d][0], r = Math.floor(i / COLS) + DIRS[d][1];
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
-    return r * COLS + c;
+    const j = r * COLS + c;
+    return this.active(j) ? j : -1;
   }
+  // levelin şeklindeki açık kare mi (kapalı kareler ve ızgara dışı yok sayılır)
+  active(i) { const m = LEVELS[state.round].mask; return i >= 0 && !!m && !!m[i]; }
   rotOf(i) { return state.rot[i] ?? DEFAULT_ROT[state.grid[i]] ?? 0; }
   crankPorts(i) { const r = this.rotOf(i); return [r, (r + 1) % 4]; }
   suppliers(i) {
@@ -29,7 +33,7 @@ export class PlacementPart {
   }
   // 💨 buhar sızıntısı
   isSteam(i) { return !!state.steam && state.steam.includes(i); }
-  free(i) { return i >= 0 && !state.grid[i] && !this.isSteam(i); }
+  free(i) { return this.active(i) && !state.grid[i] && !this.isSteam(i); }
   steamCapped(s) { return state.grid.some((t, j) => t === 'fan' && (state.heat[j] || 0) < 1 && this.fanArea(j).includes(s)); }
   nearSteam(i) {
     const c = i % COLS, r = Math.floor(i / COLS);
@@ -42,7 +46,7 @@ export class PlacementPart {
     const c0 = i % COLS, r0 = Math.floor(i / COLS), out = [];
     [[0, 0], [sx, 0], [0, sy], [sx, sy]].forEach(([dx, dy]) => {
       const c = c0 + dx, rr = r0 + dy;
-      if (c >= 0 && c < COLS && rr >= 0 && rr < ROWS) out.push(rr * COLS + c);
+      if (c >= 0 && c < COLS && rr >= 0 && rr < ROWS && this.active(rr * COLS + c)) out.push(rr * COLS + c);
     });
     return out;
   }

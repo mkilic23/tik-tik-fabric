@@ -5,7 +5,7 @@ import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, makeButton } from '../draw';
-import { META, bitCount, clearRun, endReplay, levelTime, loadRun, newArea, newRun, saveMeta, saveRun, starBits, starsFor, state } from '../state';
+import { META, bitCount, levelTime, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -120,7 +120,7 @@ export class FlowPart {
     if (state.rival >= goal) { state.rivalWon = true; this.endRound(); }
   }
   // erken bitirme bonusu hedefin tutulduğu ana göre (göreve devam etmek bonusu azaltmaz)
-  earlyBonus() { return Math.floor(Math.max(0, state.goalHitT ?? state.time) / RULES.bonusEvery); }
+  earlyBonus() { return 0; }   // para artık leveller arasında taşınmıyor: erken bitirme bonusu yok
   finishEarly() {
     if (!this.canFinish()) return;
     const bonus = this.earlyBonus();
@@ -133,6 +133,15 @@ export class FlowPart {
     if (this.pickMod) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     state.shopOpen = false;
     if (!state.grid.some(Boolean)) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
+    // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
+    if (this.kitLeft() > 0 && !this.kitWarned) {
+      this.kitWarned = true; sfx.bad();
+      this.flashTip('Kitte makine kaldı!', `Hedef bütün kite göre hesaplandı. ${this.kitLeft()} makine daha koyabilirsin. Yine de başlamak için ▶ Başlat'a tekrar bas.`, 0xffc23d, 4000);
+      return;
+    }
+    // kaybedince ya da yıldız için tekrar: bu düzene dönülür
+    state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
+    state.pressure = 0;
     state.phase = 'run';
     Music.reset();
     state.time = levelTime();
@@ -175,19 +184,9 @@ export class FlowPart {
     const goal = RULES.goals[state.round];
     const won = this.goalMet() && !state.rivalWon;
     const frac = this.goalFrac();
-    const before = state.pressure;
-    // tur arası: makineler biraz soğur; hedef tutmazsa eksik oranında ısınır
-    const miss = won ? 0 : 1 - frac;
-    state.grid.forEach((t, i) => {
-      if (!t) return;
-      const h = state.heat[i] * RULES.carryHeat;
-      state.heat[i] = Phaser.Math.Clamp(won ? h - RULES.winCool : h + miss * RULES.missHeat, 0, 1);
-    });
-    state.pressure = this.computePressure();
-    const delta = Math.round(state.pressure - before);
+    const delta = 0;
     state.phase = 'end';
     state.result = { won, spark: state.res.spark, goal, frac, rival: !!state.rivalWon, ord: state.ord ? state.ord.step : null, bonus, delta, round: state.round, last: state.round === RULES.goals.length - 1 };
-    if (state.pressure >= 100 && !won) { this.explode(); return; }
     if (won) {
       // level geçildi: yıldız, hurda ve kumbara
       const R = state.result, n = state.round;
@@ -205,7 +204,9 @@ export class FlowPart {
       // hurda: ilk geçişte 2 (+5 patron, +5 her 5. level), her yeni yıldız +1
       R.scrap = (first ? 2 + (BOSS[n] ? 5 : 0) + ((n + 1) % 5 === 0 ? 5 : 0) : 0) + R.newStars;
       META.scrap += R.scrap;
-      R.piggy = state.replay != null ? 0 : META.lv.money; state.res.money += R.piggy;
+      // sıradaki level açılır
+      if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, LEVELS.length - 1);
+      R.last = n === LEVELS.length - 1;
       saveMeta();
     }
     this.refreshPhase();
@@ -238,7 +239,7 @@ export class FlowPart {
       this.cameras.main.shake(700, 0.03);
       const flash = this.add.rectangle(0, 0, W, H, 0xfff2c4, 1).setOrigin(0).setDepth(95);
       this.tweens.add({ targets: flash, alpha: 0, duration: 500, onComplete: () => flash.destroy() });
-      const cx = this.gx + this.cell * COLS / 2, cy = this.gy + this.cell * ROWS / 2;
+      const cx = this.gx + this.cell * this.gcols / 2, cy = this.gy + this.cell * this.grows / 2;
       if (!this.textures.exists('smoke')) {
         const t = this.make.graphics({ add: false });
         t.fillStyle(0xffffff, 1).fillCircle(32, 32, 32);
@@ -285,27 +286,20 @@ export class FlowPart {
     if (R.boom || !R.won) {
       title = R.boom ? 'FABRİKA PATLADI!' : R.rival ? 'Paslı Rıza kazandı!' : 'Hedef tutmadı';
       big = R.boom ? `Level ${n}` : R.ord != null ? `📋 Sipariş ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`;
-      sub = R.boom && R.round === 0 ? 'Bir türün bütün makineleri kızınca basınç %100 olur.\nIsınanları mini oyunla soğut, Fan 2×2 alanı korur.'
+      sub = R.boom ? 'Sıcak makineler kazana buhar bastı, kazan %100 oldu.\nIsınanı erken soğut: Mükemmel tamir kazanı da boşaltır.'
         : R.rival ? 'Rıza siparişi senden önce bitirdi.\nTekrar dene: kırmızı çubuktan önce hedefe ulaş!'
-        : `Level ${n} tekrar oynanacak.\nFabrika bu levele girerkenki haline döner.`;
+        : `Kurduğun düzen korunur, makineler soğuk başlar.\nYerleşimi değiştirip tekrar dene.`;
       label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
-      if (state.replay != null) sub = `Yıldız denemesi. Fabrika bu levelin\nbaşındaki haline döner.`;
     } else {
       title = R.last ? 'Bütün leveller bitti!' : `Level ${n} geçildi!`;
       big = '★'.repeat(R.stars) + '☆'.repeat(3 - R.stars);
       const extra = [];
       if (R.bonus) extra.push(`Erken bitirme: +${R.bonus} 💎`);
-      if (R.piggy) extra.push(`Kumbara: +${R.piggy} 💎`);
       extra.push(`+${R.scrap} 🔩 hurda`);
       const chk = ok => ok ? '✓' : '✗';
-      sub = `★ Hedef ✓   ★ Süre ${chk(R.starTime)}   ★ Görev ${chk(R.starTask)}\n` + extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri senin sayende yanıyor!' : ((R.round + 1) % RULES.roundsPer === 0 ? 'Sonraki: yeni bölge! Fabrikayı sıfırdan kuracaksın.' : BOSS[R.round + 1] ? `Sonraki: ☠ Patron leveli (${goalText(LEVELS[R.round + 1])})` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})  ·  +${RULES.placesPerRound} hak`));
-      label = R.last ? 'Haritaya dön' : 'Dükkana git  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
+      sub = `★ Hedef ✓   ★ Süre ${chk(R.starTime)}   ★ Görev ${chk(R.starTask)}\n` + extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri senin sayende yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ Patron leveli (${goalText(LEVELS[R.round + 1])})` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
+      label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
       if (R.bits !== 7) sub = sub.replace('\n', `\nToplam: ${'★'.repeat(bitCount(R.bits))}${'☆'.repeat(3 - bitCount(R.bits))}${R.newStars ? `  (+${R.newStars} yeni)` : ''}\n`);
-      if (state.replay != null) {
-        title = `Level ${n} tekrar geçildi!`;
-        sub = `★ Hedef ✓   ★ Süre ${chk(R.starTime)}   ★ Görev ${chk(R.starTask)}\nToplam: ${'★'.repeat(bitCount(R.bits))}${'☆'.repeat(3 - bitCount(R.bits))}   ${R.scrap ? `+${R.scrap} 🔩 hurda` : 'Yeni yıldız yok'}`;
-        label = '⌂  Haritaya dön'; action = 'replayEnd';
-      }
     }
     const t1 = this.add.text(cx, cy - ch * 0.36, title, { fontFamily: FONT, fontSize: Math.round(cw * (R.boom ? 0.088 : 0.09)) + 'px', fontStyle: '700', color: good ? '#7fe3a5' : R.boom ? '#ffb36b' : '#ff8a7c' }).setOrigin(0.5);
     const t2 = this.add.text(cx, cy - ch * 0.2, big, { fontFamily: FONT, fontSize: Math.round(cw * (good ? 0.12 : 0.08)) + 'px', fontStyle: '700', color: '#ffd84a' }).setOrigin(0.5);
@@ -316,7 +310,7 @@ export class FlowPart {
     // ikinci sıra: yıldız için tekrar ve harita
     const y2 = cy + ch * 0.2 + bh * 1.2, sw = cw * 0.4;
     const canAgain = good && R.bits !== 7;
-    const mapAct = state.replay != null ? 'replayEnd' : 'map';
+    const mapAct = 'map';
     if (canAgain) {
       k.add(makeButton(this, cx - sw / 2 - 5 * D, y2, sw, bh * 0.8, '↻ Yıldız için', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.afterResult('again')));
       if (action !== 'map' && action !== 'replayEnd') k.add(makeButton(this, cx + sw / 2 + 5 * D, y2, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
@@ -325,52 +319,28 @@ export class FlowPart {
     this.resultBox = k;
   }
 
-  // sonuç ekranından: 'next' sonraki level (önce dükkan), 'retry' aynı level, 'map' harita
+  // sonuç ekranından: 'next' sonraki level, 'retry'/'again' aynı level (Başlat anındaki düzen), 'map' harita
   afterResult(action = 'next') {
     const R = state.result;
     if (this.resultBox) { this.resultBox.destroy(); this.resultBox = null; }
     this.boomed = false;
     const passed = R && R.won && !R.boom;
-    // tekrar oynama bitti: ana fabrikaya dön
-    if (action === 'replayEnd') { endReplay(); this.scene.start('menu', { tab: 'map' }); return; }
-    // yıldız için aynı leveli tekrar oyna (level başı kaydından)
-    if (action === 'again') { if (!loadRun()) newRun(); state.retry = true; this.scene.restart(); return; }
-    if (!passed) {
-      // kaybedince: fabrika levelin başındaki haline döner
-      if (!loadRun()) { newRun(); }
-      state.retry = action === 'retry';
-      if (action === 'map') { this.scene.start('menu', { tab: 'map' }); return; }
-      this.scene.restart();
+    if (action === 'retry' || action === 'again') { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); return; }
+    if (!passed || action === 'map' || R.last) {
+      restoreStart(); saveRun();
+      this.scene.start('menu', { tab: R && R.last && passed ? 'home' : 'map' });
       return;
     }
-    if (R.last) { clearRun(); newRun(); this.scene.start('menu', { tab: 'home' }); return; }
-    state.round++; state.timeBonus = 0;
-    const newArea_ = state.round % RULES.roundsPer === 0;
-    if (newArea_) newArea(state.round / RULES.roundsPer);   // yeni bölge: boş fabrika
-    else state.places += RULES.placesPerRound;
-    state.phase = 'build';
-    state.res.spark = 0;
-    state.res.energy = 0;
-    state.time = levelTime();
-    state.result = null;
-    state.offers = null; state.rerolls = 0; state.shopOpen = true;
-    this.setupSteam(); this.steamAt = this.time.now + 1500;
-    saveRun();   // yeni levelin başlangıç kaydı
-    if (action === 'map') { this.scene.start('menu', { tab: 'map' }); return; }
-    this.refreshPhase();
-    // Nuri Usta önce az önceki levele tepki verir, hikâyeyi anlatır, sonra dükkan açılır
+    // sonraki level: sıfırdan, Nuri Usta önce hikâyeyi anlatır
+    setupLevel(R.round + 1);
     const lines = [];
     if (R.bonus >= 5) lines.push(`Erken bitirdin, aferin! Kasaya ${R.bonus} 💎 bonus ekledim.`);
-    else if (state.pressure >= 60) lines.push('Hedef tuttu ama fabrika kaynıyor! Dükkandan sonra Soğut düğmesine bir bak.');
     if (STORY.rounds[state.round]) lines.push(...STORY.rounds[state.round]);
     if (state.round % RULES.roundsPer === 0 && STORY.chapter[this.chapter()]) lines.push(...STORY.chapter[this.chapter()]);
     if (BOSS[state.round]) lines.push(...BOSS[state.round].lines);
-    if (lines.length) { state.shopOpen = false; this.showDialog(lines, () => { state.shopOpen = true; this.openShop(); }); }
-    else this.openShop();
-    if (state.pressure >= 30 && !state.ventTaught) {
-      state.ventTaught = true;
-      this.flashTip('Fabrika sıcak mı? Soğut!', `Mavi ❄ Soğut düğmesi ${RULES.ventCost} 💎 karşılığında tüm makinelerin ısısını %${Math.round(RULES.ventCool * 100)} düşürür.`, 0x8fb4ff, 6000);
-    }
+    state.storyLines = lines;
+    saveRun();
+    this.scene.restart();
   }
 
   drawDanger(dtMs) {

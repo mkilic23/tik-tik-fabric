@@ -53,7 +53,7 @@ export class MinigamePart {
     const W = this.W, s = this.cell;
     const pw = W - this.pad * 2, ph = Math.min(s * 2.9, 290 * D);
     const mc = this.cellCenter(i);
-    const gridMid = this.gy + s * ROWS / 2;
+    const gridMid = this.gy + s * this.grows / 2;
     let py = mc.y < gridMid ? mc.y + s * 0.62 : mc.y - s * 0.62 - ph;
     py = Phaser.Math.Clamp(py, 8 * D, this.trayTop - ph - 8 * D);
     const panel = this.add.container(this.pad, py).setDepth(80);
@@ -91,6 +91,7 @@ export class MinigamePart {
     const v = mg.v, i = mg.i;
     if (state.task) { state.task.repairs++; if (grade === 'perfect') state.task.perfect++; }
     if (grade === 'perfect') this.pushRival();
+    this.ventBoiler(RULES.boilRepair[grade] || 0);   // tamir kazanı da boşaltır
     // sonuç
     const R = GRADES[grade];
     const c = this.cellCenter(i);

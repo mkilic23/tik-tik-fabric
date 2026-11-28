@@ -26,22 +26,27 @@ export class Build extends Phaser.Scene {
     // level penceresinde seçilen güçlendiriciler
     const bp = state.boostPick;
     if (bp && state.phase === 'build') {
-      if (bp.cool) state.heat = state.heat.map(() => 0);
+      if (bp.cool) state.boostCool = true;
       if (bp.cash) state.res.money += 5;
       if (bp.time) state.timeBonus = 15;
       state.boostPick = null;
       saveRun();
     }
-    this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; // sahne yeniden başlarken eski durum kalmasın
+    this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; // sahne yeniden başlarken eski durum kalmasın
 
     const pad = 16 * D;
     this.pad = pad;
     const trayH = Math.min(H * 0.22, 170 * D);
     const topH = Math.min(H * 0.18, 136 * D);
     this.topH = topH;
-    this.cell = Math.floor(Math.min((W - pad * 2) / COLS, (H - topH - trayH - pad * 2) / ROWS));
-    this.gx = Math.round((W - this.cell * COLS) / 2);
-    this.gy = Math.round(topH + pad + Math.max(0, (H - topH - trayH - pad * 2 - this.cell * ROWS) / 2));
+    // ızgara: levelin şekline göre (en fazla 6x6); üstte bilgi kartına yer kalır, kareler çok büyümez
+    const LV0 = LEVELS[state.round];
+    this.gcols = LV0.cols; this.grows = LV0.rows;
+    const bnH = Math.min(84 * D, H * 0.11);
+    const gridTop = topH + bnH + 14 * D, availH = H - gridTop - trayH - pad;
+    this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 76 * D));
+    this.gx = Math.round((W - this.cell * this.gcols) / 2);
+    this.gy = Math.round(gridTop + Math.max(0, (availH - this.cell * this.grows) / 2));
 
     const bg = this.add.graphics();
     bg.fillGradientStyle(T.bgTop, T.bgTop, T.bgBot, T.bgBot, 1).fillRect(0, 0, W, H);
@@ -107,7 +112,8 @@ export class Build extends Phaser.Scene {
       const ring = this.add.graphics().setPosition(x, y).setDepth(4).setVisible(false);
       ring.lineStyle(3 * D, 0x5fd38a, 1).strokeCircle(0, 0, icon * 0.72);
       this.tweens.add({ targets: ring, scale: { from: 0.9, to: 1.12 }, alpha: { from: 1, to: 0.3 }, duration: 600, yoyo: true, repeat: -1 });
-      return { type, x, y, r: slotW / 2, vis, name, recipe, ring };
+      const cnt = this.add.text(x + icon * 0.55, y - icon * 0.5, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.04, 16 * D)) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 5 * D, y: 1 * D } }).setOrigin(0.5).setDepth(5);
+      return { type, x, y, r: slotW / 2, vis, name, recipe, ring, cnt };
     });
 
     this.trashBg = this.add.rectangle(0, trayY, W, trayH, 0x3a1d22, 0.94).setOrigin(0).setDepth(19).setVisible(false);
@@ -116,8 +122,9 @@ export class Build extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(20).setVisible(false);
 
     // bilgi kartı (makine açıklaması ve öğretici)
-    const bnH = Math.min(84 * D, H * 0.11), bnW = W - pad * 2;
-    this.banner = this.add.container(pad, trayY - bnH - 12 * D).setDepth(40).setVisible(false);
+    // bilgi kartı ızgaranın üstünde durur: alt sıradaki makineleri kapatmaz
+    const bnW = W - pad * 2;
+    this.banner = this.add.container(pad, Math.max(topH + 4 * D, this.gy - bnH - 10 * D)).setDepth(40).setVisible(false);
     this.bannerG = this.add.graphics();
     this.bannerT1 = this.add.text(14 * D, bnH * 0.3, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
     this.bannerT2 = this.add.text(14 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.035, 14 * D)) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 28 * D } }).setOrigin(0, 0.5);
@@ -137,7 +144,7 @@ export class Build extends Phaser.Scene {
     this.scale.once('resize', () => this.scene.restart());
 
     // patlama geri sayımı
-    this.countText = this.add.text(W / 2, this.gy + this.cell * ROWS / 2, '', { fontFamily: FONT, fontSize: Math.round(this.cell * 0.9) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#7a1a12', strokeThickness: 8 * D }).setOrigin(0.5).setDepth(110).setVisible(false);
+    this.countText = this.add.text(W / 2, this.gy + this.cell * this.grows / 2, '', { fontFamily: FONT, fontSize: Math.round(this.cell * 0.9) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#7a1a12', strokeThickness: 8 * D }).setOrigin(0.5).setDepth(110).setVisible(false);
 
     this.refreshPhase();
     if (state.phase === 'build') state.time = levelTime();
@@ -156,9 +163,9 @@ export class Build extends Phaser.Scene {
       this.showDialog(META.seenIntro ? STORY.again : STORY.intro, () => { state.needIntro = false; META.seenIntro = true; saveMeta(); if (state.shopOpen) this.openShop(); });
       return;
     }
-    if (state.shopOpen) { this.openShop(); return; }
-    if (state.retry) this.flashTip(`Level ${n} tekrar`, `Fabrika bu levele girerkenki haline döndü. Hedef: ${goalText(LEVELS[state.round])}`, 0x5fd38a, 3000);
-    else if (state.round > 0) this.flashTip(`Level ${n}`, `Hedef: ${goalText(LEVELS[state.round])}. Hazırsan ▶ Başlat.`, 0x5fd38a, 2500);
+    if (state.storyLines && state.storyLines.length) { const ln = state.storyLines; state.storyLines = null; this.showDialog(ln, () => this.enterLevel()); return; }
+    if (state.retry) this.flashTip(`Level ${n} tekrar`, `Kurduğun düzen hazır. Hedef: ${goalText(LEVELS[state.round])}`, 0x5fd38a, 3000);
+    else if (state.round > 0) this.flashTip(`Level ${n}`, `Hedef: ${goalText(LEVELS[state.round])}. Kitteki makineleri yerleştir, sonra ▶ Başlat.`, 0x5fd38a, 2500);
     state.retry = false;
   }
 
@@ -180,7 +187,7 @@ export class Build extends Phaser.Scene {
       iris.destroy(); logo.destroy(); star.destroy();
       if (!BOSS[state.round]) { done(); return; }
       // patron leveli uyarısı
-      const k = this.add.container(cx, this.gy + this.cell * ROWS / 2).setDepth(390);
+      const k = this.add.container(cx, this.gy + this.cell * this.grows / 2).setDepth(390);
       const g = this.add.graphics();
       const s = Math.min(W * 0.26, 110 * D);
       g.fillStyle(0x9a7424, 1).fillCircle(0, 4 * D, s * 0.55); g.fillStyle(0xffd84a, 1).fillCircle(0, 0, s * 0.55);
@@ -202,7 +209,7 @@ export class Build extends Phaser.Scene {
     const W = this.W, H = this.H;
     const k = this.add.container(0, 0).setDepth(110);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.6).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 340 * D), ch = cw * 0.78, cx = W / 2, cy = this.gy + this.cell * ROWS / 2;
+    const cw = Math.min(W - this.pad * 2, 340 * D), ch = cw * 0.78, cx = W / 2, cy = this.gy + this.cell * this.grows / 2;
     const g = this.add.graphics();
     g.fillStyle(C.copperDark, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
     g.fillStyle(0x1d2540, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
@@ -325,6 +332,7 @@ export class Build extends Phaser.Scene {
     this.sparkText.setText((LV.race && state.rival != null ? '🏁 ' : '') + label).setColor(f > 0.45 ? '#1a1405' : T.barText);
     this.energyText.setText(`⚡ ${r.energy}`);
     this.moneyText.setText(`💎 ${r.money}`);
+    if (this.ventBtn) this.updateVent();
     const t = Math.ceil(state.time);
     this.timeText.setText(`⏱ ${t}`).setColor(state.phase === 'run' && t <= 10 ? (state.theme === 'light' ? '#c0392b' : '#ff7a6b') : T.hud);
     // fabrika dolumu
@@ -356,14 +364,17 @@ export class Build extends Phaser.Scene {
   }
 
   vent() {
-    if (state.phase !== 'build' || !state.heat.some(h => h > 0.01)) return;
-    if (state.res.money < RULES.ventCost) {
+    if (state.phase !== 'run') return;
+    const cost = this.ventCost();
+    if (state.res.money < cost) {
       this.cameras.main.shake(80, 0.004); sfx.bad();
-      this.flashTip('Yeterli para yok', `Soğutmak için ${RULES.ventCost} 💎 gerekiyor. Basıcı para üretir.`, MACHINES.mint.color, 2200);
+      this.flashTip('Yeterli para yok', `Soğutmak için ${cost} 💎 gerekiyor. Basıcı para üretir.`, MACHINES.mint.color, 2200);
       return;
     }
-    state.res.money -= RULES.ventCost;
+    state.res.money -= cost;
     state.heat = state.heat.map(h => Math.max(0, h - RULES.ventCool));
+    this.ventBoiler(RULES.ventBoil);
+    if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     beep(900, 0.25, 'sawtooth', 0.06); setTimeout(() => beep(500, 0.3, 'sawtooth', 0.05), 80); buzz(30);
     const smoke = this.add.particles(0, 0, 'spark', { speed: { min: 30 * D, max: 120 * D }, angle: { min: 240, max: 300 }, lifespan: 700, scale: { start: 0.8 * D, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xdfe6f5, 0x8fb4ff], emitting: false }).setDepth(60);
     this.cells.forEach((v, i) => { if (v) { const c = this.cellCenter(i); smoke.explode(8, c.x, c.y); } });
@@ -375,17 +386,21 @@ export class Build extends Phaser.Scene {
   refreshPhase() {
     saveRun();
     if (state.phase === 'build') state.pressure = this.computePressure();
-    const canVent = state.phase === 'build' && state.heat.some(h => h > 0.01);
-    this.ventBtn.setAlpha(canVent ? (state.res.money >= RULES.ventCost ? 1 : 0.5) : 0.25);
+    this.updateVent();
     const build = state.phase === 'build';
     this.goBtn.setVisible(build);
     this.goBtn.label.setText('▶  Başlat');
-    this.slots.forEach(s => { s.vis.setAlpha(build && state.places > 0 ? 1 : 0.35); s.name.setAlpha(build && state.places > 0 ? 1 : 0.35); s.recipe.setAlpha(s.name.alpha); });
+    const kit = state.kit || {};
+    this.slots.forEach(s => {
+      const k = kit[s.type] || 0, on = build && k > 0;
+      s.vis.setAlpha(on ? 1 : 0.3); s.name.setAlpha(on ? 1 : 0.3); s.recipe.setAlpha(s.name.alpha);
+      s.cnt.setText('x' + k).setVisible(build && k > 0);
+    });
     if (build) {
-      const n = state.grid.filter(Boolean).length;
-      this.hint.setText(state.places > 0
-        ? `${state.places} yerleştirme hakkın var. Makineye dokun: döndür.`
-        : (n ? 'Hakların bitti. Döndürebilir, taşıyabilir ya da başlatabilirsin.' : ''));
+      const n = state.grid.filter(Boolean).length, left = this.kitLeft();
+      this.hint.setText(left > 0
+        ? `Kitte ${left} makine var: hepsini yerleştir. Dokun: döndür, basılı tut: bilgi.`
+        : (n ? 'Kit tamam! Döndürebilir, taşıyabilir ya da başlatabilirsin.' : ''));
       this.goBtn.setAlpha(n ? 1 : 0.45);
     } else if (state.phase === 'run') {
       this.hint.setText('Isınan makineye (!) dokun, mini oyunla soğut.');
@@ -413,6 +428,10 @@ export class Build extends Phaser.Scene {
       }
     } else if (this.hint.style.color !== T.hudDim) this.hint.setColor(T.hudDim);
     this.drawGold();
+    // basılı tutunca makinenin bilgi kartı
+    if (this.pending && !this.drag && state.phase === 'build' && !this.pendingInfo && this.time.now - (this.pending.t || 0) > 550) {
+      const t = state.grid[this.pending.i]; if (t) { this.showInfo(t); this.pendingInfo = true; buzz(10); }
+    }
     this.drawSteam();
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
@@ -475,11 +494,17 @@ export class Build extends Phaser.Scene {
   drawGrid() {
     const g = this.gridG, s = this.cell, gap = Math.max(2, s * 0.04), rr = s * 0.14;
     g.clear();
-    const wx = this.gx - 8 * D, wy = this.gy - 8 * D, ww = s * COLS + 16 * D, wh = s * ROWS + 16 * D;
+    const wx = this.gx - 8 * D, wy = this.gy - 8 * D, ww = s * this.gcols + 16 * D, wh = s * this.grows + 16 * D;
     g.fillStyle(T.frame, 1).fillRoundedRect(wx - T.frameW * D, wy - T.frameW * D, ww + T.frameW * 2 * D, wh + T.frameW * 2 * D, 18 * D);
     g.fillStyle(T.well, 1).fillRoundedRect(wx, wy, ww, wh, 15 * D);
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const x = this.gx + c * s + gap, y = this.gy + r * s + gap, w = s - gap * 2;
+      if (!this.active(r * COLS + c)) {
+        // kapalı kare: çapraz çizgili koyu taş
+        g.fillStyle(0x000000, 0.25).fillRoundedRect(x, y, w, w, rr);
+        g.lineStyle(2 * D, T.frame, 0.35).lineBetween(x + w * 0.2, y + w * 0.2, x + w * 0.8, y + w * 0.8).lineBetween(x + w * 0.8, y + w * 0.2, x + w * 0.2, y + w * 0.8);
+        continue;
+      }
       g.fillStyle(T.cellLo, 1).fillRoundedRect(x, y, w, w, rr);
       g.fillStyle(T.cell, 1).fillRoundedRect(x, y + 2 * D, w, w - 2 * D, rr);
       if (T.cellLine) g.lineStyle(1 * D, T.cellLine, 0.15).strokeRoundedRect(x, y, w, w, rr);
@@ -496,7 +521,7 @@ export class Build extends Phaser.Scene {
     state.steamR = state.round; state.steam = [];
     // sızıntılar birbirinden en az 2 kare uzak: tek Fan ikisini birden kapatamasın
     const far = i => state.steam.every(s => Math.max(Math.abs(s % COLS - i % COLS), Math.abs(Math.floor(s / COLS) - Math.floor(i / COLS))) >= 2);
-    for (const i of STEAM_SPOTS) { if (state.steam.length >= want) break; if (!state.grid[i] && far(i)) state.steam.push(i); }
+    for (const i of STEAM_SPOTS) { if (state.steam.length >= want) break; if (this.free(i) && far(i)) state.steam.push(i); }
     return true;
   }
   steamInfo() {
@@ -521,7 +546,7 @@ export class Build extends Phaser.Scene {
         const a = 0.07 + 0.04 * Math.sin(t * 3 + k);
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const cc = col + dx, rr = row + dy;
-          if ((dx || dy) && cc >= 0 && cc < COLS && rr >= 0 && rr < ROWS) g.fillStyle(0xff8a3c, a).fillRoundedRect(this.gx + cc * s + gap, this.gy + rr * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
+          if ((dx || dy) && cc >= 0 && cc < COLS && rr >= 0 && rr < ROWS && this.active(rr * COLS + cc)) g.fillStyle(0xff8a3c, a).fillRoundedRect(this.gx + cc * s + gap, this.gy + rr * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
         }
       }
       // çatlak boru ağzı
@@ -546,7 +571,7 @@ export class Build extends Phaser.Scene {
   }
   cellAt(x, y) {
     const c = Math.floor((x - this.gx) / this.cell), r = Math.floor((y - this.gy) / this.cell);
-    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
+    if (c < 0 || c >= this.gcols || r < 0 || r >= this.grows || !this.active(r * COLS + c)) return -1;
     return r * COLS + c;
   }
   spawnCell(i, type, animate) {
@@ -564,17 +589,30 @@ export class Build extends Phaser.Scene {
     }
   }
   ghostY(y) { return y - this.cell * 0.7; }
+  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0); }
+  // makine bilgi kartı: her tür için sadece ilk seferde kendiliğinden çıkar (sonra basılı tutunca)
+  showInfoOnce(type) {
+    if (META.infoSeen[type]) return;
+    META.infoSeen[type] = true; saveMeta();
+    this.showInfo(type);
+  }
+  ventCost() { return Math.max(1, RULES.ventCost - 2 * (META.lv.offer || 0)); }
+  updateVent() {
+    const run = state.phase === 'run', cost = this.ventCost();
+    this.ventBtn.setAlpha(run ? (state.res.money >= cost ? 1 : 0.5) : 0.25);
+    this.ventBtn.label.setText(`❄ Soğut ${cost}💎`);
+  }
 
   // ---------- dokunma ----------
   onDown(p) {
     if (this.dialog || this.shop) return;
     if (state.phase === 'end' || state.phase === 'boom') return;
     if (this.mg) { const f = this['mgDown_' + this.mg.type]; if (f) f.call(this, this.mg, p); return; }
-    if (state.phase === 'build' && state.places > 0 && p.y > this.slotTop) {
+    if (state.phase === 'build' && p.y > this.slotTop) {
       const slot = this.slots.find(s => Math.abs(p.x - s.x) < s.r);
-      if (slot) {
+      if (slot && (state.kit[slot.type] || 0) > 0) {
         this.startDrag(slot.type, -1, p);
-        this.showInfo(slot.type);
+        this.showInfoOnce(slot.type);
         this.tweens.add({ targets: slot.vis, scale: 0.85, duration: 60, yoyo: true });
         return;
       }
@@ -585,10 +623,11 @@ export class Build extends Phaser.Scene {
     }
     const i = this.cellAt(p.x, p.y);
     if (i >= 0 && this.isSteam(i)) { sfx.tap(); this.steamInfo(); return; }
-    if (i >= 0 && state.grid[i]) this.pending = { i, x: p.x, y: p.y };
+    if (i >= 0 && state.grid[i]) this.pending = { i, x: p.x, y: p.y, t: this.time.now };
   }
 
   startDrag(type, from, p) {
+    this.pendingInfo = false;
     const ghost = drawMachine(this, type, this.cell * 0.86).setDepth(30);
     ghost.setPosition(p.x, this.ghostY(p.y));
     this.tweens.add({ targets: ghost, angle: { from: -4, to: 4 }, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -652,13 +691,13 @@ export class Build extends Phaser.Scene {
           else this.flashTip('Henüz soğuk', 'Isı çubuğu dolmaya başlayınca bakım yapabilirsin. ! çıkınca acele et.', MACHINES[v.type].color, 1800);
         }
         if (state.phase === 'build' && this.pickMod) { this.attachMod(i); return; }
-        if (state.phase === 'build') {
-          // dokununca döndür
+        if (state.phase === 'build' && !this.pendingInfo) {
+          // dokununca döndür (bilgi kartı sadece basılı tutunca)
           state.rot[i] = (this.rotOf(i) + 1) % 4;
           beep(520, 0.05, 'triangle', 0.12);
-          this.showInfo(v.type);
           this.refreshPhase();
         }
+        this.pendingInfo = false;
       }
       return;
     }
@@ -677,12 +716,12 @@ export class Build extends Phaser.Scene {
       ghost.destroy();
       state.grid[i] = type;
       state.rot[i] = this.drag_rot; state.heat[i] = this.drag_heat; state.mod[i] = from >= 0 ? this.drag_mod : null;
-      if (from < 0) state.places--;
+      if (from < 0) state.kit[type]--;
       this.spawnCell(i, type, true);
       sfx.place();
     } else if (from >= 0 && (i < 0 || inTray)) {
-      // kaldırılan makine hakkı geri verir
-      state.places++;
+      // kaldırılan makine kite geri döner
+      state.kit[type]++;
       this.tweens.add({ targets: ghost, scale: 0, angle: 90, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       sfx.trash();
     } else if (from >= 0) {

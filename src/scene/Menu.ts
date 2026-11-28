@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { beep, buzz, sfx } from '../audio';
-import { AREAS, LEVELS, PER_AREA, goalText, levelTags, taskText } from '../data/levels';
+import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, drawMachine, makeButton } from '../draw';
-import { META, TEST, bitCount, clearRun, endReplay, newArea, saveMeta, saveRun, setTestMode, starBits, startReplay, state } from '../state';
+import { META, TEST, bitCount, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
 
@@ -33,7 +33,6 @@ export class Menu extends Phaser.Scene {
     this.barH = Math.min(86 * D, H * 0.11);
     this.page = null; this.popup = null; this.drag = null;
     state.menuTab = this.tab;
-    if (state.replay != null) endReplay();   // tekrar oynamadan dönüldü: ana fabrika
     this.drawPage();
     this.drawBar();
     if (TEST) this.add.text(W / 2, 4 * D, 'TEST MODU · kayıt tutulmaz', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
@@ -132,8 +131,8 @@ export class Menu extends Phaser.Scene {
   }
 
   // durum: şu anki level, bitti mi
-  curLevel() { return Math.min(state.round, LEVELS.length - 1); }
-  allDone() { return LEVELS.every((_, i) => (META.stars[i] || 0) > 0) && state.round === 0 && !state.grid.some(Boolean); }
+  curLevel() { return Math.min(META.unlocked || 0, LEVELS.length - 1); }
+  allDone() { return false; }
   totalStars() { return META.stars.reduce((a, b) => a + (b || 0), 0); }
 
   // level penceresi: bilgi, ödül ve güçlendirici seçimi; Oyna ile geçiş efekti
@@ -177,7 +176,7 @@ export class Menu extends Phaser.Scene {
     // bilgi kutusu: süre, hedef, levelin fikri (ve patron)
     const iw = cw - 40 * D, ix = cx - iw / 2, iy = y;
     const t1 = this.add.text(cx, iy + 12 * D, `⏱ ${L.time} sn     ${goalText(L)}`, { fontFamily: FONT, fontSize: Math.round(fs * 1.1) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5, 0);
-    const idea = this.add.text(cx, t1.y + t1.height + 6 * D, (boss ? `☠ ${boss.name}: ${boss.desc}\n` : '') + L.idea, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: boss ? '#ffb3ab' : '#e8defa', align: 'center', lineSpacing: 3 * D, wordWrap: { width: iw - 24 * D } }).setOrigin(0.5, 0);
+    const idea = this.add.text(cx, t1.y + t1.height + 6 * D, `🧰 ${kitText(L)}  ·  ızgara ${L.cols}x${L.rows}\n` + (boss ? `☠ ${boss.name}: ${boss.desc}\n` : '') + L.idea, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: boss ? '#ffb3ab' : '#e8defa', align: 'center', lineSpacing: 3 * D, wordWrap: { width: iw - 24 * D } }).setOrigin(0.5, 0);
     const tags = levelTags(L);
     const tg = this.add.text(cx, idea.y + idea.height + 6 * D, tags, { fontFamily: FONT, fontSize: Math.round(fsS * 0.9) + 'px', fontStyle: '700', color: '#ffd84a', align: 'center', wordWrap: { width: iw - 24 * D } }).setOrigin(0.5, 0).setVisible(!!tags);
     const ih = (tags ? tg.y + tg.height : idea.y + idea.height) + 12 * D - iy;
@@ -185,7 +184,7 @@ export class Menu extends Phaser.Scene {
     k.add([t1, idea, tg]);
     y += ih + 10 * D;
     // yıldızlar: ★1 hedef, ★2 süre, ★3 görev
-    const bits = starBits(n), again = TEST || n !== this.curLevel();
+    const bits = starBits(n), again = TEST || n < this.curLevel();
     const rows = ['Hedefi tuttur', `Sürenin %${Math.round(RULES.timeStar * 100)}'si kala bitir`, taskText(L.task)];
     rows.forEach((r, i) => {
       const st = this.add.text(ix + 10 * D, y, '★', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: bits & (1 << i) ? '#ffd84a' : '#6a5a90' });
@@ -247,7 +246,10 @@ export class Menu extends Phaser.Scene {
     saveMeta();
     state.boostPick = Object.assign({}, pick); this.pick = {};
     const n = this.sel != null ? this.sel : this.curLevel(); this.sel = null;
-    if (TEST || n !== this.curLevel()) startReplay(n);
+    // her level bağımsız: aynı levelin yarım kurulumu varsa o, yoksa sıfırdan
+    if (!(state.round === n && state.phase === 'build')) setupLevel(n);
+    else state.result = null;
+    saveRun();
     state.enterFx = true; state.menuTab = 'home';
     sfx.pick(); buzz(20);
     const W = this.W, H = this.H, A = AREAS[LEVELS[n].area];
@@ -428,12 +430,12 @@ export class Menu extends Phaser.Scene {
       try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
       this.openSettings();
     });
-    const reset = makeButton(this, cx, cy - ch * 0.08, bw, bh, this.resetAsk ? 'Emin misin? Tekrar bas' : '↺ Yeni fabrika (1. bölge)', this.resetAsk ? BTN_RED : BTN_OFF, () => {
+    const reset = makeButton(this, cx, cy - ch * 0.08, bw, bh, this.resetAsk ? 'Emin misin? Tekrar bas' : '↺ Kurulumu temizle', this.resetAsk ? BTN_RED : BTN_OFF, () => {
       if (!this.resetAsk) { this.resetAsk = true; this.openSettings(); return; }
-      this.resetAsk = false; clearRun(); newArea(0); saveRun(); sfx.pick();
+      this.resetAsk = false; setupLevel(state.round); saveRun(); sfx.pick();
       this.scene.restart({ tab: 'home' });
     });
-    const note = this.add.text(cx, cy + ch * 0.0, 'Yeni fabrika: makineler sıfırlanır, 1. levelden başlarsın. Yıldız ve hurda kalır.', { fontFamily: FONT, fontSize: Math.round(cw * 0.038) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw * 0.85 } }).setOrigin(0.5, 0);
+    const note = this.add.text(cx, cy + ch * 0.0, 'Son oynadığın levelin yerleşimi temizlenir. Yıldız ve hurda kalır.', { fontFamily: FONT, fontSize: Math.round(cw * 0.038) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw * 0.85 } }).setOrigin(0.5, 0);
     const test = makeButton(this, cx, cy + ch * 0.17, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
       setTestMode(!TEST); location.reload();
     });
@@ -595,7 +597,6 @@ export class Menu extends Phaser.Scene {
     if (lv >= u.cost.length) return;
     if (META.scrap < u.cost[lv]) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     META.scrap -= u.cost[lv]; META.lv[key] = lv + 1; saveMeta();
-    if (key === 'place') { state.places += 1; saveRun(); }   // Fazla Tezgâh hemen işler
     [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
     this.scene.restart({ tab: 'shop' });
   }

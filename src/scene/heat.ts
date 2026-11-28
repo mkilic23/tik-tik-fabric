@@ -82,6 +82,14 @@ export class HeatPart {
         if (v.stalled) rate *= RULES.idleHeat;
         if (v.type !== 'fan' && this.cooled(i)) rate *= RULES.fanCool;
         if (this.nearSteam(i)) rate *= RULES.steamHeat;
+        if (state.boostCool) rate *= 0.75;   // ❄ güçlendirici
+        // kızgın komşular ısıyı yayar
+        let spread = 0;
+        for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j]) spread += Math.max(0, (state.heat[j] || 0) - RULES.spreadFrom) / (1 - RULES.spreadFrom); }
+        if (spread > 0) {
+          rate += spread * RULES.spreadHeat;
+          if (!META.spreadSeen && spread >= 0.9 && state.phase === 'run') { META.spreadSeen = true; saveMeta(); this.flashTip('Isı yayılıyor!', 'Kızgın makine yanındaki makineleri de ısıtır. Sık kurulan fabrikada zincirleme kızma olur: önce kızgın olanı soğut.', 0xff8a3c, 5000); }
+        }
         if (v.boost && state.time > v.boost.until) rate *= 1.25;
         if (this.hasRingNear(i)) rate *= RULES.ringHeat;
         if (state.mod[i] === 'plate') rate *= RULES.plateHeat;
@@ -104,21 +112,28 @@ export class HeatPart {
     });
   }
 
-  computePressure() {
-    // Basınç = en sıcak makine türünün ortalaması ağırlıklı; bir türün hepsi kızarsa %100
-    const byType: Record<string, number[]> = {};
-    let sum = 0, n = 0;
-    state.grid.forEach((t, i) => { if (!t) return; const h = state.heat[i] || 0; (byType[t] = byType[t] || []).push(h); sum += h; n++; });
-    if (!n) return 0;
-    let M = 0, full = false;
-    Object.values(byType).forEach(a => { const avg = a.reduce((x, y) => x + y, 0) / a.length; M = Math.max(M, avg); if (a.every(h => h >= 1)) full = true; });
-    if (full) return 100;
-    const raw = 0.6 * M + 0.4 * (sum / n);
-    return Math.min(99, 100 * Math.pow(raw, 0.8));
+  // basınç kazanı: sıcak makineler buhar basar, kazan yavaş boşalır (kurulumda boş)
+  computePressure() { return state.phase === 'build' ? 0 : state.pressure || 0; }
+  tickBoiler(dt) {
+    let inflow = 0, fans = 0;
+    state.grid.forEach((t, i) => {
+      if (!t) return;
+      const h = state.heat[i] || 0;
+      if (t === 'fan' && h < 1) fans++;
+      if (h > RULES.boilFrom) inflow += RULES.boilIn * (h - RULES.boilFrom) / (1 - RULES.boilFrom);
+    });
+    const drain = RULES.boilDrain + RULES.boilFan * fans;
+    state.pressure = Phaser.Math.Clamp((state.pressure || 0) + (inflow - drain) * dt, 0, 100);
+    if (!META.boilSeen && state.pressure >= 30) {
+      META.boilSeen = true; saveMeta();
+      this.flashTip('Kazan doluyor!', 'Sıcak makineler kazana buhar basar. Mükemmel tamir, çalışan Fan ve ❄ Soğut kazanı boşaltır. %100 olursa fabrika patlar!', 0xff8a3c, 5500);
+    }
   }
+  // tamir ya da soğutma kazanı boşaltır
+  ventBoiler(amount) { state.pressure = Math.max(0, (state.pressure || 0) - amount); }
 
   tickPressure(dt) {
-    state.pressure = this.computePressure();
+    if (!this.mg && !this.dialog) this.tickBoiler(dt);
     if (state.task) state.task.maxP = Math.max(state.task.maxP, state.pressure);
     if (state.pressure >= 100 && !this.dialog) {
       if (!state.pressureTaught) { state.pressureTaught = true; }

@@ -1,27 +1,50 @@
-// ---------- leveller: 3 bölge x 10 level ----------
-// Her level tek tur. Süre zorluğa göre 60 / 90 / 120 sn; her bölgenin 10. leveli patron.
-// Hedef (✦) saniye başına üretim hızı x süre olarak hesaplanır; fabrika büyüdükçe hız artar.
+// ---------- leveller: 3 bölge x 10 level, hepsi bağımsız ----------
+// Her level kendi ızgarası (şekli) ve kendi makine kitiyle sıfırdan başlar; fabrika taşınmaz.
+// Hedef kitten hesaplanır: kitteki makineler neredeyse hep çalışırsa tutar (teorik üretimin 'tight' kadarı).
 export const AREAS = [
-  { name: "Nuri Usta'nın Atölyesi", short: 'Atölye',  base: 12, heat: 0.6,  boom: 6, money: 10, sky: 0x2a2f5a, glow: 0xf0a76a },
-  { name: 'Şehir Siparişi',         short: 'Şehir',   base: 15, heat: 0.78, boom: 5, money: 14, sky: 0x1f3550, glow: 0x7fd4e0 },
-  { name: 'Fenerler Festivali',     short: 'Festival', base: 18, heat: 0.92, boom: 4, money: 18, sky: 0x3a2450, glow: 0xffd84a },
+  { name: "Nuri Usta'nın Atölyesi", short: 'Atölye',  heat: 0.6,  boom: 6, sky: 0x2a2f5a, glow: 0xf0a76a },
+  { name: 'Şehir Siparişi',         short: 'Şehir',   heat: 0.78, boom: 5, sky: 0x1f3550, glow: 0x7fd4e0 },
+  { name: 'Fenerler Festivali',     short: 'Festival', heat: 0.92, boom: 4, sky: 0x3a2450, glow: 0xffd84a },
 ];
 export const PER_AREA = 10;
-const TIMES = [60, 60, 60, 90, 60, 90, 90, 120, 90, 120];   // bölge içi süre sırası (patron 120)
-
+// ızgara şekilleri: '.' kare, '#' kapalı kare (sol üstten başlar, en fazla 6x6)
+const SH = {
+  a: ['....', '....', '....', '....'],
+  b: ['#..#', '....', '....', '#..#'],
+  c: ['.....', '.....', '.....', '.....'],
+  d: ['.....', '.....', '.....', '.....', '.....'],
+  e: ['#...#', '.....', '..#..', '.....', '#...#'],
+  f: ['......', '......', '......', '......', '......'],
+  g: ['......', '..##..', '......', '......', '.#..#.'],
+  h: ['......', '......', '......', '......', '......', '......'],
+  i: ['......', '.#..#.', '......', '......', '.#..#.', '......'],
+  j: ['...###', '....##', '......', '......', '......', '......'],
+};
+// [şekil, süre, Krank, Pres, Basıcı, Fan, başlangıç 💎]  (Pres + Basıcı en fazla 2 x Krank: her Krank 2 makine besler)
+const DEF = [
+  ['a', 60, 1, 1, 0, 0, 5], ['a', 60, 1, 1, 1, 0, 5], ['a', 60, 1, 2, 0, 1, 5], ['c', 90, 2, 3, 0, 1, 5], ['b', 60, 2, 2, 1, 0, 5],
+  ['d', 90, 2, 2, 2, 1, 5], ['e', 90, 2, 3, 1, 1, 5], ['d', 120, 2, 3, 1, 1, 5], ['d', 90, 3, 4, 0, 1, 5], ['d', 120, 3, 4, 1, 2, 10],
+  ['d', 60, 2, 2, 2, 1, 5], ['e', 90, 3, 4, 1, 1, 5], ['f', 60, 3, 4, 1, 2, 5], ['f', 90, 3, 4, 2, 2, 5], ['d', 60, 3, 4, 2, 1, 5],
+  ['f', 90, 3, 5, 1, 2, 5], ['g', 90, 3, 5, 1, 2, 5], ['h', 120, 4, 5, 1, 3, 5], ['i', 90, 3, 4, 2, 2, 5], ['h', 120, 4, 6, 2, 2, 10],
+  ['j', 60, 4, 5, 3, 2, 5], ['h', 60, 4, 6, 1, 2, 5], ['h', 60, 4, 6, 2, 3, 5], ['h', 90, 4, 5, 3, 3, 5], ['h', 60, 4, 5, 3, 2, 5],
+  ['i', 90, 4, 7, 1, 2, 5], ['h', 90, 5, 7, 2, 3, 5], ['h', 120, 5, 7, 2, 2, 5], ['j', 90, 5, 7, 2, 3, 5], ['h', 120, 5, 8, 2, 3, 10],
+];
 export const LEVELS = [];
-AREAS.forEach((A, a) => {
-  for (let i = 0; i < PER_AREA; i++) {
-    const time = TIMES[i];
-    const rate = A.base * (1 + 0.28 * i) / 60;               // saniyede ✦
-    LEVELS.push({
-      area: a, idx: i, time,
-      goal: Math.round(rate * time),
-      heat: +(A.heat * (1 + 0.025 * i)).toFixed(3),
-      boom: A.boom,
-      boss: i === PER_AREA - 1 ? ['heat', 'jolt', 'final'][a] : null,
-    });
-  }
+DEF.forEach(([sh, time, C, P, M, F, money], n) => {
+  const a = Math.floor(n / PER_AREA), i = n % PER_AREA, A = AREAS[a];
+  const rows = SH[sh as string];
+  const mask = new Array(36).fill(false);
+  rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '.') mask[r * 6 + c] = true; }));
+  // teorik ✦/sn: Pres 1,5 sn'de bir, Krank saniyede 1 enerji verir, Basıcı 2,5 sn'de 1 enerji harcar
+  const rate = Math.max(0.3, Math.min((P as number) / 1.5, (C as number) - (M as number) * 0.4));
+  const tight = Math.min(1.05, 0.62 + 0.04 * n);   // tamir sonrası hızlanmalar teorik hızı aşmayı sağlar
+  LEVELS.push({
+    area: a, idx: i, time, mask, cols: rows[0].length, rows: rows.length,
+    kit: { crank: C, press: P, mint: M, fan: F }, money, rate, tight,
+    heat: +(A.heat * (1 + 0.025 * i)).toFixed(3),
+    boom: A.boom,
+    boss: i === PER_AREA - 1 ? ['heat', 'jolt', 'final'][a] : null,
+  });
 });
 
 // ---------- her levelin fikri ve 3. yıldız görevi ----------
@@ -39,17 +62,17 @@ const PLAN = [
   ['Zor vardiya: makineler çabuk ısınıyor, borudan yine buhar sızıyor. Hiçbiri kızmasın.', { type: 'cool' }],
   ['İlk ✨ Altın saat: ara ara bir makine parlar, 10 saniye 3 kat üretir. Parlayan Basıcı bol 💎 getirir!', { type: 'money', n: 8 }],
   ['Mükemmel serisi: ellerini ısıt!', { type: 'perfect', n: 8 }],
-  ['Nuri Usta\'nın ilk sınavı. Fan ve Yalıtım Plakası tam bugünlük.', { type: 'pressure', n: 70 }],
+  ['Nuri Usta\'nın ilk sınavı. Fan\'ları en sıcak köşeye koy.', { type: 'pressure', n: 70 }],
   // Bölge 2: öncelik ve zamanlama
   ['Sıralı sipariş: şehir önce ✦, sonra 💎, sonra yine ✦ istiyor. Üstteki çubuk sıradakini gösterir.', { type: 'money', n: 6 }],
-  ['Az dokun: makineleri iyi yerleştiren az tamir eder.', { type: 'maxRep', n: 10 }],
+  ['Az dokun: makineleri iyi yerleştiren az tamir eder.', { type: 'maxRep', n: 14 }],
   ['Belediye siparişi: basınç düşük kalsın.', { type: 'pressure', n: 55 }],
   ['Sıralı sipariş ve bir buhar sızıntısı: tamirleri tam zamanında yap.', { type: 'perfect', n: 8 }],
   ['Nefes leveli: kasaya biraz para koy.', { type: 'money', n: 10 }],
   ['Usta işi: tamirleri tam zamanında yap.', { type: 'perfect', n: 8 }],
   ['Paslı Rıza ile yarış! Aynı siparişi ondan önce bitir. Basınç düşük, kafa soğuk!', { type: 'pressure', n: 60 }],
   ['Uzun vardiya: iki buhar sızıntısı var. Fan\'ları akıllı kullan, kimse kızmasın.', { type: 'cool' }],
-  ['Büyük sıralı sipariş: sırayla üret, en fazla 15 tamirle bitir.', { type: 'maxRep', n: 15 }],
+  ['Büyük sıralı sipariş: sırayla üret, en fazla 18 tamirle bitir.', { type: 'maxRep', n: 18 }],
   ['Paslı Rıza vidaları gevşetmiş! Ani ısınmalara mükemmel tamirle cevap ver.', { type: 'perfect', n: 10 }],
   // Bölge 3: her şey bir arada
   ['Festival hazırlığı: fener başına 💎 lazım.', { type: 'money', n: 12 }],
@@ -57,7 +80,7 @@ const PLAN = [
   ['Festival yaklaşıyor: basıncı düşük tut.', { type: 'pressure', n: 55 }],
   ['Kalabalık fabrika ve iki sızıntı. Basıcılarla kasayı doldur.', { type: 'money', n: 12 }],
   ['✨ Altın saat festivali: sık sık altın saat! Festival kasası dolsun.', { type: 'money', n: 15 }],
-  ['Az dokun: iyi kurulmuş fabrika kendi kendine çalışır.', { type: 'maxRep', n: 16 }],
+  ['Az dokun: iyi kurulmuş fabrika kendi kendine çalışır.', { type: 'maxRep', n: 20 }],
   ['İki sızıntılı vardiya: Fan\'larla kapat, basınç %50\'yi geçmesin.', { type: 'pressure', n: 50 }],
   ['Uzun vardiya: ustalığını göster.', { type: 'perfect', n: 14 }],
   ['Finalden önce son prova: kimse kızmasın.', { type: 'cool' }],
@@ -83,11 +106,10 @@ const ORDER = { 10: 0.35, 13: 0.4, 18: 0.4 };   // level (0'dan) -> ✦ adımı 
 LEVELS.forEach((L, i) => {
   L.order = null;
   if (!ORDER[i]) return;
-  const s = Math.max(4, Math.round(L.goal * ORDER[i])), m = Math.max(3, Math.round(L.goal * ORDER[i] * 0.38));
-  L.order = [{ res: 'spark', n: s }, { res: 'money', n: m }, { res: 'spark', n: s }];
+  L.order = true;   // adımlar hedefle birlikte en altta hesaplanır
 });
 // 🏁 Paslı Rıza yarışı: Rıza'nın çubuğu, sürenin 'pace' kadarında hedefe ulaşır; ondan önce bitirmelisin
-const RACE = { 16: 0.81, 29: 0.85 };   // her Mükemmel tamir Rıza'yı hedefin %2'si kadar geri iter
+const RACE = { 16: 0.85, 29: 0.88 };   // her Mükemmel tamir Rıza'yı hedefin %2'si kadar geri iter
 LEVELS.forEach((L, i) => { L.race = RACE[i] || 0; });
 export const RES_SYM = { spark: '✦', money: '💎' };
 // hedefin kısa yazısı: "✦ 40" ya da "✦6 → 💎3 → ✦6"
@@ -100,6 +122,12 @@ export function levelTags(L) {
   if (L.steam) t.push('💨 x' + L.steam);
   if (L.gold) t.push('✨ Altın saat');
   return t.join('   ');
+}
+
+// kitin kısa yazısı: "2 Krank · 3 Pres · 1 Fan"
+export function kitText(L) {
+  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan' };
+  return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
 
 // görevin yazısı
@@ -121,3 +149,15 @@ export function taskState(t, s) {
   if (t.type === 'maxRep') return { ok: (s.repairs || 0) <= t.n, failed: (s.repairs || 0) > t.n, prog: `${s.repairs || 0}/${t.n} tamir` };
   return { ok: false, failed: false, prog: '' };
 }
+
+// hedef: teorik üretim x süre x sıkılık (patron ve yarış levelleri biraz daha hoşgörülü)
+LEVELS.forEach(L => {
+  let t = L.tight;
+  if (L.boss) t *= 0.9;
+  if (L.race) t *= 0.92;
+  L.goal = Math.max(8, Math.round(L.rate * L.time * t));
+  if (L.order) {
+    const s = Math.max(4, Math.round(L.goal * 0.35)), m = Math.max(3, Math.round(L.kit.mint * 0.4 * L.time * 0.22));
+    L.order = [{ res: 'spark', n: s }, { res: 'money', n: m }, { res: 'spark', n: s }];
+  }
+});

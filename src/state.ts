@@ -23,9 +23,10 @@ function lsSet(k, v) { if (TEST) { mem[k] = v; return; } try { localStorage.setI
 function lsDel(k) { if (TEST) { mem[k] = null; return; } try { localStorage.removeItem(k); } catch (e) {} }
 
 // ---------- kalıcı ilerleme (hurda, yıldızlar, açılımlar, mühendisler) ve kayıt ----------
-// stars[n]: n. levelde alınan en iyi yıldız (0 = geçilmedi). Fabrika levelden levele taşınır;
-// kaydedilen 'run' o levelin başındaki fabrikadır, kaybedince oradan tekrar oynanır.
-export const META: any = { scrap: 0, lv: { money: 0, place: 0, shield: 0, offer: 0 }, eng: { cirak: true }, pick: 'cirak', runs: 0, stars: [], bits: [], boost: { time: 2, cool: 2, cash: 2 }, tutorialDone: false, seenIntro: false };
+// Leveller bağımsızdır: her level kendi ızgarası ve kitiyle sıfırdan başlar. META.unlocked = açık olan
+// en yüksek level (0'dan). stars/bits: her levelin en iyi yıldızları.
+export const META: any = { scrap: 0, lv: { money: 0, place: 0, shield: 0, offer: 0 }, eng: { cirak: true }, pick: 'cirak', runs: 0, stars: [], bits: [], boost: { time: 2, cool: 2, cash: 2 }, tutorialDone: false, seenIntro: false, unlocked: null, infoSeen: {} };
+let oldRound = null;
 try {
   const m = JSON.parse(lsGet('tiktik-meta') || 'null');
   if (m) {
@@ -35,55 +36,76 @@ try {
     if (!Array.isArray(META.stars)) META.stars = [];
     if (!Array.isArray(META.bits)) META.bits = [];
     META.boost = Object.assign({ time: 2, cool: 2, cash: 2 }, m.boost);
+    META.infoSeen = META.infoSeen || {};
   }
+  const r = JSON.parse(lsGet('tiktik-run') || 'null');
+  if (r && typeof r.round === 'number') oldRound = r.round;
 } catch (e) {}
+// eski kayıtlardan geçiş: açık level = eski fabrikanın leveli ya da geçilen son level + 1
+if (META.unlocked == null) {
+  let u = 0;
+  META.stars.forEach((s, i) => { if (s) u = Math.max(u, i + 1); });
+  if (oldRound != null) u = Math.max(u, oldRound);
+  META.unlocked = Math.min(u, LEVELS.length - 1);
+}
 export function saveMeta() { lsSet('tiktik-meta', JSON.stringify(META)); }
 
-// fabrika kaydı: sadece kurulum aşamasında (level başında) yazılır
-export const RUN_KEYS = ['grid', 'rot', 'heat', 'mod', 'round', 'res', 'places', 'offers', 'shopOpen', 'rerolls', 'serviceTaught', 'ventTaught', 'timeBonus', 'steam', 'steamR'];
-// tekrar oynanan (geçilmiş) level: state.replay = level no; ana kayıt dokunulmadan durur
-function runKey() { return state.replay != null ? 'tiktik-snap-' + state.replay : 'tiktik-run'; }
+// kurulum kaydı: oynanan levelin o anki düzeni (kurulum aşamasında yazılır)
+export const RUN_KEYS = ['v', 'grid', 'rot', 'mod', 'round', 'res', 'kit', 'timeBonus', 'steam', 'steamR', 'boostCool'];
 export function saveRun() {
-  if (state.phase !== 'build' || state.replay != null) return;
-  try {
-    const o = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; });
-    const j = JSON.stringify(o);
-    lsSet('tiktik-run', j);
-    lsSet('tiktik-snap-' + state.round, j);   // her levelin başlangıç fabrikası (yıldız için tekrar oynamada)
-  } catch (e) {}
+  if (state.phase !== 'build') return;
+  try { const o: any = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; }); o.v = 2; lsSet('tiktik-run', JSON.stringify(o)); } catch (e) {}
 }
 export function clearRun() { lsDel('tiktik-run'); }
-// level başındaki fabrikayı geri yükle (açılışta ve kaybedince)
+// açılışta: yarım kalan kurulumu geri yükle (sadece yeni biçimdeki kayıtlar)
 export function loadRun() {
   try {
-    const o = JSON.parse(lsGet(runKey()) || 'null');
-    if (!o || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || !(o.round < RULES.goals.length)) return false;
-    RUN_KEYS.forEach(k => { if (o[k] !== undefined) state[k] = JSON.parse(JSON.stringify(o[k])); });
-    state.phase = 'build'; state.needIntro = false; state.res.spark = 0; state.res.energy = 0;
-    state.time = LEVELS[state.round].time; state.buf = new Array(COLS * ROWS).fill(0);
-    state.result = null; state.pressure = 0; state.eng = META.pick;
+    const o = JSON.parse(lsGet('tiktik-run') || 'null');
+    if (!o || o.v !== 2 || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || !(o.round < LEVELS.length)) return false;
+    setupLevel(o.round);
+    RUN_KEYS.forEach(k => { if (o[k] !== undefined && k !== 'v') state[k] = JSON.parse(JSON.stringify(o[k])); });
+    state.res.spark = 0; state.res.energy = 0;
     return true;
   } catch (e) { return false; }
 }
-// geçilmiş bir leveli yıldız için tekrar oyna: o levelin başlangıç fabrikası yüklenir
-// (kayıt yoksa bölge başından o levele göre boş bir fabrika kurulur)
-export function startReplay(n) {
-  state.replay = n;
-  if (!TEST && loadRun()) return;   // test modunda her zaman boş fabrika
-  const L = LEVELS[n];
-  newArea(L.area);
-  state.round = n; state.needIntro = false;
-  state.places += RULES.placesPerRound * L.idx;
-  state.res.money += 3 * L.idx + (TEST ? 10 : 0);
-  state.time = L.time; state.boomT = L.boom;
-  try { const o = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; }); lsSet('tiktik-snap-' + n, JSON.stringify(o)); } catch (e) {}
+
+// bir leveli sıfırdan kur: boş ızgara, levelin kiti ve parası
+export function setupLevel(n) {
+  const L = LEVELS[n], N = COLS * ROWS;
+  state.round = n;
+  state.phase = 'build';
+  state.grid = new Array(N).fill(null);
+  state.rot = new Array(N).fill(null);     // makine yönleri
+  state.heat = new Array(N).fill(0);       // makine ısıları (0-1)
+  state.buf = new Array(N).fill(0);        // Krank'ta biriken enerji
+  state.mod = new Array(N).fill(null);     // takılı modüller
+  state.kit = Object.assign({ crank: 0, press: 0, mint: 0, fan: 0 }, L.kit);
+  state.kit.fan += META.lv.place;          // Fazla Tezgâh: her levelde +1 Fan
+  state.eng = META.pick;
+  state.res = { spark: 0, energy: 0, money: L.money + META.lv.money + (state.eng === 'tuccar' ? 5 : 0) + (TEST ? 10 : 0) };
+  state.timeBonus = 0; state.time = L.time; state.boostCool = false;
+  state.result = null; state.pressure = 0; state.boomT = L.boom;
+  state.steam = []; state.steamR = -1;     // buhar sızıntıları (level başında kurulur)
+  state.offers = null; state.shopOpen = false; state.rerolls = 0; state.places = 0;
+  state.replay = null; state.startLayout = null;
+  state.needIntro = n === 0 && !META.seenIntro;
+  state.tutorialDone = META.tutorialDone;
 }
-// tekrar oynama bitti: ana fabrikaya dön
-export function endReplay() {
-  if (state.replay == null) return;
-  state.replay = null;
-  if (!loadRun()) newRun();
+// kaybedince ya da yıldız için tekrar: Başlat'a basıldığı andaki düzene dön (ısı sıfır)
+export function restoreStart() {
+  const s = state.startLayout;
+  if (!s) { setupLevel(state.round); return; }
+  const L = LEVELS[state.round], N = COLS * ROWS;
+  ['grid', 'rot', 'mod', 'kit', 'steam'].forEach(k => { state[k] = JSON.parse(JSON.stringify(s[k])); });
+  state.steamR = state.round;
+  state.heat = new Array(N).fill(0); state.buf = new Array(N).fill(0);
+  state.phase = 'build'; state.result = null; state.pressure = 0; state.boomT = L.boom;
+  state.res = { spark: 0, energy: 0, money: s.money };
+  state.time = levelTime();
 }
+// eski API (tekrar oynama artık ayrı bir mod değil)
+export function startReplay(n) { setupLevel(n); }
+export function endReplay() { state.replay = null; }
 // yıldız bitleri: 1 hedef, 2 süre, 4 görev. Denemeler arasında birleşir.
 export function starBits(n) {
   if (META.bits[n] != null) return META.bits[n];
@@ -93,44 +115,13 @@ export function starBits(n) {
 export function bitCount(b) { return (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1); }
 // Usta Tamirci: mükemmel alanı çarpanı
 export function PW() { return state.eng === 'tamirci' ? 1.6 : 1; }
-// yıldız: hedef tutunca kalan süreye göre
 // ★1 hedef, ★2 süre, ★3 levelin görevi
 export function starsFor(timeLeft, total, taskOk) { return 1 + (timeLeft / total >= RULES.timeStar ? 1 : 0) + (taskOk ? 1 : 0); }
 // şu anki levelin süresi
 export function levelTime(r = state.round) { return LEVELS[r].time + (r === state.round ? state.timeBonus || 0 : 0); }
+// açık olan levele git
+export function newRun() { setupLevel(Math.min(META.unlocked || 0, LEVELS.length - 1)); }
+export function newArea(a) { setupLevel(a * PER_AREA); }
 
-// yeni fabrika: 1. levelden başlar
-export function newRun() {
-  state.grid = new Array(COLS * ROWS).fill(null);
-  state.round = 0;                                 // şu anki level (0'dan)
-  state.phase = 'build';
-  state.res = { spark: 0, energy: 0, money: RULES.startMoney };
-  state.time = LEVELS[0].time;
-  state.places = RULES.startPlaces + META.lv.place;
-  state.eng = META.pick;
-  state.result = null;
-  state.pressure = 0;
-  state.rot = new Array(COLS * ROWS).fill(null);   // makine yönleri
-  state.heat = new Array(COLS * ROWS).fill(0);     // makine ısıları (0-1)
-  state.buf = new Array(COLS * ROWS).fill(0);      // Krank'ta biriken enerji
-  state.boomT = RULES.chapters[0].boom;
-  state.needIntro = true;
-  state.mod = new Array(COLS * ROWS).fill(null);   // takılı modüller
-  state.offers = null; state.shopOpen = false; state.rerolls = 0;
-  state.tutorialDone = META.tutorialDone;
-  state.steam = []; state.steamR = -1;           // buhar sızıntıları ve hangi level için kuruldukları
-}
-
-// yeni bölge: fabrika sıfırlanır, bölgenin başlangıç parasıyla başlanır
-export function newArea(a) {
-  newRun();
-  state.round = a * PER_AREA;
-  state.res.money = AREAS[a].money;
-  state.time = LEVELS[state.round].time;
-  state.boomT = AREAS[a].boom;
-  state.needIntro = a === 0;
-}
-
-// açılış: kayıtlı fabrika varsa yüklenir; her açılışta önce level haritası gösterilir
-newRun();
-loadRun();
+// açılış: yarım kalan kurulum varsa yüklenir, yoksa açık level kurulur
+if (!loadRun()) newRun();
