@@ -29,6 +29,14 @@ const DEF = [
   ['j', 60, 4, 5, 3, 2, 5], ['h', 60, 4, 6, 1, 2, 5], ['h', 60, 4, 6, 2, 3, 5], ['h', 90, 4, 5, 3, 3, 5], ['h', 60, 4, 5, 3, 2, 5],
   ['i', 90, 4, 7, 1, 2, 5], ['h', 90, 5, 7, 2, 3, 5], ['h', 120, 5, 7, 2, 2, 5], ['j', 90, 5, 7, 2, 3, 5], ['h', 120, 5, 8, 2, 3, 10],
 ];
+// sıkılık (hedef / teorik üretim): testere dişi, her bölgede 2-3 levelde bir yükselir,
+// nefes levellerinde düşer; 0,65'ten 0,92'ye çıkar. İnsana benzer botla ölçüldü (bkz. KALIB).
+const TIGHT = [
+  0.65, 0.65, 0.70, 0.70, 0.60, 0.72, 0.75, 0.72, 0.78, 0.80,
+  0.70, 0.74, 0.78, 0.78, 0.68, 0.80, 0.82, 0.84, 0.74, 0.86,
+  0.80, 0.84, 0.86, 0.86, 0.76, 0.88, 0.90, 0.80, 0.90, 0.92,
+];
+export const KALIB = 1.2;   // tamir sonrası hızlanmalar gerçek hızı teorik hızın ~1,2 katına çıkarıyor (insana benzer bot ölçümü)
 export const LEVELS = [];
 DEF.forEach(([sh, time, C, P, M, F, money], n) => {
   const a = Math.floor(n / PER_AREA), i = n % PER_AREA, A = AREAS[a];
@@ -37,7 +45,7 @@ DEF.forEach(([sh, time, C, P, M, F, money], n) => {
   rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '.') mask[r * 6 + c] = true; }));
   // teorik ✦/sn: Pres 1,5 sn'de bir, Krank saniyede 1 enerji verir, Basıcı 2,5 sn'de 1 enerji harcar
   const rate = Math.max(0.3, Math.min((P as number) / 1.5, (C as number) - (M as number) * 0.4));
-  const tight = Math.min(1.05, 0.62 + 0.04 * n);   // tamir sonrası hızlanmalar teorik hızı aşmayı sağlar
+  const tight = TIGHT[n];
   LEVELS.push({
     area: a, idx: i, time, mask, cols: rows[0].length, rows: rows.length,
     kit: { crank: C, press: P, mint: M, fan: F }, money, rate, tight,
@@ -152,12 +160,10 @@ export function taskState(t, s) {
 
 // hedef: teorik üretim x süre x sıkılık (patron ve yarış levelleri biraz daha hoşgörülü)
 LEVELS.forEach(L => {
-  let t = L.tight;
-  if (L.boss) t *= 0.9;
-  if (L.race) t *= 0.92;
+  const t = L.tight * KALIB;
   L.goal = Math.max(8, Math.round(L.rate * L.time * t));
   if (L.order) {
-    const s = Math.max(4, Math.round(L.goal * 0.35)), m = Math.max(3, Math.round(L.kit.mint * 0.4 * L.time * 0.22));
+    const s = Math.max(4, Math.round(L.goal * 0.45)), m = Math.max(3, Math.round(L.kit.mint * 0.4 * L.time * 0.3));
     L.order = [{ res: 'spark', n: s }, { res: 'money', n: m }, { res: 'spark', n: s }];
   }
 });

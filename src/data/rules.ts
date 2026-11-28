@@ -22,6 +22,7 @@ export const RULES = {
   boilRepair: { perfect: 8, good: 3, bad: 0 }, // tamir kazanı bu kadar % boşaltır
   ventBoil: 30,                        // ❄ Soğut kazanı bu kadar % boşaltır
   spreadFrom: 0.6, spreadHeat: 0.03,   // bu ısının üstündeki makine yan komşularını ısıtır (tam kızgınken +0.03/sn)
+  mgSlow: 0.5,                         // mini oyun açıkken ısı, kazan ve geri sayım bu hızda işler
   fanCool: 0.5,                        // Fan'ın 2x2 alanındaki makineler yarı hızda ısınır
   needAt: 0.7,                         // bu ısıda ! çıkar
   tapAt: 0.35,                         // bu ısının üstünde bakım yapılabilir

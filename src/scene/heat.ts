@@ -73,7 +73,9 @@ export class HeatPart {
     const v = this.cells[i]; if (v) this.tweens.add({ targets: v, angle: { from: -8, to: 8 }, duration: 50, yoyo: true, repeat: 3, onComplete: () => v.setAngle(0) });
   }
   tickHeat(dt) {
-    if (this.mg || this.dialog) return;
+    // mini oyun sırasında da ısınır (yarı hızda); sadece Nuri Usta konuşurken durur
+    if (this.dialog) return;
+    if (this.mg) dt *= RULES.mgSlow;
     this.cells.forEach((v, i) => {
       if (!v) return;
       let h = state.heat[i] || 0;
@@ -133,11 +135,11 @@ export class HeatPart {
   ventBoiler(amount) { state.pressure = Math.max(0, (state.pressure || 0) - amount); }
 
   tickPressure(dt) {
-    if (!this.mg && !this.dialog) this.tickBoiler(dt);
+    if (!this.dialog) this.tickBoiler(this.mg ? dt * RULES.mgSlow : dt);
     if (state.task) state.task.maxP = Math.max(state.task.maxP, state.pressure);
     if (state.pressure >= 100 && !this.dialog) {
       if (!state.pressureTaught) { state.pressureTaught = true; }
-      if (!this.mg) state.boomT = (state.boomT ?? this.boomDelay()) - dt;
+      state.boomT = (state.boomT ?? this.boomDelay()) - (this.mg ? dt * RULES.mgSlow : dt);
       const n = Math.max(1, Math.ceil(state.boomT));
       if (n !== this.lastCount) { this.lastCount = n; beep(1100, 0.12, 'square', 0.15); buzz(40); }
       this.countText.setText(`⚠ ${n}`).setVisible(true).setScale(1 + (state.boomT % 1) * 0.3);
