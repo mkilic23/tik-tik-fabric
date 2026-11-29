@@ -597,89 +597,247 @@ export class Menu extends Phaser.Scene {
     this.popup = k;
   }
 
-  // ===================== HARİTA: dikey level yolu =====================
+  // ===================== HARİTA: dikey level yolu (fabrika içi) =====================
+  // Her bölge kendi duvarıyla: Atölye tuğla/bakır, Şehir çelik paneller/camgöbeği, Festival mor tuğla/fenerler.
+  // Ortada akan bir konveyör bant, levellar bant üstünde dişli düğümler, yanlarında perçinli plakalar.
   pageMap() {
     const W = this.W, H = this.H;
-    this.pageBg(0x5a3fb0, 0x2e2270);
+    this.pageBg(0x2a1a14, 0x120c10);
     const hh = this.header('Harita');
-    const top = hh + 5 * D, bottom = H - this.barH;
+    // başlığın altında ikaz şeridi
+    const hz = this.add.graphics().setDepth(149), hzH = 9 * D;
+    hz.fillStyle(0x1a1010, 1).fillRect(0, hh, W, hzH);
+    for (let x = -hzH; x < W + hzH; x += hzH * 2) hz.fillStyle(0xf2b234, 1).fillPoints([{ x, y: hh + hzH }, { x: x + hzH, y: hh }, { x: x + hzH * 2, y: hh }, { x: x + hzH, y: hh + hzH }] as any, true);
+    const top = hh + hzH, bottom = H - this.barH;
     const view = bottom - top;
-    // arka plan deseni
-    const deco = this.add.graphics();
-    deco.lineStyle(3 * D, 0x3a2a5e, 1);
-    for (let i = 0; i < 14; i++) { const x = (i * 97 * D) % W, y = top + (i * 151 * D) % view; deco.strokeCircle(x, y, 18 * D + (i % 3) * 8 * D); }
     const k = this.add.container(0, 0);
-    const cx = W / 2, step = Math.min(110 * D, view * 0.16), cardH = Math.min(190 * D, view * 0.3), cardW = Math.min(W * 0.62, 260 * D);
+    const cx = W / 2, step = Math.min(118 * D, view * 0.17), cardH = Math.min(200 * D, view * 0.32), cardW = Math.min(W * 0.8, 330 * D);
     const cur = this.curLevel();
-    // içerik aşağıdan yukarı: bölge kartı, sonra 10 level
-    let y = 0; const nodes = [];
-    const g = this.add.graphics(); k.add(g);
-    const items = [];
+    const THEME = [
+      { wall: 0x7a3e2c, mortar: 0x4a2219, acc: 0xe0904a, pipe: 0xb8733a, pipeD: 0x7a4520, glow: 0xffb070, kind: 'brick' },
+      { wall: 0x2e4e72, mortar: 0x1b3150, acc: 0x9fe8f0, pipe: 0x8fa2b8, pipeD: 0x4e5d72, glow: 0x9fe8f0, kind: 'steel' },
+      { wall: 0x56306e, mortar: 0x341a48, acc: 0xffe066, pipe: 0xc9a040, pipeD: 0x806020, glow: 0xffe066, kind: 'brick' },
+    ];
+    // içerik aşağıdan yukarı: bölge tabelası, sonra 10 level
+    let y = 0;
+    const items = [], segs = [];
     AREAS.forEach((A, a) => {
-      y -= cardH * 0.5 + 30 * D; items.push({ type: 'area', a, y }); y -= cardH * 0.5 + 20 * D;
-      for (let i = 0; i < PER_AREA; i++) { const n = a * PER_AREA + i; y -= step; items.push({ type: 'level', n, y }); }
-      y -= 20 * D;
+      const y0 = a === 0 ? 80 * D : y;
+      y -= cardH * 0.5 + 34 * D; items.push({ type: 'area', a, y }); y -= cardH * 0.5 + 34 * D;
+      for (let i = 0; i < PER_AREA; i++) { const n = a * PER_AREA + i; y -= step; items.push({ type: 'level', n, y, a }); }
+      y -= 40 * D;
+      segs.push({ a, y0, y1: y });
     });
-    const contentH = -y + cardH;
-    // ray: alttan yukarı; geçilen kısım yeşil
-    const railW = Math.min(28 * D, W * 0.07);
-    const curItem = items.find(it => it.type === 'level' && it.n === cur);
-    g.fillStyle(0x15102a, 1).fillRoundedRect(cx - railW / 2, y, railW, -y, railW / 2);
-    g.lineStyle(3 * D, 0xe0b450, 1).strokeRoundedRect(cx - railW / 2, y, railW, -y, railW / 2);
-    if (curItem) g.fillStyle(0x5fd38a, 1).fillRoundedRect(cx - railW / 2 + 4 * D, curItem.y, railW - 8 * D, -curItem.y, (railW - 8 * D) / 2);
-    items.forEach(it => {
-      if (it.type === 'area') {
-        const A = AREAS[it.a], open = cur >= it.a * PER_AREA, x0 = cx - cardW / 2, y0 = it.y - cardH / 2;
-        g.fillStyle(0x000000, 0.4).fillRoundedRect(x0, y0 + 6 * D, cardW, cardH, 22 * D);
-        g.fillStyle(open ? 0x5fd38a : 0x3a2760, 1).fillRoundedRect(x0 - 5 * D, y0 - 5 * D, cardW + 10 * D, cardH + 10 * D, 26 * D);
-        g.fillGradientStyle(A.sky, A.sky, 0x120c22, 0x120c22, 1).fillRect(x0 + 6 * D, y0 + 36 * D, cardW - 12 * D, cardH - 72 * D);
-        // küçük sahne: ay, fenerler, siluet
-        g.fillStyle(0xfff2c4, 0.85).fillCircle(x0 + cardW * 0.78, y0 + cardH * 0.36, cardW * 0.06);
-        for (let i = 0; i < 6; i++) { const bw = (cardW - 12 * D) / 6, bh = (cardH * 0.18) * (0.6 + ((i * 7) % 5) / 5); g.fillStyle(0x1b2346, 1).fillRect(x0 + 6 * D + i * bw, y0 + cardH - 36 * D - bh, bw - 2 * D, bh); }
-        [0.25, 0.5, 0.75].forEach(f => { g.fillStyle(A.glow, 1).fillRoundedRect(x0 + cardW * f - 5 * D, y0 + cardH * 0.4, 10 * D, 15 * D, 3 * D); });
-        g.fillStyle(0x3a2760, 1).fillRoundedRect(x0 + 6 * D, y0 + 4 * D, cardW - 12 * D, 30 * D, 12 * D);
-        k.add(this.add.text(cx, y0 + 19 * D, A.name, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
-        g.fillStyle(0x3a2760, 1).fillRoundedRect(cx - cardW * 0.32, y0 + cardH - 32 * D, cardW * 0.64, 26 * D, 12 * D);
-        k.add(this.add.text(cx, y0 + cardH - 19 * D, `Level ${it.a * PER_AREA + 1}-${(it.a + 1) * PER_AREA}`, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5));
-        if (!open) {
-          g.fillStyle(0x05070d, 0.55).fillRect(x0 + 6 * D, y0 + 36 * D, cardW - 12 * D, cardH - 72 * D);
-          k.add(this.add.text(cx, it.y, '🔒', { fontFamily: FONT, fontSize: Math.round(cardH * 0.22) + 'px' }).setOrigin(0.5));
-        } else if (cur >= (it.a + 1) * PER_AREA || (META.stars[(it.a + 1) * PER_AREA - 1] || 0) > 0) {
-          g.fillStyle(0x5fd38a, 1).fillCircle(cx, y0 + cardH + 4 * D, 16 * D);
-          k.add(this.add.text(cx, y0 + cardH + 4 * D, '✓', { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
+    const contentH = -y;
+    const bg = this.add.graphics(); k.add(bg);
+    const deco = this.add.graphics(); k.add(deco);
+    // ---- duvarlar ----
+    segs.forEach(sg => {
+      const T2 = THEME[sg.a], h = sg.y0 - sg.y1;
+      bg.fillGradientStyle(T2.wall, T2.wall, T2.mortar, T2.mortar, 1).fillRect(0, sg.y1, W, h);
+      if (T2.kind === 'brick') {
+        const bw = 46 * D, bh = 22 * D;
+        for (let r = 0, yy = sg.y0 - bh; yy > sg.y1 - bh; r++, yy -= bh) {
+          for (let xx = (r % 2) * -bw / 2; xx < W; xx += bw) {
+            const v = ((r * 31 + Math.round(xx) * 7) % 5) / 5;
+            bg.fillStyle(T2.wall, 0.55 + v * 0.35).fillRoundedRect(xx + 2 * D, Math.max(yy, sg.y1) + 2 * D, bw - 4 * D, Math.min(bh, yy + bh - sg.y1) - 4 * D, 3 * D);
+          }
         }
       } else {
-        const n = it.n, L = LEVELS[n], left = n % 2 === 0, done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur;
-        const pw = Math.min(W * 0.27, 112 * D), ph = Math.min(52 * D, step * 0.5);
-        const px = left ? cx - railW / 2 - 14 * D - pw : cx + railW / 2 + 14 * D;
-        const pc = isCur ? 0xe0b450 : done ? 0xf6ecdb : 0x4a3a72;
-        g.fillStyle(0x000000, 0.35).fillRoundedRect(px, it.y - ph / 2 + 4 * D, pw, ph, ph / 2);
-        g.fillStyle(pc, 1).fillRoundedRect(px, it.y - ph / 2, pw, ph, ph / 2);
-        if (BOSS[n]) g.lineStyle(3 * D, 0xe0564a, 1).strokeRoundedRect(px, it.y - ph / 2, pw, ph, ph / 2);
-        const tc = isCur ? '#2a1a05' : done ? '#3a2760' : '#9c8cc8';
-        k.add(this.add.text(px + pw / 2, it.y - ph * 0.14, `Level ${n + 1}${BOSS[n] ? ' ☠' : ''}`, { fontFamily: FONT, fontSize: Math.round(ph * 0.34) + 'px', fontStyle: '700', color: tc }).setOrigin(0.5));
+        const pw2 = 64 * D, ph2 = 96 * D;
+        for (let yy = sg.y0 - ph2; yy > sg.y1 - ph2; yy -= ph2) for (let xx = 0; xx < W; xx += pw2) {
+          const y2 = Math.max(yy, sg.y1), h2 = Math.min(ph2, yy + ph2 - sg.y1);
+          bg.fillStyle(0x3a5f88, 1).fillRoundedRect(xx + 3 * D, y2 + 3 * D, pw2 - 6 * D, h2 - 6 * D, 4 * D);
+          bg.fillStyle(0xffffff, 0.06).fillRect(xx + 6 * D, y2 + 6 * D, pw2 - 12 * D, 5 * D);
+          bg.fillStyle(0x9fb6d0, 1); [[8, 8], [pw2 / D - 8, 8], [8, h2 / D - 8], [pw2 / D - 8, h2 / D - 8]].forEach(([rx, ry]) => bg.fillCircle(xx + rx * D, y2 + ry * D, 2.2 * D));
+        }
+      }
+      // tabandaki koyu gölge şerit (bölge geçişi)
+      bg.fillStyle(0x000000, 0.35).fillRect(0, sg.y0 - 10 * D, W, 10 * D);
+      // ---- yan borular: flanşlar ve vanalar ----
+      [W * 0.075, W * 0.925].forEach((px, side) => {
+        const pr = 9 * D;
+        bg.fillStyle(T2.pipeD, 1).fillRect(px - pr, sg.y1, pr * 2, h);
+        bg.fillStyle(T2.pipe, 1).fillRect(px - pr + 2 * D, sg.y1, pr * 2 - 7 * D, h);
+        bg.fillStyle(0xffffff, 0.25).fillRect(px - pr + 4 * D, sg.y1, 3 * D, h);
+        for (let yy = sg.y0 - 70 * D; yy > sg.y1; yy -= 140 * D) {
+          bg.fillStyle(T2.pipeD, 1).fillRoundedRect(px - pr - 4 * D, yy - 6 * D, pr * 2 + 8 * D, 12 * D, 3 * D);
+          bg.fillStyle(T2.pipe, 1).fillRoundedRect(px - pr - 4 * D, yy - 6 * D, pr * 2 + 8 * D, 8 * D, 3 * D);
+        }
+        // vana çarkı ve buhar
+        for (let yy = sg.y0 - 230 * D - side * 120 * D; yy > sg.y1 + 60 * D; yy -= 480 * D) {
+          bg.fillStyle(0x8a2a22, 1).fillCircle(px, yy + 2 * D, 13 * D); bg.fillStyle(0xe0564a, 1).fillCircle(px, yy, 13 * D);
+          bg.fillStyle(T2.mortar, 1).fillCircle(px, yy, 8 * D); bg.fillStyle(0xe0564a, 1).fillRect(px - 12 * D, yy - 2 * D, 24 * D, 4 * D).fillRect(px - 2 * D, yy - 12 * D, 4 * D, 24 * D);
+          bg.fillStyle(0xf6ecdb, 1).fillCircle(px, yy, 3.5 * D);
+          const dir = side ? -1 : 1;
+          for (let p = 0; p < 3; p++) {
+            const puff = this.add.circle(px + dir * 16 * D, yy - 18 * D, 7 * D, 0xffffff, 0.5);
+            k.add(puff);
+            this.tweens.add({ targets: puff, x: px + dir * (34 + p * 4) * D, y: yy - 60 * D, scale: { from: 0.6, to: 2 }, alpha: { from: 0.5, to: 0 }, duration: 1800, delay: p * 600, repeat: -1 });
+          }
+        }
+      });
+      // festival: ip fenerleri
+      if (sg.a === 2) for (let yy = sg.y0 - 160 * D; yy > sg.y1 + 40 * D; yy -= 320 * D) {
+        const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push({ x: W * 0.1 + t * W * 0.8, y: yy + Math.sin(t * Math.PI) * 30 * D }); }
+        deco.lineStyle(2 * D, 0x241430, 1).strokePoints(pts as any);
+        pts.forEach((p, i) => { if (i % 2) { const c = [0xffe066, 0xff8a7c, 0x7fe3a5, 0x9fe8f0][i % 4]; deco.fillStyle(c, 0.25).fillCircle(p.x, p.y + 8 * D, 11 * D); deco.fillStyle(c, 1).fillRoundedRect(p.x - 5 * D, p.y + 2 * D, 10 * D, 13 * D, 4 * D); } });
+      }
+      // şehir: duvar lambaları
+      if (sg.a === 1) for (let yy = sg.y0 - 200 * D; yy > sg.y1 + 40 * D; yy -= 300 * D) [W * 0.2, W * 0.8].forEach(lx => {
+        deco.fillStyle(0x9fe8f0, 0.12).fillCircle(lx, yy + 14 * D, 34 * D); deco.fillStyle(0x1b3150, 1).fillRoundedRect(lx - 12 * D, yy - 4 * D, 24 * D, 10 * D, 4 * D); deco.fillStyle(0xdffbff, 1).fillRoundedRect(lx - 8 * D, yy + 6 * D, 16 * D, 7 * D, 3 * D);
+      });
+    });
+    // ---- dönen dişliler (düğüm plakasının karşı tarafında) ----
+    const gear = (x, yy, r, col, dark, speed) => {
+      const gg = this.add.graphics().setPosition(x, yy);
+      const teeth = Math.max(8, Math.round(r / (4 * D)));
+      gg.fillStyle(dark, 1);
+      for (let i = 0; i < teeth; i++) { const an = i * Math.PI * 2 / teeth; gg.fillCircle(Math.cos(an) * r, Math.sin(an) * r + 3 * D, r * 0.2); }
+      gg.fillCircle(0, 3 * D, r * 0.92);
+      gg.fillStyle(col, 1);
+      for (let i = 0; i < teeth; i++) { const an = i * Math.PI * 2 / teeth; gg.fillCircle(Math.cos(an) * r, Math.sin(an) * r, r * 0.2); }
+      gg.fillCircle(0, 0, r * 0.92);
+      gg.fillStyle(dark, 1).fillCircle(0, 0, r * 0.55);
+      gg.fillStyle(col, 1).fillCircle(0, 0, r * 0.4);
+      for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2; gg.fillStyle(dark, 1).fillCircle(Math.cos(an) * r * 0.68, Math.sin(an) * r * 0.68, r * 0.1); }
+      gg.fillStyle(dark, 1).fillCircle(0, 0, r * 0.12);
+      this.tweens.add({ targets: gg, angle: 360 * Math.sign(speed), duration: Math.abs(speed), repeat: -1 });
+      k.add(gg);
+      return gg;
+    };
+    items.forEach(it => {
+      if (it.type !== 'level' || it.n % 3 !== 1) return;
+      const T2 = THEME[it.a], left = it.n % 2 === 0, gx = left ? W * 0.8 : W * 0.2, r = 26 * D + (it.n % 4) * 5 * D;
+      gear(gx, it.y + step * 0.35, r, T2.pipe, T2.pipeD, it.n % 2 ? 9000 : -9000);
+      gear(gx + (left ? -1 : 1) * r * 1.45, it.y + step * 0.35 - r * 0.9, r * 0.55, T2.acc, T2.pipeD, it.n % 2 ? -5000 : 5000);
+    });
+    // ---- konveyör bant ----
+    const railW = Math.min(40 * D, W * 0.1);
+    const curItem = items.find(it => it.type === 'level' && it.n === cur);
+    const belt = this.add.graphics(); k.add(belt);
+    belt.fillStyle(0x000000, 0.4).fillRoundedRect(cx - railW / 2 - 4 * D, y + 6 * D, railW + 8 * D, -y, 10 * D);
+    belt.fillStyle(0x5a6378, 1).fillRect(cx - railW / 2 - 6 * D, y, railW + 12 * D, -y);
+    belt.fillStyle(0x8a93a8, 1).fillRect(cx - railW / 2 - 6 * D, y, 4 * D, -y).fillRect(cx + railW / 2 + 2 * D, y, 4 * D, -y);
+    belt.fillStyle(0x22202c, 1).fillRect(cx - railW / 2, y, railW, -y);
+    for (let yy = -20 * D; yy > y; yy -= 60 * D) { belt.fillStyle(0xc9ced8, 1).fillCircle(cx - railW / 2 - 4 * D, yy, 2.5 * D).fillCircle(cx + railW / 2 + 4 * D, yy, 2.5 * D); }
+    // geçilen kısım: bant yeşil ışıkla parlar
+    if (curItem) { belt.fillStyle(0x5fd38a, 0.22).fillRect(cx - railW / 2, curItem.y, railW, -curItem.y); belt.fillStyle(0x5fd38a, 1).fillRect(cx - railW / 2 - 6 * D, curItem.y, 3 * D, -curItem.y).fillRect(cx + railW / 2 + 3 * D, curItem.y, 3 * D, -curItem.y); }
+    // akan bant çizgileri (yukarı doğru)
+    const gap = 18 * D, stripes = this.add.graphics(); k.add(stripes);
+    for (let yy = 0; yy > y - gap; yy -= gap) stripes.fillStyle(0x3a3848, 1).fillPoints([{ x: cx - railW / 2 + 4 * D, y: yy }, { x: cx, y: yy - 7 * D }, { x: cx + railW / 2 - 4 * D, y: yy }, { x: cx + railW / 2 - 4 * D, y: yy + 4 * D }, { x: cx, y: yy - 3 * D }, { x: cx - railW / 2 + 4 * D, y: yy + 4 * D }] as any, true);
+    this.tweens.add({ targets: stripes, y: -gap, duration: 900, repeat: -1 });
+    // ---- bölge tabelaları ve level düğümleri ----
+    const rivets = (gg, x0, y0, w, h, c = 0xe8edf5) => { gg.fillStyle(c, 1); [[x0 + 7 * D, y0 + 7 * D], [x0 + w - 7 * D, y0 + 7 * D], [x0 + 7 * D, y0 + h - 7 * D], [x0 + w - 7 * D, y0 + h - 7 * D]].forEach(([a1, b1]) => gg.fillCircle(a1, b1, 2.6 * D)); };
+    const g = this.add.graphics(); k.add(g);
+    items.forEach(it => {
+      if (it.type === 'area') {
+        const A = AREAS[it.a], T2 = THEME[it.a], open = cur >= it.a * PER_AREA || TEST, x0 = cx - cardW / 2, y0 = it.y - cardH / 2;
+        // tabela: zincirle asılı, metal çerçeve, ampul dizisi
+        g.lineStyle(3 * D, 0x2a2430, 1).lineBetween(x0 + cardW * 0.2, y0 - 34 * D, x0 + cardW * 0.2, y0).lineBetween(x0 + cardW * 0.8, y0 - 34 * D, x0 + cardW * 0.8, y0);
+        g.fillStyle(0x000000, 0.45).fillRoundedRect(x0, y0 + 8 * D, cardW, cardH, 20 * D);
+        g.fillStyle(0x2a2430, 1).fillRoundedRect(x0 - 6 * D, y0 - 6 * D, cardW + 12 * D, cardH + 12 * D, 24 * D);
+        g.fillStyle(open ? T2.pipe : 0x4a4f60, 1).fillRoundedRect(x0, y0, cardW, cardH, 20 * D);
+        g.fillStyle(0xffffff, 0.18).fillRoundedRect(x0 + 6 * D, y0 + 4 * D, cardW - 12 * D, 8 * D, 4 * D);
+        // iç sahne: gökyüzü, fabrika silueti, bacalar ve duman
+        const ix = x0 + 14 * D, iy = y0 + 40 * D, iw = cardW - 28 * D, ih = cardH - 80 * D;
+        g.fillGradientStyle(A.sky, A.sky, 0x1a1030, 0x1a1030, 1).fillRect(ix, iy, iw, ih);
+        g.fillStyle(0xfff2c4, 0.9).fillCircle(ix + iw * 0.82, iy + ih * 0.3, ih * 0.13);
+        for (let i = 0; i < 9; i++) { const bw2 = iw / 9, bh2 = ih * (0.25 + ((i * 7) % 5) * 0.07); g.fillStyle(0x221a3a, 1).fillRect(ix + i * bw2, iy + ih - bh2, bw2 + 1, bh2); if (i % 2 === 0) { g.fillStyle(A.glow, 0.9).fillRect(ix + i * bw2 + bw2 * 0.3, iy + ih - bh2 * 0.7, bw2 * 0.18, bw2 * 0.18); } }
+        // fabrika: testere çatı + iki baca
+        const fx = ix + iw * 0.12, fw = iw * 0.5, fy = iy + ih * 0.58;
+        g.fillStyle(0x15102a, 1).fillRect(fx, fy, fw, iy + ih - fy);
+        for (let i = 0; i < 4; i++) g.fillTriangle(fx + i * fw / 4, fy, fx + (i + 1) * fw / 4, fy, fx + (i + 1) * fw / 4, fy - ih * 0.14);
+        g.fillRect(fx + fw * 0.1, iy + ih * 0.22, fw * 0.08, fy - iy - ih * 0.22).fillRect(fx + fw * 0.32, iy + ih * 0.3, fw * 0.07, fy - iy - ih * 0.3);
+        for (let i = 0; i < 4; i++) g.fillStyle(A.glow, 1).fillRect(fx + fw * (0.12 + i * 0.22), fy + (iy + ih - fy) * 0.35, fw * 0.1, (iy + ih - fy) * 0.25);
+        for (let p = 0; p < 2; p++) {
+          const sx = fx + fw * (0.14 + p * 0.21), sy = iy + ih * (0.2 + p * 0.08);
+          const sp = this.add.circle(sx, sy, 6 * D, 0xd8d0e8, 0.7); k.add(sp);
+          this.tweens.add({ targets: sp, y: sy - ih * 0.25, x: sx + 10 * D, scale: { from: 0.7, to: 2.2 }, alpha: { from: 0.7, to: 0 }, duration: 2200, delay: p * 900, repeat: -1 });
+        }
+        g.lineStyle(4 * D, 0x2a2430, 1).strokeRect(ix, iy, iw, ih);
+        // ampuller
+        for (let i = 0; i < 9; i++) { const bx = x0 + 18 * D + i * (cardW - 36 * D) / 8; g.fillStyle(open ? T2.glow : 0x6a6e80, open ? 0.35 : 1).fillCircle(bx, y0 + 22 * D, 8 * D); g.fillStyle(open ? 0xfff6d8 : 0x8a8ea0, 1).fillCircle(bx, y0 + 22 * D, 4.5 * D); }
+        rivets(g, x0, y0 + cardH - 40 * D, cardW, 40 * D);
+        // ad plakası
+        const nameT = this.add.text(cx, y0 + cardH - 21 * D, A.name, { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2a2430', strokeThickness: 5 * D }).setOrigin(0.5);
+        k.add(nameT);
+        const tagW = 96 * D;
+        g.fillStyle(0x2a2430, 1).fillRoundedRect(cx - tagW / 2, y0 + cardH + 2 * D, tagW, 22 * D, 11 * D);
+        k.add(this.add.text(cx, y0 + cardH + 13 * D, `Level ${it.a * PER_AREA + 1}-${(it.a + 1) * PER_AREA}`, { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5));
+        if (!open) {
+          g.fillStyle(0x05070d, 0.6).fillRect(ix, iy, iw, ih);
+          k.add(this.add.text(cx, iy + ih / 2, '🔒', { fontFamily: FONT, fontSize: Math.round(ih * 0.4) + 'px' }).setOrigin(0.5));
+        } else if (cur >= (it.a + 1) * PER_AREA || (META.stars[(it.a + 1) * PER_AREA - 1] || 0) > 0) {
+          g.fillStyle(0x2e8a52, 1).fillCircle(x0 + cardW - 8 * D, y0 + 8 * D, 18 * D); g.fillStyle(0x5fd38a, 1).fillCircle(x0 + cardW - 8 * D, y0 + 6 * D, 18 * D);
+          k.add(this.add.text(x0 + cardW - 8 * D, y0 + 6 * D, '✓', { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
+        }
+      } else {
+        const n = it.n, L = LEVELS[n], T2 = THEME[it.a], left = n % 2 === 0, done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur, boss = !!BOSS[n] || L.hard;
         const st = META.stars[n] || 0;
-        k.add(this.add.text(px + pw / 2, it.y + ph * 0.24, done || st ? '★'.repeat(st) + '☆'.repeat(3 - st) : `⏱ ${L.time} sn`, { fontFamily: FONT, fontSize: Math.round(ph * 0.26) + 'px', fontStyle: '700', color: done || st ? '#e0a72a' : tc }).setOrigin(0.5));
-        // ray üzerinde işaret
-        if (done) { g.fillStyle(0x2e8a52, 1).fillCircle(cx, it.y, railW * 0.62); g.fillStyle(0x5fd38a, 1).fillCircle(cx, it.y, railW * 0.5); k.add(this.add.text(cx, it.y, '✓', { fontFamily: FONT, fontSize: Math.round(railW * 0.7) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5)); }
-        else if (isCur) {
-          const m = this.add.graphics().setPosition(cx, it.y);
-          m.fillStyle(0x9a7424, 1).fillCircle(0, 2 * D, railW * 0.78); m.fillStyle(0xffd84a, 1).fillCircle(0, 0, railW * 0.75);
-          m.fillStyle(0x6e3518, 1).fillTriangle(-railW * 0.35, railW * 0.18, railW * 0.35, railW * 0.18, 0, -railW * 0.35);
-          this.tweens.add({ targets: m, scale: { from: 1, to: 1.15 }, duration: 600, yoyo: true, repeat: -1 });
-          k.add(m);
-        } else g.fillStyle(0x4a3a72, 1).fillCircle(cx, it.y, railW * 0.3);
-        // her 5 levelde hurda ödülü
+        // yan plaka: perçinli metal, bandın kenarına kısa bir kolla bağlı
+        const pw = Math.min(W * 0.3, 124 * D), ph = Math.min(58 * D, step * 0.52);
+        const px = left ? cx - railW / 2 - 22 * D - pw : cx + railW / 2 + 22 * D;
+        const plate = isCur ? 0xffd84a : done ? 0xdfe4ec : 0x3e4356, plateD = isCur ? 0x9a7424 : done ? 0x7e8798 : 0x23263a;
+        g.fillStyle(0x5a6378, 1).fillRect(left ? px + pw : cx + railW / 2 + 6 * D, it.y - 4 * D, 16 * D, 8 * D);
+        g.fillStyle(0x000000, 0.35).fillRoundedRect(px, it.y - ph / 2 + 5 * D, pw, ph, 12 * D);
+        g.fillStyle(plateD, 1).fillRoundedRect(px, it.y - ph / 2 + 3 * D, pw, ph, 12 * D);
+        g.fillStyle(plate, 1).fillRoundedRect(px, it.y - ph / 2, pw, ph, 12 * D);
+        if (boss) {
+          // ikaz şeritli üst kenar
+          g.fillStyle(0x1a1010, 1).fillRoundedRect(px, it.y - ph / 2, pw, 9 * D, { tl: 12 * D, tr: 12 * D, bl: 0, br: 0 } as any);
+          for (let xx = px + 6 * D; xx < px + pw - 12 * D; xx += 14 * D) g.fillStyle(0xe0564a, 1).fillPoints([{ x: xx, y: it.y - ph / 2 + 9 * D }, { x: xx + 6 * D, y: it.y - ph / 2 }, { x: xx + 12 * D, y: it.y - ph / 2 }, { x: xx + 6 * D, y: it.y - ph / 2 + 9 * D }] as any, true);
+        } else g.fillStyle(0xffffff, 0.35).fillRoundedRect(px + 10 * D, it.y - ph / 2 + 4 * D, pw - 20 * D, 5 * D, 2.5 * D);
+        rivets(g, px, it.y - ph / 2, pw, ph, isCur ? 0x9a7424 : done ? 0x9aa3b4 : 0x5a607a);
+        const tc = isCur ? '#3a2205' : done ? '#2a2f44' : '#9aa0bc';
+        if (done || st) {
+          // yıldızlar büyük ve renkli
+          [0, 1, 2].forEach(i => { const sx = px + pw / 2 + (i - 1) * 24 * D, sy = it.y + (boss ? 12 : 6) * D - (i === 1 ? 4 * D : 0); k.add(this.add.text(sx, sy, '★', { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: i < st ? '#f2b234' : '#b8bfcc', stroke: i < st ? '#8a5a10' : '#9aa3b4', strokeThickness: 3 * D }).setOrigin(0.5)); });
+          k.add(this.add.text(px + pw / 2, it.y - ph * (boss ? 0.16 : 0.3), boss ? '☠ ZOR' : `Level ${n + 1}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: boss ? '#c0392b' : '#6a7186' }).setOrigin(0.5));
+        } else {
+          k.add(this.add.text(px + pw / 2, it.y - ph * 0.13, isCur ? 'OYNA ▶' : boss ? '☠ ZOR' : `Level ${n + 1}`, { fontFamily: FONT, fontSize: Math.round(ph * (isCur ? 0.32 : 0.28)) + 'px', fontStyle: '700', color: boss && !isCur ? '#ff8a7c' : tc }).setOrigin(0.5));
+          k.add(this.add.text(px + pw / 2, it.y + ph * 0.25, `⏱ ${L.time} sn`, { fontFamily: FONT, fontSize: Math.round(ph * 0.22) + 'px', fontStyle: '700', color: tc }).setOrigin(0.5));
+        }
+        // bant üstünde dişli düğüm: numara ortada
+        const nr = railW * 0.78;
+        const ncol = isCur ? 0xffd84a : done ? 0x5fd38a : boss ? 0xb04038 : 0x6a7088, ndk = isCur ? 0x9a7424 : done ? 0x2e8a52 : boss ? 0x6a1a14 : 0x3a3f55;
+        const node = this.add.container(cx, it.y);
+        const ng = this.add.graphics();
+        ng.fillStyle(ndk, 1); for (let i = 0; i < 10; i++) { const an = i * Math.PI / 5; ng.fillCircle(Math.cos(an) * nr, Math.sin(an) * nr + 3 * D, nr * 0.26); } ng.fillCircle(0, 3 * D, nr * 0.95);
+        ng.fillStyle(ncol, 1); for (let i = 0; i < 10; i++) { const an = i * Math.PI / 5; ng.fillCircle(Math.cos(an) * nr, Math.sin(an) * nr, nr * 0.26); } ng.fillCircle(0, 0, nr * 0.95);
+        ng.fillStyle(ndk, 1).fillCircle(0, 0, nr * 0.7);
+        ng.fillStyle(0xffffff, isCur ? 1 : done ? 0.95 : 0.25).fillCircle(0, 0, nr * 0.62);
+        node.add(ng);
+        node.add(this.add.text(0, 0, done ? '✓' : `${n + 1}`, { fontFamily: FONT, fontSize: Math.round(nr * (done ? 0.75 : 0.62)) + 'px', fontStyle: '700', color: isCur ? '#6e3518' : done ? '#2e8a52' : '#c9cde0' }).setOrigin(0.5));
+        if (!done && !isCur && !TEST) node.add(this.add.text(nr * 0.7, -nr * 0.7, '🔒', { fontFamily: FONT, fontSize: Math.round(nr * 0.5) + 'px' }).setOrigin(0.5));
+        k.add(node);
+        if (isCur) {
+          // şu anki level: ışık halkası, dönen dişli, Nuri'nin işaret oku
+          const halo = this.add.circle(cx, it.y, nr * 1.6, 0xffd84a, 0.25); k.addAt(halo, k.list.indexOf(node));
+          this.tweens.add({ targets: halo, scale: { from: 0.9, to: 1.35 }, alpha: { from: 0.45, to: 0 }, duration: 1100, repeat: -1 });
+          this.tweens.add({ targets: ng, angle: 360, duration: 6000, repeat: -1 });
+          this.tweens.add({ targets: node, scale: { from: 1, to: 1.1 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+          const pin = this.add.graphics().setPosition(cx, it.y - nr * 1.9);
+          pin.fillStyle(0x8a2a22, 1).fillCircle(0, 2 * D, 14 * D); pin.fillStyle(0xe0564a, 1).fillCircle(0, 0, 14 * D).fillTriangle(-10 * D, 8 * D, 10 * D, 8 * D, 0, 24 * D);
+          pin.fillStyle(0xffffff, 1).fillCircle(0, 0, 6 * D);
+          k.add(pin);
+          this.tweens.add({ targets: pin, y: pin.y - 8 * D, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        }
+        // her 5 levelde hurda sandığı
         if ((n + 1) % 5 === 0) {
-          const rx = left ? cx + railW / 2 + 40 * D : cx - railW / 2 - 40 * D;
-          const got = (META.stars[n] || 0) > 0;
-          g.fillStyle(got ? 0x2e8a52 : 0x3a2760, 1).fillCircle(rx, it.y, 22 * D);
-          g.lineStyle(3 * D, got ? 0x5fd38a : 0xe0b450, 1).strokeCircle(rx, it.y, 22 * D);
-          k.add(this.add.text(rx, it.y - 3 * D, '🔩', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px' }).setOrigin(0.5));
-          k.add(this.add.text(rx, it.y + 26 * D, got ? 'alındı' : '+5', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5));
+          const rx = left ? cx + railW / 2 + 52 * D : cx - railW / 2 - 52 * D;
+          const got = (META.stars[n] || 0) > 0, cw2 = 46 * D, ch2 = 34 * D;
+          g.fillStyle(0x000000, 0.35).fillRoundedRect(rx - cw2 / 2, it.y - ch2 / 2 + 4 * D, cw2, ch2, 6 * D);
+          g.fillStyle(got ? 0x2e8a52 : 0x7a4520, 1).fillRoundedRect(rx - cw2 / 2, it.y - ch2 / 2, cw2, ch2, 6 * D);
+          g.fillStyle(got ? 0x5fd38a : 0xb8733a, 1).fillRoundedRect(rx - cw2 / 2 + 3 * D, it.y - ch2 / 2 + 3 * D, cw2 - 6 * D, ch2 * 0.35, 4 * D);
+          g.fillStyle(0xe0b450, 1).fillRect(rx - cw2 / 2, it.y - 2 * D, cw2, 4 * D).fillRoundedRect(rx - 5 * D, it.y - 5 * D, 10 * D, 10 * D, 2 * D);
+          k.add(this.add.text(rx, it.y - ch2 / 2 - 2 * D, '🔩', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px' }).setOrigin(0.5, 1));
+          const lb = got ? 'alındı' : '+5';
+          g.fillStyle(0x1a1030, 0.85).fillRoundedRect(rx - 22 * D, it.y + ch2 / 2 + 3 * D, 44 * D, 18 * D, 9 * D);
+          k.add(this.add.text(rx, it.y + ch2 / 2 + 12 * D, lb, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5));
         }
         if (isCur || done || TEST) {
-          const hit = this.add.rectangle(px + pw / 2, it.y, pw + 30 * D, ph + 20 * D, 0, 0).setInteractive();
+          const hit = this.add.rectangle(left ? px + pw / 2 + 20 * D : px + pw / 2 - 20 * D, it.y, pw + railW + 50 * D, ph + 24 * D, 0, 0).setInteractive();
           hit.on('pointerup', () => { if (!this.drag || !this.drag.moved) this.play(n); });
           k.add(hit);
         }
@@ -688,12 +846,11 @@ export class Menu extends Phaser.Scene {
     // kaydırma
     const mask = this.make.graphics({ add: false } as any); mask.fillStyle(0xffffff).fillRect(0, top, W, view);
     k.setMask(mask.createGeometryMask());
-    this.scrollBox = { k, base: bottom - 10 * D, min: 0, max: Math.max(0, contentH - view + 40 * D) };
+    this.scrollBox = { k, base: bottom - 34 * D, min: 0, max: Math.max(0, contentH - view + 34 * D) };
     k.y = this.scrollBox.base;
     // açılışta şu anki leveli ortala
     const target = curItem ? -curItem.y - view * 0.45 : 0;
     this.setScroll(Phaser.Math.Clamp(target, 0, this.scrollBox.max));
-    // üstte/altta ipucu düğmeleri
   }
 
   setScroll(v) {
