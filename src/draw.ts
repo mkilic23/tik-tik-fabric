@@ -268,17 +268,19 @@ export function factoryShape(x0, y0, fw, fh) {
 }
 // s = ikonun boyu; (0,0) merkez. grey: başarısız görev
 export function taskIcon(scene, type, x, y, s, grey = false) {
-  const k = scene.add.container(x, y);
+  const k: any = scene.add.container(x, y);
+  k.iw = s;
+  if (type === 'perfect') {   // ikon yerine kelime: mini oyundaki MÜKEMMEL ile aynı yeşil
+    const t = scene.add.text(0, 0, 'Mükemmel', { fontFamily: FONT, fontSize: Math.round(s * 0.73) + 'px', fontStyle: '700', color: grey ? '#8a8fa0' : '#7fe3a5' }).setOrigin(0.5);
+    k.add(t); k.iw = t.width; return k;
+  }
   if (type === 'money') {
     const t = scene.add.text(0, 0, '💎', { fontFamily: FONT, fontSize: Math.round(s * 0.9) + 'px' }).setOrigin(0.5);
     k.add(t); if (grey) t.setAlpha(0.45); return k;
   }
   const g = scene.add.graphics(); k.add(g);
   const r = s / 2;
-  if (type === 'perfect') {
-    g.fillStyle(grey ? 0x6a7088 : 0x5fd38a, 1).fillCircle(0, 0, r);
-    g.lineStyle(s * 0.14, 0xffffff, 1).beginPath().moveTo(-r * 0.45, 0).lineTo(-r * 0.1, r * 0.35).lineTo(r * 0.5, -r * 0.35).strokePath();
-  } else if (type === 'cool') {
+  if (type === 'cool') {
     const red = grey ? 0x8a8fa0 : 0xe0564a;
     g.fillStyle(0xffffff, 1).fillRoundedRect(-s * 0.13, -r, s * 0.26, s * 0.72, s * 0.13).fillCircle(0, r * 0.56, s * 0.24);
     g.fillStyle(red, 1).fillCircle(0, r * 0.56, s * 0.16).fillRect(-s * 0.05, -r * 0.2, s * 0.1, r * 0.7);

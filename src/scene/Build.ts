@@ -729,8 +729,9 @@ export class Build extends Phaser.Scene {
     const t = LEVELS[state.round].task, h = 40 * D;
     const k = this.add.container(x, y).setDepth(6);
     const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0);
-    const icon = taskIcon(this, t.type, 50 * D, 0, 22 * D);
-    const txt = this.add.text(68 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: T.hud }).setOrigin(0, 0.5);
+    const icon = taskIcon(this, t.type, 0, 0, 22 * D);
+    icon.x = 41 * D + icon.iw / 2;
+    const txt = this.add.text(41 * D + icon.iw + 6 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: T.hud }).setOrigin(0, 0.5);
     const bar = this.add.graphics();
     k.add([bg, star, icon, txt, bar]);
     const hit = this.add.zone(0, -h / 2, 10, h).setOrigin(0).setInteractive();
@@ -754,12 +755,16 @@ export class Build extends Phaser.Scene {
     if (failed) col = '#ff8a7c';
     const mode = failed ? 'fail' : live && ts.ok && (t.type === 'perfect' || t.type === 'money') ? 'done' : 'run';
     c.txt.setText(val).setColor(col);
-    const bw = t.type === 'pressure' ? 60 * D : 0;
-    const w = Math.min(this.W * 0.5, 68 * D + c.txt.width + (bw ? 8 * D + bw : 0) + 14 * D), h = c.h;
+    const bw = t.type === 'pressure' ? 60 * D : 0, tx0 = c.txt.x;
+    if (!c.small && tx0 + c.txt.width + (bw ? 8 * D + bw : 0) + 14 * D > this.W * 0.5) {   // sığmazsa 14D
+      c.small = true; c.txt.setFontSize(Math.round(14 * D)); c.icon.setScale(14 / 16);
+      c.icon.x = 41 * D + c.icon.iw * c.icon.scale / 2; c.txt.x = 41 * D + c.icon.iw * c.icon.scale + 6 * D;
+    }
+    const w = Math.min(this.W * 0.5, c.txt.x + c.txt.width + (bw ? 8 * D + bw : 0) + 14 * D), h = c.h;
     // basınç: dolgu = şu anki basınç (kazanla aynı renk eşikleri), kırmızı çizgi = sınır
     c.bar.clear();
     if (bw) {
-      const bx = Math.min(68 * D + c.txt.width + 8 * D, w - 14 * D - bw), p = Math.min(1, (state.pressure || 0) / 100);
+      const bx = Math.min(c.txt.x + c.txt.width + 8 * D, w - 14 * D - bw), p = Math.min(1, (state.pressure || 0) / 100);
       c.bar.fillStyle(0x0b0f1c, 1).fillRoundedRect(bx, -4 * D, bw, 8 * D, 4 * D);
       if (p > 0) c.bar.fillStyle(failed ? 0x8a8fa0 : p > 0.85 ? 0xe0564a : p > 0.65 ? 0xff8a3c : 0x4fb0e8, 1).fillRoundedRect(bx, -4 * D, Math.max(8 * D, bw * p), 8 * D, 4 * D);
       c.bar.fillStyle(0xe0564a, 1).fillRect(bx + bw * t.n / 100 - 1 * D, -7 * D, 2 * D, 14 * D);

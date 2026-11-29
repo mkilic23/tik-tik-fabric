@@ -93,7 +93,7 @@ export class FlowPart {
         if (best >= 0) return { key: 'fan' + best, drag: [slotPos('fan'), this.cellCenter(best)], cells: [best], ring: 'fan' };
       }
       if (this.modChips && this.modChips.list.length) { const z = this.modChips.list.find(o => o.type === 'Zone'); if (z) return { key: 'chip', tap: { x: z.x, y: z.y } }; }
-      if (state.grid.some(Boolean)) return { key: 'go', tap: { x: this.goBtn.x, y: this.goBtn.y }, go: true };
+      if (state.grid.some(Boolean)) { const bw = Math.min(this.W * 0.38, 170 * D); return { key: 'go', tap: { x: this.goBtn.x - bw * 0.42, y: this.goBtn.y + 6 * D }, angle: 35, go: true }; }
       return null;
     }
     if (state.phase === 'run') {
@@ -102,7 +102,7 @@ export class FlowPart {
       let hot = -1, hh = 0;
       state.grid.forEach((t, i) => { const h = state.heat[i] || 0; if (t && h >= RULES.needAt && h > hh) { hh = h; hot = i; } });
       if (n === 3 && hh >= 0.9 && !(state.task && state.task.vents) && state.res.money >= this.ventCost()) return { key: 'vent', tap: { x: this.ventBtn.x, y: this.ventBtn.y } };
-      if (n === 5 && state.pressure >= 30 && !state.boilShown) { this.time.delayedCall(2500, () => { state.boilShown = true; }); return { key: 'boil', tap: { x: this.fac.x + this.fac.w / 2, y: this.fac.y + this.fac.h * 0.6 } }; }
+      if (n === 5 && state.pressure >= 30 && !state.boilShown) { this.time.delayedCall(2500, () => { state.boilShown = true; }); const tk = LEVELS[n].task, ny = tk.type === 'pressure' ? this.facLevel(tk.n / 100) : this.fac.y + this.fac.h * 0.6; return { key: 'boil', tap: { x: this.fac.x - 6 * D, y: ny + 2 * D }, angle: 35 }; }
       if (hot >= 0 && (n <= 1 || !state.serviceTaught)) return { key: 'hot' + hot, tap: this.cellCenter(hot), cells: [hot] };
     }
     return null;
@@ -135,7 +135,7 @@ export class FlowPart {
         { x: a.x, y: a.y, duration: 10 },
       ] });
     } else if (g.tap) {
-      h.setPosition(g.tap.x, g.tap.y);
+      h.setPosition(g.tap.x, g.tap.y).setAngle(g.angle || 0);
       this.tweens.add({ targets: h, y: g.tap.y + 12 * D, scale: 0.9, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
   }
@@ -396,9 +396,10 @@ export class FlowPart {
       t2.y -= 12 * D;
       const sx = t2.x + t2.width / 3, sy = t2.y + t2.height / 2 + 6 * D, isz = 18 * D;
       const vt = this.add.text(0, sy, val, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: R.starTask ? '#ffe3a8' : '#8a8fa0' }).setOrigin(0, 0.5);
-      const w = isz + 4 * D + vt.width;
-      vt.setX(sx - w / 2 + isz + 4 * D);
-      k.add([taskIcon(this, tk.type, sx - w / 2 + isz / 2, sy, isz, !R.starTask), vt]);
+      const ic = taskIcon(this, tk.type, 0, sy, isz, !R.starTask), w = ic.iw + 4 * D + vt.width;
+      ic.x = sx - w / 2 + ic.iw / 2;
+      vt.setX(sx - w / 2 + ic.iw + 4 * D);
+      k.add([ic, vt]);
     }
     // ikinci sıra: yıldız için tekrar ve harita
     const y2 = cy + ch * 0.2 + bh * 1.2, sw = cw * 0.4;

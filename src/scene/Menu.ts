@@ -232,9 +232,10 @@ export class Menu extends Phaser.Scene {
       const tt = this.add.text(x, y + st.height, r, { fontFamily: FONT, fontSize: Math.round(fsS * 0.95) + 'px', fontStyle: '700', color: i === 2 ? '#ffe3a8' : '#c9bde8', align: 'center', wordWrap: { width: cwc - 6 * D } }).setOrigin(0.5, 0);
       k.add([st, tt]);
       if (i === 2) {   // görev: çizilmiş ikon + kısa yazı
-        const isz = 20 * D, tw = Math.min(tt.width, cwc - 6 * D - isz - 4 * D);
-        tt.setWordWrapWidth(cwc - 6 * D - isz - 4 * D).setX(x + (isz + 4 * D) / 2);
-        k.add(taskIcon(this, L.task.type, tt.x - tt.width / 2 - 4 * D - isz / 2, tt.y + tt.height / 2, isz));
+        const ic = taskIcon(this, L.task.type, 0, 0, 20 * D), iw = ic.iw;
+        tt.setWordWrapWidth(Math.max(30 * D, cwc - 6 * D - iw - 4 * D)).setX(x + (iw + 4 * D) / 2);
+        ic.setPosition(tt.x - tt.width / 2 - 4 * D - iw / 2, tt.y + tt.height / 2);
+        k.add(ic);
       }
       rowH = Math.max(rowH, st.height + tt.height);
     });
