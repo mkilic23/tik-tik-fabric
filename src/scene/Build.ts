@@ -34,6 +34,10 @@ export class Build extends Phaser.Scene {
     }
     this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
+    // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
+    const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
+    document.addEventListener('visibilitychange', onHide);
+    this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onHide));
     const pad = 16 * D;
     this.pad = pad;
     const trayH = Math.min(H * 0.175, 140 * D);
@@ -451,35 +455,42 @@ export class Build extends Phaser.Scene {
   }
 
   // oyun içi ayarlar: büyük panel, açıkken oyun durur (this.dialog)
-  openGameSettings(ask = false) {
+  openGameSettings(ask: any = false) {
     sfx.tap();
     if (this.setPanel) this.setPanel.destroy();
-    const W = this.W, H = this.H, cx = W / 2;
+    const W = this.W, H = this.H, cx = W / 2, run = state.phase === 'run';
     const k = this.add.container(0, 0).setDepth(400);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 380 * D), ch = Math.min(cw * 1.15, H * 0.7), cy = H * 0.48, y0 = cy - ch / 2;
+    const cw = Math.min(W - this.pad * 2, 380 * D), ib = Math.min(cw * 0.23, 84 * D), bh = Math.min(58 * D, H * 0.075), bw = cw * 0.78, gp = bh * 0.32;
+    // içerik yüksekliği: başlık, ikonlar, düğmeler (+ onay yazısı)
+    const btns = run ? 3 : 2, note = ask ? bh * 0.6 : 0;
+    const ch = cw * 0.2 + ib + gp * 2 + btns * bh + (btns - 1) * gp + note + gp * 1.6;
+    const y0 = H * 0.48 - ch / 2;
     const g = this.add.graphics();
     g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, y0 + 6 * D, cw, ch, 24 * D);
     g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, y0, cw, ch, 24 * D);
     g.lineStyle(3 * D, 0xb9a8e0, 1).strokeRoundedRect(cx - cw / 2, y0, cw, ch, 24 * D);
     const gr = this.add.graphics(); drawGear(gr, cx, y0, cw * 0.075);
-    const t = this.add.text(cx, y0 + ch * 0.13, 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.1) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-    const ib = Math.min(cw * 0.23, 84 * D);
-    const icons = setToggles(this, cx, y0 + ch * 0.35, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); saveSet(); this.openGameSettings(ask); sfx.tap(); });
-    const bw = cw * 0.78, bh = Math.min(58 * D, ch * 0.13);
+    const t = this.add.text(cx, y0 + cw * 0.13, run ? 'Duraklatıldı' : 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.09) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+    let y = y0 + cw * 0.2 + gp + ib / 2;
+    const icons = setToggles(this, cx, y, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); saveSet(); this.openGameSettings(ask); sfx.tap(); });
+    y += ib / 2 + gp * 1.4 + bh / 2;
     const close = () => { k.destroy(); this.setPanel = null; this.dialog = null; };
-    const go = makeButton(this, cx, y0 + ch * 0.6, bw, bh, '▶ Devam', BTN_GO, () => { sfx.tap(); close(); });
-    const run = state.phase === 'run';
+    const parts: any[] = [dim, g, gr, t, ...icons];
+    parts.push(makeButton(this, cx, y, bw, bh, '▶ Devam', BTN_GO, () => { sfx.tap(); close(); }));
     const RED = { base: 0xe0564a, dark: 0x8a2a22, text: '#fff2e8' };
-    const home = makeButton(this, cx, y0 + ch * 0.79, bw, bh, ask ? 'Emin misin? Tekrar bas' : '⌂ Ana menü', ask ? RED : BTN_BRASS, () => {
-      if (run && !ask) { this.openGameSettings(true); return; }
-      sfx.tap(); close();
-      if (run) restoreStart();
-      saveRun();
-      this.scene.start('menu', { tab: 'home' });
-    });
-    const parts: any[] = [dim, g, gr, t, ...icons, go, home];
-    if (ask) parts.push(this.add.text(cx, y0 + ch * 0.91, 'Level baştan başlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5));
+    // koşu sırasında Yeniden başla ve Ana menü onay ister (Başlat anına döner)
+    const confirmBtn = (key, label, act) => {
+      y += bh + gp;
+      const on = ask === key;
+      parts.push(makeButton(this, cx, y, bw, bh, on ? 'Emin misin? Tekrar bas' : label, on ? RED : BTN_BRASS, () => {
+        if (run && !on) { this.openGameSettings(key); return; }
+        sfx.tap(); close(); act();
+      }));
+      if (on) { parts.push(this.add.text(cx, y + bh * 0.5 + note * 0.55, 'Level baştan başlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5)); y += note; }
+    };
+    if (run) confirmBtn('restart', '↻ Yeniden başla', () => { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); });
+    confirmBtn('home', '⌂ Ana menü', () => { if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); });
     k.add(parts);
     this.setPanel = k; this.dialog = k;
   }
