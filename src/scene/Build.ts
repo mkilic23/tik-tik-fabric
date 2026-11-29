@@ -51,9 +51,6 @@ export class Build extends Phaser.Scene {
     this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 100 * D));
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
     this.gy = Math.round(gridTop + Math.max(0, availH - this.cell * this.grows));   // ızgara tepsinin hemen üstünde; boşluk üstte kalır
-    // en kötü durum (6x6) ızgaranın üst kenarı: mini oyun paneli bu ekranda her levelde aynı boyda olsun
-    const cell6 = Math.floor(Math.min((W - pad * 2) / 6, availH / 6, 100 * D));
-    this.gyMax = Math.round(gridTop + Math.max(0, availH - cell6 * 6));
 
     const bg = this.add.graphics();
     const hard = LEVELS[state.round].hard, lt = state.theme === 'light';

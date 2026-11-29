@@ -64,15 +64,14 @@ export class MinigamePart {
     if (this.mg) return;
     const v = this.cells[i];
     const W = this.W, s = this.cell;
-    // panel her levelde aynı boyda ve aynı yerde: HUD'un 8D altında, ızgaranın üstündeki boş bantta.
-    // yükseklik ekran başına en kötü durum (6x6 ızgara) üzerinden bir kez hesaplanır, ızgaraya binmez.
-    const pw = W - this.pad * 2;
-    const mc = this.cellCenter(i);
+    // panel her levelde aynı boyda ve her zaman makinenin ÜSTÜNDE (ok aşağı). Normalde HUD'un 8D altında;
+    // makine yüksekteyse yukarı kayar, gerekirse HUD'un üstüne biner (mini oyun ~1 sn).
+    const pw = W - this.pad * 2, ph = Math.min(290 * D, this.H * 0.34);
+    const mc = this.cellCenter(i), cellTop = mc.y - s / 2;
     const hudBottom = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 8 * D;
-    const ph = Phaser.Math.Clamp(this.gyMax - hudBottom - 16 * D, 220 * D, 290 * D);
-    let py = hudBottom;
-    // yedek: çok kısa ekranda panel seçili makinenin satırını örterse tepsinin üstüne al
-    if (py + ph > mc.y - s * 0.5) py = Math.max(hudBottom, this.trayTop - ph - 8 * D);
+    let py = Phaser.Math.Clamp(cellTop - 8 * D - ph, 8 * D, hudBottom);
+    // yedek: en üstte bile hücreyi örtüyorsa tepsinin üstüne al
+    if (py + ph > cellTop) py = Math.max(8 * D, this.trayTop - ph - 8 * D);
     // panelin dışındaki ızgaraya hafif karartma; seçili makine üstte kalır
     const gw = s * this.gcols, gh = s * this.grows;
     const dim = this.add.rectangle(this.gx, this.gy, gw, gh, 0x000000, 0.25).setOrigin(0).setDepth(79).setAlpha(0);
