@@ -767,10 +767,12 @@ export class Menu extends Phaser.Scene {
       const r = nodeR(n), st = META.stars[n] || 0, nx = it.x;
       // geniş boş taraf: düğüm sağdaysa sol (ortadaysa sırayla)
       const sd = Math.abs(nx - cx) < 2 ? (left ? -1 : 1) : nx > cx ? -1 : 1;
-      const clampX = (x, w) => Phaser.Math.Clamp(x, 16 * D + w / 2, W - 16 * D - w / 2);
+      const clampX = (x, w) => Phaser.Math.Clamp(x, Math.max(16 * D, W * 0.15) + w / 2, Math.min(W - 16 * D, W * 0.85) - w / 2);
       if (done) {
         // altında yay şeklinde 3 yıldız
         const sy = it.y + r + 17 * D + (Math.abs(nx - cx) > 2 ? 4 * D : 0);
+        const sbw = r * 1.4 + 26 * D;
+        ov.fillStyle(0x1a1030, 0.55).fillRoundedRect(nx - sbw / 2, sy - 13 * D, sbw, 22 * D, 11 * D);
         [-1, 0, 1].forEach((d, i) => txt(nx + d * r * 0.7, sy - (d === 0 ? 3 * D : 0), '★', 16 * D, i < st ? '#ffd84a' : '#5a5a68', { stroke: i < st ? '#8a5a10' : '#2a2a34', strokeThickness: 3 * D }));
       }
       if (isCur) {
@@ -790,9 +792,11 @@ export class Menu extends Phaser.Scene {
         txt(px + pw / 2, it.y + ph * 0.25, BOSS[n] ? '☠ ' + BOSS[n].name : `⏱ ${L.time} sn`, ph * (BOSS[n] ? 0.18 : 0.22), '#3a2205');
         it.plate = { x: px + pw / 2, w: pw, h: ph };
       } else if (BOSS[n]) {
-        const t = txt(0, 0, '☠ ' + BOSS[n].name, 11 * D, '#ffd0c8');
-        const bw = t.width + 16 * D, bx = clampX(nx + sd * (r + 14 * D + bw / 2), bw);
-        ov.fillStyle(0x1a1010, 0.9).fillRoundedRect(bx - bw / 2, it.y - 11 * D, bw, 22 * D, 11 * D); ov.lineStyle(2 * D, 0xc0392b, 1).strokeRoundedRect(bx - bw / 2, it.y - 11 * D, bw, 22 * D, 11 * D);
+        // sığmazsa iki satıra kırılır (düğümün üstüne binmesin, W*0.15-0.85 içinde kalsın)
+        const room = sd > 0 ? Math.min(W - 16 * D, W * 0.85) - (nx + r + 12 * D) : (nx - r - 12 * D) - Math.max(16 * D, W * 0.15);
+        const t = txt(0, 0, '☠ ' + BOSS[n].name, 11 * D, '#ffd0c8', { align: 'center', wordWrap: { width: room - 16 * D } });
+        const bw = t.width + 16 * D, bh = t.height + 8 * D, bx = clampX(nx + sd * (r + 12 * D + bw / 2), bw);
+        ov.fillStyle(0x1a1010, 0.9).fillRoundedRect(bx - bw / 2, it.y - bh / 2, bw, bh, 11 * D); ov.lineStyle(2 * D, 0xc0392b, 1).strokeRoundedRect(bx - bw / 2, it.y - bh / 2, bw, bh, 11 * D);
         t.setPosition(bx, it.y);
       } else if (!done) {
         const ic = [L.order && '📋', L.race && '🏁', L.steam && '💨', L.gold && '✨'].filter(Boolean).join(' ');
@@ -806,8 +810,8 @@ export class Menu extends Phaser.Scene {
       // her 5 levelde hurda sandığı (karşı tarafta, küçük)
       if ((n + 1) % 5 === 0) {
         const got = (META.stars[n] || 0) > 0, cw2 = 32 * D, ch2 = 24 * D, busy = isCur || !!BOSS[n] || (!done && [L.order, L.race, L.steam, L.gold].some(Boolean));
-        const rx = busy ? (sd < 0 ? 16 * D + cw2 / 2 : W - 16 * D - cw2 / 2) : clampX(nx + sd * (r + 18 * D + cw2 / 2), cw2);
-        const cyy = it.y + (busy ? (isCur ? 50 : 32) * D : 0);
+        const rx = clampX(nx + (busy ? -sd : sd) * (r + 18 * D + cw2 / 2), cw2);
+        const cyy = it.y;
         ov.fillStyle(0x000000, 0.35).fillRoundedRect(rx - cw2 / 2, cyy - ch2 / 2 + 3 * D, cw2, ch2, 5 * D);
         ov.fillStyle(got ? 0x2e8a52 : 0x7a4520, 1).fillRoundedRect(rx - cw2 / 2, cyy - ch2 / 2, cw2, ch2, 5 * D);
         ov.fillStyle(got ? 0x5fd38a : 0xb8733a, 1).fillRoundedRect(rx - cw2 / 2 + 2 * D, cyy - ch2 / 2 + 2 * D, cw2 - 4 * D, ch2 * 0.35, 3 * D);
