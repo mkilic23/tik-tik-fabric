@@ -638,6 +638,14 @@ export class Menu extends Phaser.Scene {
     const tmp = this.add.container(0, 0);
     const bg = this.add.graphics(); tmp.add(bg);
     const lane = W * 0.22;                     // yolun iki yanında süssüz koridor
+    // yumuşak kıvrımlı yol: her 4 levelde bir S; bölge tabelasının altı/üstündeki level ortada
+    const amp = W * 0.13, starts = items.filter(it => it.type === 'level' && it.n % PER_AREA === 0).map(it => it.y);
+    const xAt = (yy) => {
+      for (const y0n of starts) { const t = (y0n - yy) / step; if (t > 0 && t < 8) return cx + amp * Math.sin(t * Math.PI / 2); }
+      return cx;
+    };
+    items.forEach(it => { if (it.type === 'level') it.x = xAt(it.y); });
+    const farSide = (yy) => (xAt(yy) >= cx ? -1 : 1);   // yolun uzak olduğu taraf
     segs.forEach(sg => {
       const T2 = THEME[sg.a], h = sg.y0 - sg.y1;
       bg.fillGradientStyle(T2.wall, T2.wall, T2.mortar, T2.mortar, 1).fillRect(0, sg.y1, W, h);
@@ -671,13 +679,13 @@ export class Menu extends Phaser.Scene {
         }
       });
       // festival fenerleri: sadece kenarlarda, koridora girmez
-      if (sg.a === 2) for (let yy = sg.y0 - 160 * D; yy > sg.y1 + 40 * D; yy -= 320 * D) [[0.02, cx / W - lane / W - 0.02], [cx / W + lane / W + 0.02, 0.98]].forEach(([f0, f1]) => {
+      if (sg.a === 2) for (let yy = sg.y0 - 160 * D; yy > sg.y1 + 40 * D; yy -= 320 * D) [[0.02, 0.26], [0.74, 0.98]].filter(([f0]) => (f0 < 0.5 ? xAt(yy) <= cx : xAt(yy) >= cx)).forEach(([f0, f1]) => {
         const pts = []; for (let i = 0; i <= 5; i++) { const t = i / 5; pts.push({ x: W * (f0 + t * (f1 - f0)), y: yy + Math.sin(t * Math.PI) * 18 * D }); }
         bg.lineStyle(2 * D, 0x241430, 1).strokePoints(pts as any);
         pts.forEach((p, i) => { if (i % 2) { const c = [0xffe066, 0xff8a7c, 0x7fe3a5, 0x9fe8f0][i % 4]; bg.fillStyle(c, 0.12).fillCircle(p.x, p.y + 8 * D, 11 * D); bg.fillStyle(c, 1).fillRoundedRect(p.x - 5 * D, p.y + 2 * D, 10 * D, 13 * D, 4 * D); } });
       });
       // şehir: duvar lambaları (yumuşak sıcak ışık)
-      if (sg.a === 1) for (let yy = sg.y0 - 200 * D; yy > sg.y1 + 40 * D; yy -= 300 * D) [W * 0.17, W * 0.83].forEach(lx => {
+      if (sg.a === 1) for (let yy = sg.y0 - 200 * D; yy > sg.y1 + 40 * D; yy -= 300 * D) [W * 0.17, W * 0.83].filter(lx => Math.abs(lx - xAt(yy + 12 * D)) > lane).forEach(lx => {
         for (let r = 0; r < 5; r++) bg.fillStyle(0xffd88a, 0.022).fillCircle(lx, yy + 12 * D, (14 + r * 7) * D);
         bg.fillStyle(0x1b3150, 1).fillRoundedRect(lx - 12 * D, yy - 4 * D, 24 * D, 10 * D, 4 * D); bg.fillStyle(0xdffbff, 1).fillRoundedRect(lx - 8 * D, yy + 6 * D, 16 * D, 7 * D, 3 * D);
       });
@@ -691,20 +699,28 @@ export class Menu extends Phaser.Scene {
     };
     items.forEach(it => {
       if (it.type !== 'level' || it.n % 3 !== 1) return;
-      const T2 = THEME[it.a], left = it.n % 2 === 0, r = 14 * D + (it.n % 4) * 2 * D;
+      const T2 = THEME[it.a], gy = it.y + step * 0.35, left = farSide(gy) > 0, r = 14 * D + (it.n % 4) * 2 * D;
       const gx = left ? W * 0.89 : W * 0.11;
       gear(gx, it.y + step * 0.35, r, T2.gear, T2.mortar);
       gear(gx + (left ? -1 : 1) * r * 1.4, it.y + step * 0.35 - r * 1.1, r * 0.6, T2.gear, T2.mortar);
     });
-    // ---------- yol: krem, koyu kenar, geçilen kısım yeşil, kalan kısım kesikli ----------
+    // ---------- yol: krem, koyu kenar, geçilen kısım yeşil, kalan kısım kesikli (eğriyi izler) ----------
     const pW = 30 * D, eW = 4 * D, yDone = curItem ? curItem.y : yTop;
-    bg.fillStyle(0x000000, 0.35).fillRect(cx - pW / 2 - eW, yTop + 6 * D, pW + eW * 2, yBot - yTop);
-    bg.fillStyle(0x2a1a14, 1).fillRect(cx - pW / 2 - eW, yTop, pW + eW * 2, yBot - yTop);
-    bg.fillStyle(0xf3e6c8, 1).fillRect(cx - pW / 2, yTop, pW, yDone - yTop);
-    bg.fillStyle(0x2e8a52, 1).fillRect(cx - pW / 2 - eW, yDone, pW + eW * 2, yBot - yDone);
-    bg.fillStyle(0x5fd38a, 1).fillRect(cx - pW / 2, yDone, pW, yBot - yDone);
-    bg.fillStyle(0xffffff, 0.25).fillRect(cx - pW / 2 + 3 * D, yDone, 4 * D, yBot - yDone);
-    for (let yy = yDone - 14 * D; yy > yTop; yy -= 22 * D) bg.fillStyle(0xb8a888, 1).fillRoundedRect(cx - 2.5 * D, yy - 12 * D, 5 * D, 12 * D, 2.5 * D);
+    const pts = (y1, y2) => { const o = []; for (let yy = y1; yy >= y2; yy -= 4 * D) o.push({ x: xAt(yy), y: yy }); o.push({ x: xAt(y2), y: y2 }); return o; };
+    const all = pts(yBot, yTop), doneP = pts(yBot, yDone), todoP = pts(yDone, yTop);
+    const band = (P, w, col, a = 1, dy = 0) => { bg.lineStyle(w, col, a); bg.strokePoints(P.map(q => ({ x: q.x, y: q.y + dy })) as any); P.forEach((q, i) => { if (i % 6 === 0) bg.fillStyle(col, a).fillCircle(q.x, q.y + dy, w / 2); }); };
+    band(all, pW + eW * 2, 0x000000, 0.35, 6 * D);
+    band(all, pW + eW * 2, 0x2a1a14);
+    band(todoP, pW, 0xf3e6c8);
+    band(doneP, pW + eW * 2, 0x2e8a52);
+    band(doneP, pW, 0x5fd38a);
+    // kesikli orta çizgi: 12D çizgi, 10D boşluk, eğri boyunca
+    let acc = 0, on = true, seg = [todoP[0]];
+    for (let i = 1; i < todoP.length; i++) {
+      const p0 = todoP[i - 1], p1 = todoP[i]; acc += Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      if (on) seg.push(p1);
+      if (acc >= (on ? 12 * D : 10 * D)) { if (on && seg.length > 1) { bg.lineStyle(5 * D, 0xb8a888, 1).strokePoints(seg as any); } on = !on; acc = 0; seg = [p1]; }
+    }
     // ---------- bölge tabelaları: yolun üstüne kapı gibi oturur ----------
     const txt = (x, yy, str, size, color, extra: any = {}) => { const t = this.add.text(x, yy, str, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, extra)).setOrigin(0.5); tmp.add(t); return t; };
     const rivets = (gg, x0, y0, w, h, c = 0xe8edf5) => { gg.fillStyle(c, 1); [[x0 + 7 * D, y0 + 7 * D], [x0 + w - 7 * D, y0 + 7 * D], [x0 + 7 * D, y0 + h - 7 * D], [x0 + w - 7 * D, y0 + h - 7 * D]].forEach(([a1, b1]) => gg.fillCircle(a1, b1, 2.6 * D)); };
@@ -748,19 +764,23 @@ export class Menu extends Phaser.Scene {
     items.forEach(it => {
       if (it.type !== 'level') return;
       const n = it.n, L = LEVELS[n], left = n % 2 === 0, done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur;
-      const r = nodeR(n), st = META.stars[n] || 0, sd = left ? -1 : 1;
+      const r = nodeR(n), st = META.stars[n] || 0, nx = it.x;
+      // geniş boş taraf: düğüm sağdaysa sol (ortadaysa sırayla)
+      const sd = Math.abs(nx - cx) < 2 ? (left ? -1 : 1) : nx > cx ? -1 : 1;
+      const clampX = (x, w) => Phaser.Math.Clamp(x, 16 * D + w / 2, W - 16 * D - w / 2);
       if (done) {
         // altında yay şeklinde 3 yıldız
-        [-1, 0, 1].forEach((d, i) => txt(cx + d * r * 0.7, it.y + r + 17 * D - (d === 0 ? 3 * D : 0), '★', 16 * D, i < st ? '#ffd84a' : '#5a5a68', { stroke: i < st ? '#8a5a10' : '#2a2a34', strokeThickness: 3 * D }));
+        const sy = it.y + r + 17 * D + (Math.abs(nx - cx) > 2 ? 4 * D : 0);
+        [-1, 0, 1].forEach((d, i) => txt(nx + d * r * 0.7, sy - (d === 0 ? 3 * D : 0), '★', 16 * D, i < st ? '#ffd84a' : '#5a5a68', { stroke: i < st ? '#8a5a10' : '#2a2a34', strokeThickness: 3 * D }));
       }
       if (isCur) {
-        ov.fillStyle(0xffd84a, 0.12).fillCircle(cx, it.y, r * 1.9); ov.fillStyle(0xffd84a, 0.25).fillCircle(cx, it.y, r * 1.5);
+        ov.fillStyle(0xffd84a, 0.12).fillCircle(nx, it.y, r * 1.9); ov.fillStyle(0xffd84a, 0.25).fillCircle(nx, it.y, r * 1.5);
         // pin
         const py = it.y - r - 26 * D;
-        ov.fillStyle(0x8a2a22, 1).fillCircle(cx, py + 2 * D, 14 * D); ov.fillStyle(0xe0564a, 1).fillCircle(cx, py, 14 * D).fillTriangle(cx - 10 * D, py + 8 * D, cx + 10 * D, py + 8 * D, cx, py + 24 * D);
-        ov.fillStyle(0xffffff, 1).fillCircle(cx, py, 6 * D);
+        ov.fillStyle(0x8a2a22, 1).fillCircle(nx, py + 2 * D, 14 * D); ov.fillStyle(0xe0564a, 1).fillCircle(nx, py, 14 * D).fillTriangle(nx - 10 * D, py + 8 * D, nx + 10 * D, py + 8 * D, nx, py + 24 * D);
+        ov.fillStyle(0xffffff, 1).fillCircle(nx, py, 6 * D);
         // haritadaki tek plaka
-        const pw = Math.min(W * 0.32, 132 * D), ph = 58 * D, px = left ? cx - r - 16 * D - pw : cx + r + 16 * D;
+        const pw = Math.min(W * 0.32, 132 * D), ph = 58 * D, px = clampX(nx + sd * (r + 16 * D + pw / 2), pw) - pw / 2;
         ov.fillStyle(0x000000, 0.35).fillRoundedRect(px, it.y - ph / 2 + 5 * D, pw, ph, 12 * D);
         ov.fillStyle(0x9a7424, 1).fillRoundedRect(px, it.y - ph / 2 + 3 * D, pw, ph, 12 * D);
         ov.fillStyle(0xffd84a, 1).fillRoundedRect(px, it.y - ph / 2, pw, ph, 12 * D);
@@ -771,26 +791,28 @@ export class Menu extends Phaser.Scene {
         it.plate = { x: px + pw / 2, w: pw, h: ph };
       } else if (BOSS[n]) {
         const t = txt(0, 0, '☠ ' + BOSS[n].name, 11 * D, '#ffd0c8');
-        const bw = t.width + 16 * D, bx = cx + sd * (r + 14 * D + bw / 2);
+        const bw = t.width + 16 * D, bx = clampX(nx + sd * (r + 14 * D + bw / 2), bw);
         ov.fillStyle(0x1a1010, 0.9).fillRoundedRect(bx - bw / 2, it.y - 11 * D, bw, 22 * D, 11 * D); ov.lineStyle(2 * D, 0xc0392b, 1).strokeRoundedRect(bx - bw / 2, it.y - 11 * D, bw, 22 * D, 11 * D);
         t.setPosition(bx, it.y);
       } else if (!done) {
         const ic = [L.order && '📋', L.race && '🏁', L.steam && '💨', L.gold && '✨'].filter(Boolean).join(' ');
         if (ic) {
           const t = txt(0, 0, ic, 12 * D, '#ffffff');
-          const bw = t.width + 14 * D, bx = cx + sd * (r + 12 * D + bw / 2);
+          const bw = t.width + 14 * D, bx = clampX(nx + sd * (r + 12 * D + bw / 2), bw);
           ov.fillStyle(0x15121e, 0.9).fillRoundedRect(bx - bw / 2, it.y - 10 * D, bw, 20 * D, 10 * D);
           t.setPosition(bx, it.y);
         }
       }
       // her 5 levelde hurda sandığı (karşı tarafta, küçük)
       if ((n + 1) % 5 === 0) {
-        const got = (META.stars[n] || 0) > 0, cw2 = 32 * D, ch2 = 24 * D, rx = cx - sd * (r + 18 * D + cw2 / 2);
-        ov.fillStyle(0x000000, 0.35).fillRoundedRect(rx - cw2 / 2, it.y - ch2 / 2 + 3 * D, cw2, ch2, 5 * D);
-        ov.fillStyle(got ? 0x2e8a52 : 0x7a4520, 1).fillRoundedRect(rx - cw2 / 2, it.y - ch2 / 2, cw2, ch2, 5 * D);
-        ov.fillStyle(got ? 0x5fd38a : 0xb8733a, 1).fillRoundedRect(rx - cw2 / 2 + 2 * D, it.y - ch2 / 2 + 2 * D, cw2 - 4 * D, ch2 * 0.35, 3 * D);
-        ov.fillStyle(0xe0b450, 1).fillRect(rx - cw2 / 2, it.y - 1.5 * D, cw2, 3 * D);
-        txt(rx, it.y + ch2 / 2 + 9 * D, got ? '✓' : '+5 🔩', 11 * D, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
+        const got = (META.stars[n] || 0) > 0, cw2 = 32 * D, ch2 = 24 * D, busy = isCur || !!BOSS[n] || (!done && [L.order, L.race, L.steam, L.gold].some(Boolean));
+        const rx = busy ? (sd < 0 ? 16 * D + cw2 / 2 : W - 16 * D - cw2 / 2) : clampX(nx + sd * (r + 18 * D + cw2 / 2), cw2);
+        const cyy = it.y + (busy ? (isCur ? 50 : 32) * D : 0);
+        ov.fillStyle(0x000000, 0.35).fillRoundedRect(rx - cw2 / 2, cyy - ch2 / 2 + 3 * D, cw2, ch2, 5 * D);
+        ov.fillStyle(got ? 0x2e8a52 : 0x7a4520, 1).fillRoundedRect(rx - cw2 / 2, cyy - ch2 / 2, cw2, ch2, 5 * D);
+        ov.fillStyle(got ? 0x5fd38a : 0xb8733a, 1).fillRoundedRect(rx - cw2 / 2 + 2 * D, cyy - ch2 / 2 + 2 * D, cw2 - 4 * D, ch2 * 0.35, 3 * D);
+        ov.fillStyle(0xe0b450, 1).fillRect(rx - cw2 / 2, cyy - 1.5 * D, cw2, 3 * D);
+        txt(rx, cyy + ch2 / 2 + 9 * D, got ? '✓' : '+5 🔩', 11 * D, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
       }
       nodes.push(it);
     });
@@ -807,7 +829,7 @@ export class Menu extends Phaser.Scene {
     nodes.forEach(it => {
       const n = it.n, done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur, boss = !!BOSS[n], r = nodeR(n);
       const col = isCur ? 0xffd84a : done ? 0x5fd38a : boss ? 0xc0392b : 0x4a4f60, dk = isCur ? 0x9a7424 : done ? 0x2e8a52 : boss ? 0x6a1a14 : 0x2a2d3a;
-      const node = this.add.container(cx, it.y);
+      const node = this.add.container(it.x, it.y);
       const g = this.add.graphics();
       g.fillStyle(0x000000, 0.4).fillCircle(0, 4 * D, r + 4 * D);
       g.fillStyle(dk, 1); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4 + Math.PI / 8; g.fillCircle(Math.cos(an) * (r + 3 * D), Math.sin(an) * (r + 3 * D), 5 * D); }
