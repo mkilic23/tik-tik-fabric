@@ -318,13 +318,24 @@ export class FlowPart {
       // sıradaki level açılır
       if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, LEVELS.length - 1);
       R.last = n === LEVELS.length - 1;
+      // yardım biter, kayıp serisi sıfırlanır
+      META.loseRow = META.loseRow || {}; META.loseRow[n] = 0;
+      if (state.help) delete state.help[n];
+      if (state.helpVent === n) state.helpVent = -1;
       saveMeta();
-    }
+    } else this.countLoss();
     this.refreshPhase();
     if (state.result.last && won) this.showDialog(STORY.win, () => this.showResult());
     else this.showResult();
     if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); }
     else { beep(220, 0.3, 'sawtooth', 0.15); setTimeout(() => beep(150, 0.4, 'sawtooth', 0.15), 200); buzz(120); }
+  }
+
+  // aynı levelde üst üste kayıp sayısı (3., 6.… kayıpta yardım teklifi)
+  countLoss() {
+    META.loseRow = META.loseRow || {};
+    META.loseRow[state.round] = (META.loseRow[state.round] || 0) + 1;
+    saveMeta();
   }
 
   // ---------- patlama ----------
@@ -338,6 +349,7 @@ export class FlowPart {
     this.cells.forEach(v => { if (v) this.setAlert(v, null); });
     this.banner.setVisible(false); this.infoUntil = 0;
     state.result = Object.assign(state.result || {}, { boom: true, round: state.round });
+    this.countLoss();
     this.updateHud(true);
     this.refreshPhase();
     const W = this.W, H = this.H;
@@ -404,7 +416,7 @@ export class FlowPart {
   }
   // kaybedince teşhis kartı: mini harita (en çok kızan makine kırmızı çerçeve + 🔥) ve tahmin çubuğu
   diagCard(k, cx, y0) {
-    const L = LEVELS[state.round], q = 14 * D, gw = L.cols * q, gh = L.rows * q, x0 = cx - gw / 2;
+    const L = LEVELS[state.round], q = 22 * D, gw = L.cols * q, gh = L.rows * q, x0 = cx - gw / 2;
     const g = this.add.graphics(); k.add(g);
     const hot = state.hotT || [];
     let hi = -1, hv = 0; hot.forEach((v, i) => { if (state.grid[i] && v > hv) { hv = v; hi = i; } });
@@ -414,12 +426,12 @@ export class FlowPart {
       const x = x0 + c * q, y = y0 + r * q;
       g.fillStyle(0x2a3456, 1).fillRoundedRect(x + 1 * D, y + 1 * D, q - 2 * D, q - 2 * D, 3 * D);
       const t = state.grid[i];
-      if (t) g.fillStyle(MACHINES[t].color, 1).fillCircle(x + q / 2, y + q / 2, 4.5 * D);
+      if (t && MACHINES[t]) g.fillStyle(MACHINES[t].color, 1).fillCircle(x + q / 2, y + q / 2, 7 * D);
     }
     if (hi >= 0) {
       const x = x0 + (hi % COLS) * q, y = y0 + Math.floor(hi / COLS) * q;
       g.lineStyle(2.5 * D, 0xe0564a, 1).strokeRoundedRect(x, y, q, q, 3 * D);
-      k.add(this.add.text(x + q + 1 * D, y - 2 * D, '🔥', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px' }).setOrigin(0, 0.5));
+      k.add(this.add.text(x + q + 1 * D, y - 2 * D, '🔥', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px' }).setOrigin(0, 0.5));
     }
     // tahmin çubuğu (küçük): kurulumdaki tahmin hedefin altındaysa kırmızı, üstündeyse yeşil + 🔧
     const goal = RULES.goals[state.round], est = state.estStart;
@@ -430,7 +442,7 @@ export class FlowPart {
       b.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(bx, y, bw, h, h / 2);
       if (f > 0) b.fillStyle(ok ? 0x5fd38a : 0xe0564a, 1).fillRoundedRect(bx, y, Math.max(h, bw * f / 1.3), h, h / 2);
       b.fillStyle(0xffffff, 1).fillRect(bx + bw / 1.3 - 1 * D, y - 2 * D, 2 * D, h + 4 * D);
-      k.add(this.add.text(cx, y + h / 2, `✦ ~${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
+      k.add(this.add.text(cx, y + h / 2, `✦ ${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
       if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0, 0.5));
       y += h;
     }
@@ -462,99 +474,115 @@ export class FlowPart {
     const k = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
     const good = R.won && !R.boom;
-    const cw = Math.min(W - this.pad * 2, 360 * D), ch = cw * (good ? 1.1 : 1.22);
-    const cx = W / 2, cy = H * 0.45;
-    const g = this.add.graphics();
-    g.fillStyle(C.copperDark, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
-    g.fillStyle(0x1d2540, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
-    g.lineStyle(3 * D, good ? 0x5fd38a : R.boom ? 0xff8a3c : 0xe0564a, 1).strokeRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
+    const cw = Math.min(W - this.pad * 2, 360 * D), cx = W / 2;
     const n = R.round + 1;
+    // üst üste 3. kayıpta yardım teklifi (reddedilirse sonraki 3 kayıpta yine)
+    META.loseRow = META.loseRow || {};
+    const offerHelp = !good && (META.loseRow[R.round] || 0) >= 3 && (META.loseRow[R.round] % 3 === 0) && !(state.help && state.help[R.round]);
     let title, big, sub, label, style, action;
-    if (R.boom || !R.won) {
-      title = R.boom ? 'FABRİKA PATLADI!' : R.rival ? 'Paslı Rıza kazandı!' : 'Hedef tutmadı';
-      big = R.boom ? `Level ${n}` : R.ord != null ? `📋 Sipariş ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`;
-      sub = R.boom ? 'Sıcak makineler kazana buhar bastı, kazan %100 oldu.\nIsınanı erken soğut: Mükemmel tamir kazanı da boşaltır.'
-        : R.rival ? 'Rıza siparişi senden önce bitirdi.\nTekrar dene: kırmızı çubuktan önce hedefe ulaş!'
-        : `Kurduğun düzen korunur, makineler soğuk başlar.\nYerleşimi değiştirip tekrar dene.`;
-      sub = state.lifeTaken ? `❤ ${META.lives} kaldı` : '';   // teşhis kartı yazının yerini aldı
+    if (!good) {
+      title = R.boom ? 'Patladı!' : R.rival ? 'Rıza kazandı' : 'Hedef tutmadı';
+      big = R.boom ? `Level ${n}` : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`;
+      sub = state.lifeTaken ? `❤ ${META.lives} kaldı` : '';
       label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
     } else {
-      title = R.last ? 'Bütün leveller bitti!' : `Level ${n} geçildi!`;
+      title = R.last ? 'Bitti!' : 'Tamam!';
       big = '★'.repeat(R.stars) + '☆'.repeat(3 - R.stars);
       const extra = [];
-      if (R.bonus) extra.push(`Erken bitirme: +${R.bonus} 💎`);
-      extra.push(`+${R.scrap} 🔩 hurda`);
+      if (R.bonus) extra.push(`+${R.bonus} 💎`);
+      extra.push(`+${R.scrap} 🔩`);
       if (R.inf) extra.push('❤ ∞ 30 dk');
-      const chk = ok => ok ? '✓' : '✗';
-      void chk;
-      sub = extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri senin sayende yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ Patron leveli (${goalText(LEVELS[R.round + 1])})` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
+      sub = extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ ${goalText(LEVELS[R.round + 1])}` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
       label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
-      if (R.bits !== 7) sub = sub.replace('\n', `\nToplam: ${'★'.repeat(bitCount(R.bits))}${'☆'.repeat(3 - bitCount(R.bits))}${R.newStars ? `  (+${R.newStars} yeni)` : ''}\n`);
     }
-    const t1 = this.add.text(cx, cy - ch * 0.36, title, { fontFamily: FONT, fontSize: Math.round(cw * (R.boom ? 0.088 : 0.09)) + 'px', fontStyle: '700', color: good ? '#7fe3a5' : R.boom ? '#ffb36b' : '#ff8a7c' }).setOrigin(0.5);
-    const t2 = this.add.text(cx, cy - ch * 0.2, big, { fontFamily: FONT, fontSize: Math.round(cw * (good ? 0.12 : 0.08)) + 'px', fontStyle: '700', color: '#ffd84a' }).setOrigin(0.5);
-    const t3 = this.add.text(cx, cy - ch * 0.01, sub, { fontFamily: FONT, fontSize: Math.round(cw * 0.042) + 'px', fontStyle: '500', color: C.dim, align: 'center', lineSpacing: 4 * D, wordWrap: { width: cw - 28 * D } }).setOrigin(0.5);
-    const bh = Math.min(ch * 0.16, 52 * D);
-    k.add([dim, g, t1, t2, t3]);
-    // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
-    if (good) {
+    // kart: alertCard stili (bakır çerçeve, pirinç başlık levhası, krem resim alanı); içerik yukarıdan aşağı dizilir
+    const card = this.add.container(cx, 0);
+    const frame = this.add.graphics(); card.add(frame);
+    const L0 = -cw / 2, iw = cw - 40 * D, cTop = 36 * D;
+    let y = cTop + 14 * D;
+    const inner = this.add.container(0, 0); card.add(inner);
+    const t2 = this.add.text(0, y, big, { fontFamily: FONT, fontSize: Math.round(good ? 44 * D : 26 * D) + 'px', fontStyle: '700', color: good ? '#f2b234' : '#3a2205', stroke: good ? '#7a4a05' : undefined, strokeThickness: good ? 4 * D : 0 }).setOrigin(0.5, 0);
+    inner.add(t2); y += t2.height + 6 * D;
+    if (good) {   // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
       const tk = LEVELS[R.round].task, s = state.task || {};
       const val = tk.type === 'perfect' ? `${Math.min(s.perfect || 0, tk.n)}/${tk.n}` : tk.type === 'money' ? `${Math.min(s.earned || 0, tk.n)}/${tk.n}`
         : tk.type === 'cool' ? (R.starTask ? '✓' : '✗') : tk.type === 'pressure' ? `%${Math.round(s.maxP || 0)}` : `${s.repairs || 0}/${tk.n}`;
-      t2.y -= 12 * D;
-      const sx = t2.x + t2.width / 3, sy = t2.y + t2.height / 2 + 6 * D, isz = 18 * D;
-      const vt = this.add.text(0, sy, val, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: R.starTask ? '#ffe3a8' : '#8a8fa0' }).setOrigin(0, 0.5);
+      const sx = t2.width / 3, sy = y + 6 * D, isz = 18 * D;
+      const vt = this.add.text(0, sy, val, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: R.starTask ? '#7a4a05' : '#8a8fa0' }).setOrigin(0, 0.5);
       const ic = taskIcon(this, tk.type, 0, sy, isz, !R.starTask), w = ic.iw + 4 * D + vt.width;
-      ic.x = sx - w / 2 + ic.iw / 2;
-      vt.setX(sx - w / 2 + ic.iw + 4 * D);
-      k.add([ic, vt]);
+      ic.x = sx - w / 2 + ic.iw / 2; vt.setX(sx - w / 2 + ic.iw + 4 * D);
+      inner.add([ic, vt]); y += 20 * D;
+    } else if (offerHelp) {   // Nuri portresi + "Yardım edeyim mi?"
+      const pg = this.add.graphics(); this.drawOwner(pg, -iw * 0.3, y + 30 * D, 64 * D * 0.62); inner.add(pg);
+      const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
+      const bw2 = bt.width + 20 * D, bh2 = bt.height + 14 * D, bx = bt.x - 10 * D, byy = bt.y - bh2 / 2;
+      const bb = this.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(bx, byy, bw2, bh2, 12 * D).fillTriangle(bx + 2, byy + bh2 * 0.4, bx + 2, byy + bh2 * 0.75, bx - 12 * D, byy + bh2 * 0.7);
+      inner.add([bb, bt]); y += 72 * D;
+    } else {      // teşhis: mini harita (en çok kızan makine) + kurulumdaki tahmin çubuğu
+      y = this.diagCard(inner, 0, y) + 4 * D;
     }
-    if (!good) {   // teşhis: mini harita (en çok kızan makine) + kurulumdaki tahmin çubuğu
-      const yTop = t2.y + t2.height / 2 + 10 * D;
-      const yEnd = this.diagCard(k, cx, yTop);
-      t3.setY(yEnd + 8 * D + t3.height / 2);
-    } else {       // istatistik hapları
-      const py2 = t2.y + t2.height / 2 + 40 * D;
-      this.statPills(k, cx, py2, R);
-      t3.setY(py2 + 22 * D + t3.height / 2);
+    const cBot = y + 12 * D;
+    y = cBot + 14 * D;
+    if (good) { this.statPills(card, 0, y + 13 * D, R); card.list.slice(-3).forEach((o: any) => { o.x -= 0; }); y += 26 * D + 12 * D; }
+    if (sub) { const t3 = this.add.text(0, y, sub, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '500', color: C.dim, align: 'center', lineSpacing: 4 * D, wordWrap: { width: cw - 28 * D } }).setOrigin(0.5, 0); card.add(t3); y += t3.height + 12 * D; }
+    const bh = 52 * D;
+    const GOLD_BTN = { base: 0xf2c94c, dark: 0x9a7424, text: '#3a2205' };
+    if (offerHelp) {
+      card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, '💡 Yardım', GOLD_BTN, () => { state.help = state.help || {}; state.help[R.round] = true; state.helpVent = R.round; this.afterResult('retry'); }));
+      y += bh + 10 * D;
+      const sw = cw * 0.4;
+      card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Tekrar', BTN_GO, () => this.afterResult('retry')));
+      card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
+      y += bh * 0.8;
+    } else {
+      card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, label, style, () => this.afterResult(action)));
+      y += bh + 10 * D;
+      const sw = cw * 0.4, canAgain = good && R.bits !== 7;
+      if (canAgain) {
+        card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Yıldız için', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.afterResult('again')));
+        if (action !== 'map') card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
+        y += bh * 0.8;
+      } else if (action !== 'map') { card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += bh * 0.8; }
     }
-    // düğmeler içeriğin altına; kart içeriğe göre uzar/kısalır
-    const by = (t3.text ? t3.y + t3.height / 2 : t3.y) + 16 * D + bh / 2;
-    const btn = makeButton(this, cx, by, cw * 0.72, bh, label, style, () => this.afterResult(action));
-    k.add(btn);
-    { const top = cy - ch / 2, bot = by + bh * 1.2 + bh * 0.4 + 18 * D, hh = bot - top;
-      g.clear();
-      g.fillStyle(C.copperDark, 1).fillRoundedRect(cx - cw / 2, top + 6 * D, cw, hh, 22 * D);
-      g.fillStyle(0x1d2540, 1).fillRoundedRect(cx - cw / 2, top, cw, hh, 22 * D);
-      g.lineStyle(3 * D, good ? 0x5fd38a : R.boom ? 0xff8a3c : 0xe0564a, 1).strokeRoundedRect(cx - cw / 2, top, cw, hh, 22 * D); }
-    const y2 = by + bh * 1.2, sw = cw * 0.4;
-    const canAgain = good && R.bits !== 7;
-    const mapAct = 'map';
-    if (canAgain) {
-      k.add(makeButton(this, cx - sw / 2 - 5 * D, y2, sw, bh * 0.8, '↻ Yıldız için', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.afterResult('again')));
-      if (action !== 'map' && action !== 'replayEnd') k.add(makeButton(this, cx + sw / 2 + 5 * D, y2, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
-    } else if (action !== 'map' && action !== 'replayEnd') k.add(makeButton(this, cx, y2, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult(mapAct)));
+    const ch = y + 24 * D;
+    // çerçeve (alertCard ile aynı)
+    frame.fillStyle(0x000000, 0.35).fillRoundedRect(L0, 8 * D, cw, ch, 22 * D);
+    frame.fillStyle(0xb8733a, 1).fillRoundedRect(L0, 0, cw, ch, 22 * D);
+    frame.fillStyle(0x232c4a, 1).fillRoundedRect(L0 + 6 * D, 6 * D, cw - 12 * D, ch - 12 * D, 17 * D);
+    frame.lineStyle(2 * D, 0xe0904a, 1).strokeRoundedRect(L0 + 4 * D, 4 * D, cw - 8 * D, ch - 8 * D, 19 * D);
+    [[L0 + 14 * D, 14 * D], [-L0 - 14 * D, 14 * D], [L0 + 14 * D, ch - 14 * D], [-L0 - 14 * D, ch - 14 * D]].forEach(([x, yy]) => frame.fillStyle(0x7a4a1a, 1).fillCircle(x, yy + 1 * D, 3.5 * D).fillStyle(0xe0b450, 1).fillCircle(x, yy, 3.5 * D));
+    frame.fillStyle(0xd9c9aa, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
+    frame.fillStyle(0xf6ecdb, 1).fillRoundedRect(-iw / 2, cTop + 3 * D, iw, cBot - cTop - 3 * D, 16 * D);
+    const tw = cw * 0.7, th = 44 * D;
+    const tg = this.add.graphics();
+    tg.fillStyle(0x9a7424, 1).fillRoundedRect(-tw / 2, -th / 2 + 4 * D, tw, th, 14 * D);
+    tg.fillStyle(good ? 0x5fd38a : R.boom ? 0xff8a3c : 0xd9a441, 1).fillRoundedRect(-tw / 2, -th / 2, tw, th, 14 * D);
+    tg.fillStyle(0xffffff, 0.25).fillRoundedRect(-tw / 2 + 8 * D, -th / 2 + 4 * D, tw - 16 * D, 7 * D, 4 * D);
+    card.add([tg, this.add.text(0, 0, title, { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#5a3a08', strokeThickness: 5 * D }).setOrigin(0.5)]);
+    card.y = Math.max(th / 2 + 8 * D, H * 0.46 - ch / 2);
+    k.add([dim, card]);
     // kaybedince can kırılır: kalp iki yarıya ayrılıp düşer, yerinde "−1" kalır
     if (!good && state.lifeTaken) {
-      const hx = cx + cw / 2 - 34 * D, hy = cy - ch / 2 + 34 * D, r = 18 * D;
+      const hx = -L0 - 30 * D, hy = cTop + 26 * D, r = 16 * D;
       const half = (sd) => {
         const h = this.add.graphics().setPosition(hx, hy);
         h.fillStyle(0xe0564a, 1).fillCircle(sd * r * 0.5, -r * 0.3, r * 0.56).fillTriangle(sd * r * 1.03, -r * 0.12, 0, -r * 0.12, 0, r);
         h.fillStyle(0xe0564a, 1).fillTriangle(0, -r * 0.55, 0, r, sd * r * 0.3, -r * 0.1);
         return h;
       };
-      const L = half(-1), Rh = half(1);
-      L.setScale(0); Rh.setScale(0);
-      const m1 = this.add.text(hx, hy, '−1 ❤', { fontFamily: FONT, fontSize: Math.round(r * 1.1) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#1d2540', strokeThickness: 4 * D }).setOrigin(0.5).setAlpha(0);
-      k.add([L, Rh, m1]);
-      this.tweens.add({ targets: [L, Rh], scale: 1, duration: 160, delay: 250, ease: 'Back.out', onComplete: () => {
+      const Lh = half(-1), Rh = half(1);
+      Lh.setScale(0); Rh.setScale(0);
+      const m1 = this.add.text(hx, hy, '−1 ❤', { fontFamily: FONT, fontSize: Math.round(r * 1.0) + 'px', fontStyle: '700', color: '#e0564a', stroke: '#f6ecdb', strokeThickness: 4 * D }).setOrigin(0.5).setAlpha(0);
+      card.add([Lh, Rh, m1]);
+      this.tweens.add({ targets: [Lh, Rh], scale: 1, duration: 160, delay: 250, ease: 'Back.out', onComplete: () => {
         buzz(40); beep(300, 0.12, 'triangle', 0.14); setTimeout(() => beep(180, 0.2, 'triangle', 0.14), 90);
-        this.tweens.add({ targets: L, x: hx - r * 0.5, y: hy + r * 0.9, angle: -25, alpha: 0, duration: 380, ease: 'Quad.in' });
+        this.tweens.add({ targets: Lh, x: hx - r * 0.5, y: hy + r * 0.9, angle: -25, alpha: 0, duration: 380, ease: 'Quad.in' });
         this.tweens.add({ targets: Rh, x: hx + r * 0.5, y: hy + r * 0.9, angle: 25, alpha: 0, duration: 380, ease: 'Quad.in' });
         this.tweens.add({ targets: m1, alpha: 1, scale: { from: 1.5, to: 1 }, duration: 260, delay: 220 });
       } });
     }
-    k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 200 });
+    card.setScale(0.85); this.tweens.add({ targets: card, scale: 1, duration: 160, ease: 'Back.out' });
+    k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 150 });
     this.resultBox = k;
   }
 

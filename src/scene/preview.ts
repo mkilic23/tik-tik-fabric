@@ -4,6 +4,8 @@ import { MACHINES } from '../data/machines';
 import { DEFAULT_ROT, RULES } from '../data/rules';
 import { state } from '../state';
 import { COLS, D, FONT } from '../theme';
+import { drawMachine, makeButton } from '../draw';
+import { sfx } from '../audio';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
 export class PreviewPart {
@@ -20,7 +22,8 @@ export class PreviewPart {
     bg.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(0, 0, bw, h, h / 2);
     const gx = bw / 1.3;   // hedef çizgisi: ölçek 0..%130
     mark.fillStyle(0xffffff, 1).fillRect(gx - 1 * D, -2 * D, 2 * D, h + 4 * D).fillTriangle(gx - 5 * D, -8 * D, gx + 5 * D, -8 * D, gx, -2 * D);
-    k.add([bg, fill, mark, t]);
+    const star = this.add.text(-4 * D, h / 2, '✦', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#ffd84a', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(1, 0.5);
+    k.add([bg, fill, mark, t, star]);
     this.est = { k, fill, t, bw, h, gx, cur: 0, shown: -1, on: !L.order && state.round >= 4 };
     k.setVisible(false);
   }
@@ -33,6 +36,7 @@ export class PreviewPart {
     if (!show) return;
     const goal = RULES.goals[state.round], v = this.estSpark();
     const to = v;
+    e.t.setText(`${Math.round(v)} / ${goal}`);   // yazı ortada ve sabit (✦ dışarıda solda); sadece dolgu kayar
     if (instant || e.shown < 0) { e.shown = to; this.paintEst(to, goal); return; }
     if (Math.round(to) === Math.round(e.shown)) return;
     if (this.estTw) this.estTw.stop();
@@ -44,7 +48,7 @@ export class PreviewPart {
     const col = f >= 1 ? 0x5fd38a : f >= 0.85 ? 0xffd84a : 0xe0564a;
     e.fill.clear();
     if (w > 1) e.fill.fillStyle(col, 1).fillRoundedRect(0, 0, Math.max(e.h, w), e.h, e.h / 2);
-    e.t.setText(`✦ ~${Math.round(v)} / ${goal}`);
+
   }
 
   // makinenin ısınma çarpanı (komşuluk, Halka, Plaka); Fan alanındaysa boya yok
@@ -76,7 +80,102 @@ export class PreviewPart {
       }
     });
   }
-  drawPreview(instant = false) { this.drawBonds(); this.drawEstBar(instant); }
+  drawPreview(instant = false) { this.drawBonds(); this.drawEstBar(instant); this.drawHelp(); }
+
+  // ---------- yardım (3 kayıp sonrası): botun en iyi düzeni hayalet olarak ----------
+  helpOn() { return !!(state.help && state.help[state.round]) && state.phase === 'build'; }
+  // akıllı botun yerleşimi: tahmini hızı en yükseğe çıkaran tepe tırmanma (levelde bir kez hesaplanır)
+  helpLayout() {
+    const n = state.round; state.helpLay = state.helpLay || {};
+    if (state.helpLay[n]) return state.helpLay[n];
+    const g0 = state.grid.slice(), r0 = state.rot.slice(), m0 = state.mod.slice();
+    const items = [];
+    ['crank', 'press', 'mint', 'fan'].forEach(t => { const c = (state.kit[t] || 0) + g0.filter(x => x === t).length; for (let k = 0; k < c; k++) items.push(t); });
+    state.grid.fill(null); state.rot.fill(null); state.mod.fill(null);
+    const free = []; for (let i = 0; i < state.grid.length; i++) if (this.free(i)) free.push(i);
+    let rs = 777 + n * 101; const R = () => { rs = (rs * 9301 + 49297) % 233280; return rs / 233280; };
+    const apply = (lay) => { state.grid.fill(null); state.rot.fill(null); lay.forEach(([i, t, r]) => { state.grid[i] = t; state.rot[i] = r; }); };
+    const est = (lay) => { apply(lay); const e = this.estimate(); let cool = 0; lay.forEach(([i, t]) => { if (t !== 'fan' && this.cooled(i)) cool++; }); return e.spark + e.money * 0.3 + cool * 0.01; };
+    const rnd = () => { const used = new Set(); return items.map(t => { let i; do { i = free[Math.floor(R() * free.length)]; } while (used.has(i)); used.add(i); return [i, t, Math.floor(R() * 4)]; }); };
+    let best = [], bs = -1;
+    if (items.length && free.length >= items.length) {
+      for (let rep = 0; rep < 6; rep++) {
+        let cur = rnd(), cs = est(cur);
+        for (let it = 0; it < 900; it++) {
+          const nx = cur.map(x => [...x]), k = Math.floor(R() * nx.length);
+          if (R() < 0.5) nx[k][2] = Math.floor(R() * 4);
+          else { const i = free[Math.floor(R() * free.length)]; const o = nx.findIndex(x => x[0] === i); if (o >= 0) { const tmp = nx[o][0]; nx[o][0] = nx[k][0]; nx[k][0] = tmp; } else nx[k][0] = i; }
+          const ns = est(nx); if (ns >= cs) { cur = nx; cs = ns; }
+        }
+        if (cs > bs) { bs = cs; best = cur; }
+      }
+    }
+    for (let i = 0; i < g0.length; i++) { state.grid[i] = g0[i]; state.rot[i] = r0[i]; state.mod[i] = m0[i]; }
+    best.forEach(x => { if (x[1] === 'fan') x[2] = null; });
+    return (state.helpLay[n] = best);
+  }
+  // hayalet siluetler (alfa 0.35, kesikli beyaz çerçeve, sol altta 💡) ve "💡 Hepsini koy" düğmesi
+  drawHelp() {
+    if (this.helpK) { this.helpK.destroy(); this.helpK = null; }
+    if (!this.helpOn()) { if (this.helpBtn) this.helpBtn.setVisible(false); return; }
+    const lay = this.helpLayout(), s = this.cell;
+    const k = this.helpK = this.add.container(0, 0).setDepth(9);
+    const g = this.add.graphics(); k.add(g);
+    let left = 0;
+    lay.forEach(([i, t]) => {
+      if (state.grid[i]) return;
+      left++;
+      const p = this.cellCenter(i), gap = Math.max(2, s * 0.04) + 2 * D;
+      const m = drawMachine(this, t, s * 0.78, false).setPosition(p.x, p.y).setAlpha(0.35);
+      k.add(m);
+      // kesikli çerçeve
+      const x0 = p.x - s / 2 + gap, y0 = p.y - s / 2 + gap, w = s - gap * 2, dl = 7 * D, sp = 5 * D;
+      g.lineStyle(2 * D, 0xffffff, 0.85);
+      for (let a = 0; a < w; a += dl + sp) {
+        const b = Math.min(w, a + dl);
+        g.lineBetween(x0 + a, y0, x0 + b, y0).lineBetween(x0 + a, y0 + w, x0 + b, y0 + w).lineBetween(x0, y0 + a, x0, y0 + b).lineBetween(x0 + w, y0 + a, x0 + w, y0 + b);
+      }
+      k.add(this.add.text(x0 + 3 * D, y0 + w - 2 * D, '💡', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px' }).setOrigin(0, 1));
+    });
+    if (!this.helpBtn) {
+      const e = this.est, bw = 108 * D, bh = 26 * D;
+      const rx = e ? e.k.x - 22 * D : this.goBtn.x - this.goBtn.width / 2 - 8 * D;
+      const y = e ? e.k.y + e.h / 2 : this.goBtn.y - this.goBh / 2 - 4 * D - bh / 2;
+      this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, '💡 Hepsini koy', { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(8);
+    }
+    this.helpBtn.setVisible(left > 0);
+  }
+  // makine hayalet kareye kondu: makine botun yönünü alır, kare 150 ms yeşil parlar
+  helpDrop(i, type) {
+    if (!this.helpOn()) return;
+    const h = this.helpLayout().find(x => x[0] === i && x[1] === type); if (!h) return;
+    if (type !== 'fan') state.rot[i] = h[2];
+    const p = this.cellCenter(i), s = this.cell;
+    const f = this.add.graphics().setDepth(26).fillStyle(0x5fd38a, 0.6).fillRoundedRect(p.x - s / 2 + 2 * D, p.y - s / 2 + 2 * D, s - 4 * D, s - 4 * D, s * 0.14);
+    this.tweens.add({ targets: f, alpha: 0, duration: 150, onComplete: () => f.destroy() });
+  }
+  // tepsideki (ve yanlış yerdeki) makineleri hayalet yerlere koy
+  placeAllHelp() {
+    if (!this.helpOn()) return;
+    const lay = this.helpLayout();
+    const want = {}; lay.forEach(([i, t]) => { want[i] = t; });
+    const lift = (i) => {   // makineyi kaldır, kite (ve modülünü kite) geri ver
+      const t = state.grid[i]; state.kit[t] = (state.kit[t] || 0) + 1;
+      if (state.mod[i]) state.kit[state.mod[i]] = (state.kit[state.mod[i]] || 0) + 1;
+      if (this.cells[i]) { this.setAlert(this.cells[i], null); this.cells[i].destroy(); this.cells[i] = null; }
+      state.grid[i] = null; state.rot[i] = null; state.mod[i] = null; state.heat[i] = 0;
+    };
+    // hayalet yerinde olmayan makineler kite döner
+    state.grid.forEach((t, i) => { if (t && want[i] !== t && this.cells[i]) lift(i); });
+    lay.forEach(([i, t, r]) => {
+      if (state.grid[i] === t) { if (t !== 'fan') state.rot[i] = r; return; }
+      if (!(state.kit[t] > 0)) return;
+      state.grid[i] = t; state.rot[i] = r; state.heat[i] = 0; state.kit[t]--;
+      this.spawnCell(i, t, true);
+    });
+    sfx.place();
+    this.refreshPhase();
+  }
 
   // ---------- sürüklerken gölge rozetler: sürükleme başında bir kez hesaplanır ----------
   showDragBadges(type) {
@@ -95,29 +194,30 @@ export class PreviewPart {
       cand.push({ i, d: Math.round(best - base), nb: this.sameNb(i, type) });
     }
     if (!cand.length || type === 'fan') return;   // Fan ✦ katmaz: rozet yok
-    const top = Math.max(...cand.map(c => c.d));
+    // sadece en iyi 3 pozitif kare yeşil rozet alır (en iyisi altın çerçeveli); kırmızı sadece zarar verende
+    const pos = cand.filter(c => c.d > 0).sort((a, b) => b.d - a.d).slice(0, 3);
+    const top = pos.length ? pos[0].d : 0;
+    const show = [...pos, ...cand.filter(c => c.d < 0 && -c.d > 0.2 * Math.max(top, 1))];
     const k2 = this.add.container(0, 0).setDepth(32).setAlpha(0);
     const gold = this.add.graphics(); k2.add(gold);
     const s = this.cell, items = {};
-    cand.forEach(c => {
+    show.forEach(c => {
       const p = this.cellCenter(c.i);
-      const col = c.d <= 0 ? 0xe0564a : c.d >= top * 0.8 ? 0x5fd38a : 0x6a7088;
-      const t = this.add.text(0, 0, c.d > 0 ? `+${c.d}` : c.d < 0 ? `−${-c.d}` : '0', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+      const col = c.d < 0 ? 0xe0564a : 0x5fd38a;
+      const t = this.add.text(0, 0, c.d > 0 ? `+${c.d}` : `−${-c.d}`, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
       const w = Math.max(28 * D, t.width + 12 * D), h = 20 * D;
       const bg = this.add.graphics().fillStyle(0x0b0f1c, 0.5).fillRoundedRect(-w / 2, -h / 2 + 2 * D, w, h, h / 2).fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
       const bk = this.add.container(p.x, p.y - s * 0.3, [bg, t]);
       k2.add(bk);
-      // aynı türden komşu kazanacaksa sağ alt köşede alevler
-      for (let f = 0; f < c.nb; f++) {
-        const fx = p.x + s * 0.36 - f * 11 * D, fy = p.y + s * 0.34, r = 5 * D;
-        const fg = this.add.graphics().fillStyle(0xff8a3c, 1).fillCircle(fx, fy, r).fillTriangle(fx - r, fy - 1, fx + r, fy - 1, fx, fy - r * 2.4).fillStyle(0xffd84a, 1).fillCircle(fx, fy + 1 * D, r * 0.5);
-        k2.add(fg);
-      }
+      // aynı türden komşu kazanacaksa sağ alt köşede alevler (sadece rozetli karelerde)
+      const fg = this.add.graphics(); this.drawFlames(fg, c.i, c.nb); k2.add(fg);
       if (c.d > 0 && c.d === top) { const gap = Math.max(2, s * 0.04), cc = c.i % COLS, r = Math.floor(c.i / COLS); gold.lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(this.gx + cc * s + gap, this.gy + r * s + gap, s - gap * 2, s - gap * 2, s * 0.14); }
       items[c.i] = { bk, y: p.y - s * 0.3 };
     });
     this.tweens.add({ targets: k2, alpha: 1, duration: 100 });
-    this.dragB = { k: k2, items, hover: -1 };
+    const hf = this.add.graphics(); k2.add(hf);   // parmağın altındaki karenin alevleri
+    const nbOf = {}; cand.forEach(c => { nbOf[c.i] = c.nb; });
+    this.dragB = { k: k2, items, hover: -1, hf, nbOf };
   }
   // parmağın altındaki karede rozet 0.6 kare yukarı kayar (parmak kapatmasın)
   hoverDragBadge(i) {
@@ -125,6 +225,15 @@ export class PreviewPart {
     if (b.items[b.hover]) b.items[b.hover].bk.y = b.items[b.hover].y;
     b.hover = i;
     if (b.items[i]) b.items[i].bk.y = b.items[i].y - this.cell * 0.6;
+    b.hf.clear();
+    if (!b.items[i] && b.nbOf[i]) this.drawFlames(b.hf, i, b.nbOf[i]);
+  }
+  drawFlames(g, i, n) {
+    const p = this.cellCenter(i), s = this.cell;
+    for (let f = 0; f < n; f++) {
+      const fx = p.x + s * 0.36 - f * 11 * D, fy = p.y + s * 0.34, r = 5 * D;
+      g.fillStyle(0xff8a3c, 1).fillCircle(fx, fy, r).fillTriangle(fx - r, fy - 1, fx + r, fy - 1, fx, fy - r * 2.4).fillStyle(0xffd84a, 1).fillCircle(fx, fy + 1 * D, r * 0.5);
+    }
   }
   hideDragBadges(now = false) {
     const b = this.dragB; if (!b) return;

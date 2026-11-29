@@ -117,7 +117,7 @@ export class Build extends Phaser.Scene {
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
     this.goBtn = makeButton(this, W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
-    this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null;
+    this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null; this.helpBtn = null; this.helpK = null;
     this.makeEstBar();
 
     // ❄ Soğut: koşu sırasında Başlat'ın yerinde, güçlendirici düğmesi + fiyat rozeti
@@ -125,7 +125,7 @@ export class Build extends Phaser.Scene {
     this.ventBtn = makeButton(this, W - pad - vb * 0.75, trayY + rowH / 2 + 4 * D, vb * 1.5, bh, '❄', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.vent());
     this.ventBtn.label.setFontSize(Math.round(bh * 0.6));
     this.ventPrice = badge(this, vb * 0.62, -bh * 0.42, '', bh * 0.3, 0x2e8a52);
-    this.ventBtn.add(this.ventPrice);
+    this.ventBtn.add(this.ventPrice); this.ventPx = vb * 0.62;
     this.ventBtn.setDepth(6);
 
     // tepsi: sadece makine resmi ve kaç tane kaldığı (isim ve tarif basılı tutunca)
@@ -440,6 +440,7 @@ export class Build extends Phaser.Scene {
       return;
     }
     state.res.money -= cost;
+    if (this.freeVent()) state.helpVent = -1;
     state.heat = state.heat.map(h => Math.max(0, h - RULES.ventCool));
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     beep(900, 0.25, 'sawtooth', 0.06); setTimeout(() => beep(500, 0.3, 'sawtooth', 0.05), 80); buzz(30);
@@ -758,7 +759,9 @@ export class Build extends Phaser.Scene {
     this.showInfo(type);
     if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.bannerT2.setText(this.bannerT2.text + '\nBilgi için makineye basılı tut.'); }
   }
-  ventCost() { return Math.max(1, RULES.ventCost - 2 * (META.lv.offer || 0)); }
+  // yardım alınan levelde 1 bedava ❄
+  freeVent() { return state.helpVent === state.round; }
+  ventCost() { if (this.freeVent()) return 0; return Math.max(1, RULES.ventCost - 2 * (META.lv.offer || 0)); }
   // tepsideki küçük hap: kurulumda hedef, koşuda yıldız görevi (ikon + sayı)
   // ---------- görev çipi (3. yıldız): [yıldız rozeti] [ikon] [değer] (+ basınçta mini çubuk) ----------
   makeTaskChip(x, y) {
@@ -839,7 +842,7 @@ export class Build extends Phaser.Scene {
   updateVent() {
     const run = state.phase === 'run', cost = this.ventCost();
     this.ventBtn.setVisible(run).setAlpha(state.res.money >= cost ? 1 : 0.5);
-    this.ventPrice.setText(`${cost}💎`);
+    this.ventPrice.setText(cost ? `${cost}💎` : 'Bedava'); this.ventPrice.x = cost ? this.ventPx : this.ventPx - 14 * D;
   }
 
   // ---------- dokunma ----------
@@ -959,6 +962,7 @@ export class Build extends Phaser.Scene {
       state.grid[i] = type;
       state.rot[i] = this.drag_rot; state.heat[i] = this.drag_heat; state.mod[i] = from >= 0 ? this.drag_mod : null;
       if (from < 0) state.kit[type]--;
+      this.helpDrop(i, type);
       this.spawnCell(i, type, true);
       sfx.place();
       // L4: aynı türden komşu öğretimi (tek seferlik)

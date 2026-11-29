@@ -207,10 +207,11 @@ export function taskState(t, s) {
   return { ok: false, failed: false, prog: '' };
 }
 
-// hedef: teorik üretim x süre x sıkılık (patron ve yarış levelleri biraz daha hoşgörülü)
-LEVELS.forEach(L => {
-  const t = L.tight * KALIB;
-  L.goal = Math.max(8, Math.round(L.rate * L.time * t));
+// hedefler kalibrasyon botuyla ölçüldü (tools/kalibre.cjs saf,akilli, 3 tohum): T/B ikisi de kazanır,
+// N'de saf zar zor ★1, akıllı ★2; H/P'de saf kaybeder, akıllı kazanır. Kit/ızgara değişirse yeniden ölç.
+const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 61, 146, 166, 180, 110, 308, 307, 355, 170, 472, 183, 165, 238, 281, 165, 390, 369, 624, 272, 547];
+LEVELS.forEach((L, n) => {
+  L.goal = GOALS[n] ?? Math.max(8, Math.round(L.rate * L.time * L.tight * KALIB));
   if (L.order) {
     const s = Math.max(4, Math.round(L.goal * 0.45)), m = Math.max(3, Math.round(L.kit.mint * 0.4 * L.time * 0.3));
     L.order = [{ res: 'spark', n: s }, { res: 'money', n: m }, { res: 'spark', n: s }];

@@ -19,7 +19,7 @@ export const RULES = {
   boilGain: 1.3,                       // makinelerin ortalaması ~%75 ısındıysa basınç %100'e varır
   boilUp: 0.35, boilDown: 0.15,        // basınç hedefine saniyede bu oranla yaklaşır (çıkarken hızlı)
   spreadFrom: 0.6, spreadHeat: 0.06,   // bu ısının üstündeki makine yan komşularını ısıtır (tam kızgınken +0.06/sn)
-  playEff: 1.15,                       // tahmin çubuğu: gerçek ✦ / teorik ✦ (akıllı bot ölçümü, tamir hızlanmaları dahil)
+  playEff: 1.13,                       // tahmin çubuğu: gerçek ✦ / teorik ✦ (akıllı bot ölçümü, tamir hızlanmaları dahil)
   nbSpeed: 0.2, nbHeat: 0.15, nbMax: 3, // aynı türden her yan komşu: hız +%20, ısınma +%15 (en fazla 3 komşu)
   mgSlow: 0.5,                         // mini oyun açıkken ısı, kazan ve geri sayım bu hızda işler
   fanCool: 0.5,                        // Fan'ın 2x2 alanındaki makineler yarı hızda ısınır
