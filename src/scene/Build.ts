@@ -71,7 +71,7 @@ export class Build extends Phaser.Scene {
     }).setDepth(50);
 
     this.buildHud();
-    this.dangerG = this.add.graphics().setDepth(70);
+    this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
     this.gridG = this.add.graphics();
     this.hl = this.add.graphics().setDepth(5);

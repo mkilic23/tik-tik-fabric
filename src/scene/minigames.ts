@@ -92,6 +92,7 @@ export class MinigamePart {
     g.lineStyle(2 * D, m.color, 0.9).strokeRoundedRect(3 * D, 3 * D, pw - 6 * D, ph - 6 * D, 17 * D);
     const title = this.add.text(16 * D, 20 * D, MG_TEXT[v.type], { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
     const timer = this.add.graphics();
+    if (title.width > pw - 200 * D) title.setScale((pw - 200 * D) / title.width);
     panel.add([g, title, timer]);
     const mg: any = {
       i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime, done: false, dim, vDepth,
@@ -99,6 +100,14 @@ export class MinigamePart {
       local: (p) => ({ x: p.x - this.pad, y: p.y - py }),
     };
     panel.add(mg.gfx);
+    // panel HUD'u örtüyorsa kazanın yüzdesi / patlama geri sayımı başlıkta küçük rozet olarak
+    if (py < hudBottom) {
+      const bg = this.add.graphics(), bt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+      const bk = this.add.container(0, 20 * D, [bg, bt]);
+      panel.add(bk);
+      mg.pBadge = { bg, bt, bk, right: pw - 16 * D - pw * 0.3 - 8 * D, key: '' };
+      this.mgBadge(mg);
+    }
     this.mg = mg;
     panel.setScale(0.85).setAlpha(0);
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 120, ease: 'Back.easeOut' });
@@ -161,9 +170,23 @@ export class MinigamePart {
     else d.destroy();
   }
 
+  mgBadge(mg) {
+    const b = mg.pBadge; if (!b) return;
+    const p = Math.floor(state.pressure || 0), cd = p >= 100 && this.lastCount != null;
+    const key = cd ? `⚠ ${this.lastCount}` : `%${p}`;
+    if (key === b.key) return;
+    const first = !b.key; b.key = key;
+    b.bt.setText(key).setColor(cd ? '#ffffff' : p > 85 ? '#ff8a7c' : p > 65 ? '#ffb36b' : '#7cc8ff');
+    const h = 24 * D, w = Math.max(52 * D, b.bt.width + 16 * D), x = b.right - w;
+    b.bk.setX(x + w / 2);
+    b.bg.clear().fillStyle(cd ? 0xe0564a : 0x0b0f1c, cd ? 1 : 0.85).fillRoundedRect(-w / 2, -h / 2, w, h, 12 * D);
+    if (!first) { this.tweens.killTweensOf(b.bk); b.bk.setScale(1.15); this.tweens.add({ targets: b.bk, scale: 1, duration: 120 }); }
+  }
+
   mgUpdate(dt) {
     const mg = this.mg; if (!mg) return;
     mg.t += dt;
+    this.mgBadge(mg);
     const f = Math.max(0, 1 - mg.t / mg.limit);
     const tg = mg.timer; tg.clear();
     tg.fillStyle(0x0b0f1c, 1).fillRoundedRect(mg.pw - 16 * D - mg.pw * 0.3, 14 * D, mg.pw * 0.3, 10 * D, 5 * D);

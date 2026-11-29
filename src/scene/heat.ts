@@ -151,7 +151,7 @@ export class HeatPart {
       state.boomT = (state.boomT ?? this.boomDelay()) - (this.mg ? dt * RULES.mgSlow : dt);
       const n = Math.max(1, Math.ceil(state.boomT));
       if (n !== this.lastCount) { this.lastCount = n; beep(1100, 0.12, 'square', 0.15); buzz(40); }
-      this.countText.setText(`${n}`).setVisible(true).setScale(1 + (state.boomT % 1) * 0.35); this.pText.setVisible(false);
+      this.countText.setText(`${n}`).setVisible(!(this.mg && this.mg.pBadge)).setScale(1 + (state.boomT % 1) * 0.35); this.pText.setVisible(false);
       if (state.boomT <= 0) {
         this.countText.setVisible(false);
         // hedef zaten tutulmuşsa (göreve devam ediliyordu) patlama yok: level kazanılır, görev yıldızı kaçar
