@@ -268,12 +268,14 @@ export class Build extends Phaser.Scene {
     this.facFill = this.add.graphics();
     const maskG = this.make.graphics({ add: false } as any);
     maskG.fillStyle(0xffffff, 1).fillPoints(pts, true);
-    this.facFill.setMask(maskG.createGeometryMask());
+    const fmask = maskG.createGeometryMask();
+    this.facFill.setMask(fmask);
     const line = this.add.graphics();
     line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true);
     line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
     this.pMark = this.add.graphics().setDepth(2);
+    this.pLine = this.add.graphics().setDepth(2).setMask(fmask);   // hedef çizgisi kazanın içinde kalır
     this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D }).setOrigin(0.5).setDepth(3);
     roundBg(this, this.pText, 0x0b0f1c, 0.7, 6 * D, 2 * D);
     this.chimney = { x: fx + fw * 0.145, y: fy };
@@ -370,10 +372,10 @@ export class Build extends Phaser.Scene {
       }
     }
     // basıncın gittiği yer: ince çizgi ve ▲/▼ ok; yanında sıcak makine sayacı
-    const pm = this.pMark; pm.clear();
+    const pm = this.pMark; pm.clear(); this.pLine.clear();
     if (state.phase === 'run' && state.pTarget != null) {
       const tf = Math.min(1, state.pTarget / 100), ty = this.facLevel(tf), up = state.pTarget > state.pressure + 2, down = state.pTarget < state.pressure - 2;
-      pm.lineStyle(2 * D, 0xffffff, 0.9).lineBetween(fa.x + 2 * D, ty, fa.x + fa.w - 2 * D, ty);
+      this.pLine.lineStyle(2 * D, 0xffffff, 0.9).lineBetween(fa.x, ty, fa.x + fa.w, ty);
       const ax = fa.x - 7 * D, a = 5 * D, col = up ? 0xff6b5a : down ? 0x5fd38a : 0xffffff;
       if (up) pm.fillStyle(col, 1).fillTriangle(ax - a, ty + a * 0.7, ax + a, ty + a * 0.7, ax, ty - a * 0.9);
       else if (down) pm.fillStyle(col, 1).fillTriangle(ax - a, ty - a * 0.7, ax + a, ty - a * 0.7, ax, ty + a * 0.9);
