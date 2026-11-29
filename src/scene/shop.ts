@@ -136,7 +136,7 @@ export class ShopPart {
     if (o.key === 'place') { state.places += 1; this.openShop(); }
     else if (o.key === 'ice') {
       state.heat = state.heat.map(() => 0);
-      this.cells.forEach((v, i) => { if (v) { const c = this.cellCenter(i); this.sparks.explode(6, c.x, c.y); } });
+      this.cells.forEach((v, i) => { if (v) { const c = this.cellCenter(i); this.sparks.explode(3, c.x, c.y); } });
       this.openShop();
     } else {
       // modül: dükkanı kapat, makine seçtir
@@ -160,7 +160,7 @@ export class ShopPart {
     state.mod[i] = key;
     this.pickMod = null; this.infoUntil = 0;
     const c = this.cellCenter(i);
-    this.sparks.explode(18, c.x, c.y); sfx.place();
+    this.sparks.explode(9, c.x, c.y); sfx.place();
     const v = this.cells[i];
     this.tweens.add({ targets: v, scale: 1.12, duration: 90, yoyo: true });
     this.popWord('TAKILDI ✓', '#7fe3a5', '#1d4a2e', 600);

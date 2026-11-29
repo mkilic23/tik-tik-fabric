@@ -41,13 +41,17 @@ export class MinigamePart {
   }
 
   // tek kelimelik uyarı: ızgaranın ortasında büyür, kısa durur, kaybolur (cümle yok)
-  popWord(word, color = '#ffe3a8', stroke = '#7a1a12', ms = 1100) {
-    const cx = this.W / 2, cy = this.gy + this.cell * this.grows * 0.42;
+  // tek kelimelik uyarı: ilgili makinenin hemen üstünde (at = kare) ya da hedef çubuğu ile ızgara
+  // arasında; en fazla 0,8 sn görünür, dokunulan alanı kapatmaz (dokunmayı da engellemez)
+  popWord(word, color = '#ffe3a8', stroke = '#7a1a12', ms = 800, at = -1) {
+    ms = Math.min(ms, 800);
+    let cx = this.W / 2, cy = (this.bar.y + this.bar.h + this.gy) / 2, size = Math.min(this.W * 0.075, 30 * D);
+    if (at >= 0) { const c = this.cellCenter(at); cx = Phaser.Math.Clamp(c.x, this.W * 0.2, this.W * 0.8); cy = c.y - this.cell * 0.62; size = Math.min(this.cell * 0.3, 24 * D); }
     if (this.popW) { this.popW.destroy(); this.popW = null; }
-    const t = this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(Math.min(this.W * 0.11, 46 * D)) + 'px', fontStyle: '700', color, stroke, strokeThickness: 9 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
+    const t = this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color, stroke, strokeThickness: 6 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
     this.popW = t;
-    this.tweens.add({ targets: t, scale: 1, duration: 220, ease: 'Back.out' });
-    this.tweens.add({ targets: t, alpha: 0, y: cy - 30 * D, delay: ms, duration: 300, onComplete: () => { t.destroy(); if (this.popW === t) this.popW = null; } });
+    this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
+    this.tweens.add({ targets: t, alpha: 0, y: cy - 14 * D, delay: ms - 200, duration: 200, onComplete: () => { t.destroy(); if (this.popW === t) this.popW = null; } });
   }
   flashTip(title, body, accent, ms, done) {
     this.setBanner(title, body, accent);
@@ -113,8 +117,8 @@ export class MinigamePart {
     if (grade === 'perfect') {
       [784, 988, 1318].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.2), k * 60));
       buzz([15, 30, 25]); this.cameras.main.shake(90, 0.005);
-      this.sparks.explode(26, c.x, c.y);
-    } else if (grade === 'good') { beep(660, 0.1, 'triangle', 0.18); buzz(15); this.sparks.explode(10, c.x, c.y); }
+      this.sparks.explode(13, c.x, c.y);
+    } else if (grade === 'good') { beep(660, 0.1, 'triangle', 0.18); buzz(15); this.sparks.explode(5, c.x, c.y); }
     else { beep(200, 0.15, 'sawtooth', 0.1); buzz([10, 30, 10]); }
 
     // bakım ısıyı düşürür: Mükemmel tamamen soğutur
@@ -125,7 +129,7 @@ export class MinigamePart {
       // fan: 2x2 alanındaki makineleri hızlandırır
       this.fanArea(i).forEach(j => {
         const n = this.cells[j];
-        if (n && j !== i && R.mult > 1) { applyBoost(n); const nc = this.cellCenter(j); this.sparks.explode(8, nc.x, nc.y); }
+        if (n && j !== i && R.mult > 1) { applyBoost(n); const nc = this.cellCenter(j); this.sparks.explode(4, nc.x, nc.y); }
       });
     } else applyBoost(v);
 
@@ -321,7 +325,7 @@ export class MinigamePart {
     const bolt = this.add.text(f.x, f.y, '⚡', { fontFamily: FONT, fontSize: Math.round(this.cell * 0.24) + 'px', color: '#4fd6e0', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5).setDepth(55);
     this.tweens.add({ targets: bolt, x: tc.x, y: tc.y, duration: 320, ease: 'Sine.easeIn', onComplete: () => {
       bolt.destroy();
-      this.sparks.explode(4, tc.x, tc.y);
+      this.sparks.explode(2, tc.x, tc.y);
     } });
   }
 

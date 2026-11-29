@@ -40,7 +40,7 @@ export class HeatPart {
     [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => beep(f, 0.1, 'triangle', 0.13), k * 70)); buzz([15, 30, 15]);
     if (!META.goldSeen) {
       META.goldSeen = true; saveMeta();
-      this.popWord('✨ ALTIN!', '#ffe066', '#7a5a05', 1000);
+      
     }
   }
   drawGold() {
@@ -90,7 +90,7 @@ export class HeatPart {
         for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j]) spread += Math.max(0, (state.heat[j] || 0) - RULES.spreadFrom) / (1 - RULES.spreadFrom); }
         if (spread > 0) {
           rate += spread * RULES.spreadHeat;
-          if (!META.spreadSeen && spread >= 0.9 && state.phase === 'run') { META.spreadSeen = true; saveMeta(); this.popWord('ISI YAYILIYOR', '#ffb36b', '#7a1a12', 1000); }
+          if (!META.spreadSeen && spread >= 0.9 && state.phase === 'run') { META.spreadSeen = true; saveMeta(); this.popWord('ISI!', '#ffb36b', '#7a1a12', 800, i); }
         }
         if (v.boost && state.time > v.boost.until) rate *= 1.25;
         if (this.hasRingNear(i)) rate *= RULES.ringHeat;
@@ -106,7 +106,7 @@ export class HeatPart {
         this.setAlert(v, svc === 'ok' ? null : svc);
         if (svc === 'need') {
           beep(660, 0.06, 'triangle', 0.12); setTimeout(() => beep(660, 0.06, 'triangle', 0.12), 120); buzz(15);
-          if (!this.hotWord) { this.hotWord = true; this.popWord('SICAK!', '#ffe3a8', '#a0300f', 800); }
+          if (!this.hotWord) { this.hotWord = true; this.popWord('SICAK!', '#ffe3a8', '#a0300f', 800, i); }
         } else if (svc === 'broken') {
           beep(120, 0.25, 'sawtooth', 0.12); buzz(60); this.cameras.main.shake(100, 0.003);
         }
@@ -137,7 +137,7 @@ export class HeatPart {
     state.pressure = Phaser.Math.Clamp(p + (target - p) * Math.min(1, k * dt), 0, 100);
     if (!META.boilSeen && state.pressure >= 30) {
       META.boilSeen = true; saveMeta();
-      this.popWord('BASINÇ!', '#ffb36b', '#7a1a12', 1000);
+      this.popWord('BASINÇ!', '#ffb36b', '#7a1a12', 800);
     }
   }
   // tamir ya da soğutma kazanı boşaltır

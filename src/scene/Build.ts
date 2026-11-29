@@ -62,7 +62,7 @@ export class Build extends Phaser.Scene {
     }
     this.sparks = this.add.particles(0, 0, 'spark', {
       speed: { min: 80 * D, max: 260 * D }, angle: { min: 200, max: 340 }, lifespan: 450,
-      scale: { start: 0.55 * D, end: 0 }, tint: [C.spark, C.brassHi, 0xffffff], gravityY: 700 * D,
+      scale: { start: 0.32 * D, end: 0 }, tint: [C.spark, C.brassHi, 0xffc23d], gravityY: 700 * D,
       blendMode: 'ADD', emitting: false,
     }).setDepth(50);
 
@@ -109,11 +109,13 @@ export class Build extends Phaser.Scene {
     this.ventBtn.setDepth(6);
 
     // tepsi: sadece makine resmi ve kaç tane kaldığı (isim ve tarif basılı tutunca)
-    const slotW = (W - pad * 2) / ORDER.length;
+    const LK = LEVELS[state.round].kit, kitTypes = ORDER.filter(t => (LK[t] || 0) > 0 || (t === 'fan' && META.lv.place > 0) || state.grid.includes(t));
+    const slotW = (W - pad * 2) / Math.max(3, kitTypes.length);
     const slotH = H - this.slotTop;
-    const icon = Math.min(slotW * 0.6, slotH * 0.62);
-    this.slots = ORDER.map((type, i) => {
-      const x = pad + slotW * i + slotW / 2;
+    const icon = Math.min(slotW * 0.6, slotH * 0.62, (W - pad * 2) / 4 * 0.6);
+    const x0 = W / 2 - slotW * kitTypes.length / 2 - pad;
+    this.slots = kitTypes.map((type, i) => {
+      const x = x0 + pad + slotW * i + slotW / 2;
       const y = this.slotTop + slotH * 0.46;
       const vis = drawMachine(this, type, icon).setPosition(x, y);
       const name = this.add.text(x, y, '').setVisible(false), recipe = name;
@@ -268,10 +270,11 @@ export class Build extends Phaser.Scene {
     maskG.fillStyle(0xffffff, 1).fillPoints(pts, true);
     this.facFill.setMask(maskG.createGeometryMask());
     const line = this.add.graphics();
+    line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true);
     line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
     this.pMark = this.add.graphics().setDepth(2);
-    this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5);
+    this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D, backgroundColor: 'rgba(11,15,28,0.72)', padding: { x: 5 * D, y: 1 * D } }).setOrigin(0.5).setDepth(3);
     this.chimney = { x: fx + fw * 0.145, y: fy };
 
     const L = fx - 12 * D - pad;
@@ -392,8 +395,8 @@ export class Build extends Phaser.Scene {
     state.heat = state.heat.map(h => Math.max(0, h - RULES.ventCool));
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     beep(900, 0.25, 'sawtooth', 0.06); setTimeout(() => beep(500, 0.3, 'sawtooth', 0.05), 80); buzz(30);
-    const smoke = this.add.particles(0, 0, 'spark', { speed: { min: 30 * D, max: 120 * D }, angle: { min: 240, max: 300 }, lifespan: 700, scale: { start: 0.8 * D, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xdfe6f5, 0x8fb4ff], emitting: false }).setDepth(60);
-    this.cells.forEach((v, i) => { if (v) { const c = this.cellCenter(i); smoke.explode(8, c.x, c.y); } });
+    const smoke = this.add.particles(0, 0, 'spark', { speed: { min: 30 * D, max: 120 * D }, angle: { min: 240, max: 300 }, lifespan: 700, scale: { start: 0.5 * D, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xdfe6f5, 0x8fb4ff], emitting: false }).setDepth(60);
+    this.cells.forEach((v, i) => { if (v) { const c = this.cellCenter(i); smoke.explode(4, c.x, c.y); } });
     smoke.explode(16, this.ventBtn.x, this.ventBtn.y);
     this.time.delayedCall(800, () => smoke.destroy());
     this.refreshPhase();
@@ -409,7 +412,7 @@ export class Build extends Phaser.Scene {
     const kit = state.kit || {};
     this.slots.forEach(s => {
       const k = kit[s.type] || 0, on = build && k > 0;
-      s.vis.setAlpha(on ? 1 : 0.3); s.name.setAlpha(on ? 1 : 0.3); s.recipe.setAlpha(s.name.alpha);
+      s.vis.setAlpha(on ? 1 : 0.3).setVisible(build); s.name.setAlpha(on ? 1 : 0.3); s.recipe.setAlpha(s.name.alpha);
       s.cnt.setText('x' + k).setVisible(build && k > 0);
     });
     if (build) {
@@ -542,7 +545,7 @@ export class Build extends Phaser.Scene {
     return true;
   }
   steamInfo() {
-    this.popWord('💨 BUHAR!', '#dff4ff', '#1f3b6e', 1200);
+    this.popWord('💨 BUHAR!', '#dff4ff', '#1f3b6e', 800);
   }
   drawSteam() {
     const g = this.steamG; if (!g) return;
@@ -602,7 +605,7 @@ export class Build extends Phaser.Scene {
     if (animate) {
       v.y -= this.cell * 0.25; v.setScale(1.15);
       this.tweens.add({ targets: v, y: p.y, scale: 1, duration: 180, ease: 'Bounce.easeOut' });
-      this.time.delayedCall(90, () => this.sparks.explode(14, p.x, p.y + this.cell * 0.35));
+      this.time.delayedCall(90, () => this.sparks.explode(7, p.x, p.y + this.cell * 0.35));
     }
   }
   ghostY(y) { return y - this.cell * 0.7; }
@@ -653,9 +656,9 @@ export class Build extends Phaser.Scene {
     const mark = ts.failed ? ' ✗' : ts.ok && t.type !== 'cool' && t.type !== 'pressure' && t.type !== 'maxRep' ? ' ✓' : '';
     if (t.type === 'perfect') return `🎯 ${Math.min(s.perfect || 0, t.n)}/${t.n}${mark}`;
     if (t.type === 'money') return `🎯 💎 ${Math.min(s.earned || 0, t.n)}/${t.n}${mark}`;
-    if (t.type === 'cool') return ts.failed ? '🎯 🔥 ✗' : '🎯 🔥 yok';
-    if (t.type === 'pressure') return `🎯 %${Math.round(s.maxP || 0)} / %${t.n}${mark}`;
-    if (t.type === 'maxRep') return `🎯 🔧 ${s.repairs || 0}/${t.n}${mark}`;
+    if (t.type === 'cool') return ts.failed ? '🎯 ❄ ✗' : '🎯 ❄ ✓';
+    if (t.type === 'pressure') return ts.failed ? `🎯 %${t.n} ✗` : `🎯 %${Math.round(s.maxP || 0)}/${t.n} ✓`;
+    if (t.type === 'maxRep') return ts.failed ? `🎯 🔧 ✗` : `🎯 🔧 ${s.repairs || 0}/${t.n}`;
     return '';
   }
   updateVent() {
@@ -745,7 +748,7 @@ export class Build extends Phaser.Scene {
       if (v) {
         this.tweens.killTweensOf(v); v.setScale(1);
         this.tweens.add({ targets: v, scaleX: 1.1, scaleY: 0.88, duration: 55, yoyo: true });
-        this.sparks.explode(10, p.x, p.y);
+        this.sparks.explode(5, p.x, p.y);
         sfx.tap();
         if (state.phase === 'run') {
           if ((state.heat[i] || 0) >= RULES.tapAt) this.openMinigame(i);
