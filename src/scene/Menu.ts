@@ -617,9 +617,9 @@ export class Menu extends Phaser.Scene {
     const cx = W / 2, step = Math.min(118 * D, view * 0.17), cardH = Math.min(200 * D, view * 0.32), cardW = Math.min(W * 0.8, 330 * D);
     const cur = this.curLevel();
     const THEME = [
-      { wall: 0x7a3e2c, mortar: 0x4a2219, acc: 0xe0904a, pipe: 0xb8733a, pipeD: 0x7a4520, glow: 0xffb070, gear: 0x9a5a3e, kind: 'brick' },
-      { wall: 0x2e4e72, mortar: 0x1b3150, acc: 0x9fe8f0, pipe: 0x8fa2b8, pipeD: 0x4e5d72, glow: 0x9fe8f0, gear: 0x4e6a8e, kind: 'steel' },
-      { wall: 0x56306e, mortar: 0x341a48, acc: 0xffe066, pipe: 0xc9a040, pipeD: 0x806020, glow: 0xffe066, gear: 0x6e4a86, kind: 'brick' },
+      { wall: 0x7a3e2c, mortar: 0x4a2219, acc: 0xe0904a, pipe: 0xb8733a, pipeD: 0x7a4520, glow: 0xffb070, gear: 0xb87a52, kind: 'brick' },
+      { wall: 0x2e4e72, mortar: 0x1b3150, acc: 0x9fe8f0, pipe: 0x8fa2b8, pipeD: 0x4e5d72, glow: 0x9fe8f0, gear: 0x7a96b8, kind: 'steel' },
+      { wall: 0x56306e, mortar: 0x341a48, acc: 0xffe066, pipe: 0xc9a040, pipeD: 0x806020, glow: 0xffe066, gear: 0x9a74b0, kind: 'brick' },
     ];
     // yerleşim: aşağıdan yukarı bölge tabelası, sonra 10 level
     let y = 0;
@@ -655,6 +655,8 @@ export class Menu extends Phaser.Scene {
           bg.fillStyle(0x9fb6d0, 1); [[8, 8], [pw2 / D - 8, 8], [8, h2 / D - 8], [pw2 / D - 8, h2 / D - 8]].forEach(([rx, ry]) => bg.fillCircle(xx + rx * D, y2 + ry * D, 2.2 * D));
         }
       }
+      // duvar geri itilir (borular, vanalar, dişliler bunun üstünde, daha açık kalır)
+      bg.fillStyle(0x000000, 0.3).fillRect(0, sg.y1, W, h);
       bg.fillStyle(0x000000, 0.35).fillRect(0, sg.y0 - 10 * D, W, 10 * D);
       // yan borular, flanşlar, koyu vanalar
       [W * 0.075, W * 0.925].forEach((px, side) => {
@@ -664,8 +666,8 @@ export class Menu extends Phaser.Scene {
         bg.fillStyle(0xffffff, 0.1).fillRect(px - pr + 4 * D, sg.y1, 3 * D, h);
         for (let yy = sg.y0 - 70 * D; yy > sg.y1; yy -= 140 * D) { bg.fillStyle(T2.pipeD, 1).fillRoundedRect(px - pr - 4 * D, yy - 6 * D, pr * 2 + 8 * D, 12 * D, 3 * D); bg.fillStyle(T2.pipe, 1).fillRoundedRect(px - pr - 4 * D, yy - 6 * D, pr * 2 + 8 * D, 8 * D, 3 * D); }
         for (let yy = sg.y0 - 230 * D - side * 120 * D; yy > sg.y1 + 60 * D; yy -= 480 * D) {
-          bg.fillStyle(0x5a221c, 1).fillCircle(px, yy + 2 * D, 13 * D); bg.fillStyle(0x8a3a30, 1).fillCircle(px, yy, 13 * D);
-          bg.fillStyle(T2.mortar, 1).fillCircle(px, yy, 8 * D); bg.fillStyle(0x8a3a30, 1).fillRect(px - 12 * D, yy - 2 * D, 24 * D, 4 * D).fillRect(px - 2 * D, yy - 12 * D, 4 * D, 24 * D);
+          bg.fillStyle(0x5a221c, 1).fillCircle(px, yy + 2 * D, 13 * D); bg.fillStyle(0xa8483a, 1).fillCircle(px, yy, 13 * D);
+          bg.fillStyle(T2.mortar, 1).fillCircle(px, yy, 8 * D); bg.fillStyle(0xa8483a, 1).fillRect(px - 12 * D, yy - 2 * D, 24 * D, 4 * D).fillRect(px - 2 * D, yy - 12 * D, 4 * D, 24 * D);
         }
       });
       // festival fenerleri: sadece kenarlarda, koridora girmez
@@ -694,8 +696,6 @@ export class Menu extends Phaser.Scene {
       gear(gx, it.y + step * 0.35, r, T2.gear, T2.mortar);
       gear(gx + (left ? -1 : 1) * r * 1.4, it.y + step * 0.35 - r * 1.1, r * 0.6, T2.gear, T2.mortar);
     });
-    // arka planı geri it
-    bg.fillStyle(0x000000, 0.45).fillRect(0, yTop, W, yBot - yTop);
     // ---------- yol: krem, koyu kenar, geçilen kısım yeşil, kalan kısım kesikli ----------
     const pW = 30 * D, eW = 4 * D, yDone = curItem ? curItem.y : yTop;
     bg.fillStyle(0x000000, 0.35).fillRect(cx - pW / 2 - eW, yTop + 6 * D, pW + eW * 2, yBot - yTop);
@@ -815,8 +815,8 @@ export class Menu extends Phaser.Scene {
       g.fillStyle(col, 1).fillCircle(0, 0, r);
       g.fillStyle(0xffffff, 0.22).fillEllipse(-r * 0.25, -r * 0.45, r * 1.1, r * 0.5);
       node.add(g);
-      const numCol = isCur ? '#5a2a0a' : done || boss ? '#ffffff' : '#9aa0bc';
-      node.add(this.add.text(0, 1 * D, `${n + 1}`, { fontFamily: FONT, fontSize: Math.round(r * 0.85) + 'px', fontStyle: '700', color: numCol, stroke: done ? '#2e8a52' : boss && !isCur ? '#6a1a14' : undefined, strokeThickness: done || (boss && !isCur) ? 3 * D : 0 }).setOrigin(0.5));
+      const numCol = isCur ? '#5a2a0a' : '#ffffff';
+      node.add(this.add.text(0, 1 * D, `${n + 1}`, { fontFamily: FONT, fontSize: Math.round(r * 0.85) + 'px', fontStyle: '700', color: numCol, stroke: done ? '#2e8a52' : boss && !isCur ? '#6a1a14' : undefined, strokeThickness: done || (boss && !isCur) ? 3 * D : 0 }).setOrigin(0.5).setAlpha(!done && !isCur && !boss ? 0.6 : 1));
       if (boss) {
         g.fillStyle(0x6a1a14, 1).fillCircle(0, -r - 6 * D, 12 * D); g.fillStyle(0xe0564a, 1).fillCircle(0, -r - 8 * D, 12 * D); g.lineStyle(2 * D, 0xffffff, 1).strokeCircle(0, -r - 8 * D, 12 * D);
         node.add(this.add.text(0, -r - 8 * D, '☠', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: '#ffffff' }).setOrigin(0.5));
