@@ -352,7 +352,9 @@ export class Build extends Phaser.Scene {
       // fabrikaya su doluyor: dalgalı yüzey, arkada ikinci dalga, yükselen kabarcıklar; renk tehlikeyle ısınır
       const col = pf >= 1 && Math.floor(this.time.now / 180) % 2 ? 0xffb3a0 : pf > 0.85 ? 0xe0564a : pf > 0.65 ? 0xff8a3c : 0x4fb0e8;
       const dark = pf > 0.85 ? 0x9a2a22 : pf > 0.65 ? 0xb85a1c : 0x2a6fb0;
-      const now = this.time.now, top = this.facLevel(pf), amp = Math.min(3.5 * D, fa.h * 0.05) * (0.6 + pf * 0.6), n = 18;
+      const rising = state.phase === 'run' && state.pTarget != null && state.pTarget > state.pressure + 2;
+      this.waveT = (this.waveT || 0) + (rising ? 2.2 : 1) * Math.max(0, this.time.now - (this.lastWaveNow || this.time.now)); this.lastWaveNow = this.time.now;
+      const now = this.waveT, top = this.facLevel(pf), amp = Math.min(3.5 * D, fa.h * 0.05) * (0.6 + pf * 0.6), n = 18;
       const wave = (ph, a) => {
         const pts = [];
         for (let k = 0; k <= n; k++) { const x = fa.x + fa.w * k / n; pts.push(new Phaser.Math.Vector2(x, top + Math.sin(k / n * Math.PI * 3 + now / 380 + ph) * a)); }
@@ -379,7 +381,9 @@ export class Build extends Phaser.Scene {
       this.pLabel.setText(hot ? `🔥${hot}` : '');
     } else this.pLabel.setText('');
     const pInt = Math.floor(state.pressure);
-    this.pText.setText(`%${pInt}`);
+    // basınç düşerken yüzde yeşil yanar (tamirin işe yaradığı görünsün)
+    const falling = state.phase === 'run' && state.pTarget != null && state.pTarget < state.pressure - 2;
+    this.pText.setText(`%${pInt}`).setColor(falling ? '#7fe3a5' : '#f6ecdb');
     if (this.lastP !== undefined && pInt >= this.lastP + 5 && !force) {
       this.tweens.killTweensOf(this.pText); this.pText.setScale(1);
       this.tweens.add({ targets: this.pText, scale: 1.2, duration: 90, yoyo: true });
