@@ -98,6 +98,9 @@ const PLAN = [
   ['Fenerler Gecesi! Paslı Rıza da son kez yarışmak istiyor. Festivalin bütün fenerleri bizden.', { type: 'pressure', n: 75 }],
 ];
 LEVELS.forEach((L, i) => { L.idea = PLAN[i][0]; L.task = PLAN[i][1]; });
+// zor leveller (hedefleri de daha sıkı ayarlı): arka plan kırmızıya döner, girişte ZOR LEVEL rozeti
+const HARD = [6, 9, 16, 19, 22, 27, 29];
+LEVELS.forEach((L, i) => { L.hard = HARD.includes(i); });
 // kitle gelen modüller (level 5 tanıtır; sonra ara ara)
 const MODKIT = { 4: { ring: 1, plate: 1 } };
 LEVELS.forEach((L, i) => { Object.assign(L.kit, MODKIT[i] || {}); });
@@ -151,6 +154,15 @@ export function taskText(t) {
   if (t.type === 'cool') return 'Hiçbir makine tamamen kızmasın';
   if (t.type === 'pressure') return `Basınç %${t.n}'i hiç geçmesin`;
   if (t.type === 'maxRep') return `En fazla ${t.n} tamirle bitir`;
+  return '';
+}
+// görevin kısa yazısı (level penceresinde ikonla birlikte)
+export function taskShort(t) {
+  if (t.type === 'perfect') return `${t.n} Mükemmel`;
+  if (t.type === 'money') return `${t.n} 💎`;
+  if (t.type === 'cool') return 'kimse kızmasın';
+  if (t.type === 'pressure') return `basınç < %${t.n}`;
+  if (t.type === 'maxRep') return `≤ ${t.n} tamir`;
   return '';
 }
 // görevin durumu: s = level içi sayaçlar (state.task)

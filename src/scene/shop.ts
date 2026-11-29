@@ -163,7 +163,7 @@ export class ShopPart {
     this.sparks.explode(18, c.x, c.y); sfx.place();
     const v = this.cells[i];
     this.tweens.add({ targets: v, scale: 1.12, duration: 90, yoyo: true });
-    this.flashTip(`${it.name} takıldı`, key === 'ring' ? 'Turuncu karelerdeki komşular daha hızlı çalışır ama daha çok ısınır.' : 'Bu makine artık daha yavaş ısınır.', it.color, 2500);
+    this.popWord('TAKILDI ✓', '#7fe3a5', '#1d4a2e', 600);
     this.time.delayedCall(700, () => { if (state.phase === 'build' && state.shopOpen) this.openShop(); });
     this.refreshPhase();
   }

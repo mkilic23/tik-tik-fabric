@@ -113,6 +113,8 @@ export class PlacementPart {
           g.lineStyle(s * 0.035, 0x4fd6e0, 0.9).lineBetween(a.x, a.y, b.x, b.y);
         });
         const r = cellRect(i);
+        // makinede tek durum işareti: ısı uyarısı varken enerji/çıkış işareti gösterilmez
+        if (state.phase === 'run' && this.cells[i] && this.cells[i].svc && this.cells[i].svc !== 'ok') return;
         if (!sup.length) {
           g.lineStyle(3 * D, 0xe0564a, state.phase === 'build' ? 0.9 : 0.5).strokeRoundedRect(r.x + gap, r.y + gap, s - gap * 2, s - gap * 2, s * 0.14);
         }

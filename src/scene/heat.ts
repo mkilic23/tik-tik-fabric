@@ -40,7 +40,7 @@ export class HeatPart {
     [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => beep(f, 0.1, 'triangle', 0.13), k * 70)); buzz([15, 30, 15]);
     if (!META.goldSeen) {
       META.goldSeen = true; saveMeta();
-      this.flashTip('✨ Altın saat!', `Parlayan makine ${GOLD.dur} saniye boyunca ${GOLD.mult} kat üretir. Isınırsa fırsat kaçar, ona göz kulak ol!`, 0xffd84a, 5000);
+      this.popWord('✨ ALTIN!', '#ffe066', '#7a5a05', 1000);
     }
   }
   drawGold() {
@@ -90,7 +90,7 @@ export class HeatPart {
         for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j]) spread += Math.max(0, (state.heat[j] || 0) - RULES.spreadFrom) / (1 - RULES.spreadFrom); }
         if (spread > 0) {
           rate += spread * RULES.spreadHeat;
-          if (!META.spreadSeen && spread >= 0.9 && state.phase === 'run') { META.spreadSeen = true; saveMeta(); this.flashTip('Isı yayılıyor!', 'Kızgın makine yanındaki makineleri de ısıtır. Sık kurulan fabrikada zincirleme kızma olur: önce kızgın olanı soğut.', 0xff8a3c, 5000); }
+          if (!META.spreadSeen && spread >= 0.9 && state.phase === 'run') { META.spreadSeen = true; saveMeta(); this.popWord('ISI YAYILIYOR', '#ffb36b', '#7a1a12', 1000); }
         }
         if (v.boost && state.time > v.boost.until) rate *= 1.25;
         if (this.hasRingNear(i)) rate *= RULES.ringHeat;
@@ -106,7 +106,7 @@ export class HeatPart {
         this.setAlert(v, svc === 'ok' ? null : svc);
         if (svc === 'need') {
           beep(660, 0.06, 'triangle', 0.12); setTimeout(() => beep(660, 0.06, 'triangle', 0.12), 120); buzz(15);
-          if (!state.serviceTaught) this.flashTip('Makine ısınıyor!', 'Isı çubuğu dolunca ! çıkar. Makineye dokun, mini oyunla soğut. Tamamen ısınırsa durur.', 0xffc23d, 5000, () => { state.serviceTaught = true; });
+          if (!this.hotWord) { this.hotWord = true; this.popWord('SICAK!', '#ffe3a8', '#a0300f', 800); }
         } else if (svc === 'broken') {
           beep(120, 0.25, 'sawtooth', 0.12); buzz(60); this.cameras.main.shake(100, 0.003);
         }
@@ -137,7 +137,7 @@ export class HeatPart {
     state.pressure = Phaser.Math.Clamp(p + (target - p) * Math.min(1, k * dt), 0, 100);
     if (!META.boilSeen && state.pressure >= 30) {
       META.boilSeen = true; saveMeta();
-      this.flashTip('Basınç yükseliyor!', 'Sıcak makine (🔥) çoğaldıkça kazan dolar. Beyaz çizgi gideceği yer; %100 patlar!', 0xff8a3c, 5500);
+      this.popWord('BASINÇ!', '#ffb36b', '#7a1a12', 1000);
     }
   }
   // tamir ya da soğutma kazanı boşaltır
@@ -151,7 +151,7 @@ export class HeatPart {
       state.boomT = (state.boomT ?? this.boomDelay()) - (this.mg ? dt * RULES.mgSlow : dt);
       const n = Math.max(1, Math.ceil(state.boomT));
       if (n !== this.lastCount) { this.lastCount = n; beep(1100, 0.12, 'square', 0.15); buzz(40); }
-      this.countText.setText(`⚠ ${n}`).setVisible(true).setScale(1 + (state.boomT % 1) * 0.3);
+      this.countText.setText(`${n}`).setVisible(true).setScale(1 + (state.boomT % 1) * 0.35); this.pText.setVisible(false);
       if (state.boomT <= 0) {
         this.countText.setVisible(false);
         // hedef zaten tutulmuşsa (göreve devam ediliyordu) patlama yok: level kazanılır, görev yıldızı kaçar
@@ -160,7 +160,7 @@ export class HeatPart {
       }
     } else {
       state.boomT = this.boomDelay(); this.lastCount = null;
-      this.countText.setVisible(false);
+      this.countText.setVisible(false); this.pText.setVisible(true);
     }
   }
 

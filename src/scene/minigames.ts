@@ -40,6 +40,15 @@ export class MinigamePart {
     return m;
   }
 
+  // tek kelimelik uyarı: ızgaranın ortasında büyür, kısa durur, kaybolur (cümle yok)
+  popWord(word, color = '#ffe3a8', stroke = '#7a1a12', ms = 1100) {
+    const cx = this.W / 2, cy = this.gy + this.cell * this.grows * 0.42;
+    if (this.popW) { this.popW.destroy(); this.popW = null; }
+    const t = this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(Math.min(this.W * 0.11, 46 * D)) + 'px', fontStyle: '700', color, stroke, strokeThickness: 9 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
+    this.popW = t;
+    this.tweens.add({ targets: t, scale: 1, duration: 220, ease: 'Back.out' });
+    this.tweens.add({ targets: t, alpha: 0, y: cy - 30 * D, delay: ms, duration: 300, onComplete: () => { t.destroy(); if (this.popW === t) this.popW = null; } });
+  }
   flashTip(title, body, accent, ms, done) {
     this.setBanner(title, body, accent);
     this.infoUntil = this.time.now + ms;
@@ -91,6 +100,7 @@ export class MinigamePart {
     const v = mg.v, i = mg.i;
     if (state.task) { state.task.repairs++; if (grade === 'perfect') state.task.perfect++; }
     if (grade === 'perfect') this.pushRival();
+    state.serviceTaught = true;
     // sonuç
     const R = GRADES[grade];
     const c = this.cellCenter(i);

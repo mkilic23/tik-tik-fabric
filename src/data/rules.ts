@@ -54,11 +54,11 @@ export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0 };
 // patron etkileri (her bölgenin 10. leveli)
 const BOSS_KIND = {
   heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %40 hızlı ısınır.', heat: 1.4,
-        lines: ['Eyvah, sıcak hava dalgası geliyor! Bu levelde bütün makineler %40 daha hızlı ısınacak.', 'Fan ve Yalıtım Plakası tam bugünlük. Hazırlan!'] },
+        lines: ['Sıcak hava dalgası! Makineler %40 hızlı ısınacak.'] },
   jolt: { name: 'Gevşek Vidalar', desc: 'Her 10 saniyede bir makine aniden ısınır.', jolt: 10, joltAmt: 0.35,
-        lines: ['Bu makinelerin vidaları gevşemiş... Bu levelde ara ara bir makine aniden ısınacak.', 'Gözünü dört aç, kırmızı parlayanı hemen soğut!'] },
+        lines: ['Vidalar gevşek: ara ara bir makine aniden ısınır!'] },
   final: { name: 'Final: Sıcak ve Gevşek', desc: '%25 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.25, jolt: 12, joltAmt: 0.3,
-        lines: ['Final leveli evlat! Hem hava sıcak hem vidalar gevşek.', 'Paslı Rıza da dostça son bir yarış istiyor: kırmızı çubuğundan önce bitir!', 'Bunu da atlatırsak festivalin bütün fenerleri bizden. Haydi!'] },
+        lines: ['Final! Hem sıcak hem vidalar gevşek, Rıza da yarışıyor!'] },
 };
 // patron levelleri: level numarası (0'dan) -> patron etkisi
 export const BOSS = {};

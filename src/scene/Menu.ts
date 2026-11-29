@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { beep, buzz, sfx } from '../audio';
-import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskText } from '../data/levels';
+import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, drawMachine, makeButton } from '../draw';
@@ -158,9 +158,9 @@ export class Menu extends Phaser.Scene {
     // başlık kurdelesi
     const rh = Math.min(64 * D, ch * 0.13), rw = cw * 0.8;
     g.fillStyle(0x2a1d47, 1).fillRoundedRect(cx - rw / 2, y0 - rh * 0.35 + 5 * D, rw, rh, rh * 0.4);
-    g.fillStyle(boss ? 0xe0564a : 0x7a58c8, 1).fillRoundedRect(cx - rw / 2, y0 - rh * 0.35, rw, rh, rh * 0.4);
+    g.fillStyle(boss || L.hard ? 0xe0564a : 0x7a58c8, 1).fillRoundedRect(cx - rw / 2, y0 - rh * 0.35, rw, rh, rh * 0.4);
     g.fillStyle(0xffffff, 0.18).fillRoundedRect(cx - rw / 2 + 10 * D, y0 - rh * 0.35 + 5 * D, rw - 20 * D, rh * 0.25, rh * 0.12);
-    const title = this.add.text(cx, y0 + rh * 0.15, `Level ${n + 1}`, { fontFamily: FONT, fontSize: Math.round(rh * 0.55) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2a1d47', strokeThickness: 5 * D }).setOrigin(0.5);
+    const title = this.add.text(cx, y0 + rh * 0.15, `${L.hard ? '☠ ' : ''}Level ${n + 1}`, { fontFamily: FONT, fontSize: Math.round(rh * 0.55) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2a1d47', strokeThickness: 5 * D }).setOrigin(0.5);
     // kapat
     const xb = this.add.container(x0 + cw - 10 * D, y0 - 4 * D).setSize(40 * D, 40 * D).setInteractive();
     const xg = this.add.graphics();
@@ -173,29 +173,39 @@ export class Menu extends Phaser.Scene {
     const fs = Math.round(Math.min(cw * 0.05, 17 * D)), fsS = Math.round(fs * 0.84);
     k.add(this.add.text(cx, y, A.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0));
     y += fs * 1.7;
-    // bilgi kutusu: süre, hedef, levelin fikri (ve patron)
+    // bilgi kutusu: süre ve hedef, kit (makine resimleri + sayı), etiketler
     const iw = cw - 40 * D, ix = cx - iw / 2, iy = y;
-    const t1 = this.add.text(cx, iy + 12 * D, `⏱ ${L.time} sn     ${goalText(L)}`, { fontFamily: FONT, fontSize: Math.round(fs * 1.1) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5, 0);
-    const idea = this.add.text(cx, t1.y + t1.height + 6 * D, `🧰 ${kitText(L)}  ·  ızgara ${L.cols}x${L.rows}\n` + (boss ? `☠ ${boss.name}: ${boss.desc}\n` : '') + L.idea, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: boss ? '#ffb3ab' : '#e8defa', align: 'center', lineSpacing: 3 * D, wordWrap: { width: iw - 24 * D } }).setOrigin(0.5, 0);
-    const tags = levelTags(L);
-    const tg = this.add.text(cx, idea.y + idea.height + 6 * D, tags, { fontFamily: FONT, fontSize: Math.round(fsS * 0.9) + 'px', fontStyle: '700', color: '#ffd84a', align: 'center', wordWrap: { width: iw - 24 * D } }).setOrigin(0.5, 0).setVisible(!!tags);
-    const ih = (tags ? tg.y + tg.height : idea.y + idea.height) + 12 * D - iy;
-    g.fillStyle(0x1a1030, 1).fillRoundedRect(ix, iy, iw, ih, 18 * D);
-    k.add([t1, idea, tg]);
-    y += ih + 10 * D;
-    // yıldızlar: ★1 hedef, ★2 süre, ★3 görev
-    const bits = starBits(n), again = TEST || n < this.curLevel();
-    const rows = ['Hedefi tuttur', `Sürenin %${Math.round(RULES.timeStar * 100)}'si kala bitir`, taskText(L.task)];
-    rows.forEach((r, i) => {
-      const st = this.add.text(ix + 10 * D, y, '★', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: bits & (1 << i) ? '#ffd84a' : '#6a5a90' });
-      const tt = this.add.text(ix + 10 * D + fs * 1.5, y + 1 * D, r, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: i === 2 ? '700' : '500', color: i === 2 ? '#ffe3a8' : '#c9bde8', wordWrap: { width: iw - fs * 2 } });
-      k.add([st, tt]);
-      y += Math.max(st.height, tt.height) + 2 * D;
+    const t1 = this.add.text(cx, iy + 10 * D, `⏱ ${L.time}     ${goalText(L)}`, { fontFamily: FONT, fontSize: Math.round(fs * 1.25) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5, 0);
+    const kitKeys = ['crank', 'press', 'mint', 'fan'].filter(t => L.kit[t]);
+    const ks = Math.min((iw - 20 * D) / Math.max(4, kitKeys.length) * 0.8, 50 * D), ky = t1.y + t1.height + 10 * D + ks / 2;
+    const kitObjs = [];
+    kitKeys.forEach((t, i) => {
+      const x = cx + (i - (kitKeys.length - 1) / 2) * ks * 1.3;
+      const m = drawMachine(this, t, ks * 0.85).setPosition(x, ky);
+      const c = this.add.text(x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], { fontFamily: FONT, fontSize: Math.round(ks * 0.3) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 3 * D, y: 0 } }).setOrigin(0.5);
+      kitObjs.push(m, c);
     });
-    y += 10 * D;
+    const extra = [L.kit.ring ? '⭕ Halka' : '', L.kit.plate ? '▭ Plaka' : '', boss ? '☠ ' + boss.name : ''].filter(Boolean).join('   ');
+    const tags = [levelTags(L), extra].filter(Boolean).join('   ');
+    const tg = this.add.text(cx, ky + ks * 0.62, tags, { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '700', color: boss ? '#ffb3ab' : '#ffd84a', align: 'center', wordWrap: { width: iw - 24 * D } }).setOrigin(0.5, 0).setVisible(!!tags);
+    const ih = (tags ? tg.y + tg.height : ky + ks * 0.6) + 10 * D - iy;
+    g.fillStyle(0x1a1030, 1).fillRoundedRect(ix, iy, iw, ih, 18 * D);
+    k.add([t1, ...kitObjs, tg]);
+    y += ih + 12 * D;
+    // yıldızlar: üç sütun, ikon ve kısa etiket (★1 hedef, ★2 süre, ★3 görev)
+    const bits = starBits(n), again = TEST || n < this.curLevel();
+    const cols = [goalText(L), `⏱ %${Math.round(RULES.timeStar * 100)} kala`, '🎯 ' + taskShort(L.task)];
+    const cwc = iw / 3;
+    let rowH = 0;
+    cols.forEach((r, i) => {
+      const x = ix + cwc * i + cwc / 2;
+      const st = this.add.text(x, y, '★', { fontFamily: FONT, fontSize: Math.round(fs * 1.6) + 'px', fontStyle: '700', color: bits & (1 << i) ? '#ffd84a' : '#6a5a90' }).setOrigin(0.5, 0);
+      const tt = this.add.text(x, y + st.height, r, { fontFamily: FONT, fontSize: Math.round(fsS * 0.95) + 'px', fontStyle: '700', color: i === 2 ? '#ffe3a8' : '#c9bde8', align: 'center', wordWrap: { width: cwc - 6 * D } }).setOrigin(0.5, 0);
+      k.add([st, tt]);
+      rowH = Math.max(rowH, st.height + tt.height);
+    });
+    y += rowH + 16 * D;
     // güçlendiriciler
-    k.add(this.add.text(cx, y, 'Güçlendirici seç', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5, 0));
-    y += fs * 1.6;
     const keys = Object.keys(BOOST), tw = Math.min((cw - 60 * D) / 3, 84 * D), gap = 10 * D;
     const tx0 = cx - (tw * 3 + gap * 2) / 2;
     keys.forEach((key, i) => {
@@ -218,7 +228,7 @@ export class Menu extends Phaser.Scene {
     });
     y += tw + 14 * D;
     const sel = keys.filter(kk => this.pick[kk]);
-    const hint = TEST && !sel.length ? 'Test modu: boş fabrika ve bu levelin yerleştirme hakları. Gerçek kayıt değişmez.' : again && !sel.length ? (bitCount(bits) === 3 ? 'Bu leveli 3 yıldızla geçtin. İstersen yine oyna.' : 'Eksik yıldızları al: aldıkların saklı kalır, ana fabrikan değişmez.') : sel.length === 1 ? BOOST[sel[0]].desc : sel.length ? `${sel.length} güçlendirici seçildi.` : `Bitince ${BOOST.time.cost} 🔩 ile alabilirsin.`;
+    const hint = TEST && !sel.length ? 'Test modu' : sel.length === 1 ? BOOST[sel[0]].desc : '';
     k.add(this.add.text(cx, y, hint, { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw - 40 * D } }).setOrigin(0.5, 0));
     const pb = makeButton(this, cx, y0 + ch - Math.min(48 * D, ch * 0.1) - 10 * D, cw * 0.62, Math.min(58 * D, ch * 0.12), TEST ? 'Test et' : again ? 'Tekrar oyna' : 'Oyna', BTN_GO, () => this.startLevel());
     pb.label.setStroke('#1e5c37', 5 * D);

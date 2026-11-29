@@ -29,39 +29,113 @@ export class FlowPart {
     this.infoUntil = this.time.now + 2800;
   }
   tutorial() {
-    // ilk turda adım adım yol göster
+    // göster, anlatma: ilk 6 levelde el işareti ve yanıp sönen kare yol gösterir
     this.slots.forEach(s => s.ring.setVisible(false));
     this.goRing.setVisible(false);
-    if (this.dialog) return;
-    if (this.infoUntil && this.time.now < this.infoUntil) return;
-    if (state.round !== 0 || state.tutorialDone) {
-      this.banner.setVisible(false);
-      return;
+    if (!(this.infoUntil && this.time.now < this.infoUntil) && !this.pickMod) this.banner.setVisible(false);
+    if (this.dialog || this.mg || this.choice || this.shop) { this.setGuide(null); return; }
+    const g = this.guideSpec();
+    if (g && g.ring) { const sl = this.slots.find(s => s.type === g.ring); if (sl) sl.ring.setVisible(true); }
+    if (g && g.go) this.goRing.setVisible(true);
+    this.setGuide(g);
+    if (state.phase === 'run' && state.round === 0 && !state.tutorialDone && state.time < levelTime() - 20) { state.tutorialDone = true; META.tutorialDone = true; saveMeta(); }
+  }
+  // boş kare önerisi: Krank için sağı ve altı boş, ortaya yakın kare
+  suggestCrank() {
+    let best = -1, bs = -1e9;
+    const cx = (this.gcols - 1) / 2, cy = (this.grows - 1) / 2;
+    for (let i = 0; i < COLS * ROWS; i++) {
+      if (!this.free(i)) continue;
+      const r = this.nb(i, 1), d = this.nb(i, 2);
+      const sc = (r >= 0 && this.free(r) ? 3 : 0) + (d >= 0 && this.free(d) ? 3 : 0) - Math.hypot(i % COLS - cx, Math.floor(i / COLS) - cy) * 0.5;
+      if (sc > bs) { bs = sc; best = i; }
     }
-    const has = t => state.grid.includes(t);
+    return best;
+  }
+  // bir Krank'ın okunun gösterdiği boş kare (çıkışı da boş olan önce)
+  portCell() {
+    let best = -1, bs = -1;
+    state.grid.forEach((t, i) => {
+      if (t !== 'crank') return;
+      this.crankPorts(i).forEach(d => {
+        const j = this.nb(i, d); if (j < 0 || !this.free(j)) return;
+        const up = this.nb(j, 0), sc = up >= 0 && this.free(up) ? 2 : up < 0 ? 0 : 1;
+        if (sc > bs) { bs = sc; best = j; }
+      });
+    });
+    return best;
+  }
+  guideSpec() {
+    const n = state.round, k = state.kit || {};
+    const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {
-      const presses = state.grid.map((t, i) => t === 'press' ? i : -1).filter(i => i >= 0);
-      if (!has('crank')) {
-        this.setBanner('1 / 3   Önce bir Krank koy', 'Krank enerji ⚡ üretir ama sadece mavi oklarının gösterdiği 2 komşuya verir.', MACHINES.crank.color);
-        this.slots[0].ring.setVisible(true);
-      } else if (!presses.length) {
-        this.setBanner('2 / 3   Pres\'i Krank\'ın okunun önüne koy', 'Mavi okun gösterdiği kareye konan Pres enerji alır. Makineye dokunursan döner.', MACHINES.press.color);
-        this.slots[1].ring.setVisible(true);
-      } else if (!presses.some(i => this.suppliers(i).length)) {
-        this.setBanner('⚠ Pres enerji alamıyor!', 'Kırmızı çerçeve: enerji yok. Krank\'a dokunup döndür ya da Pres\'i mavi okun önüne taşı.', 0xe0564a);
-      } else if (presses.every(i => this.outputBlocked(i))) {
-        this.setBanner('⚠ Pres\'in çıkışı kapalı!', 'Sarı ok boş bir kareyi göstermeli; kıvılcım oradan çıkar. Pres\'e dokunup döndür.', 0xe0564a);
-      } else {
-        this.setBanner('3 / 3   Hazırsın! ▶ Başlat\'a bas', `Mavi çizgi = enerji bağlantısı. ${levelTime(0)} saniyede ✦ ${LEVELS[0].goal} topla.`, 0x5fd38a);
-        this.goRing.setVisible(true);
+      if (this.pickMod) {
+        const ms = state.grid.map((t, i) => (t && t !== 'crank' && !state.mod[i] ? i : -1)).filter(i => i >= 0);
+        const tgt = ms.length ? ms[0] : -1;
+        return tgt >= 0 ? { key: 'mod' + tgt, tap: this.cellCenter(tgt), cells: ms } : null;
       }
-    } else if (state.phase === 'run') {
-      if (state.time > levelTime() - 9) {
-        this.setBanner('Makineler çalıştıkça ısınır', 'Alttaki çubuk ısıyı gösterir. Dolunca ! çıkar: dokun, mini oyunla soğut. Tamamen ısınan makine durur.', 0xffc23d);
-      } else {
-        this.banner.setVisible(false);
-        state.tutorialDone = true; META.tutorialDone = true; saveMeta();
+      if (n > 5) return null;
+      const prods = state.grid.map((t, i) => (t === 'press' || t === 'mint' ? i : -1)).filter(i => i >= 0);
+      // sorunlar önce: enerji almayan ya da çıkışı kapalı makine
+      const dead = prods.find(i => !this.suppliers(i).length);
+      if (dead != null) { const j = this.portCell(); if (j >= 0) return { key: 'dead' + dead + '>' + j, drag: [this.cellCenter(dead), this.cellCenter(j)], cells: [j], red: dead }; }
+      const blk = prods.find(i => this.outputBlocked(i));
+      if (blk != null) return { key: 'blk' + blk, tap: this.cellCenter(blk), red: blk };
+      // sıradaki kit parçası
+      const nextProd = (k.press || 0) > 0 ? 'press' : (k.mint || 0) > 0 ? 'mint' : null;
+      const pc = nextProd ? this.portCell() : -1;
+      if (nextProd && pc >= 0) return { key: nextProd + pc, drag: [slotPos(nextProd), this.cellCenter(pc)], cells: [pc], ring: nextProd };
+      if ((k.crank || 0) > 0) { const c = this.suggestCrank(); if (c >= 0) return { key: 'crank' + c, drag: [slotPos('crank'), this.cellCenter(c)], cells: [c], ring: 'crank' }; }
+      if ((k.fan || 0) > 0) {
+        let best = -1, bs = -1;
+        for (let i = 0; i < COLS * ROWS; i++) { if (!this.free(i)) continue; let c = 0; for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j]) c++; } if (c > bs) { bs = c; best = i; } }
+        if (best >= 0) return { key: 'fan' + best, drag: [slotPos('fan'), this.cellCenter(best)], cells: [best], ring: 'fan' };
       }
+      if (this.modChips && this.modChips.list.length) { const z = this.modChips.list.find(o => o.type === 'Zone'); if (z) return { key: 'chip', tap: { x: z.x, y: z.y } }; }
+      if (state.grid.some(Boolean)) return { key: 'go', tap: { x: this.goBtn.x, y: this.goBtn.y }, go: true };
+      return null;
+    }
+    if (state.phase === 'run') {
+      if (n > 5 && state.serviceTaught) return null;
+      // ısınan makineye dokun
+      let hot = -1, hh = 0;
+      state.grid.forEach((t, i) => { const h = state.heat[i] || 0; if (t && h >= RULES.needAt && h > hh) { hh = h; hot = i; } });
+      if (n === 3 && hh >= 0.9 && !(state.task && state.task.vents) && state.res.money >= this.ventCost()) return { key: 'vent', tap: { x: this.ventBtn.x, y: this.ventBtn.y } };
+      if (n === 5 && state.pressure >= 30 && !state.boilShown) { this.time.delayedCall(2500, () => { state.boilShown = true; }); return { key: 'boil', tap: { x: this.fac.x + this.fac.w / 2, y: this.fac.y + this.fac.h * 0.6 } }; }
+      if (hot >= 0 && (n <= 1 || !state.serviceTaught)) return { key: 'hot' + hot, tap: this.cellCenter(hot), cells: [hot] };
+    }
+    return null;
+  }
+  // el işareti: dokun (tap) ya da sürükle (drag); hedef kareler yanıp söner
+  setGuide(g) {
+    const key = g ? g.key : null;
+    if (key === this.guideKey) return;
+    this.guideKey = key;
+    if (this.guideChain) { this.guideChain.stop(); this.guideChain = null; }
+    if (this.guideHand) { this.tweens.killTweensOf(this.guideHand); this.guideHand.destroy(); this.guideHand = null; }
+    if (this.guideFlash) { this.tweens.killTweensOf(this.guideFlash); this.guideFlash.destroy(); this.guideFlash = null; }
+    if (!g) return;
+    const s = this.cell, gap = Math.max(2, s * 0.04);
+    const f = this.add.graphics().setDepth(7);
+    (g.cells || []).forEach(j => { const x = this.gx + (j % COLS) * s, y = this.gy + Math.floor(j / COLS) * s; f.fillStyle(0xffe066, 0.35).fillRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); f.lineStyle(3 * D, 0xffe066, 1).strokeRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); });
+    if (g.red != null) { const j = g.red, x = this.gx + (j % COLS) * s, y = this.gy + Math.floor(j / COLS) * s; f.lineStyle(4 * D, 0xff5a4a, 1).strokeRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); }
+    this.tweens.add({ targets: f, alpha: { from: 1, to: 0.25 }, duration: 450, yoyo: true, repeat: -1 });
+    this.guideFlash = f;
+    const hs = Math.round(Math.min(this.W * 0.12, 48 * D));
+    const h = this.add.text(0, 0, '👆', { fontFamily: FONT, fontSize: hs + 'px' }).setOrigin(0.35, 0.05).setDepth(120);
+    this.guideHand = h;
+    if (g.drag && g.drag[0] && g.drag[1]) {
+      const [a, b] = g.drag;
+      h.setPosition(a.x, a.y);
+      this.guideChain = this.tweens.chain({ targets: h, loop: -1, tweens: [
+        { alpha: 1, scale: { from: 1.15, to: 1 }, duration: 250 },
+        { x: b.x, y: b.y, duration: 800, ease: 'Sine.easeInOut' },
+        { alpha: 0, duration: 250, delay: 250 },
+        { x: a.x, y: a.y, duration: 10 },
+      ] });
+    } else if (g.tap) {
+      h.setPosition(g.tap.x, g.tap.y);
+      this.tweens.add({ targets: h, y: g.tap.y + 12 * D, scale: 0.9, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
   }
 
@@ -96,7 +170,7 @@ export class FlowPart {
       o.base = now - Math.min(Math.max(0, extra), Math.floor(nx0.n / 2));
       o.nextBase = o.step + 1 < L.order.length ? this.prodOf(L.order[o.step + 1].res) : null;
       const nx = L.order[o.step];
-      this.flashTip(`📋 Sipariş ${o.step}/${L.order.length} tamam!`, `Sıradaki: ${RES_SYM[nx.res]} ${nx.n} ${nx.res === 'money' ? 'üret (Basıcı)' : 'üret (Pres)'}.`, 0x7fd4e0, 2600);
+      this.popWord(`📋 ${o.step}/${L.order.length} ✓`, '#bff6ff', '#1f5a6e', 900);
       [659, 880, 1175].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.14), k * 80)); buzz([15, 20, 15]);
     }
   }
@@ -108,7 +182,7 @@ export class FlowPart {
     const b = this.bar, x = b.x + b.w * state.rival / goal, y = b.y + b.h + 7 * D;
     const t = this.add.text(x, y, '−', { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(60);
     this.tweens.add({ targets: t, x: x - 18 * D, alpha: 0, duration: 700, onComplete: () => t.destroy() });
-    if (!state.pushTaught) { state.pushTaught = true; this.flashTip('Rıza geri düştü!', 'Her Mükemmel tamir Rıza\'nın çubuğunu biraz geri iter.', 0xe0564a, 2500); }
+    if (!state.pushTaught) { state.pushTaught = true; this.popWord('RIZA ◀', '#ffb3ab', '#7a1a12', 700); }
   }
   // 🏁 Paslı Rıza yarışı: onun çubuğu ilerler; hedefe senden önce ulaşırsa level kaybedilir
   tickRace(dt) {
@@ -136,12 +210,12 @@ export class FlowPart {
     // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
     if (this.kitLeft() > 0 && !this.kitWarned) {
       this.kitWarned = true; sfx.bad();
-      this.flashTip('Kitte makine kaldı!', `Hedef bütün kite göre hesaplandı. ${this.kitLeft()} makine daha koyabilirsin. Yine de başlamak için ▶ Başlat'a tekrar bas.`, 0xffc23d, 4000);
+      this.popWord(`+${this.kitLeft()} MAKİNE`, '#ffe3a8', '#7a4a05', 900); this.slots.forEach(s => s.ring.setVisible((state.kit[s.type] || 0) > 0));
       return;
     }
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
-    state.pressure = 0;
+    state.pressure = 0; this.hotWord = false; state.boilShown = false;
     state.phase = 'run';
     Music.reset();
     state.time = levelTime();
@@ -164,14 +238,8 @@ export class FlowPart {
     const L = LEVELS[state.round];
     state.ord = L.order ? { step: 0, base: 0, nextBase: 0 } : null;          // 📋 sıralı sipariş
     state.rival = L.race ? 0 : null; state.rivalWon = false;     // 🏁 Rıza yarışı
-    // başta sırayla ipuçları: patron, levelin özel kuralı, yıldız görevi
-    const tips = [];
-    if (BOSS[state.round]) tips.push(['☠ Patron leveli: ' + BOSS[state.round].name, BOSS[state.round].desc, 0xe0564a, 3200]);
-    if (L.order) tips.push(['📋 Sıralı sipariş', `Önce ${goalText(L)} sırayla. Üstteki çubuk sadece sıradaki adımı gösterir.`, 0x7fd4e0, 4200]);
-    if (L.race) tips.push(['🏁 Paslı Rıza ile yarış', 'Üstteki kırmızı çubuk Rıza\'nın siparişi. Hedefe ondan önce ulaşırsan kazanırsın!', 0xe0564a, 4200]);
-    if (state.tutorialDone) tips.push(['★ Yıldız görevi', taskText(L.task) + '. Altta ilerlemesini görürsün.', 0xffd84a, 3500]);
-    const next = () => { const t = tips.shift(); if (t && state.phase === 'run') this.flashTip(t[0], t[1], t[2], t[3], next); };
-    next();
+    // başta tek kelime: patron, sipariş, yarış ya da BAŞLA
+    this.popWord(BOSS[state.round] ? '☠ ' + BOSS[state.round].name.toUpperCase() : L.order ? '📋 SIRALI' : L.race ? '🏁 YARIŞ!' : 'BAŞLA!', '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
     beep(392, 0.12, 'triangle', 0.2); setTimeout(() => beep(523, 0.12, 'triangle', 0.2), 110); setTimeout(() => beep(784, 0.2, 'triangle', 0.2), 220);
     buzz(30);
     this.refreshPhase();
@@ -179,7 +247,7 @@ export class FlowPart {
 
   endRound(bonus = 0) {
     if (this.mg) { this.mg.panel.destroy(); this.mg = null; }
-    this.countText.setVisible(false);
+    this.countText.setVisible(false); this.pText.setVisible(true);
     this.cells.forEach(v => { if (v) { this.setAlert(v, null); v.setAlpha(1); v.svc = 'ok'; } });
     const goal = RULES.goals[state.round];
     const won = this.goalMet() && !state.rivalWon;
@@ -333,28 +401,31 @@ export class FlowPart {
     }
     // sonraki level: sıfırdan, Nuri Usta önce hikâyeyi anlatır
     setupLevel(R.round + 1);
-    const lines = [];
-    if (R.bonus >= 5) lines.push(`Erken bitirdin, aferin! Kasaya ${R.bonus} 💎 bonus ekledim.`);
-    if (STORY.rounds[state.round]) lines.push(...STORY.rounds[state.round]);
-    if (state.round % RULES.roundsPer === 0 && STORY.chapter[this.chapter()]) lines.push(...STORY.chapter[this.chapter()]);
-    if (BOSS[state.round]) lines.push(...BOSS[state.round].lines);
+    // Nuri Usta levelde en fazla 1 balon: bölüm başı > patron > levelin hikâyesi
+    const ch = state.round % RULES.roundsPer === 0 && STORY.chapter[this.chapter()];
+    const one = (ch && ch[0]) || (BOSS[state.round] && BOSS[state.round].lines[0]) || (STORY.rounds[state.round] && STORY.rounds[state.round][0]);
+    const lines = one ? [one] : [];
     state.storyLines = lines;
     saveRun();
     this.scene.restart();
   }
 
   drawDanger(dtMs) {
+    // basınç yükselince ekran kenarı kırmızı parlar; geri sayımda güçlenir
     const p = state.pressure, g = this.dangerG;
     g.clear();
     if (p < 65 || state.phase !== 'run') return;
-    this.dangerT = (this.dangerT || 0) + dtMs * (p > 85 ? 0.012 : 0.007);
-    const a = (0.25 + 0.25 * Math.sin(this.dangerT)) * ((p - 60) / 40);
-    const w = 18 * D;
-    g.fillStyle(0xe0564a, a);
-    g.fillRect(0, 0, this.W, w); g.fillRect(0, this.H - w, this.W, w);
-    g.fillRect(0, 0, w, this.H); g.fillRect(this.W - w, 0, w, this.H);
+    const count = p >= 100;
+    this.dangerT = (this.dangerT || 0) + dtMs * (count ? 0.016 : p > 85 ? 0.012 : 0.007);
+    const a = count ? 0.55 + 0.35 * Math.sin(this.dangerT) : (0.25 + 0.25 * Math.sin(this.dangerT)) * ((p - 60) / 40);
+    const W = this.W, H = this.H, steps = 6, w = (count ? 34 : 22) * D;
+    for (let k = 0; k < steps; k++) {
+      const t = w * (k + 1) / steps;
+      g.fillStyle(0xff3a2a, a * (1 - k / steps) * 0.35);
+      g.fillRect(0, 0, W, t); g.fillRect(0, H - t, W, t); g.fillRect(0, 0, t, H); g.fillRect(W - t, 0, t, H);
+    }
     const beat = Math.floor(this.dangerT / Math.PI);
-    if (beat !== this.lastBeat) { this.lastBeat = beat; if (beat % 2 === 0) { beep(p > 85 ? 980 : 740, 0.08, 'square', 0.07); buzz(10); } }
+    if (beat !== this.lastBeat) { this.lastBeat = beat; if (beat % 2 === 0 && !count) { beep(p > 85 ? 980 : 740, 0.08, 'square', 0.07); buzz(10); } }
   }
 
   // ---------- üretim ----------
@@ -382,10 +453,10 @@ export class FlowPart {
     }
     v.stalled = false;
     const pop = this.add.text(px, py, `+${mult} ${RES[p.out].sym}`, {
-      fontFamily: FONT, fontSize: Math.round(s * 0.2) + 'px', fontStyle: '700', color: RES[p.out].color,
-      stroke: '#0b0f1c', strokeThickness: 4 * D,
+      fontFamily: FONT, fontSize: Math.round(s * 0.15) + 'px', fontStyle: '700', color: RES[p.out].color,
+      stroke: '#0b0f1c', strokeThickness: 3 * D,
     }).setOrigin(0.5).setDepth(60);
-    this.tweens.add({ targets: pop, x: px + dx * s * 0.45, y: py + dy * s * 0.45, alpha: 0, duration: 650, ease: 'Quad.easeOut', onComplete: () => pop.destroy() });
+    this.tweens.add({ targets: pop, x: px + dx * s * 0.3, y: py + dy * s * 0.3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => pop.destroy() });
     this.tweens.add({ targets: v, scaleY: 0.93, scaleX: 1.04, duration: 60, yoyo: true });
     Music.note(v.type, i);
     return true;
