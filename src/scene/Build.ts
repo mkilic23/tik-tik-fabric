@@ -4,6 +4,7 @@ import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
+import { alertCard, artHeart, artRestart } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
@@ -39,6 +40,13 @@ export class Build extends Phaser.Scene {
     const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
     document.addEventListener('visibilitychange', onHide);
     this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onHide));
+    // geri tuşu (web: history; ileride Capacitor backButton aynı onBack'i çağırır)
+    this.alert = null;
+    try { history.pushState({ tt: 1 }, ''); } catch (e) { /* yok */ }
+    const onPop = () => { try { history.pushState({ tt: 1 }, ''); } catch (e) { /* yok */ } this.onBack(); };
+    window.addEventListener('popstate', onPop);
+    (window as any).__back = () => this.onBack();
+    this.events.once('shutdown', () => window.removeEventListener('popstate', onPop));
     const pad = 16 * D;
     this.pad = pad;
     const trayH = Math.min(H * 0.175, 140 * D);
@@ -494,21 +502,42 @@ export class Build extends Phaser.Scene {
     const close = () => { k.destroy(); this.setPanel = null; this.dialog = null; };
     const parts: any[] = [dim, g, gr, t, ...icons];
     parts.push(makeButton(this, cx, y, bw, bh, '▶ Devam', BTN_GO, () => { sfx.tap(); close(); }));
-    const RED = { base: 0xe0564a, dark: 0x8a2a22, text: '#fff2e8' };
-    // koşu sırasında Yeniden başla ve Ana menü onay ister (Başlat anına döner)
-    const confirmBtn = (key, label, act) => {
-      y += bh + gp;
-      const on = ask === key;
-      parts.push(makeButton(this, cx, y, bw, bh, on ? 'Emin misin? Tekrar bas' : label, on ? RED : BTN_BRASS, () => {
-        if (run && !on) { this.openGameSettings(key); return; }
-        sfx.tap(); close(); act();
-      }));
-      if (on) { parts.push(this.add.text(cx, y + bh * 0.5 + note * 0.55, (key === 'home' ? 'Bu deneme biter' : 'Level baştan başlar') + (state.lifeTaken ? '  ·  ❤ −1' : ''), { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5)); y += note; }
-    };
-    if (run) confirmBtn('restart', '↻ Yeniden başla', () => { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); });
-    confirmBtn('home', '⌂ Ana menü', () => { if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); });
+    // Yeniden başla ve Ana menü: görsel uyarı kartıyla onay
+    const navBtn = (label, fn) => { y += bh + gp; parts.push(makeButton(this, cx, y, bw, bh, label, BTN_BRASS, () => { sfx.tap(); close(); fn(); })); };
+    if (run) navBtn('↻ Yeniden başla', () => this.restartAlert());
+    navBtn('⌂ Ana menü', () => this.exitAlert());
     k.add(parts);
     this.setPanel = k; this.dialog = k;
+  }
+
+  // çıkış uyarısı (Ana menü ve telefonun geri tuşu): can gidecekse kırık kalp
+  exitAlert() {
+    if (this.setPanel) { this.setPanel.destroy(); this.setPanel = null; }
+    const run = state.phase === 'run', loss = run && !!state.lifeTaken;
+    const a = alertCard(this, {
+      title: 'Çıkılsın mı?', art: (sc, s) => artHeart(sc, s, loss ? 'broken' : 'full', !loss),
+      line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Çık',
+      onPrimary: (close) => { close(true); this.dialog = null; if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); },
+      onClose: () => { this.dialog = null; },
+    });
+    this.dialog = a.k;
+  }
+  restartAlert() {
+    const loss = state.phase === 'run' && !!state.lifeTaken;
+    const a = alertCard(this, {
+      title: 'Baştan mı?', art: (sc, s) => artRestart(sc, s, loss),
+      line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Baştan',
+      onPrimary: (close) => { close(true); this.dialog = null; restoreStart(); state.retry = true; saveRun(); this.scene.restart(); },
+      onClose: () => { this.dialog = null; },
+    });
+    this.dialog = a.k;
+  }
+  // telefonun geri tuşu: açık uyarıyı/paneli kapatır, yoksa çıkış uyarısını açar
+  onBack() {
+    if (this.alert) { this.alert.close(); return; }
+    if (this.setPanel) { this.setPanel.destroy(); this.setPanel = null; this.dialog = null; return; }
+    if (this.dialog || this.mg || this.choice || this.resultBox || state.phase === 'boom' || state.phase === 'end') return;
+    this.exitAlert();
   }
 
   update(_, dtMs) {

@@ -7,6 +7,7 @@ import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
+import { alertCard, artClear, artNoLives, artScrap } from '../alert';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
 const TABS = [
@@ -50,6 +51,39 @@ export class Menu extends Phaser.Scene {
     });
     this.input.on('pointerup', () => { this.time.delayedCall(0, () => { this.drag = null; }); });
     (window as any).__menu = this;
+    // geri tuşu: önce uyarı/pencere kapanır, sonra ana sekmeye dönülür, ana sekmede bir şey olmaz
+    this.alert = null;
+    try { history.pushState({ tt: 1 }, ''); } catch (e) { /* yok */ }
+    const onPop = () => { try { history.pushState({ tt: 1 }, ''); } catch (e) { /* yok */ } this.onBack(); };
+    window.addEventListener('popstate', onPop);
+    (window as any).__back = () => this.onBack();
+    this.events.once('shutdown', () => window.removeEventListener('popstate', onPop));
+  }
+  onBack() {
+    if (this.alert) { this.alert.close(); return; }
+    if (this.popup && this.popup.scene) { this.popup.destroy(); this.popup = null; this.lifeCd = null; sfx.tap(); return; }
+    if (this.tab !== 'home') { sfx.tap(); this.scene.restart({ tab: 'home' }); }
+  }
+  // canlar bitti: boş kalp + saat, tek satır geri sayım, doldur düğmesi
+  noLivesAlert(n) {
+    const can = META.scrap >= LIFE.refill;
+    const cd = this.add.text(0, 0, `⏱ ${fmtMs(lifeWait())}`, { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
+    const extra = can ? null : this.add.text(0, 0, `🔩 ${META.scrap}/${LIFE.refill}`, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: '#c9bde8' }).setOrigin(0.5);
+    alertCard(this, {
+      title: 'Canlar bitti', art: (sc, sz) => artNoLives(sc, sz), lineObj: cd, line: ' ',
+      primary: `❤ Doldur · 🔩 ${LIFE.refill}`, style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
+      extra, extraH: extra ? 22 * D : 0,
+      onPrimary: (close) => {
+        if (!refillLives()) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
+        [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80)); buzz([15, 30, 15]);
+        close(true); this.scene.restart({ tab: this.tab, reopen: n });
+      },
+      onClose: () => { this.lifeCd = null; },
+    });
+    this.lifeCd = cd; this.lifeCdN = n;
+  }
+  scrapAlert(cost) {
+    alertCard(this, { title: 'Hurda az', art: (sc, sz) => artScrap(sc, sz, cost - META.scrap), line: `🔩 ${META.scrap}/${cost}`, primary: 'Tamam', style: BTN_GO, onPrimary: (close) => close() });
   }
 
   // ---------- alt çubuk ----------
@@ -153,6 +187,7 @@ export class Menu extends Phaser.Scene {
   openLevel() {
     if (this.popup) this.popup.destroy();
     const W = this.W, H = this.H, n = this.sel != null ? this.sel : this.curLevel(), L = LEVELS[n], A = AREAS[L.area], boss = BOSS[n];
+    if (!canPlay(n)) { this.popup = null; this.noLivesAlert(n); return; }
     const k = this.add.container(0, 0).setDepth(300);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
     const cw = Math.min(W - this.pad * 2.5, 340 * D), ch = Math.min(cw * 1.75, H * 0.8);
@@ -515,8 +550,8 @@ export class Menu extends Phaser.Scene {
     this.lifeNum.setText(inf > 0 ? '∞' : String(META.lives));
     this.lifeTxt.setText(TEST ? 'Test' : inf > 0 ? fmtMs(inf) : w > 0 ? fmtMs(w) : 'Dolu');
     if (this.lifeCd && this.lifeCd.scene) {
-      if (canPlay(this.lifeCdN)) { const p = this.popup; this.sel = this.lifeCdN; this.openLevel(); if (p && p.scene) p.destroy(); this.tweens.killTweensOf(this.popup); this.popup.setScale(1).setAlpha(1).setPosition(0, 0); }
-      else this.lifeCd.setText(`Sonraki ❤  ${fmtMs(w)}`);
+      if (canPlay(this.lifeCdN)) { if (this.alert) this.alert.close(true); this.lifeCd = null; this.sel = this.lifeCdN; this.openLevel(); }
+      else this.lifeCd.setText(`⏱ ${fmtMs(w)}`);
     }
   }
 
@@ -571,10 +606,9 @@ export class Menu extends Phaser.Scene {
     // geliştirici menüsü: sürüm yazısına 5 kez dokununca kurulumu temizle ve test modu görünür
     const dev = [];
     if (this.devOpen) {
-      const reset = makeButton(this, cx, y0 + U * 0.67, bw, bh, this.resetAsk ? 'Emin misin? Tekrar bas' : '↺ Kurulumu temizle', this.resetAsk ? BTN_RED : BTN_OFF, () => {
-        if (!this.resetAsk) { this.resetAsk = true; this.openSettings(); return; }
-        this.resetAsk = false; setupLevel(state.round); saveRun(); sfx.pick();
-        this.scene.restart({ tab: 'home' });
+      const reset = makeButton(this, cx, y0 + U * 0.67, bw, bh, '↺ Kurulumu temizle', BTN_OFF, () => {
+        alertCard(this, { title: 'Temizlensin mi?', art: (sc, sz) => artClear(sc, sz), line: 'Düzen silinir', primary: 'Temizle', depth: 500,
+          onPrimary: (close) => { close(true); setupLevel(state.round); saveRun(); sfx.pick(); this.scene.restart({ tab: 'home' }); } });
       });
       const test = makeButton(this, cx, y0 + U * 0.79, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
         setTestMode(!TEST); location.reload();
@@ -936,7 +970,7 @@ export class Menu extends Phaser.Scene {
   buyUpg(key) {
     const u = UPG[key], lv = META.lv[key];
     if (lv >= u.cost.length) return;
-    if (META.scrap < u.cost[lv]) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
+    if (META.scrap < u.cost[lv]) { sfx.bad(); this.scrapAlert(u.cost[lv]); return; }
     META.scrap -= u.cost[lv]; META.lv[key] = lv + 1; saveMeta();
     [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
     this.scene.restart({ tab: 'shop' });
@@ -977,7 +1011,7 @@ export class Menu extends Phaser.Scene {
   pickEng(key) {
     const e = ENG[key];
     if (!META.eng[key]) {
-      if (META.scrap < e.cost) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
+      if (META.scrap < e.cost) { sfx.bad(); this.scrapAlert(e.cost); return; }
       META.scrap -= e.cost; META.eng[key] = true;
       [523, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80));
     } else sfx.tap();
