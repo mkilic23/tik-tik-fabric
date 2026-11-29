@@ -428,6 +428,9 @@ export class Menu extends Phaser.Scene {
       const nt = state.theme === 'dark' ? 'light' : 'dark';
       state.theme = nt; Object.assign(T, THEMES[nt]);
       try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
+      const c = nt === 'light' ? [255, 244, 224] : [14, 19, 34];
+      this.cameras.main.flash(280, c[0], c[1], c[2]);
+      this.themeFlash = true;
       this.openSettings();
     });
     const reset = makeButton(this, cx, cy - ch * 0.08, bw, bh, this.resetAsk ? 'Emin misin? Tekrar bas' : '↺ Kurulumu temizle', this.resetAsk ? BTN_RED : BTN_OFF, () => {
@@ -442,6 +445,23 @@ export class Menu extends Phaser.Scene {
     const tnote = this.add.text(cx, cy + ch * 0.17 + bh * 0.6, 'Bütün leveller açılır, her biri boş fabrikayla başlar. Gerçek kayıt değişmez.', { fontFamily: FONT, fontSize: Math.round(cw * 0.034) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw * 0.85 } }).setOrigin(0.5, 0);
     const close = makeButton(this, cx, cy + ch * 0.42, bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
     k.add([dim, g, t, theme, reset, note, test, tnote, close]);
+    // tema önizlemesi: seçilen tema oyunda nasıl görünecek, hemen göster
+    const pw = cw, ph = Math.min(120 * D, (H - (cy + ch / 2)) - 24 * D), px = cx - pw / 2, py = cy + ch / 2 + 14 * D;
+    if (ph > 60 * D) {
+      const pg = this.add.graphics();
+      pg.fillGradientStyle(T.bgTop, T.bgTop, T.bgBot, T.bgBot, 1).fillRoundedRect(px, py, pw, ph, 18 * D);
+      pg.lineStyle(3 * D, T.frame, 1).strokeRoundedRect(px, py, pw, ph, 18 * D);
+      const cs = ph * 0.62, n = 3, gx = px + pw - 14 * D - cs * n, gy = py + (ph - cs) / 2;
+      for (let i = 0; i < n; i++) {
+        pg.fillStyle(T.cell, 1).fillRoundedRect(gx + i * cs + 2 * D, gy + 2 * D, cs - 4 * D, cs - 4 * D, cs * 0.14);
+        if (T.cellLine) pg.lineStyle(1.5 * D, T.cellLine, 0.5).strokeRoundedRect(gx + i * cs + 2 * D, gy + 2 * D, cs - 4 * D, cs - 4 * D, cs * 0.14);
+      }
+      const m1 = drawMachine(this, 'crank', cs * 0.62).setPosition(gx + cs / 2, gy + cs / 2);
+      const m2 = drawMachine(this, 'press', cs * 0.62).setPosition(gx + cs * 1.5, gy + cs / 2);
+      const pt = this.add.text(px + 16 * D, py + ph / 2, state.theme === 'dark' ? 'Koyu tema\nOyun böyle\ngörünecek' : 'Açık tema\nOyun böyle\ngörünecek', { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: T.hud, lineSpacing: 2 * D }).setOrigin(0, 0.5);
+      k.add([pg, m1, m2, pt]);
+      if (this.themeFlash) { this.themeFlash = false; [pg, m1, m2, pt].forEach(o => { o.setAlpha(0); this.tweens.add({ targets: o, alpha: 1, duration: 260 }); }); }
+    }
     this.popup = k;
   }
 

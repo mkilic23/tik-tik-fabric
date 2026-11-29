@@ -13,10 +13,12 @@ export const STORY = {
   ],
   // her levelden önce Nuri Usta'nın anlattıkları (level numarası 0'dan)
   rounds: {
-    1: ['İlk kıvılcımlar fenerciye ulaştı, adam çok memnun!', 'Bu sefer kasaya biraz 💎 de lazım. Basıcı\'yı tanıyalım evlat.'],
-    2: ['Atölyenin eski borusu çatladı, bir köşeden buhar sızıyor!', 'Yanındaki makineler çok hızlı ısınır. Bir Fan koy, alanı sızıntıyı kapsasın: buhar kesilir.'],
-    3: ['Mahallede adımız duyulmaya başladı.', 'Ama karşı sokaktaki Paslı Rıza da fener işine göz dikmiş. Ondan geri kalmayalım!'],
-    6: ['Paslı Rıza dükkânın önünden geçerken sırıttı. "Bu sıcakta o hurdalar patlar!" dedi.'],
+    1: ['İlk kıvılcımlar fenerciye ulaştı, adam çok memnun!', 'Bu sefer iki Pres var. Makineler çalıştıkça ısınır: çubuk dolunca dokun, mini oyunu tam zamanında bitir.', 'Mükemmel tamir ısıyı tamamen siler. Bakalım 3 tane yapabilecek misin!'],
+    2: ['Bugün sana Fan\'ı tanıtayım evlat. Köşesindeki 2x2 alanı soğutur.', 'Bir şey daha: yan yana duran makineler ısılarını birbirine geçirir. Fan\'ı en kalabalık köşeye koy!'],
+    3: ['Kasaya biraz 💎 lazım. Basıcı Krank\'tan enerji alır, 💎 basar.', 'Isı her yere yayılırsa 💎 ile üstteki ❄ Soğut düğmesine bas: bütün makineler serinler.'],
+    4: ['Hurdalıkta iki modül buldum: Halka ve Plaka.', 'Alttaki düğmeye dokun, sonra bir makineye dokun. Halka komşularını hızlandırır ama ısıtır; Plaka takıldığı makineyi yavaş ısıtır.'],
+    5: ['Mahallede adımız duyulmaya başladı ama karşı sokaktaki Paslı Rıza da fener işine göz dikmiş.', 'Bu level daha uzun. Sağ üstteki kazana dikkat: sıcak makine çoğaldıkça basınç yükselir, 100 olursa atölye patlar!', '🔥 sayacı kaç makinenin sıcak olduğunu, beyaz çizgi basıncın nereye gittiğini gösterir.'],
+    6: ['Atölyenin eski borusu çatladı, bir köşeden buhar sızıyor!', 'Yanındaki makineler çok hızlı ısınır. Bir Fan koy, alanı sızıntıyı kapsasın: buhar kesilir.', 'Paslı Rıza dükkânın önünden geçerken sırıttı: "Bu sıcakta o hurdalar patlar!"'],
     7: ['Bugün bir müjdem var evlat: ara ara bir makine altın gibi parlayacak.', 'Parlarken 10 saniye boyunca 3 kat üretir. Ona yetiş ama ısıtma!'],
     10: ['Şehir sipariş listesi yolladı: önce kıvılcım, sonra elmas, sonra yine kıvılcım.', 'Üstteki çubuk sıradaki adımı gösterir. Adımlar sırayla tamamlanır, unutma!'],
     11: ['Belediyeden mektup geldi: şehrin bütün sokak fenerleri bize emanet!', 'Paslı Rıza hırsından çatlıyor. Makineleri akıllıca yerleştirelim.'],

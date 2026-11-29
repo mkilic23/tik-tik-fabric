@@ -151,6 +151,12 @@ export class ShopPart {
   attachMod(i) {
     this.time.delayedCall(10, saveRun);
     const key = this.pickMod, it = SHOP[key];
+    if (state.kit && (state.kit[key] || 0) > 0) {
+      // kitten gelen modül: eskisi varsa kite geri döner
+      if (state.mod[i]) state.kit[state.mod[i]] = (state.kit[state.mod[i]] || 0) + 1;
+      state.kit[key]--;
+      META.modTipSeen = true;
+    }
     state.mod[i] = key;
     this.pickMod = null; this.infoUntil = 0;
     const c = this.cellCenter(i);
@@ -159,6 +165,7 @@ export class ShopPart {
     this.tweens.add({ targets: v, scale: 1.12, duration: 90, yoyo: true });
     this.flashTip(`${it.name} takıldı`, key === 'ring' ? 'Turuncu karelerdeki komşular daha hızlı çalışır ama daha çok ısınır.' : 'Bu makine artık daha yavaş ısınır.', it.color, 2500);
     this.time.delayedCall(700, () => { if (state.phase === 'build' && state.shopOpen) this.openShop(); });
+    this.refreshPhase();
   }
   drawMods(g) {
     // modül rozetleri (sol üst köşe) ve Halka etki alanı

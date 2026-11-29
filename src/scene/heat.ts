@@ -128,15 +128,16 @@ export class HeatPart {
       n++;
     });
     if (!n) return 0;
-    return Math.max(0, 100 * RULES.boilGain * Math.pow(sum / n, 0.8) - RULES.boilFan * fans);
+    return 100 * RULES.boilGain * Math.pow(sum / n, 0.8);   // Fan basıncı sadece alanındaki makineleri soğutarak düşürür
   }
   tickBoiler(dt) {
     const target = this.pressureTarget(), p = state.pressure || 0;
+    state.pTarget = Math.min(100, target);
     const k = target > p ? RULES.boilUp : RULES.boilDown;
     state.pressure = Phaser.Math.Clamp(p + (target - p) * Math.min(1, k * dt), 0, 100);
     if (!META.boilSeen && state.pressure >= 30) {
       META.boilSeen = true; saveMeta();
-      this.flashTip('Basınç yükseliyor!', 'Isınan makine çoğaldıkça basınç artar. Mükemmel tamir, çalışan Fan ve ❄ Soğut düşürür. %100 olursa fabrika patlar!', 0xff8a3c, 5500);
+      this.flashTip('Basınç yükseliyor!', 'Sıcak makine (🔥) çoğaldıkça kazan dolar. Beyaz çizgi gideceği yer; %100 patlar!', 0xff8a3c, 5500);
     }
   }
   // tamir ya da soğutma kazanı boşaltır

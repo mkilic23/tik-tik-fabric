@@ -22,8 +22,9 @@ const SH = {
 };
 // [şekil, süre, Krank, Pres, Basıcı, Fan, başlangıç 💎]  (Pres + Basıcı en fazla 2 x Krank: her Krank 2 makine besler)
 const DEF = [
-  ['a', 60, 1, 1, 0, 0, 5], ['a', 60, 1, 1, 1, 0, 5], ['a', 60, 1, 2, 0, 1, 5], ['c', 90, 2, 3, 0, 1, 5], ['b', 60, 2, 2, 1, 0, 5],
-  ['d', 90, 2, 2, 2, 1, 5], ['e', 90, 2, 3, 1, 1, 5], ['d', 120, 2, 3, 1, 1, 5], ['d', 90, 3, 4, 0, 1, 5], ['d', 120, 3, 4, 1, 2, 10],
+  // 1-6 öğretici merdiven: her level tek bir şey öğretir
+  ['a', 60, 1, 1, 0, 0, 5], ['a', 60, 1, 2, 0, 0, 5], ['a', 60, 1, 2, 0, 1, 5], ['c', 60, 2, 2, 1, 0, 6], ['b', 60, 2, 3, 0, 1, 5],
+  ['d', 90, 2, 3, 1, 1, 5], ['e', 90, 2, 3, 1, 1, 5], ['d', 120, 2, 3, 1, 1, 5], ['d', 90, 3, 4, 0, 1, 5], ['d', 120, 3, 4, 1, 2, 10],
   ['d', 60, 2, 2, 2, 1, 5], ['e', 90, 3, 4, 1, 1, 5], ['f', 60, 3, 4, 1, 2, 5], ['f', 90, 3, 4, 2, 2, 5], ['d', 60, 3, 4, 2, 1, 5],
   ['f', 90, 3, 5, 1, 2, 5], ['g', 90, 3, 5, 1, 2, 5], ['h', 120, 4, 5, 1, 3, 5], ['i', 90, 3, 4, 2, 2, 5], ['h', 120, 4, 6, 2, 2, 10],
   ['j', 60, 4, 5, 3, 2, 5], ['h', 60, 4, 6, 1, 2, 5], ['h', 60, 4, 6, 2, 3, 5], ['h', 90, 4, 5, 3, 3, 5], ['h', 60, 4, 5, 3, 2, 5],
@@ -32,10 +33,11 @@ const DEF = [
 // sıkılık (hedef / teorik üretim): testere dişi, her bölgede 2-3 levelde bir yükselir,
 // nefes levellerinde düşer; 0,65'ten 0,92'ye çıkar. İnsana benzer botla ölçüldü (bkz. KALIB).
 const TIGHT = [
-  0.65, 0.65, 0.70, 0.70, 0.60, 0.72, 0.75, 0.72, 0.78, 0.80,
-  0.70, 0.74, 0.78, 0.78, 0.68, 0.80, 0.82, 0.84, 0.74, 0.86,
-  0.80, 0.84, 0.86, 0.86, 0.76, 0.88, 0.90, 0.80, 0.90, 0.92,
+  0.67, 0.65, 0.67, 0.63, 0.56, 0.72, 0.90, 0.87, 0.72, 0.83,
+  0.82, 0.74, 0.81, 0.89, 0.75, 0.85, 0.93, 0.84, 0.83, 0.90,
+  0.83, 0.78, 0.86, 0.82, 0.82, 0.85, 0.79, 0.80, 0.72, 0.72,
 ];
+export const HEAT_LOAD = 13.5;   // makine sayısı x ısınma çarpanı en fazla bu (insana benzer botla ölçüldü)
 export const KALIB = 1.2;   // tamir sonrası hızlanmalar gerçek hızı teorik hızın ~1,2 katına çıkarıyor (insana benzer bot ölçümü)
 export const LEVELS = [];
 DEF.forEach(([sh, time, C, P, M, F, money], n) => {
@@ -49,7 +51,8 @@ DEF.forEach(([sh, time, C, P, M, F, money], n) => {
   LEVELS.push({
     area: a, idx: i, time, mask, cols: rows[0].length, rows: rows.length,
     kit: { crank: C, press: P, mint: M, fan: F }, money, rate, tight,
-    heat: +(A.heat * (1 + 0.025 * i)).toFixed(3),
+    // ısı yükü sınırı: çok makineli levellerde makine başına ısınma düşer (tek elle yetişilebilsin)
+    heat: +Math.min(A.heat * (1 + 0.025 * i), HEAT_LOAD / ((C as number) + (P as number) + (M as number) + (F as number))).toFixed(3),
     boom: A.boom,
     boss: i === PER_AREA - 1 ? ['heat', 'jolt', 'final'][a] : null,
   });
@@ -61,12 +64,12 @@ DEF.forEach(([sh, time, C, P, M, F, money], n) => {
 // tamamen kızmasın), pressure (basınç %n'i geçmesin), maxRep (en fazla n tamir).
 const PLAN = [
   // Bölge 1: öğrenme
-  ['Krank enerjiyi, Pres kıvılcımı yapar. Bağla, başlat, ilk tamirlerini yap.', { type: 'perfect', n: 2 }],
-  ['Basıcı tanıtımı: kıvılcımın yanında biraz da 💎 üret.', { type: 'money', n: 4 }],
-  ['Buhar sızıntısı! Yanındaki makineler hızlı ısınır. Fan\'ın 2x2 alanı sızıntıyı kapatır. Kimse kızmasın.', { type: 'cool' }],
-  ['İlk uzun vardiya: 90 saniye. Basıncı aşağıda tut.', { type: 'pressure', n: 60 }],
-  ['Nefes leveli: acele yok, tamirleri tam zamanında yap.', { type: 'perfect', n: 5 }],
-  ['Paslı Rıza 💎 fiyatlarını kırdı. Kasayı dolduralım!', { type: 'money', n: 8 }],
+  ['Krank enerjiyi, Pres kıvılcımı yapar. Pres\'i Krank\'ın okunun önüne koy ve başlat.', { type: 'perfect', n: 1 }],
+  ['Isınma ve tamir: ısınan makineye dokun. Mükemmel tamir ısıyı tamamen siler.', { type: 'perfect', n: 3 }],
+  ['Fan tanıtımı: 2x2 alanındaki makineleri soğutur. Yan yana makineler ısıyı birbirine geçirir. Kimse kızmasın.', { type: 'cool' }],
+  ['Basıcı 💎 üretir. 💎 ile ❄ Soğut düğmesi bütün makineleri birden serinletir.', { type: 'money', n: 5 }],
+  ['Modüller: Halka komşularını hızlandırır, Plaka takıldığı makineyi yavaş ısıtır. İkisini de doğru makineye tak.', { type: 'perfect', n: 4 }],
+  ['Basınç: sıcak makine çoğaldıkça kazan dolar. 🔥 sayacına ve beyaz çizgiye bak, basıncı aşağıda tut.', { type: 'pressure', n: 60 }],
   ['Zor vardiya: makineler çabuk ısınıyor, borudan yine buhar sızıyor. Hiçbiri kızmasın.', { type: 'cool' }],
   ['İlk ✨ Altın saat: ara ara bir makine parlar, 10 saniye 3 kat üretir. Parlayan Basıcı bol 💎 getirir!', { type: 'money', n: 8 }],
   ['Mükemmel serisi: ellerini ısıt!', { type: 'perfect', n: 8 }],
@@ -95,6 +98,9 @@ const PLAN = [
   ['Fenerler Gecesi! Paslı Rıza da son kez yarışmak istiyor. Festivalin bütün fenerleri bizden.', { type: 'pressure', n: 75 }],
 ];
 LEVELS.forEach((L, i) => { L.idea = PLAN[i][0]; L.task = PLAN[i][1]; });
+// kitle gelen modüller (level 5 tanıtır; sonra ara ara)
+const MODKIT = { 4: { ring: 1, plate: 1 } };
+LEVELS.forEach((L, i) => { Object.assign(L.kit, MODKIT[i] || {}); });
 
 // ✨ Altın saat: her 'every' saniyede bir rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
 export const GOLD = { dur: 10, mult: 3 };
@@ -103,7 +109,7 @@ LEVELS.forEach((L, i) => { L.gold = GOLD_EVERY[i] || 0; });
 
 // 💨 Buhar sızıntısı: levelin başında boş bir kareye konur; çevresindeki 8 karedeki makineler
 // RULES.steamHeat kat hızlı ısınır. Bir Fan'ın 2x2 alanı sızıntıyı kapsarsa buhar kesilir.
-const STEAM = { 2: 1, 6: 1, 13: 1, 17: 2, 23: 2, 26: 2 };   // level (0'dan) -> sızıntı sayısı
+const STEAM = { 6: 1, 13: 1, 17: 2, 23: 2, 26: 2 };   // level (0'dan) -> sızıntı sayısı
 LEVELS.forEach((L, i) => { L.steam = STEAM[i] || 0; });
 // sızıntı için tercih edilen kareler (ortaya yakın), sonra geri kalanlar
 export const STEAM_SPOTS = [14, 21, 15, 20, 9, 26, 13, 22, 8, 27, 16, 19];
@@ -134,7 +140,7 @@ export function levelTags(L) {
 
 // kitin kısa yazısı: "2 Krank · 3 Pres · 1 Fan"
 export function kitText(L) {
-  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan' };
+  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', ring: 'Halka', plate: 'Plaka' };
   return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
 

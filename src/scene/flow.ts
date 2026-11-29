@@ -52,7 +52,7 @@ export class FlowPart {
       } else if (presses.every(i => this.outputBlocked(i))) {
         this.setBanner('⚠ Pres\'in çıkışı kapalı!', 'Sarı ok boş bir kareyi göstermeli; kıvılcım oradan çıkar. Pres\'e dokunup döndür.', 0xe0564a);
       } else {
-        this.setBanner('3 / 3   Hazırsın! ▶ Başlat\'a bas', `Mavi çizgi = enerji bağlantısı. ${levelTime(0)} saniyede ✦ ${RULES.goals[0]} topla.`, 0x5fd38a);
+        this.setBanner('3 / 3   Hazırsın! ▶ Başlat\'a bas', `Mavi çizgi = enerji bağlantısı. ${levelTime(0)} saniyede ✦ ${LEVELS[0].goal} topla.`, 0x5fd38a);
         this.goRing.setVisible(true);
       }
     } else if (state.phase === 'run') {

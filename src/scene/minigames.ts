@@ -91,7 +91,6 @@ export class MinigamePart {
     const v = mg.v, i = mg.i;
     if (state.task) { state.task.repairs++; if (grade === 'perfect') state.task.perfect++; }
     if (grade === 'perfect') this.pushRival();
-    this.ventBoiler(RULES.boilRepair[grade] || 0);   // tamir kazanı da boşaltır
     // sonuç
     const R = GRADES[grade];
     const c = this.cellCenter(i);

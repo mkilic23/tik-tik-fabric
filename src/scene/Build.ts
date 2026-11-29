@@ -2,7 +2,7 @@ import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, beep, buzz, sfx } from '../audio';
 import { INFO, MACHINES, ORDER } from '../data/machines';
-import { BOSS, PROD, RULES } from '../data/rules';
+import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, drawMachine, makeButton, rivet } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
@@ -93,6 +93,8 @@ export class Build extends Phaser.Scene {
       fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.036, 15 * D)) + 'px', fontStyle: '500', color: T.hudDim,
       wordWrap: { width: W * 0.52 },
     }).setOrigin(0, 0.5);
+    this.modRow = { x: pad, y: trayY + rowH / 2 + 4 * D, h: rowH * 0.72 };
+    this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
     this.goBtn = makeButton(this, W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
 
@@ -287,6 +289,7 @@ export class Build extends Phaser.Scene {
     const line = this.add.graphics();
     line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2, fy + fh * 0.53, 'BASINÇ', { fontFamily: FONT, fontSize: Math.round(fs * 0.55) + 'px', fontStyle: '700', color: '#c9d2ee', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
+    this.pMark = this.add.graphics().setDepth(2);
     this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5);
     this.chimney = { x: fx + fw * 0.145, y: fy };
 
@@ -346,6 +349,19 @@ export class Build extends Phaser.Scene {
       fg.fillStyle(col, 1).fillRect(fa.x, top + wave, fa.w * 0.5, h).fillRect(fa.x + fa.w * 0.5, top - wave, fa.w * 0.5, h);
       fg.fillStyle(0xffffff, 0.22).fillRect(fa.x, top + wave, fa.w * 0.5, 2.5 * D).fillRect(fa.x + fa.w * 0.5, top - wave, fa.w * 0.5, 2.5 * D);
     }
+    // basıncın gittiği yer: ince çizgi ve ▲/▼ ok; yanında sıcak makine sayacı
+    const pm = this.pMark; pm.clear();
+    if (state.phase === 'run' && state.pTarget != null) {
+      const tf = Math.min(1, state.pTarget / 100), ty = fa.y + fa.h * (1 - tf), up = state.pTarget > state.pressure + 2, down = state.pTarget < state.pressure - 2;
+      pm.lineStyle(2 * D, 0xffffff, 0.9).lineBetween(fa.x + 2 * D, ty, fa.x + fa.w - 2 * D, ty);
+      const ax = fa.x - 7 * D, a = 5 * D, col = up ? 0xff6b5a : down ? 0x5fd38a : 0xffffff;
+      if (up) pm.fillStyle(col, 1).fillTriangle(ax - a, ty + a * 0.7, ax + a, ty + a * 0.7, ax, ty - a * 0.9);
+      else if (down) pm.fillStyle(col, 1).fillTriangle(ax - a, ty - a * 0.7, ax + a, ty - a * 0.7, ax, ty + a * 0.9);
+      else pm.fillStyle(col, 1).fillRect(ax - a, ty - 1.5 * D, a * 2, 3 * D);
+      let hot = 0, all = 0;
+      state.grid.forEach((t, i) => { if (!t) return; all++; if ((state.heat[i] || 0) >= RULES.needAt) hot++; });
+      this.pLabel.setText(`🔥 ${hot}/${all}`);
+    } else this.pLabel.setText('BASINÇ');
     const pInt = Math.floor(state.pressure);
     this.pText.setText(`%${pInt}`);
     if (this.lastP !== undefined && pInt >= this.lastP + 5 && !force) {
@@ -373,7 +389,6 @@ export class Build extends Phaser.Scene {
     }
     state.res.money -= cost;
     state.heat = state.heat.map(h => Math.max(0, h - RULES.ventCool));
-    this.ventBoiler(RULES.ventBoil);
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     beep(900, 0.25, 'sawtooth', 0.06); setTimeout(() => beep(500, 0.3, 'sawtooth', 0.05), 80); buzz(30);
     const smoke = this.add.particles(0, 0, 'spark', { speed: { min: 30 * D, max: 120 * D }, angle: { min: 240, max: 300 }, lifespan: 700, scale: { start: 0.8 * D, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xdfe6f5, 0x8fb4ff], emitting: false }).setDepth(60);
@@ -402,6 +417,9 @@ export class Build extends Phaser.Scene {
         ? `Kitte ${left} makine var: hepsini yerleştir. Dokun: döndür, basılı tut: bilgi.`
         : (n ? 'Kit tamam! Döndürebilir, taşıyabilir ya da başlatabilirsin.' : ''));
       this.goBtn.setAlpha(n ? 1 : 0.45);
+    }
+    this.drawModChips(build);
+    if (build) {
     } else if (state.phase === 'run') {
       this.hint.setText('Isınan makineye (!) dokun, mini oyunla soğut.');
     }
@@ -589,12 +607,44 @@ export class Build extends Phaser.Scene {
     }
   }
   ghostY(y) { return y - this.cell * 0.7; }
+  // kitteki modüller (Halka / Plaka): tepsinin üst satırında küçük düğmeler; dokun, sonra makineye dokun
+  drawModChips(build) {
+    if (this.modChips) { this.modChips.destroy(); this.modChips = null; }
+    const k = state.kit || {}, keys = ['ring', 'plate'].filter(m => (k[m] || 0) > 0);
+    this.hint.setVisible(!(build && keys.length));
+    if (!build || !keys.length) return;
+    const { x, y, h } = this.modRow, w = h * 2.1;
+    this.modChips = this.add.container(0, 0).setDepth(6);
+    keys.forEach((m, n) => {
+      const cx = x + n * (w + 8 * D), on = this.pickMod === m;
+      const g = this.add.graphics();
+      g.fillStyle(on ? 0x5a4a22 : 0x2a3048, 1).fillRoundedRect(cx, y - h / 2, w, h, h / 2);
+      g.lineStyle(2 * D, on ? 0xffd84a : 0x56607e, 1).strokeRoundedRect(cx, y - h / 2, w, h, h / 2);
+      this.drawShopIcon(g, m, cx + h / 2, y, h * 0.3);
+      const t = this.add.text(cx + h * 0.95, y, `${m === 'ring' ? 'Halka' : 'Plaka'} x${k[m]}`, { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
+      const z = this.add.zone(cx + w / 2, y, w, h).setInteractive();
+      z.on('pointerup', () => {
+        if (state.phase !== 'build' || this.dialog) return;
+        sfx.tap();
+        if (this.pickMod === m) { this.pickMod = null; this.infoUntil = 0; this.setBanner('', '', 0); this.banner.setVisible(false); }
+        else {
+          this.pickMod = m;
+          const it = SHOP[m];
+          this.setBanner(`${it.name}: bir makineye dokun`, it.desc + (META.modTipSeen ? '' : '\nMakineyle birlikte taşınır.'), it.color);
+          this.infoUntil = this.time.now + 1e9;
+        }
+        this.drawModChips(true);
+      });
+      this.modChips.add([g, t, z]);
+    });
+  }
   kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0); }
   // makine bilgi kartı: her tür için sadece ilk seferde kendiliğinden çıkar (sonra basılı tutunca)
   showInfoOnce(type) {
     if (META.infoSeen[type]) return;
     META.infoSeen[type] = true; saveMeta();
     this.showInfo(type);
+    if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.bannerT2.setText(this.bannerT2.text + '\nBilgi için makineye basılı tut.'); }
   }
   ventCost() { return Math.max(1, RULES.ventCost - 2 * (META.lv.offer || 0)); }
   updateVent() {

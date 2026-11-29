@@ -18,9 +18,6 @@ export const RULES = {
   boilFrom: 0.35,
   boilGain: 1.3,                       // makinelerin ortalaması ~%75 ısındıysa basınç %100'e varır
   boilUp: 0.35, boilDown: 0.15,        // basınç hedefine saniyede bu oranla yaklaşır (çıkarken hızlı)
-  boilFan: 6,                          // çalışan her Fan hedef basıncı bu kadar % düşürür
-  boilRepair: { perfect: 8, good: 3, bad: 0 }, // tamir kazanı bu kadar % boşaltır
-  ventBoil: 30,                        // ❄ Soğut kazanı bu kadar % boşaltır
   spreadFrom: 0.6, spreadHeat: 0.03,   // bu ısının üstündeki makine yan komşularını ısıtır (tam kızgınken +0.03/sn)
   mgSlow: 0.5,                         // mini oyun açıkken ısı, kazan ve geri sayım bu hızda işler
   fanCool: 0.5,                        // Fan'ın 2x2 alanındaki makineler yarı hızda ısınır
