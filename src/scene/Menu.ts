@@ -182,6 +182,18 @@ export class Menu extends Phaser.Scene {
     const fs = Math.round(Math.min(cw * 0.05, 17 * D)), fsS = Math.round(fs * 0.84);
     k.add(this.add.text(cx, y, A.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0));
     y += fs * 1.7;
+    // can tanıtımı: can harcanan ilk level ilk kez açılınca Nuri Usta tek satırla anlatır, el kalp göstergesini gösterir
+    if (n === LIFE.freeUntil && !META.lifeSeen && !TEST) {
+      const bw2 = cw - 40 * D, ps = fs * 2.2;
+      const og = this.add.graphics(); drawOwner(og, cx - bw2 / 2 + ps * 0.55, y + ps * 0.5, ps * 0.62);
+      const bt = this.add.text(cx - bw2 / 2 + ps * 1.25, y + 6 * D, 'Buradan sonra kaybedersen bir ❤ gider. Canlar 30 dakikada dolar.', { fontFamily: FONT, fontSize: Math.round(fsS * 0.95) + 'px', fontStyle: '700', color: '#2a1d47', wordWrap: { width: bw2 - ps * 1.25 - 10 * D } });
+      const bh2 = Math.max(ps, bt.height + 12 * D);
+      const bb = this.add.graphics(); bb.fillStyle(0xfff4e0, 1).fillRoundedRect(cx - bw2 / 2 + ps * 1.1, y, bw2 - ps * 1.1, bh2, 12 * D);
+      bb.fillTriangle(cx - bw2 / 2 + ps * 1.1, y + bh2 * 0.4, cx - bw2 / 2 + ps * 1.1, y + bh2 * 0.7, cx - bw2 / 2 + ps * 0.9, y + bh2 * 0.55);
+      k.add([bb, og, bt]);
+      y += bh2 + 10 * D;
+      this.lifeHint = true;
+    }
     // bilgi kutusu: süre ve hedef, kit (makine resimleri + sayı), etiketler
     const iw = cw - 40 * D, ix = cx - iw / 2, iy = y;
     const t1 = this.add.text(cx, iy + 10 * D, `⏱ ${L.time} sn`, { fontFamily: FONT, fontSize: Math.round(fs * 1.25) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5, 0);
@@ -264,7 +276,16 @@ export class Menu extends Phaser.Scene {
         this.scene.restart({ tab: this.tab, reopen: n });
       });
       k.add([t0, cd, rb]);
-      var chEnd = chFit;
+      let yy = pbY + pbh / 2 + 8 * D;
+      if (!can) { const st = this.add.text(cx, yy, `🔩 ${META.scrap}/${LIFE.refill}`, { fontFamily: FONT, fontSize: Math.round(fsS) + 'px', fontStyle: '700', color: '#c9bde8' }).setOrigin(0.5, 0); k.add(st); yy += st.height + 6 * D; }
+      // beklerken: geçilmiş bir leveli oyna (can gitmez)
+      if (META.bits.some(b => b > 0)) {
+        const sb = makeButton(this, cx, yy + pbh * 0.4, cw * 0.72, pbh * 0.8, 'Geçilmiş level oyna (❤ gitmez)', BTN_BRASS, () => { sfx.tap(); this.sel = null; this.scene.restart({ tab: 'map' }); });
+        sb.label.setFontSize(Math.round(pbh * 0.28));
+        k.add(sb); yy += pbh * 0.8 + 6 * D;
+      }
+      drawPanel(yy + 20 * D - y0);
+      var chEnd = yy + 20 * D - y0;
     } else {
       // kaybedersen can gider (ilk 10 level, tekrar oynama ve sınırsız can hariç)
       if (!lifeFree(n)) { const lt = this.add.text(cx, y, `Kaybedersen ❤ −1   (❤ ${META.lives})`, { fontFamily: FONT, fontSize: Math.round(fsS * 0.95) + 'px', fontStyle: '700', color: '#ffb3ab' }).setOrigin(0.5, 0); k.add(lt); y += lt.height + 4 * D; }
@@ -278,7 +299,7 @@ export class Menu extends Phaser.Scene {
     const chFit = chEnd;
     // pencereyi dikeyde ortala
     const off = (ch - chFit) / 2;
-    k.list.forEach((o: any) => { if (o !== dim) o.y += off; });
+    k.list.forEach((o: any) => { if (o !== dim && !o.noOff) o.y += off; });
     k.setScale(0.85).setAlpha(0);
     k.x = W * 0.075; k.y = H * 0.075;
     this.tweens.add({ targets: k, scale: 1, x: 0, y: 0, alpha: 1, duration: 220, ease: 'Back.out' });
@@ -298,6 +319,7 @@ export class Menu extends Phaser.Scene {
   // Oyna: seçilen güçlendiriciler harcanır, daire kapanır, logo görünür, oyun açılır
   startLevel() {
     if (!canPlay(this.sel != null ? this.sel : this.curLevel())) { sfx.bad(); return; }
+    if (this.lifeHint) { META.lifeSeen = true; this.lifeHint = false; }
     const pick = this.pick || {};
     Object.keys(pick).forEach(kk => { META.boost[kk] = Math.max(0, (META.boost[kk] || 0) - 1); });
     saveMeta();
@@ -422,6 +444,11 @@ export class Menu extends Phaser.Scene {
     hg.fillStyle(0xffffff, 0.35).fillCircle(hx - hr * 0.85, hy - hr * 0.75, hr * 0.28);
     pill(x3, wB - 4 * D, '🔩', `${META.scrap}`, 0x6c7594);
     this.updateLives();
+    // can tanıtımı: can harcanan ilk levele gelince el kalp göstergesini gösterir (bir kez)
+    if (n === LIFE.freeUntil && !META.lifeSeen && !TEST) {
+      const hand = this.add.text(x2 + wL * 0.45, ty + tb + 2 * D, '👆', { fontFamily: FONT, fontSize: Math.round(30 * D) + 'px' }).setOrigin(0.5, 0).setDepth(25);
+      this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
     tg.fillStyle(0x1a1030, 1).fillRoundedRect(gx, ty + 3 * D, gw, gw, 14 * D);
     tg.fillStyle(0x5b3fa0, 1).fillRoundedRect(gx, ty, gw, gw, 14 * D);
     this.drawGear(tg, gx + gw / 2, ty + gw / 2, gw * 0.3);

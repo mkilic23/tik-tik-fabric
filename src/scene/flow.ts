@@ -364,7 +364,7 @@ export class FlowPart {
       sub = R.boom ? 'Sıcak makineler kazana buhar bastı, kazan %100 oldu.\nIsınanı erken soğut: Mükemmel tamir kazanı da boşaltır.'
         : R.rival ? 'Rıza siparişi senden önce bitirdi.\nTekrar dene: kırmızı çubuktan önce hedefe ulaş!'
         : `Kurduğun düzen korunur, makineler soğuk başlar.\nYerleşimi değiştirip tekrar dene.`;
-      if (state.lifeTaken) sub += `\n❤ −1   ·   ❤ ${META.lives} kaldı`;
+      if (state.lifeTaken) sub += `\n❤ ${META.lives} kaldı`;
       label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
     } else {
       title = R.last ? 'Bütün leveller bitti!' : `Level ${n} geçildi!`;
@@ -392,6 +392,26 @@ export class FlowPart {
       k.add(makeButton(this, cx - sw / 2 - 5 * D, y2, sw, bh * 0.8, '↻ Yıldız için', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.afterResult('again')));
       if (action !== 'map' && action !== 'replayEnd') k.add(makeButton(this, cx + sw / 2 + 5 * D, y2, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
     } else if (action !== 'map' && action !== 'replayEnd') k.add(makeButton(this, cx, y2, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult(mapAct)));
+    // kaybedince can kırılır: kalp iki yarıya ayrılıp düşer, yerinde "−1" kalır
+    if (!good && state.lifeTaken) {
+      const hx = cx + cw / 2 - 34 * D, hy = cy - ch / 2 + 34 * D, r = 18 * D;
+      const half = (sd) => {
+        const h = this.add.graphics().setPosition(hx, hy);
+        h.fillStyle(0xe0564a, 1).fillCircle(sd * r * 0.5, -r * 0.3, r * 0.56).fillTriangle(sd * r * 1.03, -r * 0.12, 0, -r * 0.12, 0, r);
+        h.fillStyle(0xe0564a, 1).fillTriangle(0, -r * 0.55, 0, r, sd * r * 0.3, -r * 0.1);
+        return h;
+      };
+      const L = half(-1), Rh = half(1);
+      L.setScale(0); Rh.setScale(0);
+      const m1 = this.add.text(hx, hy, '−1 ❤', { fontFamily: FONT, fontSize: Math.round(r * 1.1) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#1d2540', strokeThickness: 4 * D }).setOrigin(0.5).setAlpha(0);
+      k.add([L, Rh, m1]);
+      this.tweens.add({ targets: [L, Rh], scale: 1, duration: 160, delay: 250, ease: 'Back.out', onComplete: () => {
+        buzz(40); beep(300, 0.12, 'triangle', 0.14); setTimeout(() => beep(180, 0.2, 'triangle', 0.14), 90);
+        this.tweens.add({ targets: L, x: hx - r * 0.5, y: hy + r * 0.9, angle: -25, alpha: 0, duration: 380, ease: 'Quad.in' });
+        this.tweens.add({ targets: Rh, x: hx + r * 0.5, y: hy + r * 0.9, angle: 25, alpha: 0, duration: 380, ease: 'Quad.in' });
+        this.tweens.add({ targets: m1, alpha: 1, scale: { from: 1.5, to: 1 }, duration: 260, delay: 220 });
+      } });
+    }
     k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 200 });
     this.resultBox = k;
   }
