@@ -371,15 +371,9 @@ export class Build extends Phaser.Scene {
         if (by > top + amp) fg.fillStyle(0xffffff, 0.45 * (1 - tt)).fillCircle(bx, by, (1.2 + (k % 3) * 0.6) * D);
       }
     }
-    // basıncın gittiği yer: ince çizgi ve ▲/▼ ok; yanında sıcak makine sayacı
+    // kazanda sıcak makine sayacı (hedef çizgisi ve ok kullanıcı isteğiyle kaldırıldı)
     const pm = this.pMark; pm.clear(); this.pLine.clear();
     if (state.phase === 'run' && state.pTarget != null) {
-      const tf = Math.min(1, state.pTarget / 100), ty = this.facLevel(tf), up = state.pTarget > state.pressure + 2, down = state.pTarget < state.pressure - 2;
-      this.pLine.lineStyle(2 * D, 0xffffff, 0.9).lineBetween(fa.x, ty, fa.x + fa.w, ty);
-      const ax = fa.x - 7 * D, a = 5 * D, col = up ? 0xff6b5a : down ? 0x5fd38a : 0xffffff;
-      if (up) pm.fillStyle(col, 1).fillTriangle(ax - a, ty + a * 0.7, ax + a, ty + a * 0.7, ax, ty - a * 0.9);
-      else if (down) pm.fillStyle(col, 1).fillTriangle(ax - a, ty - a * 0.7, ax + a, ty - a * 0.7, ax, ty + a * 0.9);
-      else pm.fillStyle(col, 1).fillRect(ax - a, ty - 1.5 * D, a * 2, 3 * D);
       let hot = 0, all = 0;
       state.grid.forEach((t, i) => { if (!t) return; all++; if ((state.heat[i] || 0) >= RULES.needAt) hot++; });
       this.pLabel.setText(hot ? `🔥${hot}` : '');

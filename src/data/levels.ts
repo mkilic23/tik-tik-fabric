@@ -69,7 +69,7 @@ const PLAN = [
   ['Fan tanıtımı: 2x2 alanındaki makineleri soğutur. Yan yana makineler ısıyı birbirine geçirir. Kimse kızmasın.', { type: 'cool' }],
   ['Basıcı 💎 üretir. 💎 ile ❄ Soğut düğmesi bütün makineleri birden serinletir.', { type: 'money', n: 5 }],
   ['Modüller: Halka komşularını hızlandırır, Plaka takıldığı makineyi yavaş ısıtır. İkisini de doğru makineye tak.', { type: 'perfect', n: 4 }],
-  ['Basınç: sıcak makine çoğaldıkça kazan dolar. 🔥 sayacına ve beyaz çizgiye bak, basıncı aşağıda tut.', { type: 'pressure', n: 60 }],
+  ['Basınç: sıcak makine çoğaldıkça kazan dolar. 🔥 sayacına bak, basıncı aşağıda tut.', { type: 'pressure', n: 60 }],
   ['Zor vardiya: makineler çabuk ısınıyor, borudan yine buhar sızıyor. Hiçbiri kızmasın.', { type: 'cool' }],
   ['İlk ✨ Altın saat: ara ara bir makine parlar, 10 saniye 3 kat üretir. Parlayan Basıcı bol 💎 getirir!', { type: 'money', n: 8 }],
   ['Mükemmel serisi: ellerini ısıt!', { type: 'perfect', n: 8 }],
