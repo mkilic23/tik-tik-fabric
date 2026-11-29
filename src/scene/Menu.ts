@@ -31,7 +31,7 @@ export class Menu extends Phaser.Scene {
     const W = this.scale.width, H = this.scale.height;
     this.W = W; this.H = H; this.pad = 16 * D;
     this.barH = Math.min(86 * D, H * 0.11);
-    this.page = null; this.popup = null; this.drag = null;
+    this.page = null; this.popup = null; this.drag = null; this.mapView = null;
     state.menuTab = this.tab;
     this.drawPage();
     this.drawBar();
@@ -123,8 +123,10 @@ export class Menu extends Phaser.Scene {
     g.fillStyle(0x000000, 0.3).fillRect(0, hh, W, 5 * D);
     g.fillStyle(0xffffff, 0.08).fillRect(0, hh - 4 * D, W, 4 * D);
     const fs = Math.round(hh * 0.4);
-    this.add.text(W / 2, hh * 0.56 + 2 * D, title, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#1a1030' }).setOrigin(0.5).setDepth(151);
-    this.add.text(W / 2, hh * 0.56, title, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(151);
+    this.hdrT = [
+      this.add.text(W / 2, hh * 0.56 + 2 * D, title, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#1a1030' }).setOrigin(0.5).setDepth(151),
+      this.add.text(W / 2, hh * 0.56, title, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(151),
+    ];
     return hh;
   }
 
@@ -628,7 +630,7 @@ export class Menu extends Phaser.Scene {
       y -= 40 * D;
       segs.push({ a, y0, y1: y });
     });
-    const contentH = -y;
+    const contentH = -y + 40 * D;
     const bg = this.add.graphics(); k.add(bg);
     const deco = this.add.graphics(); k.add(deco);
     // ---- duvarlar ----
@@ -671,9 +673,9 @@ export class Menu extends Phaser.Scene {
           bg.fillStyle(0xf6ecdb, 1).fillCircle(px, yy, 3.5 * D);
           const dir = side ? -1 : 1;
           for (let p = 0; p < 3; p++) {
-            const puff = this.add.circle(px + dir * 16 * D, yy - 18 * D, 7 * D, 0xffffff, 0.5);
+            const puff = this.add.circle(px + dir * 16 * D, yy - 18 * D, 6 * D, 0xf4f0ff, 0.3);
             k.add(puff);
-            this.tweens.add({ targets: puff, x: px + dir * (34 + p * 4) * D, y: yy - 60 * D, scale: { from: 0.6, to: 2 }, alpha: { from: 0.5, to: 0 }, duration: 1800, delay: p * 600, repeat: -1 });
+            this.tweens.add({ targets: puff, x: px + dir * (34 + p * 4) * D, y: yy - 60 * D, scale: { from: 0.6, to: 2.4 }, alpha: { from: 0.32, to: 0 }, duration: 1800, delay: p * 600, repeat: -1 });
           }
         }
       });
@@ -685,7 +687,7 @@ export class Menu extends Phaser.Scene {
       }
       // şehir: duvar lambaları
       if (sg.a === 1) for (let yy = sg.y0 - 200 * D; yy > sg.y1 + 40 * D; yy -= 300 * D) [W * 0.2, W * 0.8].forEach(lx => {
-        deco.fillStyle(0x9fe8f0, 0.12).fillCircle(lx, yy + 14 * D, 34 * D); deco.fillStyle(0x1b3150, 1).fillRoundedRect(lx - 12 * D, yy - 4 * D, 24 * D, 10 * D, 4 * D); deco.fillStyle(0xdffbff, 1).fillRoundedRect(lx - 8 * D, yy + 6 * D, 16 * D, 7 * D, 3 * D);
+        for (let r = 0; r < 5; r++) deco.fillStyle(0xffd88a, 0.045).fillCircle(lx, yy + 12 * D, (14 + r * 7) * D); deco.fillStyle(0x1b3150, 1).fillRoundedRect(lx - 12 * D, yy - 4 * D, 24 * D, 10 * D, 4 * D); deco.fillStyle(0xdffbff, 1).fillRoundedRect(lx - 8 * D, yy + 6 * D, 16 * D, 7 * D, 3 * D);
       });
     });
     // ---- dönen dişliler (düğüm plakasının karşı tarafında) ----
@@ -794,12 +796,23 @@ export class Menu extends Phaser.Scene {
           // yıldızlar büyük ve renkli
           [0, 1, 2].forEach(i => { const sx = px + pw / 2 + (i - 1) * 24 * D, sy = it.y + (boss ? 12 : 6) * D - (i === 1 ? 4 * D : 0); k.add(this.add.text(sx, sy, '★', { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: i < st ? '#f2b234' : '#b8bfcc', stroke: i < st ? '#8a5a10' : '#9aa3b4', strokeThickness: 3 * D }).setOrigin(0.5)); });
           k.add(this.add.text(px + pw / 2, it.y - ph * (boss ? 0.16 : 0.3), boss ? '☠ ZOR' : `Level ${n + 1}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: boss ? '#c0392b' : '#6a7186' }).setOrigin(0.5));
+        } else if (isCur) {
+          k.add(this.add.text(px + pw / 2, it.y - ph * 0.13, 'OYNA ▶', { fontFamily: FONT, fontSize: Math.round(ph * 0.32) + 'px', fontStyle: '700', color: tc }).setOrigin(0.5));
+          k.add(this.add.text(px + pw / 2, it.y + ph * 0.25, BOSS[n] ? '☠ ' + BOSS[n].name : `⏱ ${L.time} sn`, { fontFamily: FONT, fontSize: Math.round(ph * (BOSS[n] ? 0.18 : 0.22)) + 'px', fontStyle: '700', color: tc }).setOrigin(0.5));
+        } else if (BOSS[n]) {
+          // patron: adı plakada
+          k.add(this.add.text(px + pw / 2, it.y - ph * 0.02, '☠ PATRON', { fontFamily: FONT, fontSize: Math.round(ph * 0.24) + 'px', fontStyle: '700', color: '#ff8a7c' }).setOrigin(0.5));
+          k.add(this.add.text(px + pw / 2, it.y + ph * 0.28, BOSS[n].name, { fontFamily: FONT, fontSize: Math.round(ph * 0.18) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5));
         } else {
-          k.add(this.add.text(px + pw / 2, it.y - ph * 0.13, isCur ? 'OYNA ▶' : boss ? '☠ ZOR' : `Level ${n + 1}`, { fontFamily: FONT, fontSize: Math.round(ph * (isCur ? 0.32 : 0.28)) + 'px', fontStyle: '700', color: boss && !isCur ? '#ff8a7c' : tc }).setOrigin(0.5));
-          k.add(this.add.text(px + pw / 2, it.y + ph * 0.25, `⏱ ${L.time} sn`, { fontFamily: FONT, fontSize: Math.round(ph * 0.22) + 'px', fontStyle: '700', color: tc }).setOrigin(0.5));
+          // kilitli: kitteki makinelerin küçük siluetleri ve levelin mekanikleri (merak uyandırsın)
+          const kit = ['crank', 'press', 'mint', 'fan'].filter(t => L.kit[t]), ms = Math.min(20 * D, (pw - 16 * D) / Math.max(4, kit.length) * 0.85);
+          const my = it.y - ph * 0.1 + (boss ? 3 * D : 0);
+          kit.forEach((t, i) => { const m = drawMachine(this, t, ms, false).setPosition(px + pw / 2 + (i - (kit.length - 1) / 2) * ms * 1.25, my).setAlpha(0.75); k.add(m); });
+          const ic = [L.order && '📋', L.race && '🏁', L.steam && '💨', L.gold && '✨'].filter(Boolean).join(' ');
+          k.add(this.add.text(px + pw / 2, it.y + ph * 0.3, ic ? ic + `  ⏱${L.time}` : `⏱ ${L.time} sn`, { fontFamily: FONT, fontSize: Math.round(ph * 0.2) + 'px', fontStyle: '700', color: tc }).setOrigin(0.5));
         }
         // bant üstünde dişli düğüm: numara ortada
-        const nr = railW * 0.78;
+        const nr = railW * (BOSS[n] ? 1.0 : 0.78);
         const ncol = isCur ? 0xffd84a : done ? 0x5fd38a : boss ? 0xb04038 : 0x6a7088, ndk = isCur ? 0x9a7424 : done ? 0x2e8a52 : boss ? 0x6a1a14 : 0x3a3f55;
         const node = this.add.container(cx, it.y);
         const ng = this.add.graphics();
@@ -810,6 +823,11 @@ export class Menu extends Phaser.Scene {
         node.add(ng);
         node.add(this.add.text(0, 0, done ? '✓' : `${n + 1}`, { fontFamily: FONT, fontSize: Math.round(nr * (done ? 0.75 : 0.62)) + 'px', fontStyle: '700', color: isCur ? '#6e3518' : done ? '#2e8a52' : '#c9cde0' }).setOrigin(0.5));
         if (!done && !isCur && !TEST) node.add(this.add.text(nr * 0.7, -nr * 0.7, '🔒', { fontFamily: FONT, fontSize: Math.round(nr * 0.5) + 'px' }).setOrigin(0.5));
+        if (BOSS[n]) {
+          const sk = this.add.graphics(); sk.fillStyle(0x6a1a14, 1).fillCircle(0, -nr * 1.05 + 2 * D, nr * 0.36); sk.fillStyle(0xe0564a, 1).fillCircle(0, -nr * 1.05, nr * 0.36);
+          sk.lineStyle(2 * D, 0xffffff, 1).strokeCircle(0, -nr * 1.05, nr * 0.36);
+          node.add([sk, this.add.text(0, -nr * 1.05, '☠', { fontFamily: FONT, fontSize: Math.round(nr * 0.45) + 'px', color: '#ffffff' }).setOrigin(0.5)]);
+        }
         k.add(node);
         if (isCur) {
           // şu anki level: ışık halkası, dönen dişli, Nuri'nin işaret oku
@@ -847,6 +865,9 @@ export class Menu extends Phaser.Scene {
     const mask = this.make.graphics({ add: false } as any); mask.fillStyle(0xffffff).fillRect(0, top, W, view);
     k.setMask(mask.createGeometryMask());
     this.scrollBox = { k, base: bottom - 34 * D, min: 0, max: Math.max(0, contentH - view + 34 * D) };
+    // başlık: görünen bölgenin adı ve yıldızları
+    this.mapView = { segs, mid: top + view / 2, area: -1 };
+    this.hdrT.forEach(t => t.setFontSize(Math.round(Math.min(hh * 0.3, W * 0.055))));
     k.y = this.scrollBox.base;
     // açılışta şu anki leveli ortala
     const target = curItem ? -curItem.y - view * 0.45 : 0;
@@ -857,6 +878,15 @@ export class Menu extends Phaser.Scene {
     const b = this.scrollBox; if (!b) return;
     this.scrollY = Phaser.Math.Clamp(v, b.min, b.max);
     b.k.y = b.base + this.scrollY;
+    const mv = this.mapView;
+    if (mv && this.tab === 'map' && this.hdrT) {
+      const cy = mv.mid - b.k.y, sg = mv.segs.find(q => cy <= q.y0 && cy > q.y1) || mv.segs[mv.segs.length - 1];
+      if (sg.a !== mv.area) {
+        mv.area = sg.a;
+        const a0 = sg.a * PER_AREA, got = META.stars.slice(a0, a0 + PER_AREA).reduce((x, y) => x + (y || 0), 0);
+        this.hdrT.forEach(t => t.setText(`${AREAS[sg.a].name}  ★ ${got}/${PER_AREA * 3}`));
+      }
+    }
   }
 
   // ===================== DÜKKAN: hurda ile kalıcı yükseltmeler =====================
