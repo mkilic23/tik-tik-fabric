@@ -159,9 +159,9 @@ export function taskText(t) {
 // görevin kısa yazısı (level penceresinde ikonla birlikte)
 export function taskShort(t) {
   if (t.type === 'perfect') return `${t.n} Mükemmel`;
-  if (t.type === 'money') return `${t.n} 💎`;
+  if (t.type === 'money') return `${t.n}`;
   if (t.type === 'cool') return 'kimse kızmasın';
-  if (t.type === 'pressure') return `basınç < %${t.n}`;
+  if (t.type === 'pressure') return `≤ %${t.n}`;
   if (t.type === 'maxRep') return `≤ ${t.n} tamir`;
   return '';
 }

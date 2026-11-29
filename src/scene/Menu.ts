@@ -3,7 +3,7 @@ import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
@@ -223,7 +223,7 @@ export class Menu extends Phaser.Scene {
     y += ih + 12 * D;
     // yıldızlar: üç sütun, ikon ve kısa etiket (★1 hedef, ★2 süre, ★3 görev)
     const bits = starBits(n), again = TEST || n < this.curLevel();
-    const cols = [goalText(L), `⏱ %${Math.round(RULES.timeStar * 100)} kala`, '🎯 ' + taskShort(L.task)];
+    const cols = [goalText(L), `⏱ %${Math.round(RULES.timeStar * 100)} kala`, taskShort(L.task)];
     const cwc = iw / 3;
     let rowH = 0;
     cols.forEach((r, i) => {
@@ -231,6 +231,11 @@ export class Menu extends Phaser.Scene {
       const st = this.add.text(x, y, '★', { fontFamily: FONT, fontSize: Math.round(fs * 1.6) + 'px', fontStyle: '700', color: bits & (1 << i) ? '#ffd84a' : '#6a5a90' }).setOrigin(0.5, 0);
       const tt = this.add.text(x, y + st.height, r, { fontFamily: FONT, fontSize: Math.round(fsS * 0.95) + 'px', fontStyle: '700', color: i === 2 ? '#ffe3a8' : '#c9bde8', align: 'center', wordWrap: { width: cwc - 6 * D } }).setOrigin(0.5, 0);
       k.add([st, tt]);
+      if (i === 2) {   // görev: çizilmiş ikon + kısa yazı
+        const isz = 20 * D, tw = Math.min(tt.width, cwc - 6 * D - isz - 4 * D);
+        tt.setWordWrapWidth(cwc - 6 * D - isz - 4 * D).setX(x + (isz + 4 * D) / 2);
+        k.add(taskIcon(this, L.task.type, tt.x - tt.width / 2 - 4 * D - isz / 2, tt.y + tt.height / 2, isz));
+      }
       rowH = Math.max(rowH, st.height + tt.height);
     });
     y += rowH + 16 * D;

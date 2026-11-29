@@ -4,7 +4,7 @@ import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, rivet, roundBg, setToggles } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, ROWS, T, THEMES } from '../theme';
@@ -99,6 +99,8 @@ export class Build extends Phaser.Scene {
       fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.05, 21 * D)) + 'px', fontStyle: '700', color: T.hud,
     }).setOrigin(0, 0.5).setPosition(pad + 10 * D, trayY + rowH / 2 + 4 * D);
     roundBg(this, this.hint, state.theme === 'light' ? 0xf3d9bd : 0x141b44, 1, 10 * D, 5 * D);
+    this.hint.setVisible(false);   // eski hap; yerini görev çipi aldı
+    this.makeTaskChip(pad, trayY + rowH / 2 + 4 * D);
     this.modRow = { x: pad, y: trayY + rowH / 2 + 4 * D, h: rowH * 0.72 };
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
@@ -282,6 +284,13 @@ export class Build extends Phaser.Scene {
     this.pLine = this.add.graphics().setDepth(2).setMask(fmask);   // hedef çizgisi kazanın içinde kalır
     this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D }).setOrigin(0.5).setDepth(3);
     roundBg(this, this.pText, 0x0b0f1c, 0.7, 6 * D, 2 * D);
+    // basınç görevi: kazanın sol kenarında sınır yüksekliğinde küçük kırmızı çentik
+    const tk = LEVELS[state.round].task;
+    if (tk.type === 'pressure') {
+      const ny = this.facLevel(tk.n / 100);
+      this.add.graphics().setDepth(3).fillStyle(0x0b0f1c, 0.8).fillTriangle(fx - 10 * D, ny - 6 * D, fx - 10 * D, ny + 6 * D, fx + 1 * D, ny)
+        .fillStyle(0xe0564a, 1).fillTriangle(fx - 8 * D, ny - 4 * D, fx - 8 * D, ny + 4 * D, fx, ny);
+    }
     this.chimney = { x: fx + fw * 0.145, y: fy };
 
     const L = fx - 12 * D - pad;
@@ -442,13 +451,13 @@ export class Build extends Phaser.Scene {
     });
     if (build) {
       const n = state.grid.filter(Boolean).length, left = this.kitLeft();
-      this.hint.setText(this.taskPill());
+      this.updateTaskChip();
       this.goBtn.setAlpha(n ? 1 : 0.45);
     }
     this.drawModChips(build);
     if (build) {
     } else if (state.phase === 'run') {
-      this.hint.setText(this.taskPill());
+      this.updateTaskChip();
     }
     this.updateHud(true);
     this.tutorial();
@@ -509,11 +518,9 @@ export class Build extends Phaser.Scene {
       this.taskT = (this.taskT || 0) + dt;
       if (this.taskT > 0.3) {
         this.taskT = 0;
-        const ts = taskState(LEVELS[state.round].task, state.task);
-        const tk = LEVELS[state.round].task, rem = tk.type === 'maxRep' ? tk.n - (state.task.repairs || 0) : 99;
-        this.hint.setText(this.taskPill()).setColor(ts.failed || rem <= 0 ? '#ff8a7c' : rem <= 3 || (tk.type === 'pressure' && (state.task.maxP || 0) >= tk.n - 10) ? '#ffd84a' : tk.type === 'maxRep' || tk.type === 'pressure' ? T.hud : ts.ok ? '#7fe3a5' : T.hud);
+        this.updateTaskChip();
       }
-    } else if (this.hint.style.color !== T.hud) this.hint.setColor(T.hud);
+    }
     this.drawGold();
     // basılı tutunca makinenin bilgi kartı
     if (this.pending && !this.drag && state.phase === 'build' && !this.pendingInfo && this.time.now - (this.pending.t || 0) > 550) {
@@ -680,7 +687,7 @@ export class Build extends Phaser.Scene {
   drawModChips(build) {
     if (this.modChips) { this.modChips.destroy(); this.modChips = null; }
     const k = state.kit || {}, keys = ['ring', 'plate'].filter(m => (k[m] || 0) > 0);
-    this.hint.setVisible(!(build && keys.length));
+    if (this.taskChip) this.taskChip.setVisible(!(build && keys.length));
     if (!build || !keys.length) return;
     const { x, y, h } = this.modRow, w = h * 2.1;
     this.modChips = this.add.container(0, 0).setDepth(6);
@@ -717,16 +724,76 @@ export class Build extends Phaser.Scene {
   }
   ventCost() { return Math.max(1, RULES.ventCost - 2 * (META.lv.offer || 0)); }
   // tepsideki küçük hap: kurulumda hedef, koşuda yıldız görevi (ikon + sayı)
-  goalPill() { const L = LEVELS[state.round]; return `🎯 ${goalText(L)}`; }
-  taskPill() {
-    const t = LEVELS[state.round].task, s = state.task || {}, ts = taskState(t, s);
-    const mark = ts.failed ? ' ✗' : ts.ok && t.type !== 'cool' && t.type !== 'pressure' && t.type !== 'maxRep' ? ' ✓' : '';
-    if (t.type === 'perfect') return `🎯 ${Math.min(s.perfect || 0, t.n)}/${t.n}${mark}`;
-    if (t.type === 'money') return `🎯 💎 ${Math.min(s.earned || 0, t.n)}/${t.n}${mark}`;
-    if (t.type === 'cool') return ts.failed ? '🎯 ❄ ✗' : '🎯 ❄ ✓';
-    if (t.type === 'pressure') return ts.failed ? `🎯 ≤%${t.n} ✗` : (s.maxP || 0) >= t.n - 10 ? `🎯 %${Math.round(s.maxP || 0)} ≤${t.n}` : `🎯 ≤%${t.n}`;   // en yüksek basınç sadece sınıra yaklaşınca
-    if (t.type === 'maxRep') return ts.failed ? `🎯 🔧 ✗` : `🎯 🔧 ${Math.max(0, t.n - (s.repairs || 0))}`;   // kalan tamir hakkı geri sayar
-    return '';
+  // ---------- görev çipi (3. yıldız): [yıldız rozeti] [ikon] [değer] (+ basınçta mini çubuk) ----------
+  makeTaskChip(x, y) {
+    const t = LEVELS[state.round].task, h = 40 * D;
+    const k = this.add.container(x, y).setDepth(6);
+    const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0);
+    const icon = taskIcon(this, t.type, 50 * D, 0, 22 * D);
+    const txt = this.add.text(68 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: T.hud }).setOrigin(0, 0.5);
+    const bar = this.add.graphics();
+    k.add([bg, star, icon, txt, bar]);
+    const hit = this.add.zone(0, -h / 2, 10, h).setOrigin(0).setInteractive();
+    k.add(hit);
+    hit.on('pointerdown', () => { if (!this.mg && !this.dialog) this.showTaskBubble(2000); });
+    this.taskChip = k;
+    this.tc = { k, bg, star, icon, txt, bar, hit, h, mode: '', key: '', y };
+    this.updateTaskChip();
+  }
+  updateTaskChip() {
+    const c = this.tc; if (!c) return;
+    const t = LEVELS[state.round].task, s = state.task || {}, ts = taskState(t, s), run = state.phase === 'run';
+    const live = run || state.phase === 'end' || state.phase === 'boom';
+    let val = '', col = T.hud;
+    if (t.type === 'perfect') val = `${Math.min(live ? s.perfect || 0 : 0, t.n)}/${t.n}`;
+    else if (t.type === 'money') val = `${Math.min(live ? s.earned || 0 : 0, t.n)}/${t.n}`;
+    else if (t.type === 'cool') { val = live && ts.failed ? '✗' : '✓'; col = live && ts.failed ? '#ff8a7c' : '#7fe3a5'; }
+    else if (t.type === 'maxRep') { const rem = t.n - (live ? s.repairs || 0 : 0); val = `${Math.max(0, rem)} kaldı`; if (rem <= 0) col = '#ff8a7c'; }
+    else if (t.type === 'pressure') val = `%${t.n}`;
+    const failed = live && ts.failed;
+    if (failed) col = '#ff8a7c';
+    const mode = failed ? 'fail' : live && ts.ok && (t.type === 'perfect' || t.type === 'money') ? 'done' : 'run';
+    c.txt.setText(val).setColor(col);
+    const bw = t.type === 'pressure' ? 60 * D : 0;
+    const w = Math.min(this.W * 0.5, 68 * D + c.txt.width + (bw ? 8 * D + bw : 0) + 14 * D), h = c.h;
+    // basınç: dolgu = şu anki basınç (kazanla aynı renk eşikleri), kırmızı çizgi = sınır
+    c.bar.clear();
+    if (bw) {
+      const bx = Math.min(68 * D + c.txt.width + 8 * D, w - 14 * D - bw), p = Math.min(1, (state.pressure || 0) / 100);
+      c.bar.fillStyle(0x0b0f1c, 1).fillRoundedRect(bx, -4 * D, bw, 8 * D, 4 * D);
+      if (p > 0) c.bar.fillStyle(failed ? 0x8a8fa0 : p > 0.85 ? 0xe0564a : p > 0.65 ? 0xff8a3c : 0x4fb0e8, 1).fillRoundedRect(bx, -4 * D, Math.max(8 * D, bw * p), 8 * D, 4 * D);
+      c.bar.fillStyle(0xe0564a, 1).fillRect(bx + bw * t.n / 100 - 1 * D, -7 * D, 2 * D, 14 * D);
+    }
+    const key = `${w}|${mode}`;
+    if (key !== c.key) {
+      c.key = key;
+      c.bg.clear().fillStyle(state.theme === 'light' ? 0xf3d9bd : 0x141b44, 1).fillRoundedRect(0, -h / 2, w, h, h / 2);
+      c.star.clear().fillStyle(0x0b0f1c, 0.6).fillCircle(0, 0, 15 * D);
+      drawTaskStar(c.star, 0, 0, 11 * D, mode);
+      c.hit.setSize(w, h); if (c.hit.input) c.hit.input.hitArea.setSize(w, h);
+      c.w = w;
+    }
+    if (mode !== c.mode) {
+      if (c.mode && mode === 'done') this.tweens.add({ targets: c.star, scale: { from: 1.3, to: 1 }, duration: 180 });
+      c.mode = mode;
+      c.icon.list.forEach(o => o.setAlpha(mode === 'fail' ? 0.5 : 1));
+    }
+  }
+  // çipin üstünde konuşma balonu: görevin açıklaması
+  showTaskBubble(ms) {
+    const c = this.tc; if (!c) return;
+    if (this.taskBub) { this.taskBub.destroy(); this.taskBub = null; }
+    const t = LEVELS[state.round].task;
+    const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 28 * D } }).setOrigin(0, 1);
+    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = c.k.x, by = c.k.y - c.h / 2 - 10 * D;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(0, -bh + 3 * D, bw, bh, 14 * D);
+    g.fillStyle(0xfff3d6, 1).fillRoundedRect(0, -bh, bw, bh, 14 * D).fillTriangle(16 * D, -1, 34 * D, -1, 22 * D, 9 * D);
+    txt.setPosition(12 * D, -8 * D);
+    const k = this.add.container(bx, by, [g, txt]).setDepth(95).setAlpha(0).setScale(0.85);
+    this.taskBub = k;
+    this.tweens.add({ targets: k, alpha: 1, scale: 1, duration: 120 });
+    this.time.delayedCall(ms, () => { if (this.taskBub === k) this.tweens.add({ targets: k, alpha: 0, duration: 120, onComplete: () => { k.destroy(); if (this.taskBub === k) this.taskBub = null; } }); });
   }
   updateVent() {
     const run = state.phase === 'run', cost = this.ventCost();

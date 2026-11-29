@@ -255,3 +255,56 @@ export function setToggles(scene, cx, iy, ib, SET, onChange) {
     return c;
   });
 }
+
+// ---------- görev (3. yıldız) ikonları: kodla çizilir, 💎 hariç ----------
+// fabrika/kazan silueti (sağ üstteki kazan göstergesiyle aynı şekil)
+export function factoryShape(x0, y0, fw, fh) {
+  const x1 = x0 + fw, y1 = y0 + fh, by = y0 + fh * 0.45, th = fh * 0.2, tw = fw / 3;
+  const cx0 = x0 + fw * 0.07, cx1 = x0 + fw * 0.22;
+  const slope = (x) => by - th * (1 - (x - x0) / tw);
+  return [[x0, y1], [x0, by - th], [cx0, slope(cx0)], [cx0, y0], [cx1, y0], [cx1, slope(cx1)],
+    [x0 + tw, by], [x0 + tw, by - th], [x0 + 2 * tw, by], [x0 + 2 * tw, by - th], [x1, by], [x1, y1]]
+    .map(([x, y]) => new Phaser.Math.Vector2(x, y));
+}
+// s = ikonun boyu; (0,0) merkez. grey: başarısız görev
+export function taskIcon(scene, type, x, y, s, grey = false) {
+  const k = scene.add.container(x, y);
+  if (type === 'money') {
+    const t = scene.add.text(0, 0, '💎', { fontFamily: FONT, fontSize: Math.round(s * 0.9) + 'px' }).setOrigin(0.5);
+    k.add(t); if (grey) t.setAlpha(0.45); return k;
+  }
+  const g = scene.add.graphics(); k.add(g);
+  const r = s / 2;
+  if (type === 'perfect') {
+    g.fillStyle(grey ? 0x6a7088 : 0x5fd38a, 1).fillCircle(0, 0, r);
+    g.lineStyle(s * 0.14, 0xffffff, 1).beginPath().moveTo(-r * 0.45, 0).lineTo(-r * 0.1, r * 0.35).lineTo(r * 0.5, -r * 0.35).strokePath();
+  } else if (type === 'cool') {
+    const red = grey ? 0x8a8fa0 : 0xe0564a;
+    g.fillStyle(0xffffff, 1).fillRoundedRect(-s * 0.13, -r, s * 0.26, s * 0.72, s * 0.13).fillCircle(0, r * 0.56, s * 0.24);
+    g.fillStyle(red, 1).fillCircle(0, r * 0.56, s * 0.16).fillRect(-s * 0.05, -r * 0.2, s * 0.1, r * 0.7);
+    g.lineStyle(1.5 * D, 0x0b0f1c, 0.5).lineBetween(s * 0.13, -r * 0.6, s * 0.22, -r * 0.6).lineBetween(s * 0.13, -r * 0.25, s * 0.22, -r * 0.25);
+  } else if (type === 'pressure') {
+    const pts = factoryShape(-r, -r, s, s);
+    g.fillStyle(grey ? 0x8a8fa0 : 0x4fb0e8, 1).fillPoints(pts, true);
+    g.lineStyle(1.5 * D, 0xffffff, 0.9).strokePoints(pts, true);
+  } else if (type === 'maxRep') {
+    const c = grey ? 0x8a8fa0 : 0xd6dbe6;
+    g.lineStyle(s * 0.2, c, 1).lineBetween(-r * 0.7, r * 0.7, r * 0.2, -r * 0.2);
+    g.fillStyle(c, 1).fillCircle(-r * 0.7, r * 0.7, s * 0.12).fillCircle(r * 0.38, -r * 0.38, s * 0.3);
+    g.fillStyle(0x141b44, 1).fillRect(r * 0.38, -r * 0.95, s * 0.2, s * 0.32).fillCircle(r * 0.38, -r * 0.38, s * 0.09);
+  }
+  return k;
+}
+// görev yıldızı: 'run' boş altın kontur, 'done' dolu altın, 'fail' gri + kırmızı çizgi
+export function drawTaskStar(g, x, y, R, mode) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.45 : R;
+    pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * rr, y + Math.sin(a) * rr));
+  }
+  if (mode === 'done') { g.fillStyle(0xffd84a, 1).fillPoints(pts, true); g.lineStyle(2 * D, 0xf2b234, 1).strokePoints(pts, true); }
+  else if (mode === 'fail') {
+    g.fillStyle(0x6a6f80, 1).fillPoints(pts, true);
+    g.lineStyle(3 * D, 0xe0564a, 1).lineBetween(x - R * 0.8, y + R * 0.6, x + R * 0.8, y - R * 0.6);
+  } else { g.fillStyle(0x1a1030, 1).fillPoints(pts, true); g.lineStyle(2.5 * D, 0xf2b234, 1).strokePoints(pts, true); }
+}

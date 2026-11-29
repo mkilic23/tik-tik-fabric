@@ -4,7 +4,7 @@ import { Music, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, makeButton } from '../draw';
+import { BTN_BRASS, BTN_GO, makeButton, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
 
@@ -227,6 +227,10 @@ export class FlowPart {
     state.res.energy = 0;
     state.buf.fill(0);
     state.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };
+    // her görev türünün ilk oynanışında açıklama balonu bir kez kendiliğinden
+    const tt = LEVELS[state.round].task.type;
+    META.taskSeen = META.taskSeen || {};
+    if (!META.taskSeen[tt]) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
     state.goalHitT = null; state.keepGoing = null;   // hedef tutunca görev seçimi
     state.goldI = -1; state.goldLeft = 0; state.goldT = LEVELS[state.round].gold ? LEVELS[state.round].gold * 0.5 : null;   // 3. yıldız görevi sayaçları
     state.boomT = this.boomDelay();
@@ -384,6 +388,18 @@ export class FlowPart {
     const bh = Math.min(ch * 0.16, 52 * D);
     const btn = makeButton(this, cx, cy + ch * 0.2, cw * 0.72, bh, label, style, () => this.afterResult(action));
     k.add([dim, g, t1, t2, t3, btn]);
+    // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
+    if (good) {
+      const tk = LEVELS[R.round].task, s = state.task || {};
+      const val = tk.type === 'perfect' ? `${Math.min(s.perfect || 0, tk.n)}/${tk.n}` : tk.type === 'money' ? `${Math.min(s.earned || 0, tk.n)}/${tk.n}`
+        : tk.type === 'cool' ? (R.starTask ? '✓' : '✗') : tk.type === 'pressure' ? `%${Math.round(s.maxP || 0)}` : `${s.repairs || 0}/${tk.n}`;
+      t2.y -= 12 * D;
+      const sx = t2.x + t2.width / 3, sy = t2.y + t2.height / 2 + 6 * D, isz = 18 * D;
+      const vt = this.add.text(0, sy, val, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: R.starTask ? '#ffe3a8' : '#8a8fa0' }).setOrigin(0, 0.5);
+      const w = isz + 4 * D + vt.width;
+      vt.setX(sx - w / 2 + isz + 4 * D);
+      k.add([taskIcon(this, tk.type, sx - w / 2 + isz / 2, sy, isz, !R.starTask), vt]);
+    }
     // ikinci sıra: yıldız için tekrar ve harita
     const y2 = cy + ch * 0.2 + bh * 1.2, sw = cw * 0.4;
     const canAgain = good && R.bits !== 7;
