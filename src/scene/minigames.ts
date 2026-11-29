@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { beep, buzz, sfx } from '../audio';
 import { ALERT_SYM, MACHINES } from '../data/machines';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
-import { PW, state } from '../state';
+import { META, PW, saveMeta, state } from '../state';
 import { C, D, FONT, ROWS } from '../theme';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -64,14 +64,15 @@ export class MinigamePart {
     if (this.mg) return;
     const v = this.cells[i];
     const W = this.W, s = this.cell;
-    // panel her levelde aynı boyda (hücre boyundan bağımsız): makine alt yarıdaysa panel üstte
-    // (goal bar ve kazanın 8D altında), üst yarıdaysa altta (tepsinin 8D üstünde). HUD'un üstüne binmez.
-    const pw = W - this.pad * 2, ph = Math.min(290 * D, this.H * 0.34);
+    // panel her levelde aynı boyda ve aynı yerde: HUD'un 8D altında, ızgaranın üstündeki boş bantta.
+    // yükseklik ekran başına en kötü durum (6x6 ızgara) üzerinden bir kez hesaplanır, ızgaraya binmez.
+    const pw = W - this.pad * 2;
     const mc = this.cellCenter(i);
-    const gridMid = this.gy + s * this.grows / 2;
-    const hudBottom = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 8 * D, lowTop = this.trayTop - ph - 8 * D;
-    let py = mc.y >= gridMid ? hudBottom : lowTop;
-    py = Phaser.Math.Clamp(py, hudBottom, Math.max(hudBottom, lowTop));
+    const hudBottom = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 8 * D;
+    const ph = Phaser.Math.Clamp(this.gyMax - hudBottom - 16 * D, 220 * D, 290 * D);
+    let py = hudBottom;
+    // yedek: çok kısa ekranda panel seçili makinenin satırını örterse tepsinin üstüne al
+    if (py + ph > mc.y - s * 0.5) py = Math.max(hudBottom, this.trayTop - ph - 8 * D);
     // panelin dışındaki ızgaraya hafif karartma; seçili makine üstte kalır
     const gw = s * this.gcols, gh = s * this.grows;
     const dim = this.add.rectangle(this.gx, this.gy, gw, gh, 0x000000, 0.25).setOrigin(0).setDepth(79).setAlpha(0);
@@ -93,7 +94,7 @@ export class MinigamePart {
     const title = this.add.text(16 * D, 20 * D, MG_TEXT[v.type], { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
     const timer = this.add.graphics();
     panel.add([g, title, timer]);
-    const mg = {
+    const mg: any = {
       i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime, done: false, dim, vDepth,
       cx: pw / 2, cy: ph * 0.58, gfx: this.add.graphics(), parts: {},
       local: (p) => ({ x: p.x - this.pad, y: p.y - py }),
@@ -104,6 +105,10 @@ export class MinigamePart {
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 120, ease: 'Back.easeOut' });
     sfx.pick();
     this['mgInit_' + v.type](mg);
+    // alt yazı sadece ilk 2 seferde (sadelik)
+    META.mgHint = META.mgHint || {};
+    if (mg.hint && (META.mgHint[v.type] || 0) >= 2) mg.hint.setVisible(false);
+    META.mgHint[v.type] = (META.mgHint[v.type] || 0) + 1; saveMeta();
   }
 
   closeMinigame(grade) {

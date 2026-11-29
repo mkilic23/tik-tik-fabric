@@ -51,6 +51,9 @@ export class Build extends Phaser.Scene {
     this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 100 * D));
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
     this.gy = Math.round(gridTop + Math.max(0, availH - this.cell * this.grows));   // ızgara tepsinin hemen üstünde; boşluk üstte kalır
+    // en kötü durum (6x6) ızgaranın üst kenarı: mini oyun paneli bu ekranda her levelde aynı boyda olsun
+    const cell6 = Math.floor(Math.min((W - pad * 2) / 6, availH / 6, 100 * D));
+    this.gyMax = Math.round(gridTop + Math.max(0, availH - cell6 * 6));
 
     const bg = this.add.graphics();
     const hard = LEVELS[state.round].hard, lt = state.theme === 'light';
@@ -511,7 +514,7 @@ export class Build extends Phaser.Scene {
         this.taskT = 0;
         const ts = taskState(LEVELS[state.round].task, state.task);
         const tk = LEVELS[state.round].task, rem = tk.type === 'maxRep' ? tk.n - (state.task.repairs || 0) : 99;
-        this.hint.setText(this.taskPill()).setColor(ts.failed || rem <= 0 ? '#ff8a7c' : rem <= 3 ? '#ffd84a' : tk.type === 'maxRep' ? T.hud : ts.ok ? '#7fe3a5' : T.hud);
+        this.hint.setText(this.taskPill()).setColor(ts.failed || rem <= 0 ? '#ff8a7c' : rem <= 3 || (tk.type === 'pressure' && (state.task.maxP || 0) >= tk.n - 10) ? '#ffd84a' : tk.type === 'maxRep' || tk.type === 'pressure' ? T.hud : ts.ok ? '#7fe3a5' : T.hud);
       }
     } else if (this.hint.style.color !== T.hud) this.hint.setColor(T.hud);
     this.drawGold();
@@ -724,7 +727,7 @@ export class Build extends Phaser.Scene {
     if (t.type === 'perfect') return `🎯 ${Math.min(s.perfect || 0, t.n)}/${t.n}${mark}`;
     if (t.type === 'money') return `🎯 💎 ${Math.min(s.earned || 0, t.n)}/${t.n}${mark}`;
     if (t.type === 'cool') return ts.failed ? '🎯 ❄ ✗' : '🎯 ❄ ✓';
-    if (t.type === 'pressure') return ts.failed ? `🎯 %${t.n} ✗` : `🎯 %${Math.round(s.maxP || 0)}/${t.n} ✓`;
+    if (t.type === 'pressure') return ts.failed ? `🎯 ≤%${t.n} ✗` : (s.maxP || 0) >= t.n - 10 ? `🎯 %${Math.round(s.maxP || 0)} ≤${t.n}` : `🎯 ≤%${t.n}`;   // en yüksek basınç sadece sınıra yaklaşınca
     if (t.type === 'maxRep') return ts.failed ? `🎯 🔧 ✗` : `🎯 🔧 ${Math.max(0, t.n - (s.repairs || 0))}`;   // kalan tamir hakkı geri sayar
     return '';
   }
