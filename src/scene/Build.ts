@@ -4,7 +4,7 @@ import { Music, beep, buzz, sfx } from '../audio';
 import { INFO, MACHINES, ORDER } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, drawMachine, makeButton, rivet } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawMachine, makeButton, rivet, roundBg } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, ROWS, T, THEMES } from '../theme';
@@ -93,8 +93,8 @@ export class Build extends Phaser.Scene {
     this.slotTop = trayY + rowH + 6 * D;
     this.hint = this.add.text(pad, trayY + rowH / 2 + 4 * D, '', {
       fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.05, 21 * D)) + 'px', fontStyle: '700', color: T.hud,
-      backgroundColor: state.theme === 'light' ? '#f3d9bd' : '#141b44', padding: { x: 10 * D, y: 4 * D },
-    }).setOrigin(0, 0.5);
+    }).setOrigin(0, 0.5).setPosition(pad + 10 * D, trayY + rowH / 2 + 4 * D);
+    roundBg(this, this.hint, state.theme === 'light' ? 0xf3d9bd : 0x141b44, 1, 10 * D, 5 * D);
     this.modRow = { x: pad, y: trayY + rowH / 2 + 4 * D, h: rowH * 0.72 };
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
@@ -104,7 +104,7 @@ export class Build extends Phaser.Scene {
     const vb = bh * 1.25;
     this.ventBtn = makeButton(this, W - pad - vb * 0.75, trayY + rowH / 2 + 4 * D, vb * 1.5, bh, '❄', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.vent());
     this.ventBtn.label.setFontSize(Math.round(bh * 0.6));
-    this.ventPrice = this.add.text(vb * 0.62, -bh * 0.42, '', { fontFamily: FONT, fontSize: Math.round(bh * 0.3) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#2e8a52', padding: { x: 4 * D, y: 1 * D } }).setOrigin(0.5);
+    this.ventPrice = badge(this, vb * 0.62, -bh * 0.42, '', bh * 0.3, 0x2e8a52);
     this.ventBtn.add(this.ventPrice);
     this.ventBtn.setDepth(6);
 
@@ -122,7 +122,7 @@ export class Build extends Phaser.Scene {
       const ring = this.add.graphics().setPosition(x, y).setDepth(4).setVisible(false);
       ring.lineStyle(3 * D, 0x5fd38a, 1).strokeCircle(0, 0, icon * 0.68);
       this.tweens.add({ targets: ring, scale: { from: 0.9, to: 1.12 }, alpha: { from: 1, to: 0.3 }, duration: 600, yoyo: true, repeat: -1 });
-      const cnt = this.add.text(x + icon * 0.5, y - icon * 0.42, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 1 * D } }).setOrigin(0.5).setDepth(5);
+      const cnt = badge(this, x + icon * 0.5, y - icon * 0.42, '', Math.min(W * 0.04, 16 * D)).setDepth(5);
       return { type, x, y, r: slotW / 2, vis, name, recipe, ring, cnt };
     });
 
@@ -274,7 +274,8 @@ export class Build extends Phaser.Scene {
     line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
     this.pMark = this.add.graphics().setDepth(2);
-    this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D, backgroundColor: 'rgba(11,15,28,0.72)', padding: { x: 5 * D, y: 1 * D } }).setOrigin(0.5).setDepth(3);
+    this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D }).setOrigin(0.5).setDepth(3);
+    roundBg(this, this.pText, 0x0b0f1c, 0.7, 6 * D, 2 * D);
     this.chimney = { x: fx + fw * 0.145, y: fy };
 
     const L = fx - 12 * D - pad;
@@ -346,12 +347,27 @@ export class Build extends Phaser.Scene {
     const fa = this.fac, pf = Math.min(1, state.pressure / 100), fg = this.facFill;
     fg.clear();
     if (pf > 0) {
-      let col = pf >= 1 ? 0xe0564a : pf > 0.8 ? 0xe0564a : pf > 0.55 ? 0xff8a3c : 0xc8743a;
-      if (pf >= 1 && Math.floor(this.time.now / 180) % 2) col = 0xffe3a8;
-      const h = fa.h * pf, top = fa.y + fa.h - h;
-      const wave = Math.sin(this.time.now / 260) * 2 * D;
-      fg.fillStyle(col, 1).fillRect(fa.x, top + wave, fa.w * 0.5, h).fillRect(fa.x + fa.w * 0.5, top - wave, fa.w * 0.5, h);
-      fg.fillStyle(0xffffff, 0.22).fillRect(fa.x, top + wave, fa.w * 0.5, 2.5 * D).fillRect(fa.x + fa.w * 0.5, top - wave, fa.w * 0.5, 2.5 * D);
+      // fabrikaya su doluyor: dalgalı yüzey, arkada ikinci dalga, yükselen kabarcıklar; renk tehlikeyle ısınır
+      const col = pf >= 1 && Math.floor(this.time.now / 180) % 2 ? 0xffb3a0 : pf > 0.8 ? 0xe0564a : pf > 0.55 ? 0xff8a3c : 0x4fb0e8;
+      const dark = pf > 0.8 ? 0x9a2a22 : pf > 0.55 ? 0xb85a1c : 0x2a6fb0;
+      const now = this.time.now, top = fa.y + fa.h * (1 - pf), amp = Math.min(3.5 * D, fa.h * 0.05) * (0.6 + pf * 0.6), n = 18;
+      const wave = (ph, a) => {
+        const pts = [];
+        for (let k = 0; k <= n; k++) { const x = fa.x + fa.w * k / n; pts.push(new Phaser.Math.Vector2(x, top + Math.sin(k / n * Math.PI * 3 + now / 380 + ph) * a)); }
+        pts.push(new Phaser.Math.Vector2(fa.x + fa.w, fa.y + fa.h + 4 * D), new Phaser.Math.Vector2(fa.x, fa.y + fa.h + 4 * D));
+        return pts;
+      };
+      fg.fillStyle(dark, 0.9).fillPoints(wave(2.2, amp * 1.2), true);
+      fg.fillStyle(col, 1).fillPoints(wave(0, amp), true);
+      // yüzey parıltısı
+      for (let k = 0; k < n; k++) { const x = fa.x + fa.w * (k + 0.5) / n, y = top + Math.sin((k + 0.5) / n * Math.PI * 3 + now / 380) * amp; fg.fillStyle(0xffffff, 0.3).fillCircle(x, y + 1.5 * D, 1.2 * D); }
+      // kabarcıklar: basınç arttıkça çoğalır
+      const nb = 2 + Math.round(pf * 5), hh = fa.h * pf;
+      for (let k = 0; k < nb; k++) {
+        const sp = 0.25 + (k * 0.37) % 0.4, tt = ((now / 1000) * sp + k * 0.29) % 1;
+        const bx = fa.x + fa.w * (0.12 + ((k * 0.61) % 0.76)) + Math.sin(now / 300 + k) * 1.5 * D, by = fa.y + fa.h - tt * hh;
+        if (by > top + amp) fg.fillStyle(0xffffff, 0.45 * (1 - tt)).fillCircle(bx, by, (1.2 + (k % 3) * 0.6) * D);
+      }
     }
     // basıncın gittiği yer: ince çizgi ve ▲/▼ ok; yanında sıcak makine sayacı
     const pm = this.pMark; pm.clear();

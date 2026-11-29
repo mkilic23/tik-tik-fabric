@@ -3,7 +3,7 @@ import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
-import { BTN_BRASS, BTN_GO, drawMachine, makeButton } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawMachine, makeButton } from '../draw';
 import { META, TEST, bitCount, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
@@ -151,10 +151,15 @@ export class Menu extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
     const cw = Math.min(W - this.pad * 2.5, 340 * D), ch = Math.min(cw * 1.75, H * 0.8);
     const cx = W / 2, cy = H * 0.46, x0 = cx - cw / 2, y0 = cy - ch / 2, R = 26 * D;
+    // pencere zemini en sonda, içeriğin boyuna göre çizilir (boş alan kalmasın)
+    const bgG = this.add.graphics();
+    const drawPanel = (h) => {
+      bgG.clear();
+      bgG.fillStyle(0x1a1030, 1).fillRoundedRect(x0, y0 + 8 * D, cw, h, R);
+      bgG.fillStyle(0x5b3fa0, 1).fillRoundedRect(x0, y0, cw, h, R);
+      bgG.fillStyle(0x4a3385, 1).fillRoundedRect(x0 + 8 * D, y0 + 8 * D, cw - 16 * D, h - 16 * D, R * 0.8);
+    };
     const g = this.add.graphics();
-    g.fillStyle(0x1a1030, 1).fillRoundedRect(x0, y0 + 8 * D, cw, ch, R);
-    g.fillStyle(0x5b3fa0, 1).fillRoundedRect(x0, y0, cw, ch, R);
-    g.fillStyle(0x4a3385, 1).fillRoundedRect(x0 + 8 * D, y0 + 8 * D, cw - 16 * D, ch - 16 * D, R * 0.8);
     // başlık kurdelesi
     const rh = Math.min(64 * D, ch * 0.13), rw = cw * 0.8;
     g.fillStyle(0x2a1d47, 1).fillRoundedRect(cx - rw / 2, y0 - rh * 0.35 + 5 * D, rw, rh, rh * 0.4);
@@ -168,7 +173,7 @@ export class Menu extends Phaser.Scene {
     xg.lineStyle(2.5 * D, 0xffffff, 1).strokeCircle(0, 0, 16 * D);
     xg.lineStyle(4 * D, 0xffffff, 1).lineBetween(-6 * D, -6 * D, 6 * D, 6 * D).lineBetween(6 * D, -6 * D, -6 * D, 6 * D);
     xb.add(xg); xb.on('pointerup', () => { sfx.tap(); k.destroy(); this.popup = null; this.sel = null; this.scene.restart({ tab: this.tab }); });
-    k.add([dim, g, title, xb]);
+    k.add([dim, bgG, g, title, xb]);
     let y = y0 + rh * 0.9;
     const fs = Math.round(Math.min(cw * 0.05, 17 * D)), fsS = Math.round(fs * 0.84);
     k.add(this.add.text(cx, y, A.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0));
@@ -188,7 +193,7 @@ export class Menu extends Phaser.Scene {
         if (t === 'ring') m.lineStyle(ks * 0.14, 0x9a7424, 1).strokeCircle(0, 2 * D, ks * 0.3).lineStyle(ks * 0.12, 0xe0b450, 1).strokeCircle(0, 0, ks * 0.3);
         else { m.fillStyle(0x5a6680, 1).fillRoundedRect(-ks * 0.34, -ks * 0.22 + 3 * D, ks * 0.68, ks * 0.44, ks * 0.08); m.fillStyle(0x9fb0c8, 1).fillRoundedRect(-ks * 0.34, -ks * 0.22, ks * 0.68, ks * 0.44, ks * 0.08); m.fillStyle(0xdfe6f5, 1).fillCircle(-ks * 0.24, -ks * 0.12, ks * 0.04).fillCircle(ks * 0.24, -ks * 0.12, ks * 0.04).fillCircle(-ks * 0.24, ks * 0.12, ks * 0.04).fillCircle(ks * 0.24, ks * 0.12, ks * 0.04); }
       } else m = drawMachine(this, t, ks * 0.85).setPosition(x, ky);
-      const c = this.add.text(x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], { fontFamily: FONT, fontSize: Math.round(ks * 0.3) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 3 * D, y: 0 } }).setOrigin(0.5);
+      const c = badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28);
       kitObjs.push(m, c);
     });
     const extra = boss ? '☠ ' + boss.name : '';
@@ -235,10 +240,15 @@ export class Menu extends Phaser.Scene {
     y += tw + 14 * D;
     const sel = keys.filter(kk => this.pick[kk]);
     const hint = TEST && !sel.length ? 'Test modu' : sel.length === 1 ? BOOST[sel[0]].desc : '';
-    k.add(this.add.text(cx, y, hint, { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw - 40 * D } }).setOrigin(0.5, 0));
-    const pb = makeButton(this, cx, y0 + ch - Math.min(48 * D, ch * 0.1) - 10 * D, cw * 0.62, Math.min(58 * D, ch * 0.12), TEST ? 'Test et' : again ? 'Tekrar oyna' : 'Oyna', BTN_GO, () => this.startLevel());
+    if (hint) { const ht = this.add.text(cx, y, hint, { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw - 40 * D } }).setOrigin(0.5, 0); k.add(ht); y += ht.height + 8 * D; }
+    const pbh = Math.min(58 * D, H * 0.075), pbY = y + pbh / 2 + 6 * D, chFit = pbY + pbh / 2 + 26 * D - y0;
+    drawPanel(chFit);
+    const pb = makeButton(this, cx, pbY, cw * 0.62, pbh, TEST ? 'Test et' : again ? 'Tekrar oyna' : 'Oyna', BTN_GO, () => this.startLevel());
     pb.label.setStroke('#1e5c37', 5 * D);
     k.add(pb);
+    // pencereyi dikeyde ortala
+    const off = (ch - chFit) / 2;
+    k.list.forEach((o: any) => { if (o !== dim) o.y += off; });
     k.setScale(0.85).setAlpha(0);
     k.x = W * 0.075; k.y = H * 0.075;
     this.tweens.add({ targets: k, scale: 1, x: 0, y: 0, alpha: 1, duration: 220, ease: 'Back.out' });

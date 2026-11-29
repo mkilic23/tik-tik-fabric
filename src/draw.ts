@@ -174,3 +174,40 @@ export function makeButton(scene, x, y, w, h, label, color, onTap) {
 }
 export const BTN_GO = { base: 0x5fd38a, dark: 0x2e8a52, text: '#0d2a18' };
 export const BTN_BRASS = { base: 0xe0b450, dark: 0x9a7424, text: '#2a1a05' };
+
+// yuvarlak köşeli sayı rozeti ("x3"): kap içinde çizim + yazı; k.setText ile güncellenir
+export function badge(scene, x, y, str, fs, fill = 0xd8453a) {
+  const k = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  const t = scene.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(fs) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+  k.add([g, t]);
+  k.setText = (s) => {
+    t.setText(s); g.clear();
+    if (!s) return k;
+    const h = t.height + fs * 0.1, w = Math.max(h, t.width + fs * 0.75);
+    g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 2 * D, w, h, h / 2);
+    g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    g.lineStyle(2 * D, 0xffffff, 0.95).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    return k;
+  };
+  k.setText(str);
+  return k;
+}
+// bir yazının arkasına yuvarlak köşeli zemin: yazı değiştikçe kendini yeniden çizer
+export function roundBg(scene, t, color, alpha = 1, padX = 10 * D, padY = 4 * D) {
+  const g = scene.add.graphics().setDepth(t.depth);
+  scene.children.moveBelow(g, t);
+  let last = '';
+  const draw = () => {
+    const key = `${t.visible}|${t.text}|${t.x}|${t.y}|${t.alpha}`;
+    if (key === last) return; last = key;
+    g.clear(); g.setVisible(t.visible && !!t.text); g.setAlpha(t.alpha);
+    if (!t.visible || !t.text) return;
+    const b = t.getBounds(), h = b.height + padY * 2;
+    g.fillStyle(color, alpha).fillRoundedRect(b.x - padX, b.y - padY, b.width + padX * 2, h, Math.min(h / 2, 18 * D));
+  };
+  draw();
+  scene.events.on('postupdate', draw);
+  t.once('destroy', () => { scene.events.off('postupdate', draw); g.destroy(); });
+  return g;
+}
