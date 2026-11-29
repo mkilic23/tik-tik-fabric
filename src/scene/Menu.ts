@@ -439,16 +439,34 @@ export class Menu extends Phaser.Scene {
     const W = this.W, H = this.H;
     const k = this.add.container(0, 0).setDepth(300);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.7).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 340 * D), ch = Math.min(cw * 1.45, H * 0.66), cx = W / 2, cy = H * 0.42, y0 = cy - ch / 2;
+    const cw = Math.min(W - this.pad * 2, 340 * D), U = Math.min(cw * 1.45, H * 0.66), ch = this.devOpen ? U : U * 0.8, cx = W / 2, y0 = H * 0.42 - U / 2, cy = y0 + ch / 2;
     const g = this.add.graphics();
     g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
     g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
     g.lineStyle(3 * D, 0xb9a8e0, 1).strokeRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
-    const t = this.add.text(cx, y0 + ch * 0.08, 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.09) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+    const t = this.add.text(cx, y0 + U * 0.08, 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.09) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
     const re = () => { saveSet(); this.openSettings(); };
     // ses, titreşim, müzik: büyük ikon düğmeleri (yeşil açık, gri üstü çizili kapalı)
-    const ib = Math.min(cw * 0.2, 70 * D), iy = y0 + ch * 0.245, icons = [];
-    [['sfx', '🔊'], ['vib', '📳'], ['music', '🎵']].forEach(([key, ic], i) => {
+    const ib = Math.min(cw * 0.2, 70 * D), iy = y0 + U * 0.245, icons = [];
+    // düz beyaz ikonlar (kodla çizilir)
+    const drawIcon = (gr, key, r) => {
+      gr.fillStyle(0xffffff, 1); gr.lineStyle(r * 0.12, 0xffffff, 1);
+      if (key === 'sfx') {
+        gr.fillRect(-r * 0.7, -r * 0.22, r * 0.3, r * 0.44);
+        gr.fillTriangle(-r * 0.45, -r * 0.22, -r * 0.05, -r * 0.6, -r * 0.05, r * 0.6).fillTriangle(-r * 0.45, -r * 0.22, -r * 0.45, r * 0.22, -r * 0.05, r * 0.6);
+        gr.beginPath(); gr.arc(0, 0, r * 0.38, -0.8, 0.8); gr.strokePath();
+        gr.beginPath(); gr.arc(0, 0, r * 0.66, -0.8, 0.8); gr.strokePath();
+      } else if (key === 'vib') {
+        gr.lineStyle(r * 0.13, 0xffffff, 1).strokeRoundedRect(-r * 0.28, -r * 0.55, r * 0.56, r * 1.1, r * 0.12);
+        gr.fillRect(-r * 0.1, r * 0.36, r * 0.2, r * 0.07);
+        [-1, 1].forEach(sd => { gr.lineBetween(sd * r * 0.48, -r * 0.3, sd * r * 0.58, -r * 0.12).lineBetween(sd * r * 0.58, -r * 0.12, sd * r * 0.48, r * 0.06).lineBetween(sd * r * 0.48, r * 0.06, sd * r * 0.58, r * 0.24); });
+      } else {
+        gr.fillCircle(-r * 0.3, r * 0.38, r * 0.2).fillCircle(r * 0.36, r * 0.26, r * 0.2);
+        gr.fillRect(-r * 0.14, -r * 0.5, r * 0.1, r * 0.9).fillRect(r * 0.52, -r * 0.62, r * 0.1, r * 0.9);
+        gr.fillPoints([new Phaser.Math.Vector2(-r * 0.14, -r * 0.5), new Phaser.Math.Vector2(r * 0.62, -r * 0.62), new Phaser.Math.Vector2(r * 0.62, -r * 0.4), new Phaser.Math.Vector2(-r * 0.14, -r * 0.28)], true);
+      }
+    };
+    [['sfx', ''], ['vib', ''], ['music', '']].forEach(([key], i) => {
       const x = cx + (i - 1) * ib * 1.35, on = !!SET[key];
       const c = this.add.container(x, iy).setSize(ib, ib).setInteractive();
       const bg = this.add.graphics();
@@ -457,14 +475,14 @@ export class Menu extends Phaser.Scene {
       bg.fillStyle(on ? 0x2e8a52 : 0x4a4466, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 6 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
       bg.fillStyle(on ? 0x5fd38a : 0x6e6890, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 2 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
       bg.fillStyle(0xffffff, 0.25).fillRoundedRect(-ib / 2 + 8 * D, -ib / 2 + 5 * D, ib - 16 * D, ib * 0.14, 5 * D);
-      const tx = this.add.text(0, -2 * D, ic, { fontFamily: FONT, fontSize: Math.round(ib * 0.48) + 'px' }).setOrigin(0.5).setAlpha(on ? 1 : 0.55);
+      const tx = this.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawIcon(tx, key, ib * 0.42);
       c.add([bg, tx]);
       if (!on) { const sl = this.add.graphics(); sl.lineStyle(5 * D, 0xe0564a, 1).lineBetween(-ib * 0.3, ib * 0.28, ib * 0.3, -ib * 0.32); c.add(sl); }
       c.on('pointerup', () => { SET[key] = !SET[key]; if (key === 'vib' && SET.vib) buzz(30); re(); sfx.tap(); });
       icons.push(c);
     });
     // bildirim: Kapalı | Açık anahtarı
-    const ny = y0 + ch * 0.4, sw = cw * 0.36, sh = Math.min(38 * D, ch * 0.08);
+    const ny = y0 + U * 0.4, sw = cw * 0.36, sh = Math.min(38 * D, U * 0.08);
     const nt = this.add.text(cx - cw * 0.38, ny, '🔔 Bildirim', { fontFamily: FONT, fontSize: Math.round(cw * 0.06) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
     const sx = cx + cw * 0.4 - sw;
     const swg = this.add.graphics();
@@ -476,11 +494,10 @@ export class Menu extends Phaser.Scene {
     const sz = this.add.zone(sx + sw / 2, ny, sw, sh).setInteractive();
     sz.on('pointerup', () => {
       SET.notif = !SET.notif; sfx.tap();
-      if (SET.notif && (window as any).Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
       re();
     });
-    const bw = cw * 0.8, bh = Math.min(46 * D, ch * 0.1);
-    const theme = makeButton(this, cx, y0 + ch * 0.54, bw, bh, state.theme === 'dark' ? 'Tema: Koyu ☾' : 'Tema: Açık ☀', BTN_BRASS, () => {
+    const bw = cw * 0.8, bh = Math.min(46 * D, U * 0.1);
+    const theme = makeButton(this, cx, y0 + U * 0.54, bw, bh, state.theme === 'dark' ? 'Tema: Koyu ☾' : 'Tema: Açık ☀', BTN_BRASS, () => {
       const nt = state.theme === 'dark' ? 'light' : 'dark';
       state.theme = nt; Object.assign(T, THEMES[nt]);
       try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
@@ -489,16 +506,23 @@ export class Menu extends Phaser.Scene {
       this.themeFlash = true;
       this.openSettings();
     });
-    const reset = makeButton(this, cx, y0 + ch * 0.67, bw, bh, this.resetAsk ? 'Emin misin? Tekrar bas' : '↺ Kurulumu temizle', this.resetAsk ? BTN_RED : BTN_OFF, () => {
-      if (!this.resetAsk) { this.resetAsk = true; this.openSettings(); return; }
-      this.resetAsk = false; setupLevel(state.round); saveRun(); sfx.pick();
-      this.scene.restart({ tab: 'home' });
-    });
-    const test = makeButton(this, cx, y0 + ch * 0.79, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
-      setTestMode(!TEST); location.reload();
-    });
-    const close = makeButton(this, cx, y0 + ch * 0.915, bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
-    k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, reset, test, close]);
+    // geliştirici menüsü: sürüm yazısına 5 kez dokununca kurulumu temizle ve test modu görünür
+    const dev = [];
+    if (this.devOpen) {
+      const reset = makeButton(this, cx, y0 + U * 0.67, bw, bh, this.resetAsk ? 'Emin misin? Tekrar bas' : '↺ Kurulumu temizle', this.resetAsk ? BTN_RED : BTN_OFF, () => {
+        if (!this.resetAsk) { this.resetAsk = true; this.openSettings(); return; }
+        this.resetAsk = false; setupLevel(state.round); saveRun(); sfx.pick();
+        this.scene.restart({ tab: 'home' });
+      });
+      const test = makeButton(this, cx, y0 + U * 0.79, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
+        setTestMode(!TEST); location.reload();
+      });
+      dev.push(reset, test);
+    }
+    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.44', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
+    ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.openSettings(); } });
+    const close = makeButton(this, cx, y0 + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
+    k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, ...dev, ver, close]);
     // tema önizlemesi: seçilen tema oyunda nasıl görünecek, hemen göster
     const pw = cw, ph = Math.min(120 * D, (H - (cy + ch / 2)) - 24 * D), px = cx - pw / 2, py = cy + ch / 2 + 14 * D;
     if (ph > 60 * D) {

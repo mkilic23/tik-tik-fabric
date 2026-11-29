@@ -36,7 +36,7 @@ export class Build extends Phaser.Scene {
 
     const pad = 16 * D;
     this.pad = pad;
-    const trayH = Math.min(H * 0.22, 170 * D);
+    const trayH = Math.min(H * 0.175, 140 * D);
     const topH = Math.min(H * 0.18, 136 * D);
     this.topH = topH;
     // ızgara: levelin şekline göre (en fazla 6x6); üstte bilgi kartına yer kalır, kareler çok büyümez
@@ -44,13 +44,13 @@ export class Build extends Phaser.Scene {
     this.gcols = LV0.cols; this.grows = LV0.rows;
     const bnH = Math.min(84 * D, H * 0.11);
     const gridTop = topH + bnH + 14 * D, availH = H - gridTop - trayH - pad;
-    this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 76 * D));
+    this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 100 * D));
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
-    this.gy = Math.round(gridTop + Math.max(0, (availH - this.cell * this.grows) / 2));
+    this.gy = Math.round(gridTop + Math.max(0, availH - this.cell * this.grows));   // ızgara tepsinin hemen üstünde; boşluk üstte kalır
 
     const bg = this.add.graphics();
     const hard = LEVELS[state.round].hard, lt = state.theme === 'light';
-    const top = hard ? (lt ? 0xffd2c8 : 0x9a2a3a) : T.bgTop, bot = hard ? (lt ? 0xffa89a : 0x4a1428) : T.bgBot;
+    const top = hard ? (lt ? 0xf0d0cc : 0x4a2030) : T.bgTop, bot = hard ? (lt ? 0xe0b0aa : 0x24101a) : T.bgBot;
     bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, W, H);
     bg.lineStyle(1 * D, T.line, T.lineA);
     for (let y = 0; y < H; y += 48 * D) bg.lineBetween(0, y, W, y);
