@@ -18,7 +18,9 @@ export const RULES = {
   boilFrom: 0.35,
   boilGain: 1.3,                       // makinelerin ortalaması ~%75 ısındıysa basınç %100'e varır
   boilUp: 0.35, boilDown: 0.15,        // basınç hedefine saniyede bu oranla yaklaşır (çıkarken hızlı)
-  spreadFrom: 0.6, spreadHeat: 0.03,   // bu ısının üstündeki makine yan komşularını ısıtır (tam kızgınken +0.03/sn)
+  spreadFrom: 0.6, spreadHeat: 0.06,   // bu ısının üstündeki makine yan komşularını ısıtır (tam kızgınken +0.06/sn)
+  playEff: 1.15,                       // tahmin çubuğu: gerçek ✦ / teorik ✦ (akıllı bot ölçümü, tamir hızlanmaları dahil)
+  nbSpeed: 0.2, nbHeat: 0.15, nbMax: 3, // aynı türden her yan komşu: hız +%20, ısınma +%15 (en fazla 3 komşu)
   mgSlow: 0.5,                         // mini oyun açıkken ısı, kazan ve geri sayım bu hızda işler
   fanCool: 0.5,                        // Fan'ın 2x2 alanındaki makineler yarı hızda ısınır
   needAt: 0.7,                         // bu ısıda ! çıkar
@@ -53,11 +55,11 @@ export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // 0 yukarı, 1 sağ, 2
 export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0 };
 // patron etkileri (her bölgenin 10. leveli)
 const BOSS_KIND = {
-  heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %40 hızlı ısınır.', heat: 1.4,
+  heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %20 hızlı ısınır.', heat: 1.2,
         lines: ['Sıcak hava dalgası! Makineler %40 hızlı ısınacak.'] },
   jolt: { name: 'Gevşek Vidalar', desc: 'Her 10 saniyede bir makine aniden ısınır.', jolt: 10, joltAmt: 0.35,
         lines: ['Vidalar gevşek: ara ara bir makine aniden ısınır!'] },
-  final: { name: 'Final: Sıcak ve Gevşek', desc: '%25 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.25, jolt: 12, joltAmt: 0.3,
+  final: { name: 'Final: Sıcak ve Gevşek', desc: '%15 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.15, jolt: 12, joltAmt: 0.3,
         lines: ['Final! Hem sıcak hem vidalar gevşek, Rıza da yarışıyor!'] },
 };
 // patron levelleri: level numarası (0'dan) -> patron etkisi

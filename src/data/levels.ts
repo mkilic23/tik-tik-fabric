@@ -37,7 +37,7 @@ const TIGHT = [
   0.82, 0.74, 0.81, 0.89, 0.75, 0.85, 0.93, 0.84, 0.83, 0.90,
   0.83, 0.78, 0.86, 0.82, 0.82, 0.85, 0.79, 0.80, 0.72, 0.72,
 ];
-export const HEAT_LOAD = 13.5;   // makine sayısı x ısınma çarpanı en fazla bu (insana benzer botla ölçüldü)
+export const HEAT_LOAD = 8.5;   // makine sayısı x ısınma çarpanı en fazla bu (insana benzer botla ölçüldü)
 export const KALIB = 1.2;   // tamir sonrası hızlanmalar gerçek hızı teorik hızın ~1,2 katına çıkarıyor (insana benzer bot ölçümü)
 export const LEVELS = [];
 DEF.forEach(([sh, time, C, P, M, F, money], n) => {
@@ -117,6 +117,37 @@ LEVELS.forEach((L, i) => { L.steam = STEAM[i] || 0; });
 // sızıntı için tercih edilen kareler (ortaya yakın), sonra geri kalanlar
 export const STEAM_SPOTS = [14, 21, 15, 20, 9, 26, 13, 22, 8, 27, 16, 19];
 for (let i = 0; i < 36; i++) if (!STEAM_SPOTS.includes(i)) STEAM_SPOTS.push(i);
+
+// ---------- Y3 sıkı ızgaralar: kullanılabilir kare = kit + boşluk (+ buhar sızıntısı kareleri) ----------
+// T öğretici, B nefes, N normal, H zor (patronlar dahil), P bulmaca (her bölgede 1: kit + 1 kare)
+export const PUZZLE = [7, 15, 25];
+const BREATH = [8, 11, 14, 21, 28];
+export const LCLASS = LEVELS.map((L, i) => i < 6 ? 'T' : PUZZLE.includes(i) ? 'P' : HARD.includes(i) || L.boss ? 'H' : BREATH.includes(i) ? 'B' : 'N');
+const SLACK = { T: 7, B: 4, N: 4, H: 2, P: 1 };
+LEVELS.forEach((L, n) => {
+  const cls = LCLASS[n];
+  let slack = SLACK[cls];
+  if (cls === 'N' && L.area > 0) slack = 3;
+  if (cls === 'H' && L.area > 0 && !L.boss) slack = 1;
+  const k = L.kit, target = k.crank + k.press + k.mint + k.fan + slack + L.steam;
+  L.puzzle = cls === 'P';
+  const m = L.mask.slice(), on = () => m.reduce((a, b, i) => (b ? [...a, i] : a), []);
+  const nbs = (i) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const c = i % 6 + dx, r = Math.floor(i / 6) + dy; return c >= 0 && c < 6 && r >= 0 && r < 6 ? r * 6 + c : -1; }).filter(j => j >= 0 && m[j]);
+  const connected = () => { const a = on(); if (!a.length) return true; const seen = new Set([a[0]]), q = [a[0]]; while (q.length) { const i = q.pop(); nbs(i).forEach(j => { if (!seen.has(j)) { seen.add(j); q.push(j); } }); } return seen.size === a.length; };
+  const cx = (L.cols - 1) / 2, cy = (L.rows - 1) / 2;
+  while (on().length > target) {
+    // kenardaki (az komşulu), merkezden uzak kareyi sil; ızgara tek parça kalsın
+    const cand = on().map(i => ({ i, nb: nbs(i).length, d: Math.hypot(i % 6 - cx, Math.floor(i / 6) - cy) + ((i * 7) % 5) * 0.01 })).sort((a, b) => a.nb - b.nb || b.d - a.d);
+    let done = false;
+    for (const c of cand) { m[c.i] = false; if (connected()) { done = true; break; } m[c.i] = true; }
+    if (!done) break;
+  }
+  // boş kalan kenar satır/sütunları kırp
+  const a = on(), c0 = Math.min(...a.map(i => i % 6)), c1 = Math.max(...a.map(i => i % 6)), r0 = Math.min(...a.map(i => Math.floor(i / 6))), r1 = Math.max(...a.map(i => Math.floor(i / 6)));
+  const mm = new Array(36).fill(false);
+  a.forEach(i => { mm[(Math.floor(i / 6) - r0) * 6 + (i % 6 - c0)] = true; });
+  L.mask = mm; L.cols = c1 - c0 + 1; L.rows = r1 - r0 + 1; L.cells = a.length;
+});
 
 // 📋 Sıralı sipariş: hedef sırayla tamamlanan 3 adım (önce ✦, sonra 💎, sonra yine ✦)
 const ORDER = { 10: 0.35, 13: 0.4, 18: 0.4 };   // level (0'dan) -> ✦ adımı = hedefin bu kadarı

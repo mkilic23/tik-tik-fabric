@@ -14,6 +14,7 @@ import { PlacementPart } from './placement';
 import { HeatPart } from './heat';
 import { DialogPart } from './dialog';
 import { MinigamePart } from './minigames';
+import { PreviewPart } from './preview';
 
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -47,7 +48,9 @@ export class Build extends Phaser.Scene {
     const LV0 = LEVELS[state.round];
     this.gcols = LV0.cols; this.grows = LV0.rows;
     const bnH = Math.min(84 * D, H * 0.11);
-    const gridTop = topH + bnH + 14 * D, availH = H - gridTop - trayH - pad;
+    // L5'ten sonra Başlat'ın üstündeki tahmin çubuğuna yer aç (ızgara biraz yukarı)
+    const estRoom = !LV0.order && state.round >= 4 ? 20 * D : 0;
+    const gridTop = topH + bnH + 14 * D, availH = H - gridTop - trayH - pad - estRoom;
     this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 100 * D));
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
     this.gy = Math.round(gridTop + Math.max(0, availH - this.cell * this.grows));   // ızgara tepsinin hemen üstünde; boşluk üstte kalır
@@ -55,6 +58,7 @@ export class Build extends Phaser.Scene {
     const bg = this.add.graphics();
     const hard = LEVELS[state.round].hard, lt = state.theme === 'light';
     const top = hard ? (lt ? 0xf0d0cc : 0x4a2030) : T.bgTop, bot = hard ? (lt ? 0xe0b0aa : 0x24101a) : T.bgBot;
+    this.bgTopC = top;
     bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, W, H);
     bg.lineStyle(1 * D, T.line, T.lineA);
     for (let y = 0; y < H; y += 48 * D) bg.lineBetween(0, y, W, y);
@@ -105,6 +109,8 @@ export class Build extends Phaser.Scene {
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
     this.goBtn = makeButton(this, W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
+    this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null;
+    this.makeEstBar();
 
     // ❄ Soğut: koşu sırasında Başlat'ın yerinde, güçlendirici düğmesi + fiyat rozeti
     const vb = bh * 1.25;
@@ -459,6 +465,7 @@ export class Build extends Phaser.Scene {
     } else if (state.phase === 'run') {
       this.updateTaskChip();
     }
+    this.drawPreview();
     this.updateHud(true);
     this.tutorial();
   }
@@ -846,6 +853,7 @@ export class Build extends Phaser.Scene {
       this.trashText.setVisible(true);
     }
     sfx.pick();
+    this.showDragBadges(type);
     this.updateHighlight(p);
   }
 
@@ -871,6 +879,7 @@ export class Build extends Phaser.Scene {
     const g = this.hl; g.clear();
     if (p.y > this.trayTop) return;
     const i = this.cellAt(p.x, this.ghostY(p.y));
+    this.hoverDragBadge(i);
     if (i < 0) return;
     const c = i % COLS, r = Math.floor(i / COLS), s = this.cell, gap = Math.max(2, s * 0.04);
     const ok = this.free(i);
@@ -908,6 +917,7 @@ export class Build extends Phaser.Scene {
     const { type, from, ghost } = this.drag;
     this.drag_rot = this.drag.rot; this.drag_heat = this.drag.heat; this.drag_mod = this.drag.mod || null;
     this.drag = null;
+    this.hideDragBadges();
     this.tweens.killTweensOf(ghost);
     this.hl.clear();
     this.trashBg.setVisible(false);
@@ -922,6 +932,8 @@ export class Build extends Phaser.Scene {
       if (from < 0) state.kit[type]--;
       this.spawnCell(i, type, true);
       sfx.place();
+      // L4: aynı türden komşu öğretimi (tek seferlik)
+      if (state.round === 3 && !state.nbTaught && this.sameNb(i) > 0) { state.nbTaught = true; this.popWord('+%20', '#7fe3a5', '#1d5a35', 800, i); }
     } else if (from >= 0 && (i < 0 || inTray)) {
       // kaldırılan makine kite geri döner
       state.kit[type]++;
@@ -943,7 +955,7 @@ export class Build extends Phaser.Scene {
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }

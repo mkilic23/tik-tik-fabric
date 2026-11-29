@@ -4,7 +4,7 @@ import { Music, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, makeButton, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, drawGear, makeButton, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
 
@@ -84,7 +84,19 @@ export class FlowPart {
       if (blk != null) return { key: 'blk' + blk, tap: this.cellCenter(blk), red: blk };
       // sıradaki kit parçası
       const nextProd = (k.press || 0) > 0 ? 'press' : (k.mint || 0) > 0 ? 'mint' : null;
-      const pc = nextProd ? this.portCell() : -1;
+      let pc = nextProd ? this.portCell() : -1;
+      // L4: ikinci Pres'i birincinin yanına koydur (komşuluk öğretimi)
+      if (n === 3 && nextProd === 'press' && !state.nbTaught) {
+        const p0 = state.grid.findIndex(t => t === 'press');
+        if (p0 >= 0) {
+          let bs = -1;
+          for (let d = 0; d < 4; d++) {
+            const j = this.nb(p0, d); if (j < 0 || !this.free(j) || d === this.rotOf(p0)) continue;   // ilk Pres'in çıkışını kapatma
+            state.grid[j] = 'press'; const sc = (this.suppliers(j).length ? 2 : 0) + (this.outputBlocked(j) ? 0 : 1); state.grid[j] = null;
+            if (sc > bs) { bs = sc; pc = j; }
+          }
+        }
+      }
       if (nextProd && pc >= 0) return { key: nextProd + pc, drag: [slotPos(nextProd), this.cellCenter(pc)], cells: [pc], ring: nextProd };
       if ((k.crank || 0) > 0) { const c = this.suggestCrank(); if (c >= 0) return { key: 'crank' + c, drag: [slotPos('crank'), this.cellCenter(c)], cells: [c], ring: 'crank' }; }
       if ((k.fan || 0) > 0) {
@@ -93,6 +105,11 @@ export class FlowPart {
         if (best >= 0) return { key: 'fan' + best, drag: [slotPos('fan'), this.cellCenter(best)], cells: [best], ring: 'fan' };
       }
       if (this.modChips && this.modChips.list.length) { const z = this.modChips.list.find(o => o.type === 'Zone'); if (z) return { key: 'chip', tap: { x: z.x, y: z.y } }; }
+      // L5: tahmin çubuğunu göster (parmak ucu hedef çizgisinde)
+      if (n === 4 && this.est && this.est.on && !state.barTaught && state.grid.some(Boolean) && this.kitLeft() === 0) {
+        if (!this.barT) this.barT = this.time.delayedCall(3200, () => { state.barTaught = true; this.barT = null; });
+        const e = this.est; return { key: 'bar', tap: { x: e.k.x + e.gx, y: e.k.y + e.h + 2 * D }, angle: 35, bubble: 'Çizgiyi geç', by: e.k.y - 12 * D };
+      }
       if (state.grid.some(Boolean)) { const bw = Math.min(this.W * 0.38, 170 * D); return { key: 'go', tap: { x: this.goBtn.x - bw * 0.42, y: this.goBtn.y + 6 * D }, angle: 35, go: true }; }
       return null;
     }
@@ -115,7 +132,15 @@ export class FlowPart {
     if (this.guideChain) { this.guideChain.stop(); this.guideChain = null; }
     if (this.guideHand) { this.tweens.killTweensOf(this.guideHand); this.guideHand.destroy(); this.guideHand = null; }
     if (this.guideFlash) { this.tweens.killTweensOf(this.guideFlash); this.guideFlash.destroy(); this.guideFlash = null; }
+    if (this.guideBub) { this.guideBub.destroy(); this.guideBub = null; }
     if (!g) return;
+    if (g.bubble) {   // tek kısa satır balon
+      const t = this.add.text(0, 0, g.bubble, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
+      const w = t.width + 24 * D, h = t.height + 12 * D, bx = Phaser.Math.Clamp(g.tap.x, w / 2 + 8 * D, this.W - w / 2 - 8 * D);
+      const bg = this.add.graphics().fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h + 3 * D, w, h, h / 2).fillStyle(0xfff3d6, 1).fillRoundedRect(-w / 2, -h, w, h, h / 2).fillTriangle(g.tap.x - bx - 7 * D, -1, g.tap.x - bx + 7 * D, -1, g.tap.x - bx, 8 * D);
+      t.setY(-h / 2);
+      this.guideBub = this.add.container(bx, g.by, [bg, t]).setDepth(121);
+    }
     const s = this.cell, gap = Math.max(2, s * 0.04);
     const f = this.add.graphics().setDepth(7);
     (g.cells || []).forEach(j => { const x = this.gx + (j % COLS) * s, y = this.gy + Math.floor(j / COLS) * s; f.fillStyle(0xffe066, 0.35).fillRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); f.lineStyle(3 * D, 0xffe066, 1).strokeRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); });
@@ -217,6 +242,7 @@ export class FlowPart {
     // can: Başlat'ta düşer, kazanırsan geri gelir. Can yoksa level penceresine dön (orada doldurulabilir)
     if (!canPlay(state.round)) { sfx.bad(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
     takeLife(state.round);
+    state.estStart = this.estSpark();   // teşhis: kurulumdaki tahmin
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
     state.pressure = 0; this.hotWord = false; state.boilShown = false;
@@ -227,6 +253,7 @@ export class FlowPart {
     state.res.energy = 0;
     state.buf.fill(0);
     state.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };
+    state.hotT = new Array(36).fill(0);   // teşhis: makine başına kızgın kalma süresi
     // her görev türünün ilk oynanışında açıklama balonu bir kez kendiliğinden
     const tt = LEVELS[state.round].task.type;
     META.taskSeen = META.taskSeen || {};
@@ -270,6 +297,11 @@ export class FlowPart {
       R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar;
       R.starTask = taskState(LEVELS[n].task, state.task).ok && !state.task.boomed;
       R.nearBoom = !!state.task.boomed;
+      // hedefe varış süresi ve level rekoru
+      R.took = Math.max(1, Math.round(levelTime() - (state.goalHitT ?? state.time)));
+      META.best = META.best || {};
+      R.record = META.best[n] != null && R.took < META.best[n];
+      if (META.best[n] == null || R.took < META.best[n]) META.best[n] = R.took;
       R.stars = starsFor(R.starTime ? levelTime() : 0, levelTime(), R.starTask);
       // yıldızlar ayrı ayrı saklanır, denemeler arasında birleşir
       const old = starBits(n), first = old === 0;
@@ -344,8 +376,84 @@ export class FlowPart {
       });
       smoke.explode(18, cx, cy);
       this.gridG.setAlpha(0.5);
-      this.time.delayedCall(1500, () => this.showDialog(STORY.boom, () => this.showResult()));
+      this.boomRoof();
+      this.time.delayedCall(1500, () => this.showDialog(STORY.boom, () => this.showResult(), { soot: true }));
     });
+  }
+
+  // komik patlama: kazanın çatısı fırlar, vidalar ve dişliler yay çizip düşer (tek seferlik)
+  boomRoof() {
+    const fa = this.fac, roofY = fa.y + fa.h * 0.45;
+    const pts = this.factoryPts(fa.x, fa.y, fa.w, fa.h).filter(p => p.y <= roofY + 1);
+    const roof = this.add.graphics().setDepth(96);
+    const poly = [...pts, new Phaser.Math.Vector2(fa.x + fa.w, roofY), new Phaser.Math.Vector2(fa.x, roofY)].map(p => new Phaser.Math.Vector2(p.x - fa.x - fa.w / 2, p.y - roofY));
+    roof.fillStyle(0x8a90a6, 1).fillPoints(poly, true).lineStyle(2.5 * D, 0x0b0f1c, 1).strokePoints(poly, true);
+    roof.setPosition(fa.x + fa.w / 2, roofY);
+    // çatısız kazan: üst kısım arka planla örtülür, kırık kenar çizgisi kalır
+    const bgc = this.bgTopC ?? 0x1a1030;
+    this.add.graphics().setDepth(4).fillStyle(bgc, 1).fillRect(fa.x - 3 * D, fa.y - 3 * D, fa.w + 6 * D, roofY - fa.y + 3 * D)
+      .lineStyle(2.5 * D, 0x8a90a6, 1).beginPath().moveTo(fa.x, roofY).lineTo(fa.x + fa.w * 0.25, roofY - 4 * D).lineTo(fa.x + fa.w * 0.5, roofY + 2 * D).lineTo(fa.x + fa.w * 0.75, roofY - 5 * D).lineTo(fa.x + fa.w, roofY).strokePath();
+    this.tweens.add({ targets: roof, y: -fa.h * 2, x: roof.x - fa.w * 0.6, angle: -40, duration: 400, ease: 'Back.easeIn', onComplete: () => roof.destroy() });
+    for (let k = 0; k < 6; k++) {
+      const p = this.add.graphics().setDepth(96).setPosition(fa.x + fa.w * (0.2 + 0.12 * k), roofY);
+      const r = (5 + (k % 3) * 2) * D;
+      if (k % 2) { drawGear(p, 0, 0, r); } else { p.fillStyle(0xc9cfdc, 1).fillCircle(0, 0, r * 0.8).lineStyle(2 * D, 0x5a6070, 1).lineBetween(-r * 0.5, 0, r * 0.5, 0); }
+      const vx = (k - 2.5) * 40 * D, vy = -(260 + (k % 3) * 60) * D, gy = 900 * D, x0 = p.x, y0 = p.y, o = { t: 0 };
+      this.tweens.add({ targets: o, t: 1.2, duration: 1200, onUpdate: () => { p.setPosition(x0 + vx * o.t, y0 + vy * o.t + gy * o.t * o.t / 2); p.angle = o.t * 400 * (k % 2 ? 1 : -1); }, onComplete: () => p.destroy() });
+    }
+  }
+  // kaybedince teşhis kartı: mini harita (en çok kızan makine kırmızı çerçeve + 🔥) ve tahmin çubuğu
+  diagCard(k, cx, y0) {
+    const L = LEVELS[state.round], q = 14 * D, gw = L.cols * q, gh = L.rows * q, x0 = cx - gw / 2;
+    const g = this.add.graphics(); k.add(g);
+    const hot = state.hotT || [];
+    let hi = -1, hv = 0; hot.forEach((v, i) => { if (state.grid[i] && v > hv) { hv = v; hi = i; } });
+    g.fillStyle(0x0b0f1c, 0.7).fillRoundedRect(x0 - 5 * D, y0 - 5 * D, gw + 10 * D, gh + 10 * D, 7 * D);
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+      const i = r * COLS + c; if (!L.mask[i]) continue;
+      const x = x0 + c * q, y = y0 + r * q;
+      g.fillStyle(0x2a3456, 1).fillRoundedRect(x + 1 * D, y + 1 * D, q - 2 * D, q - 2 * D, 3 * D);
+      const t = state.grid[i];
+      if (t) g.fillStyle(MACHINES[t].color, 1).fillCircle(x + q / 2, y + q / 2, 4.5 * D);
+    }
+    if (hi >= 0) {
+      const x = x0 + (hi % COLS) * q, y = y0 + Math.floor(hi / COLS) * q;
+      g.lineStyle(2.5 * D, 0xe0564a, 1).strokeRoundedRect(x, y, q, q, 3 * D);
+      k.add(this.add.text(x + q + 1 * D, y - 2 * D, '🔥', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px' }).setOrigin(0, 0.5));
+    }
+    // tahmin çubuğu (küçük): kurulumdaki tahmin hedefin altındaysa kırmızı, üstündeyse yeşil + 🔧
+    const goal = RULES.goals[state.round], est = state.estStart;
+    let y = y0 + gh + 14 * D;
+    if (est != null && !L.order) {
+      const bw = Math.min(200 * D, this.W * 0.5), h = 16 * D, bx = cx - bw / 2, f = Math.min(1.3, est / goal), ok = est >= goal;
+      const b = this.add.graphics(); k.add(b);
+      b.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(bx, y, bw, h, h / 2);
+      if (f > 0) b.fillStyle(ok ? 0x5fd38a : 0xe0564a, 1).fillRoundedRect(bx, y, Math.max(h, bw * f / 1.3), h, h / 2);
+      b.fillStyle(0xffffff, 1).fillRect(bx + bw / 1.3 - 1 * D, y - 2 * D, 2 * D, h + 4 * D);
+      k.add(this.add.text(cx, y + h / 2, `✦ ~${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
+      if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0, 0.5));
+      y += h;
+    }
+    return y;
+  }
+  // kazanınca 3 istatistik hapı: ⏱ süre (rekor altın kenar), Mükemmel n, kazan + en yüksek basınç
+  statPills(k, cx, y, R) {
+    const s = state.task || {}, h = 26 * D, fs = Math.round(13 * D) + 'px';
+    const pills = [];
+    const mk = (parts, gold) => {
+      const c = this.add.container(0, y); let x = 10 * D;
+      parts.forEach(p => { p.setPosition(x + (p.iw ? p.iw / 2 : 0), 0); if (!p.iw) p.setOrigin(0, 0.5); x += (p.iw || p.width) + 4 * D; c.add(p); });
+      const w = x + 6 * D, g = this.add.graphics();
+      g.fillStyle(0x0b0f1c, 0.7).fillRoundedRect(0, -h / 2, w, h, h / 2);
+      if (gold) g.lineStyle(2 * D, 0xf2b234, 1).strokeRoundedRect(0, -h / 2, w, h, h / 2);
+      c.addAt(g, 0); c.w = w; pills.push(c); k.add(c);
+    };
+    const txt = (t, col = '#ffffff') => this.add.text(0, 0, t, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: col });
+    mk([txt(`⏱ ${R.took} sn`)], R.record);
+    mk([txt('Mükemmel', '#7fe3a5'), txt(`${s.perfect || 0}`)], false);
+    mk([taskIcon(this, 'pressure', 0, 0, 16 * D), txt(`%${Math.round(s.maxP || 0)}`)], false);
+    const gap = 6 * D, tw = pills.reduce((a, p) => a + p.w, 0) + gap * 2;
+    let x = cx - tw / 2; pills.forEach(p => { p.x = x; x += p.w + gap; });
   }
 
   showResult() {
@@ -353,9 +461,9 @@ export class FlowPart {
     const W = this.W, H = this.H, R = state.result;
     const k = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 360 * D), ch = cw * 1.02;
-    const cx = W / 2, cy = H * 0.45;
     const good = R.won && !R.boom;
+    const cw = Math.min(W - this.pad * 2, 360 * D), ch = cw * (good ? 1.1 : 1.22);
+    const cx = W / 2, cy = H * 0.45;
     const g = this.add.graphics();
     g.fillStyle(C.copperDark, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
     g.fillStyle(0x1d2540, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
@@ -368,7 +476,7 @@ export class FlowPart {
       sub = R.boom ? 'Sıcak makineler kazana buhar bastı, kazan %100 oldu.\nIsınanı erken soğut: Mükemmel tamir kazanı da boşaltır.'
         : R.rival ? 'Rıza siparişi senden önce bitirdi.\nTekrar dene: kırmızı çubuktan önce hedefe ulaş!'
         : `Kurduğun düzen korunur, makineler soğuk başlar.\nYerleşimi değiştirip tekrar dene.`;
-      if (state.lifeTaken) sub += `\n❤ ${META.lives} kaldı`;
+      sub = state.lifeTaken ? `❤ ${META.lives} kaldı` : '';   // teşhis kartı yazının yerini aldı
       label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
     } else {
       title = R.last ? 'Bütün leveller bitti!' : `Level ${n} geçildi!`;
@@ -378,7 +486,8 @@ export class FlowPart {
       extra.push(`+${R.scrap} 🔩 hurda`);
       if (R.inf) extra.push('❤ ∞ 30 dk');
       const chk = ok => ok ? '✓' : '✗';
-      sub = `★ Hedef ✓   ★ Süre ${chk(R.starTime)}   ★ Görev ${chk(R.starTask)}\n` + extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri senin sayende yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ Patron leveli (${goalText(LEVELS[R.round + 1])})` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
+      void chk;
+      sub = extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri senin sayende yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ Patron leveli (${goalText(LEVELS[R.round + 1])})` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
       label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
       if (R.bits !== 7) sub = sub.replace('\n', `\nToplam: ${'★'.repeat(bitCount(R.bits))}${'☆'.repeat(3 - bitCount(R.bits))}${R.newStars ? `  (+${R.newStars} yeni)` : ''}\n`);
     }
@@ -386,8 +495,7 @@ export class FlowPart {
     const t2 = this.add.text(cx, cy - ch * 0.2, big, { fontFamily: FONT, fontSize: Math.round(cw * (good ? 0.12 : 0.08)) + 'px', fontStyle: '700', color: '#ffd84a' }).setOrigin(0.5);
     const t3 = this.add.text(cx, cy - ch * 0.01, sub, { fontFamily: FONT, fontSize: Math.round(cw * 0.042) + 'px', fontStyle: '500', color: C.dim, align: 'center', lineSpacing: 4 * D, wordWrap: { width: cw - 28 * D } }).setOrigin(0.5);
     const bh = Math.min(ch * 0.16, 52 * D);
-    const btn = makeButton(this, cx, cy + ch * 0.2, cw * 0.72, bh, label, style, () => this.afterResult(action));
-    k.add([dim, g, t1, t2, t3, btn]);
+    k.add([dim, g, t1, t2, t3]);
     // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
     if (good) {
       const tk = LEVELS[R.round].task, s = state.task || {};
@@ -401,8 +509,25 @@ export class FlowPart {
       vt.setX(sx - w / 2 + ic.iw + 4 * D);
       k.add([ic, vt]);
     }
-    // ikinci sıra: yıldız için tekrar ve harita
-    const y2 = cy + ch * 0.2 + bh * 1.2, sw = cw * 0.4;
+    if (!good) {   // teşhis: mini harita (en çok kızan makine) + kurulumdaki tahmin çubuğu
+      const yTop = t2.y + t2.height / 2 + 10 * D;
+      const yEnd = this.diagCard(k, cx, yTop);
+      t3.setY(yEnd + 8 * D + t3.height / 2);
+    } else {       // istatistik hapları
+      const py2 = t2.y + t2.height / 2 + 40 * D;
+      this.statPills(k, cx, py2, R);
+      t3.setY(py2 + 22 * D + t3.height / 2);
+    }
+    // düğmeler içeriğin altına; kart içeriğe göre uzar/kısalır
+    const by = (t3.text ? t3.y + t3.height / 2 : t3.y) + 16 * D + bh / 2;
+    const btn = makeButton(this, cx, by, cw * 0.72, bh, label, style, () => this.afterResult(action));
+    k.add(btn);
+    { const top = cy - ch / 2, bot = by + bh * 1.2 + bh * 0.4 + 18 * D, hh = bot - top;
+      g.clear();
+      g.fillStyle(C.copperDark, 1).fillRoundedRect(cx - cw / 2, top + 6 * D, cw, hh, 22 * D);
+      g.fillStyle(0x1d2540, 1).fillRoundedRect(cx - cw / 2, top, cw, hh, 22 * D);
+      g.lineStyle(3 * D, good ? 0x5fd38a : R.boom ? 0xff8a3c : 0xe0564a, 1).strokeRoundedRect(cx - cw / 2, top, cw, hh, 22 * D); }
+    const y2 = by + bh * 1.2, sw = cw * 0.4;
     const canAgain = good && R.bits !== 7;
     const mapAct = 'map';
     if (canAgain) {

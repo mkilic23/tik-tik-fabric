@@ -30,7 +30,5 @@ export const STORY = {
     ['Bölüm 2: Şehir Siparişi! Burada makineler daha çabuk ısınır.'],
     ['Son bölüm: Fenerler Festivali! Her şey daha hızlı.'],
   ],
-  boom: [
-    'Atölye uçtu! Düzenini geri getirdim, bu sefer kazana göz kulak ol.',
-  ],
+  boom: ['Eyvah!'],
 };

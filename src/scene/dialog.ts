@@ -8,7 +8,7 @@ export class DialogPart {
   // =====================================================================
   // HİKÂYE: Nuri Usta konuşmaları
   // =====================================================================
-  drawOwner(g, x, y, s) {
+  drawOwner(g, x, y, s, soot = false) {
     // önlük
     g.fillStyle(0x6e3518, 1).fillRoundedRect(x - s * 0.55, y + s * 0.45, s * 1.1, s * 0.8, s * 0.3);
     g.fillStyle(0xcf7a3e, 1).fillRoundedRect(x - s * 0.35, y + s * 0.55, s * 0.7, s * 0.7, s * 0.12);
@@ -25,9 +25,14 @@ export class DialogPart {
     g.fillRect(x - s * 0.24, y - s * 0.13, s * 0.16, s * 0.035).fillRect(x + s * 0.08, y - s * 0.13, s * 0.16, s * 0.035);
     g.fillStyle(0x5a4a42, 1).fillEllipse(x - s * 0.12, y + s * 0.16, s * 0.28, s * 0.12).fillEllipse(x + s * 0.12, y + s * 0.16, s * 0.28, s * 0.12);
     g.fillStyle(0xb5645a, 1).fillEllipse(x, y + s * 0.26, s * 0.14, s * 0.06);
+    if (soot) {   // patlamadan sonra: isli yüz, dik saçlar
+      g.fillStyle(0x2a2420, 0.85).fillCircle(x - s * 0.28, y - s * 0.02, s * 0.08).fillCircle(x + s * 0.24, y + s * 0.2, s * 0.07).fillCircle(x + s * 0.05, y - s * 0.17, s * 0.05);
+      g.fillStyle(0x3a2a22, 1);
+      for (let k = -2; k <= 2; k++) g.fillTriangle(x + k * s * 0.16 - s * 0.06, y - s * 0.46, x + k * s * 0.16 + s * 0.06, y - s * 0.46, x + k * s * 0.2, y - s * 0.72);
+    }
   }
 
-  showDialog(lines, done) {
+  showDialog(lines, done, opt: any = {}) {
     const W = this.W, H = this.H, pad = this.pad;
     const k = this.add.container(0, 0).setDepth(130);
     this.banner.setVisible(false);
@@ -35,7 +40,7 @@ export class DialogPart {
     const ps = Math.min(W * 0.2, 90 * D);
     const px = pad + ps * 0.7, py = H * 0.66;
     const g = this.add.graphics();
-    this.drawOwner(g, px, py, ps);
+    this.drawOwner(g, px, py, ps, !!opt.soot);
     const name = this.add.text(px, py + ps * 1.35, 'Nuri Usta', { fontFamily: FONT, fontSize: Math.round(ps * 0.22) + 'px', fontStyle: '700', color: '#f0a76a' }).setOrigin(0.5, 0);
     const bw = W - pad * 2, fs = Math.round(Math.min(W * 0.046, 19 * D));
     const txt = this.add.text(pad + 18 * D, 0, '', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '500', color: '#1d1408', wordWrap: { width: bw - 36 * D }, lineSpacing: 4 * D });

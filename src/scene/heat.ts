@@ -84,6 +84,7 @@ export class HeatPart {
         if (v.stalled) rate *= RULES.idleHeat;
         if (v.type !== 'fan' && this.cooled(i)) rate *= RULES.fanCool;
         if (this.nearSteam(i)) rate *= RULES.steamHeat;
+        rate *= 1 + RULES.nbHeat * this.sameNb(i, v.type);   // sık kurulan blok daha çok ısınır
         if (state.boostCool) rate *= 0.75;   // ❄ güçlendirici
         // kızgın komşular ısıyı yayar
         let spread = 0;
@@ -100,6 +101,7 @@ export class HeatPart {
         state.heat[i] = h;
       }
       if (h >= 1 && state.task && state.phase === 'run') state.task.hot = true;
+      if (h >= RULES.needAt && state.hotT && state.phase === 'run') state.hotT[i] += dt;
       const svc = h >= 1 ? 'broken' : h >= RULES.needAt ? 'need' : 'ok';
       if (svc !== v.svc) {
         v.svc = svc;

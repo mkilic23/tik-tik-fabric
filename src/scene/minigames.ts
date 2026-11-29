@@ -35,6 +35,7 @@ export class MinigamePart {
     if (v.svc === 'broken') return 0;
     let m = 1;
     if (this.hasRingNear(i)) m *= RULES.ringSpeed;
+    m *= 1 + RULES.nbSpeed * this.sameNb(i, v.type);   // aynı türden komşular hızlandırır
     if (state.eng === 'tuccar') m *= 0.85;
     if (v.boost && state.time > v.boost.until) m *= v.boost.mult; // süre geri sayıyor: time > until iken aktif
     return m;

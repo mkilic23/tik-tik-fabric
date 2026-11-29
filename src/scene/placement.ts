@@ -1,4 +1,4 @@
-import { DEFAULT_ROT, DIRS, RULES } from '../data/rules';
+import { DEFAULT_ROT, DIRS, PROD, RULES } from '../data/rules';
 import { state } from '../state';
 import { LEVELS } from '../data/levels';
 import { COLS, D, ROWS } from '../theme';
@@ -15,6 +15,31 @@ export class PlacementPart {
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
     const j = r * COLS + c;
     return this.active(j) ? j : -1;
+  }
+  // aynı türden yan komşu sayısı (en fazla RULES.nbMax); Fan sayılmaz
+  sameNb(i, type = state.grid[i]) {
+    if (!type || type === 'fan') return 0;
+    let n = 0;
+    for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j] === type) n++; }
+    return Math.min(n, RULES.nbMax);
+  }
+  // düzenin teorik üretimi (✦/sn ve 💎/sn): komşuluk, Halka, enerji ve tıkalı çıkışlar hesaba katılır
+  estimate() {
+    const g = state.grid, out = { spark: 0, money: 0 }, users = {};
+    const spd = (i) => (1 + RULES.nbSpeed * this.sameNb(i)) * (this.hasRingNear(i) ? RULES.ringSpeed : 1);
+    const cons = [];
+    g.forEach((t, i) => {
+      if ((t !== 'press' && t !== 'mint') || this.outputBlocked(i)) return;
+      const sup = this.suppliers(i); if (!sup.length) return;
+      cons.push({ i, t, sup, need: spd(i) / PROD[t].every });
+      sup.forEach(j => users[j] = (users[j] || 0) + 1);
+    });
+    // her Krank enerjisini beslediği makineler arasında paylaştırır
+    cons.forEach(c => {
+      const avail = c.sup.reduce((a, j) => a + spd(j) / PROD.crank.every / users[j], 0);
+      out[c.t === 'press' ? 'spark' : 'money'] += Math.min(c.need, avail);
+    });
+    return out;
   }
   // levelin şeklindeki açık kare mi (kapalı kareler ve ızgara dışı yok sayılır)
   active(i) { const m = LEVELS[state.round].mask; return i >= 0 && !!m && !!m[i]; }
