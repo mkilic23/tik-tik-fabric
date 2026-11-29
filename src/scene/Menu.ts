@@ -4,7 +4,7 @@ import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskShort, taskT
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles } from '../draw';
-import { META, TEST, bitCount, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
+import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
 
@@ -25,7 +25,7 @@ export class Menu extends Phaser.Scene {
   [key: string]: any;
   constructor() { super('menu'); }
 
-  init(data) { this.tab = (data && data.tab) || state.menuTab || 'home'; }
+  init(data) { this.tab = (data && data.tab) || state.menuTab || 'home'; this.reopen = data && data.reopen != null ? data.reopen : null; }
 
   create() {
     const W = this.scale.width, H = this.scale.height;
@@ -37,6 +37,10 @@ export class Menu extends Phaser.Scene {
     this.drawBar();
     if (TEST) this.add.text(W / 2, 4 * D, 'TEST MODU · kayıt tutulmaz', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
     this.scale.once('resize', () => this.scene.restart({ tab: this.tab }));
+    // can bitince oyundan gelindiyse ya da can dolduruldaysa level penceresini aç
+    const ro = this.reopen != null ? this.reopen : state.lifeAsk;
+    state.lifeAsk = null;
+    if (ro != null) { this.pick = {}; this.sel = ro; this.openLevel(); }
     this.input.on('pointerdown', p => { this.drag = { y0: p.y, s0: this.scrollY || 0, moved: false }; });
     this.input.on('pointermove', p => {
       if (!this.drag || !p.isDown || !this.scrollBox) return;
@@ -241,11 +245,37 @@ export class Menu extends Phaser.Scene {
     const sel = keys.filter(kk => this.pick[kk]);
     const hint = TEST && !sel.length ? 'Test modu' : sel.length === 1 ? BOOST[sel[0]].desc : '';
     if (hint) { const ht = this.add.text(cx, y, hint, { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: cw - 40 * D } }).setOrigin(0.5, 0); k.add(ht); y += ht.height + 8 * D; }
-    const pbh = Math.min(58 * D, H * 0.075), pbY = y + pbh / 2 + 6 * D, chFit = pbY + pbh / 2 + 26 * D - y0;
-    drawPanel(chFit);
-    const pb = makeButton(this, cx, pbY, cw * 0.62, pbh, TEST ? 'Test et' : again ? 'Tekrar oyna' : 'Oyna', BTN_GO, () => this.startLevel());
-    pb.label.setStroke('#1e5c37', 5 * D);
-    k.add(pb);
+    const pbh = Math.min(58 * D, H * 0.075);
+    this.lifeCd = null;
+    if (!canPlay(n)) {
+      // canlar bitti: geri sayım ve hurdayla doldurma
+      const t0 = this.add.text(cx, y, '💔 Canlar bitti', { fontFamily: FONT, fontSize: Math.round(fs * 1.3) + 'px', fontStyle: '700', color: '#ff8a7c' }).setOrigin(0.5, 0);
+      y += t0.height + 4 * D;
+      const cd = this.add.text(cx, y, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0);
+      cd.setText(`Sonraki ❤  ${fmtMs(lifeWait())}`);
+      this.lifeCd = cd; this.lifeCdN = n;
+      y += cd.height + 8 * D;
+      const can = META.scrap >= LIFE.refill;
+      const pbY = y + pbh / 2 + 6 * D, chFit = pbY + pbh / 2 + 26 * D - y0;
+      drawPanel(chFit);
+      const rb = makeButton(this, cx, pbY, cw * 0.72, pbh, `❤ Doldur  ·  🔩 ${LIFE.refill}`, can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' }, () => {
+        if (!refillLives()) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
+        [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80)); buzz([15, 30, 15]);
+        this.scene.restart({ tab: this.tab, reopen: n });
+      });
+      k.add([t0, cd, rb]);
+      var chEnd = chFit;
+    } else {
+      // kaybedersen can gider (ilk 10 level, tekrar oynama ve sınırsız can hariç)
+      if (!lifeFree(n)) { const lt = this.add.text(cx, y, `Kaybedersen ❤ −1   (❤ ${META.lives})`, { fontFamily: FONT, fontSize: Math.round(fsS * 0.95) + 'px', fontStyle: '700', color: '#ffb3ab' }).setOrigin(0.5, 0); k.add(lt); y += lt.height + 4 * D; }
+      const pbY = y + pbh / 2 + 6 * D, chFit = pbY + pbh / 2 + 26 * D - y0;
+      drawPanel(chFit);
+      const pb = makeButton(this, cx, pbY, cw * 0.62, pbh, TEST ? 'Test et' : again ? 'Tekrar oyna' : 'Oyna', BTN_GO, () => this.startLevel());
+      pb.label.setStroke('#1e5c37', 5 * D);
+      k.add(pb);
+      var chEnd = chFit;
+    }
+    const chFit = chEnd;
     // pencereyi dikeyde ortala
     const off = (ch - chFit) / 2;
     k.list.forEach((o: any) => { if (o !== dim) o.y += off; });
@@ -267,6 +297,7 @@ export class Menu extends Phaser.Scene {
 
   // Oyna: seçilen güçlendiriciler harcanır, daire kapanır, logo görünür, oyun açılır
   startLevel() {
+    if (!canPlay(this.sel != null ? this.sel : this.curLevel())) { sfx.bad(); return; }
     const pick = this.pick || {};
     Object.keys(pick).forEach(kk => { META.boost[kk] = Math.max(0, (META.boost[kk] || 0) - 1); });
     saveMeta();
@@ -376,12 +407,21 @@ export class Menu extends Phaser.Scene {
       tg.fillStyle(0xf6ecdb, 1).fillRoundedRect(x, py - ph / 2, w, ph, ph / 2);
       tg.fillStyle(col, 1).fillCircle(x + ph / 2, py, ph * 0.56);
       this.add.text(x + ph / 2, py, icon, { fontFamily: FONT, fontSize: Math.round(ph * 0.55) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(21);
-      this.add.text(x + ph + (w - ph) / 2, py, txt, { fontFamily: FONT, fontSize: Math.round(ph * 0.5) + 'px', fontStyle: '700', color: '#3a2760' }).setOrigin(0.5).setDepth(21);
+      return this.add.text(x + ph + (w - ph) / 2, py, txt, { fontFamily: FONT, fontSize: Math.round(ph * 0.5) + 'px', fontStyle: '700', color: '#3a2760' }).setOrigin(0.5).setDepth(21);
     };
     const gw = tb, gx = W - pad - gw;
-    const span = gx - (pad + tb) - 24 * D, pw = span / 2;
-    pill(pad + tb + 10 * D, pw - 4 * D, '★', `${this.totalStars()}/${LEVELS.length * 3}`, 0xe0a72a);
-    pill(pad + tb + 14 * D + pw, pw - 4 * D, '🔩', `${META.scrap}`, 0x6c7594);
+    const span = gx - (pad + tb) - 28 * D, wS = span * 0.3, wL = span * 0.42, wB = span * 0.28;
+    const x1 = pad + tb + 10 * D, x2 = x1 + wS + 4 * D, x3 = x2 + wL + 4 * D;
+    pill(x1, wS - 4 * D, '★', `${this.totalStars()}`, 0xe0a72a);
+    // can: kalp içinde sayı, yanında sonraki canın süresi (dolu ise "Dolu")
+    this.lifeTxt = pill(x2, wL - 4 * D, '', '', 0xf6ecdb);
+    this.lifeNum = this.add.text(x2 + tb * 0.31, ty + tb / 2, '', { fontFamily: FONT, fontSize: Math.round(tb * 0.3) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(22);
+    const hg = this.add.graphics().setDepth(21), hx = x2 + tb * 0.31, hy = ty + tb / 2, hr = tb * 0.17;
+    const heart = (c, r, dy) => { hg.fillStyle(c, 1).fillCircle(hx - r * 0.5, hy - r * 0.3 + dy, r * 0.56).fillCircle(hx + r * 0.5, hy - r * 0.3 + dy, r * 0.56).fillTriangle(hx - r * 1.03, hy - r * 0.12 + dy, hx + r * 1.03, hy - r * 0.12 + dy, hx, hy + r * 1.0 + dy); };
+    heart(0x8a2a22, hr * 1.55, 3 * D); heart(0xe0564a, hr * 1.55, 0);
+    hg.fillStyle(0xffffff, 0.35).fillCircle(hx - hr * 0.85, hy - hr * 0.75, hr * 0.28);
+    pill(x3, wB - 4 * D, '🔩', `${META.scrap}`, 0x6c7594);
+    this.updateLives();
     tg.fillStyle(0x1a1030, 1).fillRoundedRect(gx, ty + 3 * D, gw, gw, 14 * D);
     tg.fillStyle(0x5b3fa0, 1).fillRoundedRect(gx, ty, gw, gw, 14 * D);
     this.drawGear(tg, gx + gw / 2, ty + gw / 2, gw * 0.3);
@@ -433,7 +473,21 @@ export class Menu extends Phaser.Scene {
 
   drawGear(g, x, y, r) { drawGear(g, x, y, r); }
 
+  // can göstergesi ve level penceresindeki geri sayım (saniyede bir)
+  updateLives() {
+    if (!this.lifeTxt || !this.lifeTxt.scene) return;
+    const inf = infLeft(), w = lifeWait();
+    this.lifeNum.setText(inf > 0 ? '∞' : String(META.lives));
+    this.lifeTxt.setText(TEST ? 'Test' : inf > 0 ? fmtMs(inf) : w > 0 ? fmtMs(w) : 'Dolu');
+    if (this.lifeCd && this.lifeCd.scene) {
+      if (canPlay(this.lifeCdN)) { const p = this.popup; this.sel = this.lifeCdN; this.openLevel(); if (p && p.scene) p.destroy(); this.tweens.killTweensOf(this.popup); this.popup.setScale(1).setAlpha(1).setPosition(0, 0); }
+      else this.lifeCd.setText(`Sonraki ❤  ${fmtMs(w)}`);
+    }
+  }
+
   update(_, dt) {
+    this.lifeAcc = (this.lifeAcc || 0) + dt;
+    if (this.lifeAcc > 500) { this.lifeAcc = 0; this.updateLives(); }
     if (this.homeMachines) this.homeMachines.forEach(m => m.tick && m.tick(dt, 1));
   }
 

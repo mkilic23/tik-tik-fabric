@@ -5,7 +5,7 @@ import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, makeButton } from '../draw';
-import { META, bitCount, levelTime, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state } from '../state';
+import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -214,6 +214,9 @@ export class FlowPart {
       this.popWord(`+${this.kitLeft()} MAKİNE`, '#ffe3a8', '#7a4a05', 900); this.slots.forEach(s => s.ring.setVisible((state.kit[s.type] || 0) > 0));
       return;
     }
+    // can: Başlat'ta düşer, kazanırsan geri gelir. Can yoksa level penceresine dön (orada doldurulabilir)
+    if (!canPlay(state.round)) { sfx.bad(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
+    takeLife(state.round);
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
     state.pressure = 0; this.hotWord = false; state.boilShown = false;
@@ -273,6 +276,9 @@ export class FlowPart {
       // hurda: ilk geçişte 2 (+5 patron, +5 her 5. level), her yeni yıldız +1
       R.scrap = (first ? 2 + (BOSS[n] ? 5 : 0) + ((n + 1) % 5 === 0 ? 5 : 0) : 0) + R.newStars;
       META.scrap += R.scrap;
+      // can geri verilir; patron leveli ilk geçişte 30 dk sınırsız can
+      giveLifeBack();
+      if (first && BOSS[n]) { META.infUntil = Date.now() + LIFE.bossInf; R.inf = true; }
       // sıradaki level açılır
       if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, LEVELS.length - 1);
       R.last = n === LEVELS.length - 1;
@@ -358,6 +364,7 @@ export class FlowPart {
       sub = R.boom ? 'Sıcak makineler kazana buhar bastı, kazan %100 oldu.\nIsınanı erken soğut: Mükemmel tamir kazanı da boşaltır.'
         : R.rival ? 'Rıza siparişi senden önce bitirdi.\nTekrar dene: kırmızı çubuktan önce hedefe ulaş!'
         : `Kurduğun düzen korunur, makineler soğuk başlar.\nYerleşimi değiştirip tekrar dene.`;
+      if (state.lifeTaken) sub += `\n❤ −1   ·   ❤ ${META.lives} kaldı`;
       label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
     } else {
       title = R.last ? 'Bütün leveller bitti!' : `Level ${n} geçildi!`;
@@ -365,6 +372,7 @@ export class FlowPart {
       const extra = [];
       if (R.bonus) extra.push(`Erken bitirme: +${R.bonus} 💎`);
       extra.push(`+${R.scrap} 🔩 hurda`);
+      if (R.inf) extra.push('❤ ∞ 30 dk');
       const chk = ok => ok ? '✓' : '✗';
       sub = `★ Hedef ✓   ★ Süre ${chk(R.starTime)}   ★ Görev ${chk(R.starTask)}\n` + extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri senin sayende yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ Patron leveli (${goalText(LEVELS[R.round + 1])})` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
       label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
@@ -394,6 +402,7 @@ export class FlowPart {
     if (this.resultBox) { this.resultBox.destroy(); this.resultBox = null; }
     this.boomed = false;
     const passed = R && R.won && !R.boom;
+    if ((action === 'retry' || action === 'again') && !canPlay(state.round)) { restoreStart(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
     if (action === 'retry' || action === 'again') { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); return; }
     if (!passed || action === 'map' || R.last) {
       restoreStart(); saveRun();

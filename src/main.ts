@@ -2,13 +2,13 @@ import Phaser from 'phaser';
 import { C, D } from './theme';
 import { Build } from './scene/Build';
 import { Menu } from './scene/Menu';
-import { state, META, saveRun, PW, setupLevel } from './state';
+import { state, META, saveRun, PW, setupLevel, lifeTick, lifeWait } from './state';
 import { LEVELS } from './data/levels';
 import { RULES } from './data/rules';
 import { Music } from './audio';
 
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
-(window as any).__g = { state, META, saveRun, PW, Music, LEVELS, RULES, setupLevel };
+(window as any).__g = { state, META, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait };
 
 // ---------- başlat ----------
 function boot() {

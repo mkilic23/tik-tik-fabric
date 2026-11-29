@@ -487,7 +487,7 @@ export class Build extends Phaser.Scene {
         if (run && !on) { this.openGameSettings(key); return; }
         sfx.tap(); close(); act();
       }));
-      if (on) { parts.push(this.add.text(cx, y + bh * 0.5 + note * 0.55, 'Level baştan başlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5)); y += note; }
+      if (on) { parts.push(this.add.text(cx, y + bh * 0.5 + note * 0.55, (key === 'home' ? 'Bu deneme biter' : 'Level baştan başlar') + (state.lifeTaken ? '  ·  ❤ −1' : ''), { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5)); y += note; }
     };
     if (run) confirmBtn('restart', '↻ Yeniden başla', () => { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); });
     confirmBtn('home', '⌂ Ana menü', () => { if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); });

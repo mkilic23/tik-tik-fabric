@@ -125,3 +125,29 @@ export function newArea(a) { setupLevel(a * PER_AREA); }
 
 // açılış: yarım kalan kurulum varsa yüklenir, yoksa açık level kurulur
 if (!loadRun()) newRun();
+
+// ---------- can sistemi ----------
+// 5 can, 30 dakikada +1 (oyun kapalıyken de dolar). Başlat'a basınca can düşer, level kazanılırsa geri verilir:
+// böylece süre bitince, patlayınca ya da koşu sırasında çıkınca can gitmiş olur. Kurulumda çıkmak bedava.
+// İlk 10 level, geçilmiş levelleri yıldız için tekrar oynamak ve test modu can harcamaz.
+export const LIFE = { max: 5, regen: 30 * 60 * 1000, freeUntil: 10, refill: 10, bossInf: 30 * 60 * 1000 };
+if (typeof META.lives !== 'number') { META.lives = LIFE.max; META.lifeT = Date.now(); }
+export function lifeTick(now = Date.now()) {
+  if (!(META.lifeT <= now)) META.lifeT = now;           // saat geri alındıysa sayaç baştan
+  if (META.lives >= LIFE.max) { META.lifeT = now; return; }
+  const k = Math.floor((now - META.lifeT) / LIFE.regen);
+  if (k > 0) { META.lives = Math.min(LIFE.max, META.lives + k); META.lifeT += k * LIFE.regen; if (META.lives >= LIFE.max) META.lifeT = now; saveMeta(); }
+}
+export function infLeft(now = Date.now()) { return Math.max(0, (META.infUntil || 0) - now); }
+// bir sonraki canın gelmesine kalan ms (dolu ise 0)
+export function lifeWait(now = Date.now()) { lifeTick(now); return META.lives >= LIFE.max ? 0 : LIFE.regen - (now - META.lifeT); }
+export function lifeFree(n) { return TEST || n < LIFE.freeUntil || (META.bits[n] || 0) > 0 || infLeft() > 0; }
+export function canPlay(n) { lifeTick(); return lifeFree(n) || META.lives > 0; }
+export function takeLife(n) {
+  if (lifeFree(n)) { state.lifeTaken = false; return; }
+  lifeTick(); if (META.lives >= LIFE.max) META.lifeT = Date.now();
+  META.lives = Math.max(0, META.lives - 1); state.lifeTaken = true; saveMeta();
+}
+export function giveLifeBack() { if (!state.lifeTaken) return; state.lifeTaken = false; lifeTick(); META.lives = Math.min(LIFE.max, META.lives + 1); saveMeta(); }
+export function refillLives() { if (META.scrap < LIFE.refill) return false; META.scrap -= LIFE.refill; META.lives = LIFE.max; META.lifeT = Date.now(); saveMeta(); return true; }
+export function fmtMs(ms) { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
