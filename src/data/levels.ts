@@ -209,7 +209,8 @@ export function taskState(t, s) {
 
 // hedefler kalibrasyon botuyla ölçüldü (tools/kalibre.cjs saf,akilli, 3 tohum): T/B ikisi de kazanır,
 // N'de saf zar zor ★1, akıllı ★2; H/P'de saf kaybeder, akıllı kazanır. Kit/ızgara değişirse yeniden ölç.
-const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 61, 146, 166, 180, 110, 308, 307, 355, 170, 472, 183, 165, 238, 281, 165, 390, 369, 624, 272, 547];
+// L11 ve L19 %7 artırıldı (saf bot sürenin %80'inde hedefe varıyordu).
+const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 65, 146, 166, 180, 110, 308, 307, 355, 182, 472, 183, 165, 238, 281, 165, 390, 369, 624, 272, 547];
 LEVELS.forEach((L, n) => {
   L.goal = GOALS[n] ?? Math.max(8, Math.round(L.rate * L.time * L.tight * KALIB));
   if (L.order) {

@@ -2,7 +2,7 @@ import { LEVELS } from '../data/levels';
 import Phaser from 'phaser';
 import { MACHINES } from '../data/machines';
 import { DEFAULT_ROT, RULES } from '../data/rules';
-import { state } from '../state';
+import { META, state } from '../state';
 import { COLS, D, FONT } from '../theme';
 import { drawMachine, makeButton } from '../draw';
 import { sfx } from '../audio';
@@ -143,7 +143,7 @@ export class PreviewPart {
       const y = e ? e.k.y + e.h / 2 : this.goBtn.y - this.goBh / 2 - 4 * D - bh / 2;
       this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, '💡 Hepsini koy', { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(8);
     }
-    this.helpBtn.setVisible(left > 0);
+    this.helpBtn.setVisible(left > 0 && ((META.loseRow || {})[state.round] || 0) >= 6);
   }
   // makine hayalet kareye kondu: makine botun yönünü alır, kare 150 ms yeşil parlar
   helpDrop(i, type) {
@@ -157,6 +157,7 @@ export class PreviewPart {
   // tepsideki (ve yanlış yerdeki) makineleri hayalet yerlere koy
   placeAllHelp() {
     if (!this.helpOn()) return;
+    state.helpAuto = state.round;   // bu levelde en fazla 2 yıldız
     const lay = this.helpLayout();
     const want = {}; lay.forEach(([i, t]) => { want[i] = t; });
     const lift = (i) => {   // makineyi kaldır, kite (ve modülünü kite) geri ver

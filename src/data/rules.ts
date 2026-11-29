@@ -59,7 +59,7 @@ const BOSS_KIND = {
         lines: ['Sıcak hava dalgası! Makineler %40 hızlı ısınacak.'] },
   jolt: { name: 'Gevşek Vidalar', desc: 'Her 10 saniyede bir makine aniden ısınır.', jolt: 10, joltAmt: 0.35,
         lines: ['Vidalar gevşek: ara ara bir makine aniden ısınır!'] },
-  final: { name: 'Final: Sıcak ve Gevşek', desc: '%15 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.15, jolt: 12, joltAmt: 0.3,
+  final: { name: 'Final: Sıcak ve Gevşek', desc: '%10 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.1, jolt: 12, joltAmt: 0.3,
         lines: ['Final! Hem sıcak hem vidalar gevşek, Rıza da yarışıyor!'] },
 };
 // patron levelleri: level numarası (0'dan) -> patron etkisi

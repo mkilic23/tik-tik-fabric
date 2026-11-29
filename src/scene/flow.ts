@@ -294,7 +294,8 @@ export class FlowPart {
       // level geçildi: yıldız, hurda ve kumbara
       const R = state.result, n = state.round;
       // süre yıldızı hedefin tutulduğu ana göre (göreve devam etmek onu kaybettirmez)
-      R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar;
+      // "Hepsini koy" kullanıldıysa süre yıldızı yok (level en fazla 2 yıldız)
+      R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar && state.helpAuto !== n;
       R.starTask = taskState(LEVELS[n].task, state.task).ok && !state.task.boomed;
       R.nearBoom = !!state.task.boomed;
       // hedefe varış süresi ve level rekoru
@@ -322,6 +323,7 @@ export class FlowPart {
       META.loseRow = META.loseRow || {}; META.loseRow[n] = 0;
       if (state.help) delete state.help[n];
       if (state.helpVent === n) state.helpVent = -1;
+      if (state.helpAuto === n) state.helpAuto = -1;
       saveMeta();
     } else this.countLoss();
     this.refreshPhase();
@@ -437,12 +439,17 @@ export class FlowPart {
     const goal = RULES.goals[state.round], est = state.estStart;
     let y = y0 + gh + 14 * D;
     if (est != null && !L.order) {
-      const bw = Math.min(200 * D, this.W * 0.5), h = 16 * D, bx = cx - bw / 2, f = Math.min(1.3, est / goal), ok = est >= goal;
+      const bw = Math.min(170 * D, this.W * 0.42), h = 16 * D, bx = cx - bw / 2 + 26 * D, f = Math.min(1.3, est / goal), ok = est >= goal;
       const b = this.add.graphics(); k.add(b);
       b.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(bx, y, bw, h, h / 2);
       if (f > 0) b.fillStyle(ok ? 0x5fd38a : 0xe0564a, 1).fillRoundedRect(bx, y, Math.max(h, bw * f / 1.3), h, h / 2);
       b.fillStyle(0xffffff, 1).fillRect(bx + bw / 1.3 - 1 * D, y - 2 * D, 2 * D, h + 4 * D);
-      k.add(this.add.text(cx, y + h / 2, `✦ ${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
+      k.add(this.add.text(bx + bw / 2, y + h / 2, `${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
+      // etiket: küçük ızgara ikonu + "Düzen" (kurduğun düzenin tavanı)
+      const ig = this.add.graphics(); k.add(ig);
+      const lx = bx - 62 * D, s3 = 4 * D;
+      for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) ig.fillStyle(0x5b6b9a, 1).fillRect(lx + c2 * (s3 + 1 * D), y + h / 2 - 6.5 * D + a * (s3 + 1 * D), s3, s3);
+      k.add(this.add.text(lx + 16 * D, y + h / 2, 'Düzen', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
       if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0, 0.5));
       y += h;
     }
