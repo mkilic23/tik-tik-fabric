@@ -4,7 +4,7 @@ import { Music, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, drawGear, makeButton, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, drawGear, makeButton, noTimeBadge, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
 
@@ -323,7 +323,7 @@ export class FlowPart {
       META.loseRow = META.loseRow || {}; META.loseRow[n] = 0;
       if (state.help) delete state.help[n];
       if (state.helpVent === n) state.helpVent = -1;
-      if (state.helpAuto === n) state.helpAuto = -1;
+      if (state.helpAuto === n) { R.helpAuto = true; state.helpAuto = -1; }
       saveMeta();
     } else this.countLoss();
     this.refreshPhase();
@@ -518,7 +518,9 @@ export class FlowPart {
       const vt = this.add.text(0, sy, val, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: R.starTask ? '#7a4a05' : '#8a8fa0' }).setOrigin(0, 0.5);
       const ic = taskIcon(this, tk.type, 0, sy, isz, !R.starTask), w = ic.iw + 4 * D + vt.width;
       ic.x = sx - w / 2 + ic.iw / 2; vt.setX(sx - w / 2 + ic.iw + 4 * D);
-      inner.add([ic, vt]); y += 20 * D;
+      inner.add([ic, vt]);
+      if (R.helpAuto) inner.add(noTimeBadge(this, 0, sy, 16 * D));   // süre yıldızı neden yok: Hepsini koy
+      y += 20 * D;
     } else if (offerHelp) {   // Nuri portresi + "Yardım edeyim mi?"
       const pg = this.add.graphics(); this.drawOwner(pg, -iw * 0.3, y + 30 * D, 64 * D * 0.62); inner.add(pg);
       const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);

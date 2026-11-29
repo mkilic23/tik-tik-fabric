@@ -298,6 +298,19 @@ export function taskIcon(scene, type, x, y, s, grey = false) {
   return k;
 }
 // görev yıldızı: 'run' boş altın kontur, 'done' dolu altın, 'fail' gri + kırmızı çizgi
+// bedel rozeti: gri ⏱ yıldız + kırmızı çapraz çizgi (süre yıldızı yok)
+export function noTimeBadge(scene, x, y, s = 16 * D) {
+  const k = scene.add.container(x, y), g = scene.add.graphics();
+  drawTaskStar(g, 0, 0, s * 0.62, 'grey');
+  // küçük saat (çizim): beyaz kadran + iki akrep
+  const r = s * 0.2, cy = s * 0.06;
+  g.fillStyle(0xffffff, 1).fillCircle(0, cy, r).lineStyle(1.2 * D, 0x2a2f40, 1).strokeCircle(0, cy, r);
+  g.lineBetween(0, cy, 0, cy - r * 0.7).lineBetween(0, cy, r * 0.55, cy);
+  g.fillStyle(0x2a2f40, 1).fillRect(-r * 0.3, cy - r - 2 * D, r * 0.6, 1.5 * D);
+  const l = scene.add.graphics().lineStyle(2 * D, 0xe0564a, 1).lineBetween(-s * 0.55, s * 0.4, s * 0.55, -s * 0.4);
+  k.add([g, l]);
+  return k;
+}
 export function drawTaskStar(g, x, y, R, mode) {
   const pts = [];
   for (let i = 0; i < 10; i++) {
@@ -305,6 +318,7 @@ export function drawTaskStar(g, x, y, R, mode) {
     pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * rr, y + Math.sin(a) * rr));
   }
   if (mode === 'done') { g.fillStyle(0xffd84a, 1).fillPoints(pts, true); g.lineStyle(2 * D, 0xf2b234, 1).strokePoints(pts, true); }
+  else if (mode === 'grey') g.fillStyle(0x8a8fa0, 1).fillPoints(pts, true);
   else if (mode === 'fail') {
     g.fillStyle(0x6a6f80, 1).fillPoints(pts, true);
     g.lineStyle(3 * D, 0xe0564a, 1).lineBetween(x - R * 0.8, y + R * 0.6, x + R * 0.8, y - R * 0.6);

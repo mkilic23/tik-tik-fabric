@@ -4,7 +4,7 @@ import { MACHINES } from '../data/machines';
 import { DEFAULT_ROT, RULES } from '../data/rules';
 import { META, state } from '../state';
 import { COLS, D, FONT } from '../theme';
-import { drawMachine, makeButton } from '../draw';
+import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { sfx } from '../audio';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
@@ -141,7 +141,8 @@ export class PreviewPart {
       const e = this.est, bw = 108 * D, bh = 26 * D;
       const rx = e ? e.k.x - 22 * D : this.goBtn.x - this.goBtn.width / 2 - 8 * D;
       const y = e ? e.k.y + e.h / 2 : this.goBtn.y - this.goBh / 2 - 4 * D - bh / 2;
-      this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, '💡 Hepsini koy', { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(8);
+      this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, '💡 Hepsini koy', { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(28);
+      this.helpBtn.add(noTimeBadge(this, bw / 2 - 4 * D, -bh / 2 + 2 * D, 16 * D));   // bedeli: süre yıldızı yok
     }
     this.helpBtn.setVisible(left > 0 && ((META.loseRow || {})[state.round] || 0) >= 6);
   }
