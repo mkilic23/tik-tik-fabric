@@ -348,9 +348,9 @@ export class Build extends Phaser.Scene {
     fg.clear();
     if (pf > 0) {
       // fabrikaya su doluyor: dalgalı yüzey, arkada ikinci dalga, yükselen kabarcıklar; renk tehlikeyle ısınır
-      const col = pf >= 1 && Math.floor(this.time.now / 180) % 2 ? 0xffb3a0 : pf > 0.8 ? 0xe0564a : pf > 0.55 ? 0xff8a3c : 0x4fb0e8;
-      const dark = pf > 0.8 ? 0x9a2a22 : pf > 0.55 ? 0xb85a1c : 0x2a6fb0;
-      const now = this.time.now, top = fa.y + fa.h * (1 - pf), amp = Math.min(3.5 * D, fa.h * 0.05) * (0.6 + pf * 0.6), n = 18;
+      const col = pf >= 1 && Math.floor(this.time.now / 180) % 2 ? 0xffb3a0 : pf > 0.85 ? 0xe0564a : pf > 0.65 ? 0xff8a3c : 0x4fb0e8;
+      const dark = pf > 0.85 ? 0x9a2a22 : pf > 0.65 ? 0xb85a1c : 0x2a6fb0;
+      const now = this.time.now, top = this.facLevel(pf), amp = Math.min(3.5 * D, fa.h * 0.05) * (0.6 + pf * 0.6), n = 18;
       const wave = (ph, a) => {
         const pts = [];
         for (let k = 0; k <= n; k++) { const x = fa.x + fa.w * k / n; pts.push(new Phaser.Math.Vector2(x, top + Math.sin(k / n * Math.PI * 3 + now / 380 + ph) * a)); }
@@ -362,7 +362,7 @@ export class Build extends Phaser.Scene {
       // yüzey parıltısı
       for (let k = 0; k < n; k++) { const x = fa.x + fa.w * (k + 0.5) / n, y = top + Math.sin((k + 0.5) / n * Math.PI * 3 + now / 380) * amp; fg.fillStyle(0xffffff, 0.3).fillCircle(x, y + 1.5 * D, 1.2 * D); }
       // kabarcıklar: basınç arttıkça çoğalır
-      const nb = 2 + Math.round(pf * 5), hh = fa.h * pf;
+      const nb = 2 + Math.round(pf * 5), hh = fa.y + fa.h - top;
       for (let k = 0; k < nb; k++) {
         const sp = 0.25 + (k * 0.37) % 0.4, tt = ((now / 1000) * sp + k * 0.29) % 1;
         const bx = fa.x + fa.w * (0.12 + ((k * 0.61) % 0.76)) + Math.sin(now / 300 + k) * 1.5 * D, by = fa.y + fa.h - tt * hh;
@@ -372,7 +372,7 @@ export class Build extends Phaser.Scene {
     // basıncın gittiği yer: ince çizgi ve ▲/▼ ok; yanında sıcak makine sayacı
     const pm = this.pMark; pm.clear();
     if (state.phase === 'run' && state.pTarget != null) {
-      const tf = Math.min(1, state.pTarget / 100), ty = fa.y + fa.h * (1 - tf), up = state.pTarget > state.pressure + 2, down = state.pTarget < state.pressure - 2;
+      const tf = Math.min(1, state.pTarget / 100), ty = this.facLevel(tf), up = state.pTarget > state.pressure + 2, down = state.pTarget < state.pressure - 2;
       pm.lineStyle(2 * D, 0xffffff, 0.9).lineBetween(fa.x + 2 * D, ty, fa.x + fa.w - 2 * D, ty);
       const ax = fa.x - 7 * D, a = 5 * D, col = up ? 0xff6b5a : down ? 0x5fd38a : 0xffffff;
       if (up) pm.fillStyle(col, 1).fillTriangle(ax - a, ty + a * 0.7, ax + a, ty + a * 0.7, ax, ty - a * 0.9);
@@ -399,6 +399,12 @@ export class Build extends Phaser.Scene {
     });
   }
 
+  // kazandaki sıvının yüksekliği: %0-85 fabrikanın gövdesini, son %15 bacayı doldurur
+  facLevel(pf) {
+    const fa = this.fac, roof = fa.y + fa.h * 0.25, bottom = fa.y + fa.h;
+    if (pf <= 0.85) return bottom - (pf / 0.85) * (bottom - roof);
+    return roof - ((pf - 0.85) / 0.15) * (roof - fa.y);
+  }
   vent() {
     if (state.phase !== 'run') return;
     const cost = this.ventCost();
@@ -460,7 +466,8 @@ export class Build extends Phaser.Scene {
       if (this.taskT > 0.3) {
         this.taskT = 0;
         const ts = taskState(LEVELS[state.round].task, state.task);
-        this.hint.setText(this.taskPill()).setColor(ts.failed ? '#ff8a7c' : ts.ok ? '#7fe3a5' : T.hud);
+        const tk = LEVELS[state.round].task, rem = tk.type === 'maxRep' ? tk.n - (state.task.repairs || 0) : 99;
+        this.hint.setText(this.taskPill()).setColor(ts.failed || rem <= 0 ? '#ff8a7c' : rem <= 3 ? '#ffd84a' : tk.type === 'maxRep' ? T.hud : ts.ok ? '#7fe3a5' : T.hud);
       }
     } else if (this.hint.style.color !== T.hud) this.hint.setColor(T.hud);
     this.drawGold();
@@ -674,7 +681,7 @@ export class Build extends Phaser.Scene {
     if (t.type === 'money') return `🎯 💎 ${Math.min(s.earned || 0, t.n)}/${t.n}${mark}`;
     if (t.type === 'cool') return ts.failed ? '🎯 ❄ ✗' : '🎯 ❄ ✓';
     if (t.type === 'pressure') return ts.failed ? `🎯 %${t.n} ✗` : `🎯 %${Math.round(s.maxP || 0)}/${t.n} ✓`;
-    if (t.type === 'maxRep') return ts.failed ? `🎯 🔧 ✗` : `🎯 🔧 ${s.repairs || 0}/${t.n}`;
+    if (t.type === 'maxRep') return ts.failed ? `🎯 🔧 ✗` : `🎯 🔧 ${Math.max(0, t.n - (s.repairs || 0))}`;   // kalan tamir hakkı geri sayar
     return '';
   }
   updateVent() {

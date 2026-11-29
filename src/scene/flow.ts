@@ -67,6 +67,7 @@ export class FlowPart {
   }
   guideSpec() {
     const n = state.round, k = state.kit || {};
+    if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
     const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {
       if (this.pickMod) {
