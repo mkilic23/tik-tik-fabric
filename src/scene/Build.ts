@@ -1,12 +1,12 @@
 import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
-import { Music, beep, buzz, sfx } from '../audio';
+import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, badge, drawMachine, makeButton, rivet, roundBg } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, rivet, roundBg, setToggles } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
-import { META, levelTime, saveMeta, saveRun, state } from '../state';
+import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, ROWS, T, THEMES } from '../theme';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
@@ -32,7 +32,7 @@ export class Build extends Phaser.Scene {
       state.boostPick = null;
       saveRun();
     }
-    this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
+    this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     const pad = 16 * D;
     this.pad = pad;
@@ -288,17 +288,16 @@ export class Build extends Phaser.Scene {
       pills.fillStyle(T.barBg, 1).fillRoundedRect(x, row1 - ph / 2, w, ph, ph / 2);
       pills.lineStyle(2 * D, T.barLine, 1).strokeRoundedRect(x, row1 - ph / 2, w, ph, ph / 2);
     };
-    // ev düğmesi (sadece kurulumda haritaya döner)
-    const hr = ph / 2;
-    const mb = this.add.container(pad + hr, row1).setSize(ph, ph).setInteractive();
-    const mg = this.add.graphics();
-    mg.fillStyle(0x000000, 0.25).fillCircle(0, 3 * D, hr); mg.fillStyle(T.barBg, 1).fillCircle(0, 0, hr);
-    mg.lineStyle(2 * D, T.barLine, 1).strokeCircle(0, 0, hr);
-    const tr = hr * 0.75;
-    mg.fillStyle(0xffe3a8, 1).fillTriangle(-tr * 0.6, -tr * 0.05, tr * 0.6, -tr * 0.05, 0, -tr * 0.65).fillRect(-tr * 0.4, -tr * 0.08, tr * 0.8, tr * 0.62);
-    mg.fillStyle(T.barBg, 1).fillRect(-tr * 0.13, tr * 0.18, tr * 0.26, tr * 0.36);
+    // ayarlar düğmesi (ana ekrandakiyle aynı çark): oyunu durdurur, ses/titreşim/müzik + Ana menü
+    const mb = this.add.container(pad + ph / 2, row1).setSize(ph, ph).setInteractive();
+    const mg = this.add.graphics(), rr = ph * 0.3;
+    mg.fillStyle(0x1a1030, 1).fillRoundedRect(-ph / 2, -ph / 2 + 3 * D, ph, ph, rr);
+    mg.fillStyle(0x5b3fa0, 1).fillRoundedRect(-ph / 2, -ph / 2, ph, ph, rr);
+    drawGear(mg, 0, 0, ph * 0.3);
     mb.add(mg);
-    mb.on('pointerup', () => { if (state.phase === 'build' && !this.dialog && !this.pickMod) { sfx.tap(); saveRun(); this.scene.start('menu', { tab: 'home' }); } });
+    mb.on('pointerdown', () => mb.setScale(0.92));
+    mb.on('pointerout', () => mb.setScale(1));
+    mb.on('pointerup', () => { mb.setScale(1); if (!this.dialog && !this.mg && !this.pickMod && !this.resultBox && !this.choice) this.openGameSettings(); });
     this.mapBtn = mb;
     const x1 = pad + ph + 6 * D, rest = L - ph - 6 * D, gap = 6 * D;
     const w1 = rest * 0.3, w2 = rest * 0.38, w3 = rest - w1 - w2 - gap * 2;
@@ -449,6 +448,40 @@ export class Build extends Phaser.Scene {
     }
     this.updateHud(true);
     this.tutorial();
+  }
+
+  // oyun içi ayarlar: büyük panel, açıkken oyun durur (this.dialog)
+  openGameSettings(ask = false) {
+    sfx.tap();
+    if (this.setPanel) this.setPanel.destroy();
+    const W = this.W, H = this.H, cx = W / 2;
+    const k = this.add.container(0, 0).setDepth(400);
+    const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
+    const cw = Math.min(W - this.pad * 2, 380 * D), ch = Math.min(cw * 1.15, H * 0.7), cy = H * 0.48, y0 = cy - ch / 2;
+    const g = this.add.graphics();
+    g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, y0 + 6 * D, cw, ch, 24 * D);
+    g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, y0, cw, ch, 24 * D);
+    g.lineStyle(3 * D, 0xb9a8e0, 1).strokeRoundedRect(cx - cw / 2, y0, cw, ch, 24 * D);
+    const gr = this.add.graphics(); drawGear(gr, cx, y0, cw * 0.075);
+    const t = this.add.text(cx, y0 + ch * 0.13, 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.1) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+    const ib = Math.min(cw * 0.23, 84 * D);
+    const icons = setToggles(this, cx, y0 + ch * 0.35, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); saveSet(); this.openGameSettings(ask); sfx.tap(); });
+    const bw = cw * 0.78, bh = Math.min(58 * D, ch * 0.13);
+    const close = () => { k.destroy(); this.setPanel = null; this.dialog = null; };
+    const go = makeButton(this, cx, y0 + ch * 0.6, bw, bh, '▶ Devam', BTN_GO, () => { sfx.tap(); close(); });
+    const run = state.phase === 'run';
+    const RED = { base: 0xe0564a, dark: 0x8a2a22, text: '#fff2e8' };
+    const home = makeButton(this, cx, y0 + ch * 0.79, bw, bh, ask ? 'Emin misin? Tekrar bas' : '⌂ Ana menü', ask ? RED : BTN_BRASS, () => {
+      if (run && !ask) { this.openGameSettings(true); return; }
+      sfx.tap(); close();
+      if (run) restoreStart();
+      saveRun();
+      this.scene.start('menu', { tab: 'home' });
+    });
+    const parts: any[] = [dim, g, gr, t, ...icons, go, home];
+    if (ask) parts.push(this.add.text(cx, y0 + ch * 0.91, 'Level baştan başlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: '#ffd0c8' }).setOrigin(0.5));
+    k.add(parts);
+    this.setPanel = k; this.dialog = k;
   }
 
   update(_, dtMs) {

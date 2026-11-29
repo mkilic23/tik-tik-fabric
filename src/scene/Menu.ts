@@ -3,7 +3,7 @@ import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
-import { BTN_BRASS, BTN_GO, badge, drawMachine, makeButton } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles } from '../draw';
 import { META, TEST, bitCount, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
@@ -431,12 +431,7 @@ export class Menu extends Phaser.Scene {
     return 'spark';
   }
 
-  drawGear(g, x, y, r) {
-    g.fillStyle(0xe0b450, 1);
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.fillCircle(x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05, r * 0.32); }
-    g.fillCircle(x, y, r);
-    g.fillStyle(0x5b3fa0, 1).fillCircle(x, y, r * 0.45);
-  }
+  drawGear(g, x, y, r) { drawGear(g, x, y, r); }
 
   update(_, dt) {
     if (this.homeMachines) this.homeMachines.forEach(m => m.tick && m.tick(dt, 1));
@@ -458,39 +453,7 @@ export class Menu extends Phaser.Scene {
     const re = () => { saveSet(); this.openSettings(); };
     // ses, titreşim, müzik: büyük ikon düğmeleri (yeşil açık, gri üstü çizili kapalı)
     const ib = Math.min(cw * 0.2, 70 * D), iy = y0 + U * 0.245, icons = [];
-    // düz beyaz ikonlar (kodla çizilir)
-    const drawIcon = (gr, key, r) => {
-      gr.fillStyle(0xffffff, 1); gr.lineStyle(r * 0.12, 0xffffff, 1);
-      if (key === 'sfx') {
-        gr.fillRect(-r * 0.7, -r * 0.22, r * 0.3, r * 0.44);
-        gr.fillTriangle(-r * 0.45, -r * 0.22, -r * 0.05, -r * 0.6, -r * 0.05, r * 0.6).fillTriangle(-r * 0.45, -r * 0.22, -r * 0.45, r * 0.22, -r * 0.05, r * 0.6);
-        gr.beginPath(); gr.arc(0, 0, r * 0.38, -0.8, 0.8); gr.strokePath();
-        gr.beginPath(); gr.arc(0, 0, r * 0.66, -0.8, 0.8); gr.strokePath();
-      } else if (key === 'vib') {
-        gr.lineStyle(r * 0.13, 0xffffff, 1).strokeRoundedRect(-r * 0.28, -r * 0.55, r * 0.56, r * 1.1, r * 0.12);
-        gr.fillRect(-r * 0.1, r * 0.36, r * 0.2, r * 0.07);
-        [-1, 1].forEach(sd => { gr.lineBetween(sd * r * 0.48, -r * 0.3, sd * r * 0.58, -r * 0.12).lineBetween(sd * r * 0.58, -r * 0.12, sd * r * 0.48, r * 0.06).lineBetween(sd * r * 0.48, r * 0.06, sd * r * 0.58, r * 0.24); });
-      } else {
-        gr.fillCircle(-r * 0.3, r * 0.38, r * 0.2).fillCircle(r * 0.36, r * 0.26, r * 0.2);
-        gr.fillRect(-r * 0.14, -r * 0.5, r * 0.1, r * 0.9).fillRect(r * 0.52, -r * 0.62, r * 0.1, r * 0.9);
-        gr.fillPoints([new Phaser.Math.Vector2(-r * 0.14, -r * 0.5), new Phaser.Math.Vector2(r * 0.62, -r * 0.62), new Phaser.Math.Vector2(r * 0.62, -r * 0.4), new Phaser.Math.Vector2(-r * 0.14, -r * 0.28)], true);
-      }
-    };
-    [['sfx', ''], ['vib', ''], ['music', '']].forEach(([key], i) => {
-      const x = cx + (i - 1) * ib * 1.35, on = !!SET[key];
-      const c = this.add.container(x, iy).setSize(ib, ib).setInteractive();
-      const bg = this.add.graphics();
-      bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D + 4 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);
-      bg.fillStyle(0xe0b450, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);
-      bg.fillStyle(on ? 0x2e8a52 : 0x4a4466, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 6 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
-      bg.fillStyle(on ? 0x5fd38a : 0x6e6890, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 2 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
-      bg.fillStyle(0xffffff, 0.25).fillRoundedRect(-ib / 2 + 8 * D, -ib / 2 + 5 * D, ib - 16 * D, ib * 0.14, 5 * D);
-      const tx = this.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawIcon(tx, key, ib * 0.42);
-      c.add([bg, tx]);
-      if (!on) { const sl = this.add.graphics(); sl.lineStyle(5 * D, 0xe0564a, 1).lineBetween(-ib * 0.3, ib * 0.28, ib * 0.3, -ib * 0.32); c.add(sl); }
-      c.on('pointerup', () => { SET[key] = !SET[key]; if (key === 'vib' && SET.vib) buzz(30); re(); sfx.tap(); });
-      icons.push(c);
-    });
+    icons.push(...setToggles(this, cx, iy, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); re(); sfx.tap(); }));
     // bildirim: Kapalı | Açık anahtarı
     const ny = y0 + U * 0.4, sw = cw * 0.36, sh = Math.min(38 * D, U * 0.08);
     const nt = this.add.text(cx - cw * 0.38, ny, '🔔 Bildirim', { fontFamily: FONT, fontSize: Math.round(cw * 0.06) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);

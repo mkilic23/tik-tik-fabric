@@ -211,3 +211,47 @@ export function roundBg(scene, t, color, alpha = 1, padX = 10 * D, padY = 4 * D)
   t.once('destroy', () => { scene.events.off('postupdate', draw); g.destroy(); });
   return g;
 }
+
+// ---------- ayarlar: ortak çizimler (ana ekran ve oyun ekranı aynı görünsün) ----------
+export function drawGear(g, x, y, r) {
+  g.fillStyle(0xe0b450, 1);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.fillCircle(x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05, r * 0.32); }
+  g.fillCircle(x, y, r);
+  g.fillStyle(0x5b3fa0, 1).fillCircle(x, y, r * 0.45);
+}
+// düz beyaz ayar ikonları (ses, titreşim, müzik)
+export function drawSetIcon(gr, key, r) {
+  gr.fillStyle(0xffffff, 1); gr.lineStyle(r * 0.12, 0xffffff, 1);
+  if (key === 'sfx') {
+    gr.fillRect(-r * 0.7, -r * 0.22, r * 0.3, r * 0.44);
+    gr.fillTriangle(-r * 0.45, -r * 0.22, -r * 0.05, -r * 0.6, -r * 0.05, r * 0.6).fillTriangle(-r * 0.45, -r * 0.22, -r * 0.45, r * 0.22, -r * 0.05, r * 0.6);
+    gr.beginPath(); gr.arc(0, 0, r * 0.38, -0.8, 0.8); gr.strokePath();
+    gr.beginPath(); gr.arc(0, 0, r * 0.66, -0.8, 0.8); gr.strokePath();
+  } else if (key === 'vib') {
+    gr.lineStyle(r * 0.13, 0xffffff, 1).strokeRoundedRect(-r * 0.28, -r * 0.55, r * 0.56, r * 1.1, r * 0.12);
+    gr.fillRect(-r * 0.1, r * 0.36, r * 0.2, r * 0.07);
+    [-1, 1].forEach(sd => { gr.lineBetween(sd * r * 0.48, -r * 0.3, sd * r * 0.58, -r * 0.12).lineBetween(sd * r * 0.58, -r * 0.12, sd * r * 0.48, r * 0.06).lineBetween(sd * r * 0.48, r * 0.06, sd * r * 0.58, r * 0.24); });
+  } else {
+    gr.fillCircle(-r * 0.3, r * 0.38, r * 0.2).fillCircle(r * 0.36, r * 0.26, r * 0.2);
+    gr.fillRect(-r * 0.14, -r * 0.5, r * 0.1, r * 0.9).fillRect(r * 0.52, -r * 0.62, r * 0.1, r * 0.9);
+    gr.fillPoints([new Phaser.Math.Vector2(-r * 0.14, -r * 0.5), new Phaser.Math.Vector2(r * 0.62, -r * 0.62), new Phaser.Math.Vector2(r * 0.62, -r * 0.4), new Phaser.Math.Vector2(-r * 0.14, -r * 0.28)], true);
+  }
+}
+// ses / titreşim / müzik anahtarları: yeşil açık, gri üstü çizili kapalı. Dokununca SET değişir, onChange çağrılır.
+export function setToggles(scene, cx, iy, ib, SET, onChange) {
+  return ['sfx', 'vib', 'music'].map((key, i) => {
+    const x = cx + (i - 1) * ib * 1.35, on = !!SET[key];
+    const c = scene.add.container(x, iy).setSize(ib, ib).setInteractive();
+    const bg = scene.add.graphics();
+    bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D + 4 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);
+    bg.fillStyle(0xe0b450, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);
+    bg.fillStyle(on ? 0x2e8a52 : 0x4a4466, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 6 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
+    bg.fillStyle(on ? 0x5fd38a : 0x6e6890, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 2 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
+    bg.fillStyle(0xffffff, 0.25).fillRoundedRect(-ib / 2 + 8 * D, -ib / 2 + 5 * D, ib - 16 * D, ib * 0.14, 5 * D);
+    const tx = scene.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawSetIcon(tx, key, ib * 0.42);
+    c.add([bg, tx]);
+    if (!on) { const sl = scene.add.graphics(); sl.lineStyle(5 * D, 0xe0564a, 1).lineBetween(-ib * 0.3, ib * 0.28, ib * 0.3, -ib * 0.32); c.add(sl); }
+    c.on('pointerup', () => { SET[key] = !SET[key]; onChange(key); });
+    return c;
+  });
+}
