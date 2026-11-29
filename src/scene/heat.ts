@@ -116,19 +116,27 @@ export class HeatPart {
 
   // basınç kazanı: sıcak makineler buhar basar, kazan yavaş boşalır (kurulumda boş)
   computePressure() { return state.phase === 'build' ? 0 : state.pressure || 0; }
-  tickBoiler(dt) {
-    let inflow = 0, fans = 0;
+  // basınç makinelerin ısısını izler: ısınan makine çoğaldıkça hedef basınç yükselir, basınç ona
+  // birkaç saniyede yetişir (çıkarken hızlı, inerken yavaş). Çalışan Fan hedefi düşürür.
+  pressureTarget() {
+    let sum = 0, n = 0, fans = 0;
     state.grid.forEach((t, i) => {
       if (!t) return;
       const h = state.heat[i] || 0;
-      if (t === 'fan' && h < 1) fans++;
-      if (h > RULES.boilFrom) inflow += RULES.boilIn * (h - RULES.boilFrom) / (1 - RULES.boilFrom);
+      if (t === 'fan') { if (h < 1) fans++; else { sum += 1.2; n++; } return; }
+      sum += h >= 1 ? 1.2 : Phaser.Math.Clamp((h - RULES.boilFrom) / (0.9 - RULES.boilFrom), 0, 1);
+      n++;
     });
-    const drain = RULES.boilDrain + RULES.boilFan * fans;
-    state.pressure = Phaser.Math.Clamp((state.pressure || 0) + (inflow - drain) * dt, 0, 100);
+    if (!n) return 0;
+    return Math.max(0, 100 * RULES.boilGain * Math.pow(sum / n, 0.8) - RULES.boilFan * fans);
+  }
+  tickBoiler(dt) {
+    const target = this.pressureTarget(), p = state.pressure || 0;
+    const k = target > p ? RULES.boilUp : RULES.boilDown;
+    state.pressure = Phaser.Math.Clamp(p + (target - p) * Math.min(1, k * dt), 0, 100);
     if (!META.boilSeen && state.pressure >= 30) {
       META.boilSeen = true; saveMeta();
-      this.flashTip('Kazan doluyor!', 'Sıcak makineler kazana buhar basar. Mükemmel tamir, çalışan Fan ve ❄ Soğut kazanı boşaltır. %100 olursa fabrika patlar!', 0xff8a3c, 5500);
+      this.flashTip('Basınç yükseliyor!', 'Isınan makine çoğaldıkça basınç artar. Mükemmel tamir, çalışan Fan ve ❄ Soğut düşürür. %100 olursa fabrika patlar!', 0xff8a3c, 5500);
     }
   }
   // tamir ya da soğutma kazanı boşaltır

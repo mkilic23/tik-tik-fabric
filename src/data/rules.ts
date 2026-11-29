@@ -14,11 +14,11 @@ export const RULES = {
   idleHeat: 0.4,                       // çalışamayan makine bu oranda ısınır
   rivalPush: 0.02,                     // Mükemmel tamir Rıza'yı hedefin bu kadarı geri iter
   steamHeat: 1.8,                      // buhar sızıntısının yanındaki makineler bu kat hızlı ısınır
-  // basınç kazanı: sıcak makineler kazana buhar basar, kazan yavaş boşalır
-  boilFrom: 0.45,                      // bu ısının üstündeki makine buhar basar
-  boilIn: 1.6,                         // tamamen kızgın makine saniyede bu kadar % ekler
-  boilDrain: 0.8,                      // kazan kendiliğinden saniyede bu kadar % boşalır
-  boilFan: 0.4,                        // çalışan her Fan saniyede bu kadar % daha boşaltır
+  // basınç: makinelerin ısısını izler (ısı 0,35'ten sonra sayılır, 0,9'da tam; kızgın makine 1,2 sayılır)
+  boilFrom: 0.35,
+  boilGain: 1.3,                       // makinelerin ortalaması ~%75 ısındıysa basınç %100'e varır
+  boilUp: 0.35, boilDown: 0.15,        // basınç hedefine saniyede bu oranla yaklaşır (çıkarken hızlı)
+  boilFan: 6,                          // çalışan her Fan hedef basıncı bu kadar % düşürür
   boilRepair: { perfect: 8, good: 3, bad: 0 }, // tamir kazanı bu kadar % boşaltır
   ventBoil: 30,                        // ❄ Soğut kazanı bu kadar % boşaltır
   spreadFrom: 0.6, spreadHeat: 0.03,   // bu ısının üstündeki makine yan komşularını ısıtır (tam kızgınken +0.03/sn)

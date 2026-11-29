@@ -619,7 +619,7 @@ export class Build extends Phaser.Scene {
     }
     if (p.y > this.slotTop) {
       const slot = this.slots.find(s => Math.abs(p.x - s.x) < s.r);
-      if (slot) { this.showInfo(slot.type); return; }
+      if (slot) return;   // makine bilgisi sadece ilk seferde ya da makineye basılı tutunca
     }
     const i = this.cellAt(p.x, p.y);
     if (i >= 0 && this.isSteam(i)) { sfx.tap(); this.steamInfo(); return; }
@@ -688,7 +688,7 @@ export class Build extends Phaser.Scene {
         sfx.tap();
         if (state.phase === 'run') {
           if ((state.heat[i] || 0) >= RULES.tapAt) this.openMinigame(i);
-          else this.flashTip('Henüz soğuk', 'Isı çubuğu dolmaya başlayınca bakım yapabilirsin. ! çıkınca acele et.', MACHINES[v.type].color, 1800);
+          else if (!META.coldTipSeen) { META.coldTipSeen = true; saveMeta(); this.flashTip('Henüz soğuk', 'Isı çubuğu dolmaya başlayınca bakım yapabilirsin. ! çıkınca acele et.', MACHINES[v.type].color, 1800); }
         }
         if (state.phase === 'build' && this.pickMod) { this.attachMod(i); return; }
         if (state.phase === 'build' && !this.pendingInfo) {
