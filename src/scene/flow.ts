@@ -250,7 +250,7 @@ export class FlowPart {
   }
 
   endRound(bonus = 0) {
-    if (this.mg) { this.mg.panel.destroy(); this.mg = null; }
+    if (this.mg) { this.mg.panel.destroy(); this.mgCleanup(this.mg); this.mg = null; }
     this.countText.setVisible(false); this.pText.setVisible(true);
     this.cells.forEach(v => { if (v) { this.setAlert(v, null); v.setAlpha(1); v.svc = 'ok'; } });
     const goal = RULES.goals[state.round];
@@ -295,7 +295,7 @@ export class FlowPart {
   explode() {
     if (this.boomed) return;
     this.boomed = true;
-    if (this.mg) { this.mg.panel.destroy(); this.mg = null; }
+    if (this.mg) { this.mg.panel.destroy(); this.mgCleanup(this.mg); this.mg = null; }
     state.phase = 'boom';
     state.pressure = 100;
     this.countText.setVisible(false);

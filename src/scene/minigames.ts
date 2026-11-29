@@ -64,18 +64,27 @@ export class MinigamePart {
     if (this.mg) return;
     const v = this.cells[i];
     const W = this.W, s = this.cell;
-    const pw = W - this.pad * 2, ph = Math.min(s * 2.9, 290 * D);
+    // panel her levelde aynı boyda (hücre boyundan bağımsız): makine alt yarıdaysa panel üstte
+    // (goal bar ve kazanın 8D altında), üst yarıdaysa altta (tepsinin 8D üstünde). HUD'un üstüne binmez.
+    const pw = W - this.pad * 2, ph = Math.min(290 * D, this.H * 0.34);
     const mc = this.cellCenter(i);
     const gridMid = this.gy + s * this.grows / 2;
-    let py = mc.y < gridMid ? mc.y + s * 0.62 : mc.y - s * 0.62 - ph;
-    py = Phaser.Math.Clamp(py, 8 * D, this.trayTop - ph - 8 * D);
+    const hudBottom = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 8 * D, lowTop = this.trayTop - ph - 8 * D;
+    let py = mc.y >= gridMid ? hudBottom : lowTop;
+    py = Phaser.Math.Clamp(py, hudBottom, Math.max(hudBottom, lowTop));
+    // panelin dışındaki ızgaraya hafif karartma; seçili makine üstte kalır
+    const gw = s * this.gcols, gh = s * this.grows;
+    const dim = this.add.rectangle(this.gx, this.gy, gw, gh, 0x000000, 0.25).setOrigin(0).setDepth(79).setAlpha(0);
+    this.tweens.add({ targets: dim, alpha: 1, duration: 120 });
+    const vDepth = v.depth; v.setDepth(79.5);
     const panel = this.add.container(this.pad, py).setDepth(80);
     const g = this.add.graphics();
     const m = MACHINES[v.type];
     // ok ucu makineye
-    const tipX = mc.x - this.pad, up = mc.y < py;
+    const tipX = mc.x - this.pad, up = mc.y < py, covers = mc.y + s * 0.4 > py && mc.y - s * 0.4 < py + ph;
     g.fillStyle(0x2a3456, 1);
-    if (up) g.fillTriangle(tipX - 14 * D, 2, tipX + 14 * D, 2, tipX, -14 * D);
+    if (covers) { /* panel makinenin üstünde: ok yok */ }
+    else if (up) g.fillTriangle(tipX - 14 * D, 2, tipX + 14 * D, 2, tipX, -14 * D);
     else g.fillTriangle(tipX - 14 * D, ph - 2, tipX + 14 * D, ph - 2, tipX, ph + 14 * D);
     g.fillStyle(0x000000, 0.4).fillRoundedRect(0, 6 * D, pw, ph, 20 * D);
     g.fillStyle(0x232c4a, 1).fillRoundedRect(0, 0, pw, ph, 20 * D);
@@ -85,7 +94,7 @@ export class MinigamePart {
     const timer = this.add.graphics();
     panel.add([g, title, timer]);
     const mg = {
-      i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime, done: false,
+      i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime, done: false, dim, vDepth,
       cx: pw / 2, cy: ph * 0.58, gfx: this.add.graphics(), parts: {},
       local: (p) => ({ x: p.x - this.pad, y: p.y - py }),
     };
@@ -108,12 +117,12 @@ export class MinigamePart {
     // sonuç
     const R = GRADES[grade];
     const c = this.cellCenter(i);
-    const pop = this.add.text(c.x, c.y - this.cell * 0.2, R.label, {
-      fontFamily: FONT, fontSize: Math.round(this.cell * (grade === 'perfect' ? 0.36 : 0.28)) + 'px', fontStyle: '700', color: R.color,
+    const pop = this.add.text(c.x, c.y - 12 * D, R.label, {
+      fontFamily: FONT, fontSize: Math.round(Math.min(this.W * 0.09, (grade === 'perfect' ? 34 : 28) * D)) + 'px', fontStyle: '700', color: R.color,
       stroke: '#0b0f1c', strokeThickness: 5 * D,
     }).setOrigin(0.5).setDepth(90).setScale(0.4);
     this.tweens.add({ targets: pop, scale: 1, duration: 160, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: pop, y: pop.y - this.cell * 0.6, alpha: 0, delay: 650, duration: 400, onComplete: () => pop.destroy() });
+    this.tweens.add({ targets: pop, y: pop.y - 40 * D, alpha: 0, delay: 650, duration: 400, onComplete: () => pop.destroy() });
     if (grade === 'perfect') {
       [784, 988, 1318].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.2), k * 60));
       buzz([15, 30, 25]); this.cameras.main.shake(90, 0.005);
@@ -135,7 +144,17 @@ export class MinigamePart {
 
     const panel = mg.panel;
     this.tweens.add({ targets: panel, alpha: 0, scale: 0.9, duration: 140, delay: 120, onComplete: () => panel.destroy() });
+    this.mgCleanup(mg, true);
     this.mg = null;
+  }
+
+  // karartmayı kaldır, makinenin katmanını geri ver
+  mgCleanup(mg, fade = false) {
+    if (!mg) return;
+    if (mg.v && mg.v.scene) mg.v.setDepth(mg.vDepth);
+    const d = mg.dim; if (!d || !d.scene) return;
+    if (fade) this.tweens.add({ targets: d, alpha: 0, duration: 140, delay: 120, onComplete: () => d.destroy() });
+    else d.destroy();
   }
 
   mgUpdate(dt) {
