@@ -3,7 +3,7 @@
 export const D = Math.min(window.devicePixelRatio || 1, 3);
 export const COLS = 6, ROWS = 6;
 export const C = {
-  bgTop: 0x1a2340, bgBot: 0x0e1322,
+  bgTop: 0x3346a0, bgBot: 0x1a2458,
   well: 0x0b0f1c, cell: 0x1c2440, cellHi: 0x2a3456, cellLo: 0x121829,
   panel: 0x1b2238, panelHi: 0x2c3654,
   ok: 0x5fd38a, bad: 0xe0564a,
@@ -14,9 +14,9 @@ export const C = {
 };
 // tema: makineler aynı kalır; zemin, ızgara, tepsi ve üst bilgi değişir
 export const THEMES = {
-  dark:  { bgTop: 0x1a2340, bgBot: 0x0e1322, line: 0xffffff, lineA: 0.03, well: 0x0b0f1c, frame: 0x6e3518, frameW: 3,
-           cell: 0x1c2440, cellHi: 0x2a3456, cellLo: 0x121829, cellLine: 0, panel: 0x1b2238, panelHi: 0x2c3654,
-           hud: '#f6ecdb', hudDim: '#8e97b8', energy: '#4fd6e0', money: '#7fd47a', barBg: 0x0b0f1c, barLine: 0x2c3654, barText: '#ffd84a', facLine: 0x6e7aa3 },
+  dark:  { bgTop: 0x3346a0, bgBot: 0x1a2458, line: 0xffffff, lineA: 0.05, well: 0x151c44, frame: 0xb4622c, frameW: 3.5,
+           cell: 0x32428a, cellHi: 0x5468c0, cellLo: 0x1f2a60, cellLine: 0x9aaaf0, panel: 0x26357a, panelHi: 0x4a5cb0,
+           hud: '#ffffff', hudDim: '#b8c2f0', energy: '#5fe6f0', money: '#8fe88a', barBg: 0x141b44, barLine: 0x5a6cc0, barText: '#ffd84a', facLine: 0x9aaae0 },
   light: { bgTop: 0xfff4e0, bgBot: 0xffe3c7, line: 0x2b2340, lineA: 0.05, well: 0xf3d9bd, frame: 0x2b2340, frameW: 3,
            cell: 0xfff9ef, cellHi: 0xffffff, cellLo: 0xe8cfb3, cellLine: 0x2b2340, panel: 0xfff9ef, panelHi: 0x2b2340,
            hud: '#2b2340', hudDim: '#6b5f80', energy: '#1f8a93', money: '#2e8a52', barBg: 0xffffff, barLine: 0x2b2340, barText: '#2b2340', facLine: 0x2b2340 },

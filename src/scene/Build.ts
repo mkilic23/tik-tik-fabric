@@ -50,7 +50,7 @@ export class Build extends Phaser.Scene {
 
     const bg = this.add.graphics();
     const hard = LEVELS[state.round].hard, lt = state.theme === 'light';
-    const top = hard ? (lt ? 0xffd2c8 : 0x4a1620) : T.bgTop, bot = hard ? (lt ? 0xffa89a : 0x1e0810) : T.bgBot;
+    const top = hard ? (lt ? 0xffd2c8 : 0x9a2a3a) : T.bgTop, bot = hard ? (lt ? 0xffa89a : 0x4a1428) : T.bgBot;
     bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, W, H);
     bg.lineStyle(1 * D, T.line, T.lineA);
     for (let y = 0; y < H; y += 48 * D) bg.lineBetween(0, y, W, y);
@@ -93,7 +93,7 @@ export class Build extends Phaser.Scene {
     this.slotTop = trayY + rowH + 6 * D;
     this.hint = this.add.text(pad, trayY + rowH / 2 + 4 * D, '', {
       fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.05, 21 * D)) + 'px', fontStyle: '700', color: T.hud,
-      backgroundColor: state.theme === 'light' ? '#f3d9bd' : '#0b0f1c', padding: { x: 10 * D, y: 4 * D },
+      backgroundColor: state.theme === 'light' ? '#f3d9bd' : '#141b44', padding: { x: 10 * D, y: 4 * D },
     }).setOrigin(0, 0.5);
     this.modRow = { x: pad, y: trayY + rowH / 2 + 4 * D, h: rowH * 0.72 };
     this.modChips = null;
@@ -522,12 +522,12 @@ export class Build extends Phaser.Scene {
       if (!this.active(r * COLS + c)) {
         // kapalı kare: çapraz çizgili koyu taş
         g.fillStyle(0x000000, 0.25).fillRoundedRect(x, y, w, w, rr);
-        g.lineStyle(2 * D, T.frame, 0.35).lineBetween(x + w * 0.2, y + w * 0.2, x + w * 0.8, y + w * 0.8).lineBetween(x + w * 0.8, y + w * 0.2, x + w * 0.2, y + w * 0.8);
+        g.lineStyle(2 * D, T.frame, 0.6).lineBetween(x + w * 0.2, y + w * 0.2, x + w * 0.8, y + w * 0.8).lineBetween(x + w * 0.8, y + w * 0.2, x + w * 0.2, y + w * 0.8);
         continue;
       }
       g.fillStyle(T.cellLo, 1).fillRoundedRect(x, y, w, w, rr);
       g.fillStyle(T.cell, 1).fillRoundedRect(x, y + 2 * D, w, w - 2 * D, rr);
-      if (T.cellLine) g.lineStyle(1 * D, T.cellLine, 0.15).strokeRoundedRect(x, y, w, w, rr);
+      if (T.cellLine) g.lineStyle(1.5 * D, T.cellLine, state.theme === 'light' ? 0.15 : 0.3).strokeRoundedRect(x, y, w, w, rr);
       g.fillStyle(T.cellHi, 0.5).fillRoundedRect(x + w * 0.2, y + w - 4 * D, w * 0.6, 2 * D, 1 * D);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]

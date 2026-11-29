@@ -1,6 +1,11 @@
 // ---------- ses ve titreşim ----------
+// ayarlar: ses efektleri, müzik, titreşim, bildirim (cihazda saklanır)
+export const SET: any = { sfx: true, music: true, vib: true, notif: false };
+try { Object.assign(SET, JSON.parse(localStorage.getItem('tiktik-set') || '{}')); } catch (e) {}
+export function saveSet() { try { localStorage.setItem('tiktik-set', JSON.stringify(SET)); } catch (e) {} }
 export let audioCtx: any = null;
 export function beep(freq, dur = 0.09, type = 'square', vol = 0.15) {
+  if (!SET.sfx) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
     const t = audioCtx.currentTime;
@@ -15,6 +20,7 @@ export function beep(freq, dur = 0.09, type = 'square', vol = 0.15) {
   } catch (e) {}
 }
 export function boomSound() {
+  if (!SET.sfx) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
     const t = audioCtx.currentTime, len = 1.4, sr = audioCtx.sampleRate;
@@ -64,6 +70,7 @@ export const Music = {
     s.connect(f).connect(g).connect(ctx.destination); s.start(t); s.stop(t + dur + 0.02);
   },
   note(type, i) {
+    if (!SET.music) return;
     try {
       const ctx = this.ctx(); if (ctx.state !== 'running') return;
       const { n, t } = this.slot(ctx);
@@ -78,6 +85,7 @@ export const Music = {
   },
   // tur boyunca saat: her vuruşta tık-tak, Fan'lar varsa hafif rüzgâr; basınç yükselince tempo artar
   tick(fans, pressure) {
+    if (!SET.music) return;
     try {
       if (!audioCtx || audioCtx.state !== 'running') return;
       const ctx = audioCtx;
@@ -95,7 +103,7 @@ export const Music = {
   },
   reset() { this.t0 = null; this.lastBeat = -1; this.used = {}; },
 };
-export function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+export function buzz(ms) { if (!SET.vib) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 export const sfx = {
   pick:  () => { beep(520, 0.06, 'triangle'); buzz(8); },
   place: () => { beep(260, 0.12, 'square', 0.2); setTimeout(() => beep(520, 0.05), 40); buzz(18); },

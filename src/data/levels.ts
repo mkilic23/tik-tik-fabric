@@ -2,9 +2,9 @@
 // Her level kendi ızgarası (şekli) ve kendi makine kitiyle sıfırdan başlar; fabrika taşınmaz.
 // Hedef kitten hesaplanır: kitteki makineler neredeyse hep çalışırsa tutar (teorik üretimin 'tight' kadarı).
 export const AREAS = [
-  { name: "Nuri Usta'nın Atölyesi", short: 'Atölye',  heat: 0.6,  boom: 6, sky: 0x2a2f5a, glow: 0xf0a76a },
-  { name: 'Şehir Siparişi',         short: 'Şehir',   heat: 0.78, boom: 5, sky: 0x1f3550, glow: 0x7fd4e0 },
-  { name: 'Fenerler Festivali',     short: 'Festival', heat: 0.92, boom: 4, sky: 0x3a2450, glow: 0xffd84a },
+  { name: "Nuri Usta'nın Atölyesi", short: 'Atölye',  heat: 0.6,  boom: 6, sky: 0x5a4cc0, glow: 0xffb070 },
+  { name: 'Şehir Siparişi',         short: 'Şehir',   heat: 0.78, boom: 5, sky: 0x2f78c0, glow: 0x9fe8f0 },
+  { name: 'Fenerler Festivali',     short: 'Festival', heat: 0.92, boom: 4, sky: 0x8a3aa8, glow: 0xffe066 },
 ];
 export const PER_AREA = 10;
 // ızgara şekilleri: '.' kare, '#' kapalı kare (sol üstten başlar, en fazla 6x6)
