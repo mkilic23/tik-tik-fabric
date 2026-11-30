@@ -347,9 +347,10 @@ export class Build extends Phaser.Scene {
     const r = state.res, goal = RULES.goals[state.round];
     this.roundText.setText(`${BOSS[state.round] || LEVELS[state.round].hard ? '☠ ' : ''}Lv ${state.round + 1}`)
       .setColor(BOSS[state.round] || LEVELS[state.round].hard ? (state.theme === 'light' ? '#c0392b' : '#ff8a7c') : T.hud);
-    const LV = LEVELS[state.round], o = state.ord;
+    const LV = LEVELS[state.round], o = state.phase === 'build' && LV.order ? { step: 0, base: 0 } : state.ord;   // kurulumda siparişin ilk adımı
     const ordStep = LV.order && o && o.step < LV.order.length ? LV.order[o.step] : null;
-    const b = this.bar, g = this.barG, f = ordStep ? Math.min(1, this.orderGot() / ordStep.n) : this.goalFrac();
+    const got = state.phase === 'build' ? 0 : this.orderGot();
+    const b = this.bar, g = this.barG, f = ordStep ? Math.min(1, got / ordStep.n) : this.goalFrac();
     g.clear();
     g.fillStyle(T.barBg, 1).fillRoundedRect(b.x, b.y, b.w, b.h, b.h / 2);
     if (f > 0) {
@@ -364,7 +365,7 @@ export class Build extends Phaser.Scene {
       if (rf > 0) g.fillStyle(0xe0564a, 1).fillRoundedRect(b.x, ry, Math.max(rh, b.w * rf), rh, rh / 2);
       g.fillStyle(0xffffff, 1).fillTriangle(b.x + b.w * rf, b.y + b.h - 1 * D, b.x + b.w * rf - 4 * D, ry + rh + 5 * D, b.x + b.w * rf + 4 * D, ry + rh + 5 * D);
     }
-    const label = ordStep ? `📋 ${o.step + 1}/${LV.order.length}: ${RES_SYM[ordStep.res]} ${Math.min(this.orderGot(), ordStep.n)} / ${ordStep.n}`
+    const label = ordStep ? `📋 ${o.step + 1}/${LV.order.length}: ${RES_SYM[ordStep.res]} ${Math.min(got, ordStep.n)} / ${ordStep.n}`
       : LV.order ? `📋 Sipariş tamam ✓` : `✦ ${r.spark} / ${goal}`;
     this.sparkText.setText((LV.race && state.rival != null ? '🏁 ' : '') + label).setColor(f > 0.45 ? '#1a1405' : T.barText);
     this.energyText.setText(`⚡ ${r.energy}`);
@@ -921,6 +922,7 @@ export class Build extends Phaser.Scene {
     if (!this.drag) return;
     this.drag.ghost.setPosition(p.x, this.ghostY(p.y));
     this.updateHighlight(p);
+    this.followDragBadge();
   }
 
   updateHighlight(p) {
@@ -931,8 +933,9 @@ export class Build extends Phaser.Scene {
     if (i < 0) return;
     const c = i % COLS, r = Math.floor(i / COLS), s = this.cell, gap = Math.max(2, s * 0.04);
     const ok = this.free(i);
-    g.fillStyle(ok ? C.ok : C.bad, 0.18).fillRoundedRect(this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
-    g.lineStyle(3 * D, ok ? C.ok : C.bad, 1).strokeRoundedRect(this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
+    // hedef kare: beyaz çerçeve (yeşil = en iyi kare), geçersizse kırmızı
+    g.fillStyle(ok ? 0xffffff : C.bad, ok ? 0.1 : 0.18).fillRoundedRect(this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
+    g.lineStyle(3 * D, ok ? 0xffffff : C.bad, ok ? 0.8 : 1).strokeRoundedRect(this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
   }
 
   onUp(p) {

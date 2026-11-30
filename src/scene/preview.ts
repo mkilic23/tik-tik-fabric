@@ -244,9 +244,15 @@ export class PreviewPart {
     if (b.hb) { b.hb.destroy(); b.hb = null; }
     b.hover = i;
     if (b.items[i]) b.items[i].bk.y = b.items[i].y - this.cell * 0.6;
-    else if (!b.full && b.dOf[i] != null) { const it = this.makeDragBadge(i, b.dOf[i]); it.bk.y = it.y - this.cell * 0.6; b.k.add(it.bk); b.hb = it.bk; }
+    else if (!b.full && b.dOf[i] != null) { const it = this.makeDragBadge(i, b.dOf[i]); b.k.add(it.bk); b.hb = it.bk; this.followDragBadge(); }
     b.hf.clear();
     if ((!b.items[i] || !b.full) && b.nbOf[i]) this.drawFlames(b.hf, i, b.nbOf[i]);
+  }
+  // sade modda parmağın altındaki karenin rozeti sürüklenen makinenin sağ üst köşesinde durur
+  followDragBadge() {
+    const b = this.dragB; if (!b || !b.hb || !this.drag) return;
+    const gh = this.drag.ghost, s = this.cell;
+    b.hb.setPosition(gh.x + s * 0.38, gh.y - s * 0.4);
   }
   drawFlames(g, i, n) {
     const p = this.cellCenter(i), s = this.cell;
