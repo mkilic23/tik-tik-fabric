@@ -147,34 +147,47 @@ export function drawMachine(scene, type, s, withShadow = true) {
     k.blades = blades;
     tick = (dt, sp) => { blades.rotation += dt * 0.012 * sp; };
   } else if (type === 'auto') {
-    // Otomaton: alçak yuvarlak taban (disk) + iki parçalı robot kolu + ucunda anahtar pençesi; kol ok yönüne uzanır
-    const cy = s * 0.12, R = s * 0.36;
-    g.fillStyle(B.dark, 1).fillEllipse(0, cy + dep, R * 2, R * 1.1);
-    g.fillStyle(B.mid, 1).fillEllipse(0, cy, R * 2, R * 1.1);
-    g.fillStyle(B.base, 1).fillEllipse(0, cy - s * 0.02, R * 1.8, R * 0.9);
-    g.fillStyle(B.hi, 0.45).fillEllipse(-R * 0.3, cy - s * 0.07, R * 0.9, R * 0.3);
-    g.fillStyle(0x10162a, 1).fillCircle(0, cy - s * 0.04, s * 0.1);   // omuz yuvası
-    const arm = scene.add.container(0, cy - s * 0.04);
+    // Otomaton: geniş disk taban + kısa silindir gövde (göz ekranı) + kalın iki parçalı kol ve anahtar pençesi.
+    // Kol yerelde hep SAĞA çizilir; kol container'ı yön açısıyla döner, göz ekranı dönmez.
+    const by = s * 0.24, bw = s * 0.7;
+    g.fillStyle(0x6e4fb0, 1).fillEllipse(0, by + dep, bw, s * 0.26);
+    g.fillStyle(0xb48cff, 1).fillEllipse(0, by, bw, s * 0.26);
+    g.fillStyle(B.hi, 0.5).fillEllipse(-bw * 0.15, by - s * 0.04, bw * 0.45, s * 0.07);
+    // gövde: kısa silindir
+    const cw = s * 0.42, ch = s * 0.34, cy0 = by - ch;
+    g.fillStyle(B.dark, 1).fillRoundedRect(-cw / 2, cy0 + dep, cw, ch, s * 0.08);
+    g.fillStyle(B.mid, 1).fillRoundedRect(-cw / 2, cy0, cw, ch, s * 0.08);
+    g.fillStyle(B.base, 1).fillRoundedRect(-cw / 2 + s * 0.02, cy0 + s * 0.02, cw - s * 0.04, ch * 0.75, s * 0.06);
+    g.fillStyle(B.mid, 1).fillEllipse(0, cy0, cw, s * 0.1);
+    g.fillStyle(B.hi, 1).fillEllipse(0, cy0 - s * 0.01, cw * 0.9, s * 0.08);
+    // göz ekranı (dönmez)
+    const eye = scene.add.graphics();
+    eye.fillStyle(0x10162a, 1).fillRoundedRect(-s * 0.12, cy0 + ch * 0.3, s * 0.24, s * 0.12, s * 0.03);
+    eye.fillStyle(0x5fd38a, 1).fillCircle(-s * 0.04, cy0 + ch * 0.3 + s * 0.06, s * 0.03).fillCircle(s * 0.05, cy0 + ch * 0.3 + s * 0.06, s * 0.03);
+    // kol: omuz gövdenin üstünde, hep sağa
+    const arm = scene.add.container(0, cy0 + s * 0.02);
     const ag = scene.add.graphics();
-    const L1 = s * 0.2, L2 = s * 0.17, th = s * 0.085;
-    // 1. parça (yukarı-dışa), dirsek, 2. parça (dışa), pençe
-    ag.fillStyle(B.dark, 1).fillRoundedRect(-th / 2, -L1 - th / 2 + dep * 0.5, th, L1 + th, th / 2);
-    ag.fillStyle(B.hi, 1).fillRoundedRect(-th / 2, -L1 - th / 2, th, L1 + th, th / 2);
-    ag.fillStyle(B.mid, 1).fillCircle(0, -L1, th * 0.75);
-    ag.fillStyle(B.dark, 1).fillRoundedRect(0, -L1 - th / 2 + dep * 0.5, L2 + th / 2, th, th / 2);
-    ag.fillStyle(B.hi, 1).fillRoundedRect(0, -L1 - th / 2, L2 + th / 2, th, th / 2);
-    // anahtar pençesi (C biçimli ağız)
-    const px = L2 + th * 0.6, py = -L1, pr = s * 0.075;
-    ag.fillStyle(0xc9ced8, 1).fillCircle(px, py, pr);
-    ag.fillStyle(0x10162a, 1).fillRect(px + pr * 0.1, py - pr * 0.38, pr * 1.1, pr * 0.76);
-    ag.lineStyle(Math.max(1, s * 0.015), 0x5a6070, 1).strokeCircle(px, py, pr);
-    ag.fillStyle(0x10162a, 1).fillCircle(0, 0, s * 0.045);
+    const th = s * 0.12, ex = s * 0.17, ey = -s * 0.1, hx = s * 0.33;
+    const seg = (x1, y1, x2, y2) => {
+      const a = Math.atan2(y2 - y1, x2 - x1), len = Math.hypot(x2 - x1, y2 - y1), px = -Math.sin(a) * th / 2, py = Math.cos(a) * th / 2;
+      ag.fillStyle(B.dark, 1).fillPoints([{ x: x1 + px, y: y1 + py + dep * 0.5 }, { x: x2 + px, y: y2 + py + dep * 0.5 }, { x: x2 - px, y: y2 - py + dep * 0.5 }, { x: x1 - px, y: y1 - py + dep * 0.5 }] as any, true);
+      ag.fillStyle(B.base, 1).fillPoints([{ x: x1 + px, y: y1 + py }, { x: x2 + px, y: y2 + py }, { x: x2 - px, y: y2 - py }, { x: x1 - px, y: y1 - py }] as any, true);
+      void len;
+    };
+    seg(0, 0, ex, ey); seg(ex, ey, hx, 0);
+    ag.fillStyle(B.hi, 1).fillCircle(0, 0, th * 0.55).fillCircle(ex, ey, th * 0.55);
+    ag.fillStyle(B.dark, 1).fillCircle(0, 0, th * 0.22).fillCircle(ex, ey, th * 0.22);
+    // anahtar pençesi (0.2 hücre, C biçimli ağız sağa açık)
+    const pr = s * 0.1, px0 = hx + pr * 0.7;
+    ag.fillStyle(0xc9ced8, 1).fillCircle(px0, 0, pr);
+    ag.fillStyle(0x10162a, 1).fillRect(px0 + pr * 0.05, -pr * 0.36, pr * 1.05, pr * 0.72);
+    ag.lineStyle(Math.max(1, s * 0.015), 0x5a6070, 1).strokeCircle(px0, 0, pr);
     arm.add(ag);
-    parts.push(arm);
+    parts.push(eye, arm);
     k.arm = arm;
-    // kol ok yönüne bakar; f = uzanma (1 normal, 1.25 tamir ederken)
+    // yön: 0 yukarı, 1 sağ, 2 aşağı, 3 sol; f = uzanma (1 normal, 1.3 tamir ederken)
     k.armDir = 1; k.armF = 1;
-    k.setArm = (d, f = k.armF) => { k.armDir = d; k.armF = f; arm.angle = d === 0 ? -90 : d === 2 ? 90 : 0; arm.scaleX = (d === 3 ? -1 : 1) * f; arm.scaleY = f; };
+    k.setArm = (d, f = k.armF) => { k.armDir = d; k.armF = f; arm.angle = [-90, 0, 90, 180][d]; arm.scaleX = f; arm.scaleY = 1; };
   }
   k.add(parts);
   k.tick = tick;

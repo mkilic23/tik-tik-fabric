@@ -661,30 +661,50 @@ export class Build extends Phaser.Scene {
       g.fillStyle(T.cell, 1).fillRoundedRect(x, y + 2 * D, w, w - 2 * D, rr);
       if (T.cellLine) g.lineStyle(1.5 * D, T.cellLine, state.theme === 'light' ? 0.15 : 0.3).strokeRoundedRect(x, y, w, w, rr);
       g.fillStyle(T.cellHi, 0.5).fillRoundedRect(x + w * 0.2, y + w - 4 * D, w * 0.6, 2 * D, 1 * D);
+    }
+    // sabit kareler en son: ana hat kablosu komşu karelerin üstüne taşabilsin
+    for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const tt = this.tileAt(r * COLS + c);
-      if (tt) this.drawTile(g, tt, x, y, w, rr);
+      if (tt) this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]
       .forEach(([x, y]) => rivet(g, x, y, 3.5 * D));
   }
-  // sabit kare zemini (makinenin çevresinden görünür) + sol alt köşede 14D ikon; hepsi sabit
+  // sabit kare: zemin deseni (ızgarada) + makinenin ÜSTÜNDE köşe parantezleri ve sol altta koyu daire içinde ikon; hepsi sabit
   drawTile(g, t, x, y, w, rr) {
+    const col = TILES[t].color, gap = Math.max(2, this.cell * 0.04);
     if (t === 'cool') {
-      g.fillStyle(0x9fd8ff, 0.25).fillRoundedRect(x, y, w, w, rr);
+      g.fillStyle(0x9fd8ff, 0.4).fillRoundedRect(x, y, w, w, rr);
       const k = w * 0.16;   // köşelerde kırağı üçgenleri
-      g.fillStyle(0xffffff, 0.55);
+      g.fillStyle(0xffffff, 0.6);
       g.fillTriangle(x + 3 * D, y + 3 * D, x + 3 * D + k, y + 3 * D, x + 3 * D, y + 3 * D + k);
       g.fillTriangle(x + w - 3 * D, y + 3 * D, x + w - 3 * D - k, y + 3 * D, x + w - 3 * D, y + 3 * D + k);
       g.fillTriangle(x + w - 3 * D, y + w - 3 * D, x + w - 3 * D - k, y + w - 3 * D, x + w - 3 * D, y + w - 3 * D - k);
     } else if (t === 'hot') {
+      g.fillStyle(0x8a2a22, 0.4).fillRoundedRect(x, y, w, w, rr);
       for (let n = 1; n <= 3; n++) g.fillStyle(0x8a2a22, 0.9).fillRect(x + w * 0.1, y + w * n / 4 - 1.5 * D, w * 0.8, 3 * D);
-      [[0.3, 0.37], [0.7, 0.37], [0.45, 0.62], [0.8, 0.62]].forEach(([a, b]) => g.fillStyle(0xff8a3c, 0.9).fillCircle(x + w * a, y + w * b, 2.5 * D));
+      // korlar kenar şeridinde (dış %15): makinenin yanından görünür
+      [[0.07, 0.3], [0.93, 0.45], [0.07, 0.7], [0.93, 0.8], [0.4, 0.07], [0.7, 0.93]].forEach(([a, b]) => g.fillStyle(0xff8a3c, 1).fillCircle(x + w * a, y + w * b, 2.8 * D));
     } else if (t === 'main') {
-      g.fillStyle(0x4fd6e0, 0.6).fillRect(x - 2 * D, y + w / 2 - 3 * D, w + 4 * D, 6 * D);
-      g.fillStyle(0x1f8a93, 0.8).fillRect(x - 2 * D, y + w / 2 + 2 * D, w + 4 * D, 1.5 * D);
+      g.fillStyle(0x4fd6e0, 0.4).fillRoundedRect(x, y, w, w, rr);
+      // kablo ızgara aralığına taşar; uçlarda konnektör kutuları
+      const cy = y + w / 2, x0 = x - gap * 2 - 4 * D, x1 = x + w + gap * 2 + 4 * D;
+      g.fillStyle(0x0b0f1c, 0.6).fillRect(x0, cy - 4 * D, x1 - x0, 8 * D);
+      g.fillStyle(0x4fd6e0, 1).fillRect(x0, cy - 3 * D, x1 - x0, 6 * D);
+      [x0, x1].forEach(cx => g.fillStyle(0x1f8a93, 1).fillRoundedRect(cx - 4 * D, cy - 5 * D, 8 * D, 10 * D, 2 * D).lineStyle(1.5 * D, 0x0b0f1c, 1).strokeRoundedRect(cx - 4 * D, cy - 5 * D, 8 * D, 10 * D, 2 * D));
     }
-    if (!this.tileK) this.tileK = this.add.container(0, 0).setDepth(8);
-    this.tileK.add(this.add.text(x + 3 * D, y + w - 3 * D, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0, 1));
+    if (!this.tileK) this.tileK = this.add.container(0, 0).setDepth(26);
+    const top = this.add.graphics(), L = this.cell * 0.22, th = 3 * D;
+    // köşe parantezleri (tam çerçeve değil: durum çerçevelerinden ayrı bir dil)
+    top.fillStyle(col, 1);
+    [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + w, 1, -1], [x + w, y + w, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+      top.fillRect(sx > 0 ? cx : cx - L, sy > 0 ? cy : cy - th, L, th);
+      top.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - L, th, L);
+    });
+    const ix = x + 12 * D, iy = y + w - 12 * D;
+    top.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
+    this.tileK.add(top);
+    this.tileK.add(this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0.5));
   }
   tileInfo(t) {
     const T0 = TILES[t];
