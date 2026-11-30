@@ -745,7 +745,7 @@ export class Menu extends Phaser.Scene {
     const W = this.W, H = this.H;
     const k = this.add.container(0, 0).setDepth(300);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.7).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 340 * D), U = Math.min(cw * 1.45, H * 0.6), AH = 140 * D, ch = (this.devOpen ? U : U * 0.8) + AH, cx = W / 2, y0 = Math.max(8 * D, H * 0.45 - ch / 2), cy = y0 + ch / 2;   // AH: Erişilebilirlik satırı
+    const cw = Math.min(W - this.pad * 2, 340 * D), U = Math.min(cw * 1.45, H * 0.6), AH = 162 * D, ch = (this.devOpen ? U : U * 0.8) + AH, cx = W / 2, y0 = Math.max(8 * D, H * 0.45 - ch / 2), cy = y0 + ch / 2;   // AH: Erişilebilirlik satırı
     const g = this.add.graphics();
     g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
     g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
@@ -756,8 +756,9 @@ export class Menu extends Phaser.Scene {
     const ib = Math.min(cw * 0.2, 70 * D), iy = y0 + U * 0.245, icons = [];
     icons.push(...setToggles(this, cx, iy, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); re(); sfx.tap(); }));
     // ♿ Erişilebilirlik: Kolay, Renk körü, Solak (açık yeşil + ✓, kapalı gri) + son değişenin 2 sn önizlemesi
-    const ay = iy + ib / 2 + 22 * D;
-    icons.push(this.add.text(cx, ay, 'Erişilebilirlik', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#c9bde8' }).setOrigin(0.5));
+    const sepY = iy + ib / 2 + 14 * D, ay = sepY + 14 * D + 7 * D;
+    const sep = this.add.graphics(); sep.fillStyle(0xffffff, 0.2).fillRect(cx - cw * 0.38, sepY, cw * 0.76, 1 * D);
+    icons.push(sep, this.add.text(cx, ay, 'Erişilebilirlik', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#e8dcc8' }).setOrigin(0.5));
     const ab = 64 * D, aby = ay + 14 * D + ab / 2;
     [['easy', 'Kolay'], ['cb', 'Renk körü'], ['left', 'Solak']].forEach(([key, lab], i) => {
       const x = cx + (i - 1) * ab * 1.45, on = !!SET[key];
@@ -779,7 +780,7 @@ export class Menu extends Phaser.Scene {
       icons.push(c, lt);
     });
     // canlı önizleme şeridi (2 sn, sonra 150 ms'de kaybolur)
-    if (this.a11yLast) { const key = this.a11yLast; this.a11yLast = null; this.time.delayedCall(0, () => this.a11yPreview(key, cx, aby + ab / 2 + 30 * D, cw * 0.8)); }
+    if (this.a11yLast) { const key = this.a11yLast; this.a11yLast = null; this.time.delayedCall(0, () => this.a11yPreview(key, cx, aby + ab / 2 + 38 * D, cw * 0.8)); }
     // bildirim: Kapalı | Açık anahtarı
     const ny = y0 + U * 0.4 + AH, sw = cw * 0.36, sh = Math.min(38 * D, U * 0.08);
     const nt = this.add.text(cx - cw * 0.38, ny, '🔔 Bildirim', { fontFamily: FONT, fontSize: Math.round(cw * 0.06) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
@@ -817,7 +818,7 @@ export class Menu extends Phaser.Scene {
       });
       dev.push(reset, test);
     }
-    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.44', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
+    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.80', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
     ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.openSettings(); } });
     const close = makeButton(this, cx, y0 + AH + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
     k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, ...dev, ver, close]);
