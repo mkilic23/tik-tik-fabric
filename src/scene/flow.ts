@@ -283,7 +283,7 @@ export class FlowPart {
     const tt = LEVELS[state.round].task.type;
     META.taskSeen = META.taskSeen || {};
     if (!META.taskSeen[tt]) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
-    state.goalHitT = null; state.keepGoing = null;   // hedef tutunca görev seçimi
+    state.goalHitT = null; state.keepGoing = null; state.contUsed = false;   // hedef tutunca görev seçimi; Devam et levelde 1 kez
     state.goldI = -1; state.goldLeft = 0; state.goldT = LEVELS[state.round].gold ? LEVELS[state.round].gold * 0.5 : null;   // 3. yıldız görevi sayaçları
     state.boomT = this.boomDelay();
     // her makine biraz farklı ısınır, böylece uyarılar aynı anda gelmez
@@ -328,7 +328,7 @@ export class FlowPart {
       const R = state.result, n = state.round;
       // süre yıldızı hedefin tutulduğu ana göre (göreve devam etmek onu kaybettirmez)
       // "Hepsini koy" kullanıldıysa süre yıldızı yok (level en fazla 2 yıldız)
-      R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar && state.helpAuto !== n;
+      R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar && state.helpAuto !== n && !state.contUsed;   // Devam et: süre yıldızı gider
       R.starTask = taskState(LEVELS[n].task, state.task).ok && !state.task.boomed;
       R.nearBoom = !!state.task.boomed;
       // hedefe varış süresi ve level rekoru
@@ -427,7 +427,7 @@ export class FlowPart {
       smoke.explode(18, cx, cy);
       this.gridG.setAlpha(0.5);
       this.boomRoof();
-      this.time.delayedCall(1500, () => this.showDialog(STORY.boom, () => this.showResult(), { soot: true }));
+      this.time.delayedCall(1500, () => this.showDialog(META.cos && META.cos.boom === 'confetti' ? ['Eyvah… ama güzel!'] : STORY.boom, () => this.showResult(), { soot: true }));
     });
   }
 
@@ -444,6 +444,15 @@ export class FlowPart {
     this.add.graphics().setDepth(4).fillStyle(bgc, 1).fillRect(fa.x - 3 * D, fa.y - 3 * D, fa.w + 6 * D, roofY - fa.y + 3 * D)
       .lineStyle(2.5 * D, 0x8a90a6, 1).beginPath().moveTo(fa.x, roofY).lineTo(fa.x + fa.w * 0.25, roofY - 4 * D).lineTo(fa.x + fa.w * 0.5, roofY + 2 * D).lineTo(fa.x + fa.w * 0.75, roofY - 5 * D).lineTo(fa.x + fa.w, roofY).strokePath();
     this.tweens.add({ targets: roof, y: -fa.h * 2, x: roof.x - fa.w * 0.6, angle: -40, duration: 400, ease: 'Back.easeIn', onComplete: () => roof.destroy() });
+    if (META.cos && META.cos.boom === 'confetti') {   // 🎉 Konfeti: vidalar yerine 18 renkli parça, dönerek düşer
+      const cols = [0xff7ab8, 0x4fd6e0, 0xffd84a, 0x5fd38a];
+      for (let k = 0; k < 18; k++) {
+        const p = this.add.rectangle(fa.x + fa.w * (0.15 + 0.04 * k), roofY, 6 * D, 10 * D, cols[k % 4]).setDepth(96);
+        const vx = (k - 8.5) * 16 * D, vy = -(240 + (k * 37 % 5) * 40) * D, gy = 900 * D, x0 = p.x, y0 = p.y, o = { t: 0 };
+        this.tweens.add({ targets: o, t: 1, duration: 900, onUpdate: () => { p.setPosition(x0 + vx * o.t, y0 + vy * o.t + gy * o.t * o.t / 2); p.angle = o.t * 720 * (k % 2 ? 1 : -1); }, onComplete: () => p.destroy() });
+      }
+      return;
+    }
     for (let k = 0; k < 6; k++) {
       const p = this.add.graphics().setDepth(96).setPosition(fa.x + fa.w * (0.2 + 0.12 * k), roofY);
       const r = (5 + (k % 3) * 2) * D;

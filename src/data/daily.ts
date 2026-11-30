@@ -89,14 +89,14 @@ export function dailyFinish(META, stars, key = dayKey()) {
   d.best = nb; d.played = true;
   META.scrap += scrap;
   // 📅 günün ilk vardiyası: seri ilerler, takvimdeki o günün ödülü verilir (7. gün büyük sandık)
-  let dot = false, day = 0, reward = null, got = [];
+  let dot = false, day = 0, reward = null, got: any = [];
   if (d.last !== key) {
     d.streak = d.last === prevKey(key) ? (d.streak || 0) + 1 : 1;
     d.last = key; dot = true;
     day = streakDots(d.streak); reward = CALENDAR[day - 1];
     got = giveReward(META, reward);
   }
-  return { scrap, dot, day, reward, got, chest: day === 7, streak: d.streak, best: nb };
+  return { scrap, dot, day, reward, got, piece: got.piece || null, chest: day === 7, streak: d.streak, best: nb };
 }
 // noktalarda gösterilecek dolu sayısı (7'lik tur)
 export function streakDots(streak) { return streak <= 0 ? 0 : ((streak - 1) % 7) + 1; }

@@ -5,11 +5,13 @@ import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, drawCbEye, drawGear, drawMachine, drawTurtle, leftHandIcon, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
-import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
+import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayKey, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { TILES } from '../data/machines';
 import { CYAN, drawBigChest, drawCalendar, drawCalStrip } from './dailyui';
-import { mapChest } from '../data/rewards';
-import { C, D, FONT, THEMES, T, applyPal } from '../theme';
+import { COSMETICS, PACK_COST, WRENCH_COST, buyCos, cosState, dailyOffer, mapChest } from '../data/rewards';
+import { drawCosArt, drawPieces } from './cosui';
+import { drawWrench } from './wrench';
+import { C, D, FONT, PAL, THEMES, T, applyPal } from '../theme';
 import { DialogPart } from './dialog';
 import { alertCard, artClear, artNoLives, artScrap } from '../alert';
 
@@ -849,7 +851,7 @@ export class Menu extends Phaser.Scene {
       });
       dev.push(reset, test);
     }
-    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.80', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
+    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.81', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
     ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.openSettings(); } });
     const close = makeButton(this, cx, y0 + AH + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
     k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, ...dev, ver, close]);
@@ -1161,33 +1163,177 @@ export class Menu extends Phaser.Scene {
   pageShop() {
     const W = this.W, H = this.H, pad = this.pad;
     this.pageBg(0x5a3fb0, 0x2e2270);
-    let y = this.header('Dükkan') + 16 * D;
-    const fs = Math.round(Math.min(W * 0.04, 16 * D)), fsS = Math.round(fs * 0.86);
-    y = this.scrapChip(y);
-    this.add.text(W / 2, y, 'Level geçtikçe hurda kazanırsın. Yükseltmeler kalıcıdır.', { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: '#c9bde8', align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5, 0);
-    y += fs * 2.2;
-    const g = this.add.graphics();
-    const keys = Object.keys(UPG), gap = 12 * D;
-    const rh = Math.min(96 * D, (H - this.barH - y - 16 * D - gap * (keys.length - 1)) / keys.length);
-    keys.forEach(key => {
+    const top = this.header('Dükkan'), bot = H - this.barH;
+    const sc = this.add.container(0, 0), A = (o) => { sc.add(o); return o; };
+    // kaydırırken ya da görünüm dışında dokunma sayılmaz
+    const tap = (fn) => () => { const p = this.input.activePointer; if ((this.drag && this.drag.moved) || p.y < top || p.y > bot) return; fn(); };
+    const btn = (x, y, w, h, label, style, fn) => A(makeButton(this, x, y, w, h, label, style, tap(fn)));
+    const txt = (x, y, s, size, color = '#ffffff', o: any = {}) => A(this.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, o)));
+    const g = A(this.add.graphics());
+    const card = (x, y, w, h, edge = 0xe0b450) => {
+      g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y + 5 * D, w, h, 16 * D);
+      g.fillStyle(0x3a2760, 1).fillRoundedRect(x, y, w, h, 16 * D);
+      g.lineStyle(2.5 * D, edge, 1).strokeRoundedRect(x, y, w, h, 16 * D);
+    };
+    // raf başlığı: pirinç tabela (28D)
+    const shelf = (y, title) => {
+      y += 12 * D;
+      const tw = Math.min(W * 0.62, 240 * D), th = 28 * D;
+      g.fillStyle(0x9a7424, 1).fillRoundedRect(W / 2 - tw / 2, y + 3 * D, tw, th, 9 * D);
+      g.fillStyle(0xd9a441, 1).fillRoundedRect(W / 2 - tw / 2, y, tw, th, 9 * D);
+      g.fillStyle(0xffffff, 0.25).fillRoundedRect(W / 2 - tw / 2 + 6 * D, y + 3 * D, tw - 12 * D, 5 * D, 3 * D);
+      [-1, 1].forEach(s2 => g.fillStyle(0x7a4a1a, 1).fillCircle(W / 2 + s2 * (tw / 2 - 10 * D), y + th / 2, 3 * D));
+      txt(W / 2, y + th / 2, title, 15 * D, '#ffffff', { stroke: '#5a3a08', strokeThickness: 4 * D }).setOrigin(0.5);
+      return y + th + 10 * D;
+    };
+    let y = top + 14 * D;
+    // hurda hapı
+    const ch = Math.min(46 * D, H * 0.06), cw = Math.min(W * 0.5, 200 * D);
+    g.fillStyle(0x1a1030, 1).fillRoundedRect(W / 2 - cw / 2, y + 3 * D, cw, ch, ch / 2);
+    g.fillStyle(0xf6ecdb, 1).fillRoundedRect(W / 2 - cw / 2, y, cw, ch, ch / 2);
+    txt(W / 2, y + ch / 2, `🔩 ${META.scrap} hurda`, ch * 0.45, '#3a2760').setOrigin(0.5);
+    y += ch + 4 * D;
+    const c = cosState(META), fw = W - pad * 2;
+
+    // 1) günün teklifi: tek geniş kart, "Bugün" şeridi, eski fiyat çizili + yeni fiyat (geri sayım yok)
+    const off = dailyOffer(META, dayKey());
+    if (off) {
+      y = shelf(y, 'Günün teklifi');
+      const h = 104 * D, cs = COSMETICS[off.id];
+      card(pad, y, fw, h);
+      g.fillStyle(0xffd84a, 1).fillRoundedRect(pad, y, 64 * D, 22 * D, { tl: 16 * D, tr: 0, bl: 0, br: 10 * D });
+      txt(pad + 32 * D, y + 11 * D, 'Bugün', 12 * D, '#3a2205').setOrigin(0.5);
+      A(drawCosArt(this, off.id, 78 * D).setPosition(pad + 60 * D, y + h / 2 + 8 * D));
+      const tx = pad + 112 * D;
+      txt(tx, y + h * 0.34, cs.name, 17 * D).setOrigin(0, 0.5);
+      const old = txt(tx, y + h * 0.66, `${cs.cost} 🔩`, 14 * D, '#a898c8').setOrigin(0, 0.5);
+      g.lineStyle(2 * D, 0xe0564a, 1).lineBetween(tx - 2 * D, y + h * 0.66, tx + old.width + 2 * D, y + h * 0.66);
+      btn(W - pad - 56 * D, y + h / 2, 92 * D, 44 * D, `${off.price} 🔩`, META.scrap >= off.price ? BTN_GO : BTN_OFF, () => this.buyCosAsk(off.id, off.price));
+      y += h + 6 * D;
+    }
+
+    // 2) güçlendiriciler: ❄ / ⏱ / 🔧 + geniş Paket kartı
+    y = shelf(y, 'Güçlendiriciler');
+    const items = [
+      { k: 'cool', icon: BOOST.cool.icon, n: META.boost.cool || 0, cost: BOOST.cool.cost },
+      { k: 'time', icon: BOOST.time.icon, n: META.boost.time || 0, cost: BOOST.time.cost },
+      { k: 'wrench', icon: '', n: META.wrench || 0, cost: WRENCH_COST },
+    ];
+    const bw3 = (fw - 16 * D) / 3, bh3 = 116 * D;
+    items.forEach((it, i) => {
+      const x = pad + i * (bw3 + 8 * D);
+      card(x, y, bw3, bh3, 0x5b3fa0);
+      if (it.k === 'wrench') A(drawWrench(this, 34 * D, true).setPosition(x + bw3 / 2, y + 36 * D));
+      else { g.fillStyle(0x1a1030, 1).fillCircle(x + bw3 / 2, y + 36 * D, 22 * D); txt(x + bw3 / 2, y + 36 * D, it.icon, 24 * D).setOrigin(0.5); }
+      A(badge(this, x + bw3 / 2 + 22 * D, y + 18 * D, `x${it.n}`, 12 * D, 0x2e8a52).setText(`x${it.n}`));
+      btn(x + bw3 / 2, y + bh3 - 28 * D, bw3 - 16 * D, 36 * D, `${it.cost} 🔩`, META.scrap >= it.cost ? BTN_GO : BTN_OFF, () => this.buyItem(it.k, it.cost));
+    });
+    y += bh3 + 10 * D;
+    // paket: üç ikon iç içe, "8 🔩", küçük "−1" rozeti
+    const ph = 76 * D;
+    card(pad, y, fw, ph);
+    // paket = her güçlendiriciden 1 (3 x 3 🔩 yerine 8 🔩)
+    [BOOST.cool.icon, BOOST.time.icon, BOOST.cash.icon].forEach((ic, i) => {
+      const x = pad + 36 * D + i * 26 * D, yy = y + ph / 2;
+      g.fillStyle(0x1a1030, 1).fillCircle(x, yy, 20 * D); g.lineStyle(2 * D, 0xe0b450, 1).strokeCircle(x, yy, 20 * D);
+      txt(x, yy, ic, 20 * D).setOrigin(0.5);
+    });
+    txt(pad + 124 * D, y + ph / 2, 'Paket', 17 * D).setOrigin(0, 0.5);
+    const pb = btn(W - pad - 56 * D, y + ph / 2, 92 * D, 44 * D, `${PACK_COST} 🔩`, META.scrap >= PACK_COST ? BTN_GO : BTN_OFF, () => this.buyItem('pack', PACK_COST));
+    A(badge(this, pb.x + 40 * D, pb.y - 22 * D, '−1', 11 * D, 0xe0564a).setText('−1'));
+    y += ph + 6 * D;
+
+    // 3) kozmetik: 2 sütun kart; durum rozeti Açık / Takılı ✓ / parça göstergesi
+    y = shelf(y, 'Kozmetik');
+    const ids = Object.keys(COSMETICS), cw2 = (fw - 10 * D) / 2, chh = 176 * D;
+    ids.forEach((id, i) => {
+      const cs = COSMETICS[id], x = pad + (i % 2) * (cw2 + 10 * D), yy = y + Math.floor(i / 2) * (chh + 10 * D);
+      const own = !!c.own[id], on = own && c[cs.kind] === id;
+      card(x, yy, cw2, chh, on ? 0x5fd38a : 0x5b3fa0);
+      g.fillStyle(0x1a1030, 0.7).fillRoundedRect(x + 10 * D, yy + 10 * D, cw2 - 20 * D, 86 * D, 12 * D);
+      A(drawCosArt(this, id, 80 * D).setPosition(x + cw2 / 2, yy + 54 * D));
+      const z = A(this.add.zone(x + cw2 / 2, yy + 53 * D, cw2 - 20 * D, 86 * D).setInteractive());
+      z.on('pointerup', tap(() => { sfx.tap(); this.cosPreview(id); }));
+      txt(x + cw2 / 2, yy + 110 * D, cs.name, 14 * D).setOrigin(0.5);
+      const by = yy + chh - 28 * D;
+      if (on) {
+        btn(x + cw2 / 2, by, cw2 - 24 * D, 36 * D, 'Takılı ✓', BTN_GO, () => this.equipCos(id, false));
+      } else if (own) {
+        A(badge(this, x + cw2 - 26 * D, yy + 16 * D, 'Açık', 11 * D, 0x2e8a52).setText('Açık'));
+        btn(x + cw2 / 2, by, cw2 - 24 * D, 36 * D, 'Tak', BTN_BRASS, () => this.equipCos(id, true));
+      } else {
+        const n = c.parts[id] || 0;
+        if (n > 0) A(drawPieces(this, id, n, 14 * D).setPosition(x + 32 * D, yy + 40 * D));
+        btn(x + cw2 / 2, by, cw2 - 24 * D, 36 * D, `${cs.cost} 🔩`, META.scrap >= cs.cost ? BTN_GO : BTN_OFF, () => this.buyCosAsk(id, cs.cost));
+      }
+    });
+    y += Math.ceil(ids.length / 2) * (chh + 10 * D);
+
+    // 4) Atölye yükseltmeleri
+    y = shelf(y, 'Atölye yükseltmeleri');
+    const fs = Math.round(Math.min(W * 0.04, 16 * D)), fsS = Math.round(fs * 0.86), rh = 84 * D;
+    Object.keys(UPG).forEach(key => {
       const u = UPG[key], lv = META.lv[key], max = u.cost.length, full = lv >= max;
-      g.fillStyle(0x000000, 0.35).fillRoundedRect(pad, y + 5 * D, W - pad * 2, rh, 18 * D);
-      g.fillStyle(0x3a2760, 1).fillRoundedRect(pad, y, W - pad * 2, rh, 18 * D);
-      g.lineStyle(2.5 * D, full ? 0x5fd38a : 0xe0b450, 1).strokeRoundedRect(pad, y, W - pad * 2, rh, 18 * D);
+      card(pad, y, fw, rh, full ? 0x5fd38a : 0xe0b450);
       const ir = rh * 0.3;
       g.fillStyle(0x1a1030, 1).fillCircle(pad + 14 * D + ir, y + rh / 2, ir);
-      this.add.text(pad + 14 * D + ir, y + rh / 2, ({ money: '🐷', place: '➕', shield: '🛡', offer: '🏪' })[key] || '⚙', { fontFamily: FONT, fontSize: Math.round(ir * 1.0) + 'px' }).setOrigin(0.5);
+      txt(pad + 14 * D + ir, y + rh / 2, ({ money: '🐷', place: '➕', shield: '🛡', offer: '🏪' })[key] || '⚙', ir).setOrigin(0.5);
       const tx = pad + 28 * D + ir * 2;
-      this.add.text(tx, y + rh * 0.3, u.name + '  ' + '●'.repeat(lv) + '○'.repeat(max - lv), { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
+      txt(tx, y + rh * 0.3, u.name + '  ' + '●'.repeat(lv) + '○'.repeat(max - lv), fs).setOrigin(0, 0.5);
       const bw = Math.min(100 * D, W * 0.25), bx = W - pad - 12 * D - bw / 2;
-      this.add.text(tx, y + rh * 0.66, u.desc, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: '#c9bde8', wordWrap: { width: bx - bw / 2 - tx - 8 * D } }).setOrigin(0, 0.5);
-      if (full) this.add.text(bx, y + rh / 2, 'Tam ✓', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#7fe3a5' }).setOrigin(0.5);
-      else {
-        const c = u.cost[lv], can = META.scrap >= c;
-        makeButton(this, bx, y + rh / 2, bw, Math.min(44 * D, rh * 0.5), `${c} 🔩`, can ? BTN_GO : BTN_OFF, () => this.buyUpg(key));
-      }
-      y += rh + gap;
+      txt(tx, y + rh * 0.66, u.desc, fsS, '#c9bde8', { fontStyle: '500', wordWrap: { width: bx - bw / 2 - tx - 8 * D } }).setOrigin(0, 0.5);
+      if (full) txt(bx, y + rh / 2, 'Tam ✓', fs, '#7fe3a5').setOrigin(0.5);
+      else { const cst = u.cost[lv]; btn(bx, y + rh / 2, bw, Math.min(44 * D, rh * 0.5), `${cst} 🔩`, META.scrap >= cst ? BTN_GO : BTN_OFF, () => this.buyUpg(key)); }
+      y += rh + 12 * D;
     });
+    // dikey kaydırma
+    const view = bot - top, contentH = y - top + 8 * D;
+    this.scrollBox = { k: sc, base: 0, min: -Math.max(0, contentH - view), max: 0 };
+    this.setScroll(this.shopScroll || 0);
+  }
+  // satın alma onayı: art = ürün resmi, satır = fiyat, düğme "Al"
+  buyCosAsk(id, price) {
+    const cs = COSMETICS[id];
+    if (META.scrap < price) { sfx.bad(); this.scrapAlert(price); return; }
+    alertCard(this, { title: cs.name, art: (sc, s) => drawCosArt(sc, id, s), line: `🔩 ${price}`, primary: 'Al', style: BTN_GO, onPrimary: (close) => {
+      if (!buyCos(META, id, price)) { close(); return; }
+      cosState(META)[cs.kind] = id; saveMeta(); close();
+      [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
+      this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
+    } });
+  }
+  buyItem(k, cost) {
+    if (META.scrap < cost) { sfx.bad(); this.scrapAlert(cost); return; }
+    META.scrap -= cost;
+    if (k === 'wrench') META.wrench = (META.wrench || 0) + 1;
+    else if (k === 'pack') ['time', 'cool', 'cash'].forEach(b => { META.boost[b] = (META.boost[b] || 0) + 1; });
+    else META.boost[k] = (META.boost[k] || 0) + 1;
+    saveMeta();
+    [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
+    this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
+  }
+  equipCos(id, on) {
+    const c = cosState(META), kind = COSMETICS[id].kind;
+    c[kind] = on ? id : (kind === 'skin' ? 'copper' : 'smoke');
+    saveMeta(); sfx.tap();
+    this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
+  }
+  // önizleme: görünümler 3 durumda (normal, ısınmış, kızgın); konfeti statik resim
+  cosPreview(id) {
+    const cs = COSMETICS[id];
+    alertCard(this, { title: cs.name, primary: 'Tamam', style: BTN_GO, onPrimary: (close) => close(), art: (sc, s) => {
+      if (cs.kind !== 'skin') return drawCosArt(sc, id, s);
+      const k = sc.add.container(0, 0), types = ['crank', 'press', 'mint'];
+      [[0.25, PAL.good], [0.75, 0xf08a3c], [1.0, PAL.bad]].forEach(([f, col]: any, i) => {
+        const x = (i - 1) * s * 0.92, m = drawMachine(sc, types[i], s * 0.62, true, id).setPosition(x, -s * 0.06);
+        const gg = sc.add.graphics(), bw = s * 0.62, bh = 7 * D, by = s * 0.36;
+        if (i === 2) gg.lineStyle(3 * D, PAL.bad, 1).strokeRoundedRect(x - s * 0.42, -s * 0.46, s * 0.84, s * 0.92, 10 * D);
+        gg.fillStyle(0x0b0f1c, 1).fillRoundedRect(x - bw / 2, by, bw, bh, bh / 2);
+        gg.fillStyle(col, 1).fillRoundedRect(x - bw / 2, by, bw * f, bh, bh / 2);
+        k.add([m, gg]);
+      });
+      return k;
+    } });
   }
 
   scrapChip(y) {

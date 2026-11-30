@@ -3,10 +3,17 @@ import { BODY, MACHINES } from './data/machines';
 import { C, D, FONT, PAL } from './theme';
 
 // ---------- çizim yardımcıları ----------
+// 🎨 kozmetik görünümler: sadece palet + küçük detay, siluet aynı. SKIN.id oyuncunun taktığı (copper = varsayılan)
+export const SKIN = { id: 'copper' };
+const SKINS = {
+  chrome:   { dark: 0x7e8aa0, mid: 0x9aa6b8, base: 0xc9d2de, hi: 0xffffff, riv: [0x3a4152, 0x5a6378, 0x9aa6b8] },
+  festival: { dark: 0x46277a, mid: 0x553088, base: 0x6a3fa0, hi: 0xffd84a, riv: [0x9a7424, 0xffd84a, 0xfff2b0] },
+};
+let RIV = null;
 export function rivet(g, x, y, r) {
-  g.fillStyle(C.brassDark, 1).fillCircle(x, y + r * 0.25, r);
-  g.fillStyle(C.brass, 1).fillCircle(x, y, r);
-  g.fillStyle(C.brassHi, 0.9).fillCircle(x - r * 0.3, y - r * 0.3, r * 0.4);
+  g.fillStyle(RIV ? RIV[0] : C.brassDark, 1).fillCircle(x, y + r * 0.25, r);
+  g.fillStyle(RIV ? RIV[1] : C.brass, 1).fillCircle(x, y, r);
+  g.fillStyle(RIV ? RIV[2] : C.brassHi, 0.9).fillCircle(x - r * 0.3, y - r * 0.3, r * 0.4);
 }
 export function gauge(g, x, y, r, m) {
   g.fillStyle(C.brassDark, 1).fillCircle(x, y + r * 0.08, r * 1.18);
@@ -22,8 +29,9 @@ export function gauge(g, x, y, r, m) {
 
 // ---------- makine çizimi ----------
 // Her tür ayrı siluet ve renkte; k.tick(dt, hız) türe özel hareketi oynatır.
-export function drawMachine(scene, type, s, withShadow = true) {
-  const m = MACHINES[type], B = BODY[type];
+export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
+  const m = MACHINES[type], A = BODY[type], SK = SKINS[skin], B = SK || A;
+  RIV = SK ? SK.riv : null;
   const k = scene.add.container(0, 0);
   const g = scene.add.graphics();
   const dep = s * 0.07;
@@ -64,8 +72,8 @@ export function drawMachine(scene, type, s, withShadow = true) {
     arm.fillStyle(C.copperDark, 1).fillCircle(R * 0.62, s * 0.012, s * 0.08);
     arm.fillStyle(C.copperHi, 1).fillCircle(R * 0.62, 0, s * 0.075);
     const hub = scene.add.graphics();
-    hub.fillStyle(C.brassDark, 1).fillCircle(0, cy + s * 0.01, s * 0.13);
-    hub.fillStyle(C.brass, 1).fillCircle(0, cy, s * 0.13);
+    hub.fillStyle(SK ? A.dark : C.brassDark, 1).fillCircle(0, cy + s * 0.01, s * 0.13);
+    hub.fillStyle(SK ? A.base : C.brass, 1).fillCircle(0, cy, s * 0.13);   // görünümde makinenin kendi rengi göbekte kalır
     parts.push(gear, arm, hub, label(0, cy, s * 0.15));
     tick = (dt, sp) => { arm.rotation += dt * 0.006 * sp; gear.rotation += dt * 0.0012 * sp; };
   } else if (type === 'press') {
@@ -138,7 +146,7 @@ export function drawMachine(scene, type, s, withShadow = true) {
       blades.fillStyle(0xdfe9ff, 1).fillTriangle(0, 0, a1.x, a1.y, a2.x, a2.y);
       blades.fillStyle(0xffffff, 0.35).fillTriangle(0, 0, a1.x, a1.y, a3.x, a3.y);
     }
-    blades.fillStyle(C.brass, 1).fillCircle(0, 0, s * 0.07);
+    blades.fillStyle(SK ? A.base : C.brass, 1).fillCircle(0, 0, s * 0.07);
     const cage = scene.add.graphics();
     cage.lineStyle(Math.max(1, s * 0.016), B.hi, 0.7);
     cage.strokeCircle(0, cy, R * 0.45); cage.strokeCircle(0, cy, R * 0.72);
@@ -235,6 +243,15 @@ export function drawMachine(scene, type, s, withShadow = true) {
     k.setCharge(0);
     parts.push(tube);
   }
+  // görünüm detayı: Krom ince dikey parlama şeridi, Festival altın şerit + 3 renkli nokta (sabit)
+  if (skin === 'chrome') { const o = scene.add.graphics(); o.fillStyle(0xffffff, 0.6).fillRoundedRect(-s * 0.26, -s * 0.06, s * 0.045, s * 0.36, s * 0.02); parts.push(o); }
+  if (skin === 'festival') {
+    const o = scene.add.graphics();
+    o.fillStyle(0xffd84a, 1).fillRect(-s * 0.2, s * 0.355, s * 0.4, s * 0.025);
+    [0xff7ab8, 0x4fd6e0, 0x5fd38a].forEach((c, i) => o.fillStyle(c, 1).fillCircle((i - 1) * s * 0.13, s * 0.3, s * 0.035));
+    parts.push(o);
+  }
+  RIV = null;
   k.add(parts);
   k.tick = tick;
   k.type = type;

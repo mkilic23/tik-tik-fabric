@@ -20,6 +20,7 @@ import { AutoPart } from './auto';
 import { FusePart } from './fuse';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
+import { ContPart } from './cont';
 import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel } from '../data/daily';
 
@@ -652,7 +653,7 @@ export class Build extends Phaser.Scene {
       if (ts.ok || ts.failed || state.keepGoing === false) { this.finishEarly(); return; }
       if (state.keepGoing == null && !this.mg) { this.askContinue(ts); return; }
     }
-    if (state.time <= 0) { state.time = 0; this.endRound(); }
+    if (state.time <= 0) { state.time = 0; if (this.canCont()) this.askCont(); else this.endRound(); }
   }
 
   chimneySmoke(dt) {
@@ -1105,7 +1106,7 @@ export class Build extends Phaser.Scene {
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart, WrenchPart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart, WrenchPart, ContPart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }

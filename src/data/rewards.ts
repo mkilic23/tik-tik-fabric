@@ -34,12 +34,12 @@ export function buyCos(META, id, price) {
 
 // ödül: { scrap, boost: {time,cool,cash}, inf (dk), wrench, piece }
 export function giveReward(META, r) {
-  const out = [];
+  const out: any = [];
   if (r.scrap) { META.scrap += r.scrap; out.push(`🔩 +${r.scrap}`); }
   if (r.boost) Object.keys(r.boost).forEach(k => { META.boost[k] = (META.boost[k] || 0) + r.boost[k]; out.push(`${BOOST[k].icon} +${r.boost[k]}`); });
   if (r.inf) { META.infUntil = Math.max(Date.now(), META.infUntil || 0) + r.inf * 60000; out.push(`❤️ ∞ ${r.inf} dk`); }
   if (r.wrench) { META.wrench = (META.wrench || 0) + r.wrench; out.push(`🔧 +${r.wrench}`); }
-  if (r.piece) { const p = givePiece(META); out.push(p.id ? `🧩 ${COSMETICS[p.id].name} ${p.n}/${PIECES}` : `🔩 +${p.scrap}`); if (p.unlocked) out.push(`${COSMETICS[p.id].icon} ${COSMETICS[p.id].name} açıldı!`); }
+  if (r.piece) { const p = givePiece(META); out.piece = p; out.push(p.id ? `🧩 ${COSMETICS[p.id].name} ${p.n}/${PIECES}` : `🔩 +${p.scrap}`); if (p.unlocked) out.push(`${COSMETICS[p.id].icon} ${COSMETICS[p.id].name} açıldı!`); }
   return out;
 }
 // ödülün kısa ikonu (takvimde gösterilir)

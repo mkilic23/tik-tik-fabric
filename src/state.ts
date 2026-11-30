@@ -3,6 +3,7 @@ import { SET } from './audio';
 import { AREAS, LEVELS, NLEV, PER_AREA } from './data/levels';
 import { DAILY, makeDaily } from './data/daily';
 import { COLS, ROWS, savedTheme } from './theme';
+import { SKIN } from './draw';
 
 // Oyun durumu (ekran döndürülünce korunur)
 export const state: any = { theme: savedTheme };
@@ -50,7 +51,8 @@ if (META.unlocked == null) {
   if (oldRound != null) u = Math.max(u, oldRound);
   META.unlocked = Math.min(u, NLEV - 1);
 }
-export function saveMeta() { lsSet('tiktik-meta', JSON.stringify(META)); }
+export function saveMeta() { SKIN.id = (META.cos && META.cos.skin) || 'copper'; lsSet('tiktik-meta', JSON.stringify(META)); }
+SKIN.id = (META.cos && META.cos.skin) || 'copper';
 
 // kurulum kaydı: oynanan levelin o anki düzeni (kurulum aşamasında yazılır)
 export const RUN_KEYS = ['v', 'grid', 'rot', 'mod', 'round', 'res', 'kit', 'timeBonus', 'steam', 'steamR', 'boostCool'];

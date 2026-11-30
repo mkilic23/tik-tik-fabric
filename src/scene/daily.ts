@@ -5,6 +5,7 @@ import { LEVELS } from '../data/levels';
 import { BTN_BRASS, BTN_GO, makeButton } from '../draw';
 import { META, newRun, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, D, FONT } from '../theme';
+import { drawPieces } from './cosui';
 import { chestPreview, drawBigChest, drawCalBox, drawCalStrip } from './dailyui';
 
 // Build sahnesinin bir parçası: 📅 Günlük Vardiya sonucu. Can gitmez; hurda günün en iyi yıldızına göre artış kadar;
@@ -13,7 +14,7 @@ export class DailyPart {
   [k: string]: any;
   dailyEnd(stars) {
     const f = dailyFinish(META, stars);
-    Object.assign(state.result, { daily: true, dScrap: f.scrap, chest: f.chest, dot: f.dot, streak: f.streak, dBest: f.best, dDay: f.day, dGot: f.got });
+    Object.assign(state.result, { daily: true, dScrap: f.scrap, chest: f.chest, dot: f.dot, streak: f.streak, dBest: f.best, dDay: f.day, dGot: f.got, dPiece: f.piece });
     saveMeta();
   }
 
@@ -75,7 +76,7 @@ export class DailyPart {
   }
 
   dailyReward(card, big, gotY, R) {
-    const labels = R.dGot || [];
+    const labels = (R.dGot || []).filter(t => !/açıldı/.test(t));   // açılış ayrıca parça göstergesinde gösterilir
     const showLabels = (d0) => labels.forEach((t, i) => {
       const per = labels.length > 3 ? 2 : labels.length, row = Math.floor(i / per), col = i % per, n = Math.min(per, labels.length - row * per);
       const x = (col - (n - 1) / 2) * 110 * D, yy = gotY + row * 20 * D;
@@ -111,6 +112,24 @@ export class DailyPart {
       this.tweens.add({ targets: pop, y: big.y - 70 * D, alpha: { from: 1, to: 0 }, duration: 260, ease: 'Quad.out', onComplete: () => pop.destroy() });
     }));
     showLabels(450);
+    // 🧩 parça en son çıkar ve sandığın yanındaki parça göstergesine uçar; 4. parçaysa birleşir + "Açıldı!"
+    const P = R.dPiece;
+    if (P && P.id) {
+      const gx = big.x + 92 * D, gy = big.y - 4 * D;
+      const gauge = drawPieces(this, P.id, P.n - 1, 16 * D).setPosition(gx - 12 * D, gy); card.add(gauge);
+      this.time.delayedCall(300 + labels.length * 150, () => {
+        const pc = this.add.text(big.x, big.y - 10 * D, '🧩', { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px' }).setOrigin(0.5); card.add(pc);
+        this.tweens.add({ targets: pc, x: gauge.x, y: gauge.y, duration: 300, ease: 'Quad.inOut', onComplete: () => {
+          pc.destroy();
+          const g2 = drawPieces(this, P.id, P.n, 16 * D).setPosition(gauge.x, gauge.y); card.add(g2); gauge.destroy();
+          if (P.unlocked) {
+            g2.merge();
+            const ok = this.add.text(g2.x + 6 * D, g2.y - 30 * D, 'Açıldı!', { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2e8a52', strokeThickness: 5 * D }).setOrigin(0.5).setScale(0.4);
+            card.add(ok); this.tweens.add({ targets: ok, scale: 1, duration: 200, delay: 200, ease: 'Back.out' });
+          }
+        } });
+      });
+    }
   }
 
   afterDaily(action) {
