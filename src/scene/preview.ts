@@ -201,42 +201,52 @@ export class PreviewPart {
     const show = [...pos, ...cand.filter(c => c.d < 0 && -c.d > 0.2 * Math.max(top, 1))];
     return { cand, show, top, best: pos.length ? pos[0].i : -1 };
   }
+  // tam rozet modu: tanıtım levelleri (L9-10) ve yardım modu. Diğer levellerde sadece parmağın altındaki kare + gerçek zararlar
+  fullBadges() { return state.round === BADGE_LV || state.round === BADGE_LV + 1 || this.helpOn(); }
+  makeDragBadge(i, d) {
+    const p = this.cellCenter(i), s = this.cell;
+    const col = d < 0 ? 0xe0564a : d > 0 ? 0x5fd38a : 0x8a8fa0;
+    const t = this.add.text(0, 0, d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+    const w = Math.max(28 * D, t.width + 12 * D), h = 20 * D;
+    const bg = this.add.graphics().fillStyle(0x0b0f1c, 0.5).fillRoundedRect(-w / 2, -h / 2 + 2 * D, w, h, h / 2).fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    return { bk: this.add.container(p.x, p.y - s * 0.3, [bg, t]), y: p.y - s * 0.3 };
+  }
   showDragBadges(type) {
     this.hideDragBadges(true);
     if (state.phase !== 'build' || type === 'fan') return;   // Fan ✦ katmaz: rozet yok
     if (state.round < BADGE_LV && !this.helpOn()) return;   // rozetler tanıtım levelinden itibaren
     const { cand, show, top } = this.dragCands(type);
     if (!cand.length) return;
+    const full = this.fullBadges();
     const k2 = this.add.container(0, 0).setDepth(32).setAlpha(0);
     const gold = this.add.graphics(); k2.add(gold);
     const s = this.cell, items = {};
     let goldI = -1;
-    show.forEach(c => {
+    show.filter(c => full || c.d < 0).forEach(c => {   // kırmızı (gerçek zarar) her zaman; pozitifler sadece tam modda
       const p = this.cellCenter(c.i);
-      const col = c.d < 0 ? 0xe0564a : 0x5fd38a;
-      const t = this.add.text(0, 0, c.d > 0 ? `+${c.d}` : `−${-c.d}`, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-      const w = Math.max(28 * D, t.width + 12 * D), h = 20 * D;
-      const bg = this.add.graphics().fillStyle(0x0b0f1c, 0.5).fillRoundedRect(-w / 2, -h / 2 + 2 * D, w, h, h / 2).fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-      const bk = this.add.container(p.x, p.y - s * 0.3, [bg, t]);
-      k2.add(bk);
-      // aynı türden komşu kazanacaksa sağ alt köşede alevler (sadece rozetli karelerde)
-      const fg = this.add.graphics(); this.drawFlames(fg, c.i, c.nb); k2.add(fg);
-      if (c.d > 0 && c.d === top && goldI < 0) { const gap = Math.max(2, s * 0.04); goldI = c.i; gold.setPosition(p.x, p.y).lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(-s / 2 + gap, -s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14); }
-      items[c.i] = { bk, y: p.y - s * 0.3 };
+      const it = this.makeDragBadge(c.i, c.d);
+      k2.add(it.bk);
+      // aynı türden komşu kazanacaksa sağ alt köşede alevler (tam modda rozetli karelerde)
+      if (full) { const fg = this.add.graphics(); this.drawFlames(fg, c.i, c.nb); k2.add(fg); }
+      // en iyi kare: yeşil çerçeve (Altın saatle karışmasın)
+      if (full && c.d > 0 && c.d === top && goldI < 0) { const gap = Math.max(2, s * 0.04); goldI = c.i; gold.setPosition(p.x, p.y).lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(-s / 2 + gap, -s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14); }
+      items[c.i] = it;
     });
     this.tweens.add({ targets: k2, alpha: 1, duration: 100 });
     const hf = this.add.graphics(); k2.add(hf);   // parmağın altındaki karenin alevleri
-    const nbOf = {}; cand.forEach(c => { nbOf[c.i] = c.nb; });
-    this.dragB = { k: k2, items, hover: -1, hf, nbOf, gold, goldI };
+    const nbOf = {}, dOf = {}; cand.forEach(c => { nbOf[c.i] = c.nb; dOf[c.i] = c.d; });
+    this.dragB = { k: k2, items, hover: -1, hf, nbOf, dOf, full, gold, goldI, hb: null };
   }
-  // parmağın altındaki karede rozet 0.6 kare yukarı kayar (parmak kapatmasın)
+  // parmağın altındaki karede rozet 0.6 kare yukarı kayar (parmak kapatmasın); sade modda rozet sadece burada çıkar
   hoverDragBadge(i) {
     const b = this.dragB; if (!b || b.hover === i) return;
     if (b.items[b.hover]) b.items[b.hover].bk.y = b.items[b.hover].y;
+    if (b.hb) { b.hb.destroy(); b.hb = null; }
     b.hover = i;
     if (b.items[i]) b.items[i].bk.y = b.items[i].y - this.cell * 0.6;
+    else if (!b.full && b.dOf[i] != null) { const it = this.makeDragBadge(i, b.dOf[i]); it.bk.y = it.y - this.cell * 0.6; b.k.add(it.bk); b.hb = it.bk; }
     b.hf.clear();
-    if (!b.items[i] && b.nbOf[i]) this.drawFlames(b.hf, i, b.nbOf[i]);
+    if ((!b.items[i] || !b.full) && b.nbOf[i]) this.drawFlames(b.hf, i, b.nbOf[i]);
   }
   drawFlames(g, i, n) {
     const p = this.cellCenter(i), s = this.cell;
@@ -312,7 +322,7 @@ export class BadgeIntroPart {
     this.biClear('bub');
     this.bi.leg = this.legendCard(true);
   }
-  legendArt(scene) {
+  legendArt(scene, helpTag = false) {
     const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(15 * D) + 'px';
     const rows: any[] = [['g', 'daha çok ✦'], ['gold', 'en iyi kare'], ['r', 'zarar'], ['f', 'ısınır']];
     let mw = 0;
@@ -323,13 +333,14 @@ export class BadgeIntroPart {
         g.fillStyle(col, 1).fillRoundedRect(0, y - h / 2, w, h, h / 2);
         k.add(scene.add.text(w / 2, y, kind === 'g' ? '+12' : '−8', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
       } else if (kind === 'gold') {
-        g.lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(7 * D, y - 10 * D, 20 * D, 20 * D, 4 * D);
+        g.lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(7 * D, y - 10 * D, 20 * D, 20 * D, 4 * D);
       } else {
         const fx = 17 * D, fy = y + 3 * D, r = 6 * D;
         g.fillStyle(0xff8a3c, 1).fillCircle(fx, fy, r).fillTriangle(fx - r, fy - 1, fx + r, fy - 1, fx, fy - r * 2.4).fillStyle(0xffd84a, 1).fillCircle(fx, fy + 1 * D, r * 0.5);
       }
       const t = scene.add.text(44 * D, y, word, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: '#2a1a05' }).setOrigin(0, 0.5);
       k.add(t); mw = Math.max(mw, 44 * D + t.width);
+      if (helpTag && kind === 'gold') { const tg = scene.add.text(t.x + t.width + 6 * D, y + 1 * D, 'yardımda', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#8a8fa0' }).setOrigin(0, 0.5); k.add(tg); mw = Math.max(mw, tg.x + tg.width); }
     });
     return { k, w: mw, h: rows.length * rh };
   }
@@ -347,7 +358,7 @@ export class BadgeIntroPart {
     const b = this.dragB;
     if (b && b.goldI >= 0) this.tweens.add({ targets: b.gold, scale: 1.08, duration: 150, yoyo: true });
   }
-  // bırakınca: altın kareyse "Usta işi!", başka kareyse "Olur. Altın kare daha iyiydi." (2 sn)
+  // bırakınca: en iyi kareyse "Usta işi!", başka kareyse "Olur. Yeşil kare daha iyiydi." (2 sn)
   biDrop(i, placed, goldI) {
     if (!this.bi || this.bi.step !== 2) return;
     if (!placed) { this.bi.step = 1; return; }   // iptal: lejant kalır, el yeniden görünür
@@ -360,10 +371,10 @@ export class BadgeIntroPart {
       const p = this.cellCenter(i), f = this.add.graphics().setDepth(26).fillStyle(0x5fd38a, 0.6).fillRoundedRect(p.x - s / 2 + 2 * D, p.y - s / 2 + 2 * D, s - 4 * D, s - 4 * D, s * 0.14);
       this.tweens.add({ targets: f, alpha: 0, duration: 300, onComplete: () => f.destroy() });
     } else {
-      this.biBubble('Olur. Altın kare daha iyiydi.', 2000);
+      this.biBubble('Olur. Yeşil kare daha iyiydi.', 2000);
       if (goldI >= 0) {
         const p = this.cellCenter(goldI), gap = Math.max(2, s * 0.04);
-        const f = this.add.graphics().setDepth(26).lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(p.x - s / 2 + gap, p.y - s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14).setAlpha(0);
+        const f = this.add.graphics().setDepth(26).lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(p.x - s / 2 + gap, p.y - s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14).setAlpha(0);
         this.tweens.add({ targets: f, alpha: 1, duration: 200, yoyo: true, hold: 300, onComplete: () => f.destroy() });
       }
     }

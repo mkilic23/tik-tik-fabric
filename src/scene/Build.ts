@@ -532,7 +532,7 @@ export class Build extends Phaser.Scene {
   legendAlert() {
     const a = alertCard(this, {
       title: 'Kareler', primary: 'Tamam',
-      art: (sc) => { const l = this.legendArt(sc), w = sc.add.container(0, 0); l.k.setPosition(-l.w / 2, -l.h / 2); w.add(l.k); w.setScale(Math.min(1, 96 * D / l.h)); return w; },
+      art: (sc) => { const l = this.legendArt(sc, true), w = sc.add.container(0, 0); l.k.setPosition(-l.w / 2, -l.h / 2); w.add(l.k); w.setScale(Math.min(1, 96 * D / l.h)); return w; },
       onPrimary: (close) => { close(); this.dialog = null; },
       onClose: () => { this.dialog = null; },
     });
