@@ -18,6 +18,9 @@ import { MinigamePart } from './minigames';
 import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 import { AutoPart } from './auto';
 import { FusePart } from './fuse';
+import { DailyPart } from './daily';
+import { CYAN, drawCalendar } from './dailyui';
+import { dayLabel } from '../data/daily';
 
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -67,7 +70,8 @@ export class Build extends Phaser.Scene {
 
     const bg = this.add.graphics();
     const hard = LEVELS[state.round].hard, lt = state.theme === 'light';
-    const top = hard ? (lt ? 0xf0d0cc : 0x4a2030) : T.bgTop, bot = hard ? (lt ? 0xe0b0aa : 0x24101a) : T.bgBot;
+    const daily = LEVELS[state.round].daily;   // 📅 vardiya: gece vardiyası camgöbeği
+    const top = daily ? (lt ? 0xc8eef0 : CYAN.bgTop) : hard ? (lt ? 0xf0d0cc : 0x4a2030) : T.bgTop, bot = daily ? (lt ? 0xa8dde0 : CYAN.bgBot) : hard ? (lt ? 0xe0b0aa : 0x24101a) : T.bgBot;
     this.bgTopC = top;
     bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, W, H);
     bg.lineStyle(1 * D, T.line, T.lineA);
@@ -87,7 +91,7 @@ export class Build extends Phaser.Scene {
     this.buildHud();
     this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
-    this.gridG = this.add.graphics(); this.tileK = null; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1;
+    this.gridG = this.add.graphics(); this.tileK = null; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
     this.hl = this.add.graphics().setDepth(5);
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
@@ -197,6 +201,7 @@ export class Build extends Phaser.Scene {
     }
     if (state.storyLines && state.storyLines.length) { const ln = state.storyLines; state.storyLines = null; this.showDialog(ln, () => this.enterLevel()); return; }
     if (state.retry) this.popWord('TEKRAR', '#ffffff', '#2e8a52', 700);
+    else if (LEVELS[state.round].daily) this.popWord('VARDİYA', '#ffffff', '#1f5a5a', 700);
     else this.popWord(`LEVEL ${n}`, '#ffffff', '#2e8a52', 700);
     state.retry = false;
     this.startBadgeIntro();
@@ -335,6 +340,11 @@ export class Build extends Phaser.Scene {
     pill(x1, w1); pill(x1 + w1 + gap, w2); pill(x1 + w1 + w2 + gap * 2, w3);
     const tx = (x, w, size, col) => this.add.text(x + w / 2, row1, '', { fontFamily: FONT, fontSize: size + 'px', fontStyle: '700', color: col }).setOrigin(0.5);
     this.roundText = tx(x1, w1, Math.round(fs * 0.85), T.hud);
+    if (LEVELS[state.round].daily) {   // 📅 Lv yerine takvim + tarih
+      const cs = Math.round(fs * 1.05);
+      this.add.existing(drawCalendar(this, x1 + 6 * D + cs * 0.45, row1, cs, null));
+      this.roundText.setX(x1 + w1 / 2 + cs * 0.45);
+    }
     this.timeText = tx(x1 + w1 + gap, w2, Math.round(fs * 1.15), T.hud);
     this.moneyText = tx(x1 + w1 + w2 + gap * 2, w3, Math.round(fs * 0.9), T.money);
     this.energyText = this.add.text(0, 0, '').setVisible(false);
@@ -348,7 +358,8 @@ export class Build extends Phaser.Scene {
 
   updateHud(force) {
     const r = state.res, goal = RULES.goals[state.round];
-    this.roundText.setText(`${BOSS[state.round] || LEVELS[state.round].hard ? '☠ ' : ''}Lv ${state.round + 1}`)
+    if (LEVELS[state.round].daily) this.roundText.setText(dayLabel());
+    else this.roundText.setText(`${BOSS[state.round] || LEVELS[state.round].hard ? '☠ ' : ''}Lv ${state.round + 1}`)
       .setColor(BOSS[state.round] || LEVELS[state.round].hard ? (state.theme === 'light' ? '#c0392b' : '#ff8a7c') : T.hud);
     const LV = LEVELS[state.round], o = state.phase === 'build' && LV.order ? { step: 0, base: 0 } : state.ord;   // kurulumda siparişin ilk adımı
     const ordStep = LV.order && o && o.step < LV.order.length ? LV.order[o.step] : null;
@@ -1080,7 +1091,7 @@ export class Build extends Phaser.Scene {
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }

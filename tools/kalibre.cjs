@@ -9,6 +9,7 @@ const seeds = +(process.argv[4] || 3);
 (async () => {
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+  if (process.env.NOFUSE) await p.addInitScript('globalThis.NOFUSE = 1');   // sigortasız karşılaştırma ölçümü
   p.on('pageerror', e => console.error('ERR', e.stack.slice(0, 600)));
   const html = fs.readFileSync(path.join(__dirname, '../dist/index.html'), 'utf8');
   await p.route(/http:\/\/x\/.*/, r => r.fulfill({ body: html, contentType: 'text/html' }));
@@ -18,7 +19,7 @@ const seeds = +(process.argv[4] || 3);
   for (const n of levels) {
     const agg = {};
     for (const mode of modes) for (let sd = 0; sd < seeds; sd++) {
-      await p.evaluate(([n, first]) => { __g.META.lives = 5; __g.META.infUntil = Date.now() + 1e9; __g.setupLevel(n); __g.state.tutorialDone = true; __g.state.storyLines = []; if (first) __menu.scene.start('build'); else __scene.scene.restart(); }, [n, first]);
+      await p.evaluate(([n, first]) => { __g.META.lives = 5; __g.META.infUntil = Date.now() + 1e9; __g.setupLevel(n); if (globalThis.NOFUSE) { const k = __g.state.kit; delete k.fuse; } __g.state.tutorialDone = true; __g.state.storyLines = []; if (first) __menu.scene.start('build'); else __scene.scene.restart(); }, [n, first]);
       first = false;
       await p.waitForTimeout(700);
       const r = await p.evaluate(([n, mode, sd]) => {

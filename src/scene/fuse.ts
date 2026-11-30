@@ -88,16 +88,29 @@ export class FusePart {
       this.tweens.add({ targets: f, x: c.x + sd * this.cell * 0.4, y: c.y - this.cell * 0.6, angle: sd * 120, duration: 220, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: f, y: c.y + this.cell * 0.3, alpha: 0, duration: 300, ease: 'Quad.in', onComplete: () => f.destroy() }) });
     });
     // kazan suyu %70'e
-    state.fuseDrop = 0.4;   // tickBoiler 400 ms boyunca suyu %70'e indirir
+    state.fuseDrop = 0.4; state.fuseHold = RULES.fuseHold;   // 400 ms'de %70'e iner, sonra 4 sn yükselmez
+    state.heat = state.heat.map(h => h * (1 - RULES.fuseCool));   // ısı da %30 düşer, hedef basınç gerçekten iner
+    this.fuseWave();
     this.popWord('SİGORTA!', '#ffb3d6', '#6e1f45', 800);
+  }
+
+  // sigorta sonrası: ızgarada soldan sağa mavi serinlik dalgası (400 ms) + kazan yanında 4 sn ❄
+  fuseWave() {
+    const x0 = this.gx, y0 = this.gy, w = this.cell * this.gcols, h = this.cell * this.grows, bw = this.cell * 1.2;
+    const band = this.add.rectangle(x0 - bw, y0, bw, h, 0x9fd8ff, 0.4).setOrigin(0).setDepth(27);
+    this.tweens.add({ targets: band, x: x0 + w, duration: 400, onComplete: () => band.destroy() });
+    const sp = this.shieldPos();
+    if (this.fuseSnow) this.fuseSnow.destroy();
+    const t = this.fuseSnow = this.add.text(sp.x, sp.y - 26 * D, '❄', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', color: '#9fd8ff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5).setDepth(61);
+    this.time.delayedCall(RULES.fuseHold * 1000, () => this.tweens.add({ targets: t, alpha: 0, duration: 150, onComplete: () => { t.destroy(); if (this.fuseSnow === t) this.fuseSnow = null; } }));
   }
 
   // ---------- mini oyun: "Sırayı bas!" (3 düğme sırayla yanar, aynı sırayla bas) ----------
   mgInit_fuse(mg) {
     const first = !META.fuseMg;
     META.fuseMg = (META.fuseMg || 0) + 1; saveMeta();
-    mg.seq = Phaser.Utils.Array.Shuffle([0, 1, 2]);
-    mg.step = first ? 0.3 : 0.2; mg.show = mg.step * 3; mg.sc = 0;
+    mg.seq = Phaser.Utils.Array.Shuffle([0, 1, 2]).slice(0, 2);   // 2 adım: mini oyun ~1 sn
+    mg.step = first ? 0.3 : 0.2; mg.show = mg.step * mg.seq.length; mg.sc = 0;
     mg.limit = 1.6; mg.idx = 0; mg.err = 0; mg.pressT = [0, 0, 0]; mg.badT = [0, 0, 0]; mg.lastLit = -1;
     const r = 36 * D, gap = 20 * D;
     mg.btn = [0, 1, 2].map(k => ({ x: mg.cx + (k - 1) * (r * 2 + gap), y: mg.ph * 0.55, r }));
@@ -124,7 +137,7 @@ export class FusePart {
       if (BTN[k].sh === 'tri') g.fillTriangle(b.x - s, b.y + s * 0.8, b.x + s, b.y + s * 0.8, b.x, b.y - s);
       else if (BTN[k].sh === 'cir') g.fillCircle(b.x, b.y, s * 0.9);
       else g.fillRect(b.x - s * 0.8, b.y - s * 0.8, s * 1.6, s * 1.6);
-      if (mg.nums) { const ord = mg.seq.indexOf(k); mg.nums[k].setPosition(b.x, b.y - r - 14 * D).setText(String(ord + 1)).setVisible(showing && Math.floor(mg.sc / mg.step) >= ord); }
+      if (mg.nums) { const ord = mg.seq.indexOf(k); mg.nums[k].setPosition(b.x, b.y - r - 14 * D).setText(String(ord + 1)).setVisible(ord >= 0 && showing && Math.floor(mg.sc / mg.step) >= ord); }
     });
   }
   mgDown_fuse(mg, p) {
@@ -134,7 +147,7 @@ export class FusePart {
     if (k === mg.seq[mg.idx]) { mg.idx++; mg.pressT[k] = 0.08; beep(BTN[k].f, 0.1, 'triangle', 0.18); buzz(8); }
     else { mg.err++; mg.badT[k] = 0.12; beep(160, 0.1, 'sawtooth', 0.1); buzz([10, 20, 10]); }
     if (mg.err >= 2) { this.time.delayedCall(120, () => { if (this.mg === mg) this.closeMinigame('bad'); }); return; }
-    if (mg.idx >= 3) this.time.delayedCall(120, () => { if (this.mg === mg) this.closeMinigame(mg.err ? 'good' : 'perfect'); });
+    if (mg.idx >= mg.seq.length) this.time.delayedCall(120, () => { if (this.mg === mg) this.closeMinigame(mg.err ? 'good' : 'perfect'); });
   }
   // L21 tanıtımı: el Sigorta'yı tepsiden ızgaraya sürükletir, Nuri tek satır söyler
   fuseGuide() {

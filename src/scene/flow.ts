@@ -1,4 +1,4 @@
-import { AUTO_LV, GOLD, LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
+import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
@@ -256,7 +256,7 @@ export class FlowPart {
     state.shopOpen = false;
     if (!state.grid.some(Boolean)) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     if (this.bi) { this.biClear('bub'); this.biClear('leg'); this.bi = null; }   // tanıtım balonları kapanır
-    state.autoP = {}; this.tileHint = null; state.fuseC = {}; state.fuseUsed = {}; state.fuseDrop = 0;
+    state.autoP = {}; this.tileHint = null; state.fuseC = {}; state.fuseUsed = {}; state.fuseDrop = 0; state.fuseHold = 0;
     // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
     if (this.kitLeft() > 0 && !this.kitWarned) {
       this.kitWarned = true; sfx.bad();
@@ -313,8 +313,16 @@ export class FlowPart {
     const frac = this.goalFrac();
     const delta = 0;
     state.phase = 'end';
-    state.result = { won, spark: state.res.spark, goal, frac, rival: !!state.rivalWon, ord: state.ord ? state.ord.step : null, bonus, delta, round: state.round, last: state.round === RULES.goals.length - 1 };
-    if (won) {
+    state.result = { won, spark: state.res.spark, goal, frac, rival: !!state.rivalWon, ord: state.ord ? state.ord.step : null, bonus, delta, round: state.round, last: state.round === NLEV - 1 };
+    if (LEVELS[state.round].daily) {   // 📅 vardiya: ilerleme yok, sadece günün yıldızı, hurda ve seri
+      const R = state.result;
+      if (won) {
+        R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar;
+        R.starTask = taskState(LEVELS[state.round].task, state.task).ok && !state.task.boomed;
+        R.stars = starsFor(R.starTime ? levelTime() : 0, levelTime(), R.starTask);
+      }
+      this.dailyEnd(won ? R.stars : 0);
+    } else if (won) {
       // level geçildi: yıldız, hurda ve kumbara
       const R = state.result, n = state.round;
       // süre yıldızı hedefin tutulduğu ana göre (göreve devam etmek onu kaybettirmez)
@@ -341,8 +349,8 @@ export class FlowPart {
       giveLifeBack();
       if (first && BOSS[n]) { META.infUntil = Date.now() + LIFE.bossInf; R.inf = true; }
       // sıradaki level açılır
-      if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, LEVELS.length - 1);
-      R.last = n === LEVELS.length - 1;
+      if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, NLEV - 1);
+      R.last = n === NLEV - 1;
       // yardım biter, kayıp serisi sıfırlanır
       META.loseRow = META.loseRow || {}; META.loseRow[n] = 0;
       if (state.help) delete state.help[n];
@@ -351,6 +359,7 @@ export class FlowPart {
       saveMeta();
     } else this.countLoss();
     this.refreshPhase();
+    if (state.result.daily) { this.dailyResult(); if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); } return; }
     if (state.result.last && won) this.showDialog(STORY.win, () => this.showResult());
     else this.showResult();
     if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); }
@@ -374,8 +383,8 @@ export class FlowPart {
     this.countText.setVisible(false);
     this.cells.forEach(v => { if (v) this.setAlert(v, null); });
     this.banner.setVisible(false); this.infoUntil = 0;
-    state.result = Object.assign(state.result || {}, { boom: true, round: state.round });
-    this.countLoss();
+    state.result = Object.assign(state.result || {}, { boom: true, round: state.round, spark: state.res.spark, goal: RULES.goals[state.round] });
+    if (LEVELS[state.round].daily) this.dailyEnd(0); else this.countLoss();
     this.updateHud(true);
     this.refreshPhase();
     const W = this.W, H = this.H;
@@ -500,6 +509,7 @@ export class FlowPart {
   }
 
   showResult() {
+    if (state.result && state.result.daily) { this.dailyResult(); return; }
     if (this.resultBox) this.resultBox.destroy();
     const W = this.W, H = this.H, R = state.result;
     const k = this.add.container(0, 0).setDepth(100);

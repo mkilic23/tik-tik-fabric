@@ -12,7 +12,7 @@ export class HeatPart {
   // =====================================================================
   // ISI VE BASINÇ
   // =====================================================================
-  chapter(r = state.round) { return Math.min(RULES.chapters.length - 1, Math.floor(r / RULES.roundsPer)); }
+  chapter(r = state.round) { const L = LEVELS[r]; if (L && L.daily) return L.area; return Math.min(RULES.chapters.length - 1, Math.floor(r / RULES.roundsPer)); }
   boomDelay() { return RULES.chapters[this.chapter()].boom + 2 * META.lv.shield; }
   // ✨ Altın saat: aralıklarla rastgele bir üretim makinesi parlar, kısa süre çok üretir
   tickGold(dt) {
@@ -140,8 +140,9 @@ export class HeatPart {
       state.pressure = p + (RULES.fuseTo - p) * Math.min(1, dt / state.fuseDrop);
       state.fuseDrop = Math.max(0, state.fuseDrop - dt); state.pTarget = Math.min(100, target); return;
     }
+    if (state.fuseHold > 0) state.fuseHold = Math.max(0, state.fuseHold - dt);
     state.pTarget = Math.min(100, target);
-    const k = target > p ? RULES.boilUp : RULES.boilDown;
+    const k = target > p ? RULES.boilUp * (state.fuseHold > 0 ? 0.5 : 1) : RULES.boilDown;   // sigorta sonrası 4 sn yarı hızla yükselir
     state.pressure = Phaser.Math.Clamp(p + (target - p) * Math.min(1, k * dt), 0, 100);
     if (!META.boilSeen && state.pressure >= 30) {
       META.boilSeen = true; saveMeta();

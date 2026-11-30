@@ -40,6 +40,7 @@ const TIGHT = [
 export const HEAT_LOAD = 8.5;   // makine sayısı x ısınma çarpanı en fazla bu (insana benzer botla ölçüldü)
 export const KALIB = 1.2;   // tamir sonrası hızlanmalar gerçek hızı teorik hızın ~1,2 katına çıkarıyor (insana benzer bot ölçümü)
 export const LEVELS = [];
+export const NLEV = DEF.length;   // gerçek level sayısı (LEVELS[NLEV] = Günlük Vardiya, bkz. data/daily.ts)
 DEF.forEach(([sh, time, C, P, M, F, money], n) => {
   const a = Math.floor(n / PER_AREA), i = n % PER_AREA, A = AREAS[a];
   const rows = SH[sh as string];
@@ -241,7 +242,7 @@ export function taskState(t, s) {
 // hedefler kalibrasyon botuyla ölçüldü (tools/kalibre.cjs saf,akilli, 3 tohum): T/B ikisi de kazanır,
 // N'de saf zar zor ★1, akıllı ★2; H/P'de saf kaybeder, akıllı kazanır. Kit/ızgara değişirse yeniden ölç.
 // L11 ve L19 %7 artırıldı (saf bot sürenin %80'inde hedefe varıyordu). 2026-11-30: sabit kareler ve Otomaton sonrası 13 level yeniden ölçüldü.
-const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 65, 145, 169, 180, 105, 308, 307, 384, 177, 535, 175, 165, 243, 264, 195, 390, 364, 624, 274, 637];
+const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 65, 145, 169, 180, 105, 308, 307, 384, 177, 535, 179, 165, 242, 264, 187, 390, 358, 624, 284, 636];
 LEVELS.forEach((L, n) => {
   L.goal = GOALS[n] ?? Math.max(8, Math.round(L.rate * L.time * L.tight * KALIB));
   if (L.order) {

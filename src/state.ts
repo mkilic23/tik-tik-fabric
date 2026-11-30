@@ -1,5 +1,6 @@
 import { RULES } from './data/rules';
-import { AREAS, LEVELS, PER_AREA } from './data/levels';
+import { AREAS, LEVELS, NLEV, PER_AREA } from './data/levels';
+import { DAILY, makeDaily } from './data/daily';
 import { COLS, ROWS, savedTheme } from './theme';
 
 // Oyun durumu (ekran döndürülünce korunur)
@@ -46,7 +47,7 @@ if (META.unlocked == null) {
   let u = 0;
   META.stars.forEach((s, i) => { if (s) u = Math.max(u, i + 1); });
   if (oldRound != null) u = Math.max(u, oldRound);
-  META.unlocked = Math.min(u, LEVELS.length - 1);
+  META.unlocked = Math.min(u, NLEV - 1);
 }
 export function saveMeta() { lsSet('tiktik-meta', JSON.stringify(META)); }
 
@@ -61,7 +62,7 @@ export function clearRun() { lsDel('tiktik-run'); }
 export function loadRun() {
   try {
     const o = JSON.parse(lsGet('tiktik-run') || 'null');
-    if (!o || o.v !== 2 || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || !(o.round < LEVELS.length)) return false;
+    if (!o || o.v !== 2 || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || !(o.round < NLEV)) return false;
     setupLevel(o.round);
     RUN_KEYS.forEach(k => { if (o[k] !== undefined && k !== 'v') state[k] = JSON.parse(JSON.stringify(o[k])); });
     state.res.spark = 0; state.res.energy = 0;
@@ -120,7 +121,14 @@ export function starsFor(timeLeft, total, taskOk) { return 1 + (timeLeft / total
 // şu anki levelin süresi
 export function levelTime(r = state.round) { return LEVELS[r].time + (r === state.round ? state.timeBonus || 0 : 0); }
 // açık olan levele git
-export function newRun() { setupLevel(Math.min(META.unlocked || 0, LEVELS.length - 1)); }
+export function newRun() { setupLevel(Math.min(META.unlocked || 0, NLEV - 1)); }
+// 📅 Günlük Vardiya: bugünün levelini kur (Nuri sadece ilk vardiyada tek satır söyler)
+export function setupDaily() {
+  const L = makeDaily(); RULES.goals[DAILY] = L.goal;
+  setupLevel(DAILY);
+  state.storyLines = META.dailySeen ? [] : ['Her gün yeni iş!'];
+  META.dailySeen = true; saveMeta();
+}
 export function newArea(a) { setupLevel(a * PER_AREA); }
 
 // açılış: yarım kalan kurulum varsa yüklenir, yoksa açık level kurulur
@@ -141,7 +149,7 @@ export function lifeTick(now = Date.now()) {
 export function infLeft(now = Date.now()) { return Math.max(0, (META.infUntil || 0) - now); }
 // bir sonraki canın gelmesine kalan ms (dolu ise 0)
 export function lifeWait(now = Date.now()) { lifeTick(now); return META.lives >= LIFE.max ? 0 : LIFE.regen - (now - META.lifeT); }
-export function lifeFree(n) { return TEST || n < LIFE.freeUntil || (META.bits[n] || 0) > 0 || infLeft() > 0; }
+export function lifeFree(n) { return TEST || n === DAILY || n < LIFE.freeUntil || (META.bits[n] || 0) > 0 || infLeft() > 0; }
 export function canPlay(n) { lifeTick(); return lifeFree(n) || META.lives > 0; }
 export function takeLife(n) {
   if (lifeFree(n)) { state.lifeTaken = false; return; }

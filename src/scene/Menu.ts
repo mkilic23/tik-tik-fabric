@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { SET, beep, buzz, saveSet, sfx } from '../audio';
-import { AREAS, LEVELS, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
+import { AREAS, LEVELS, NLEV, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles, taskIcon } from '../draw';
-import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupLevel, starBits, state } from '../state';
+import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
+import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots } from '../data/daily';
+import { TILES } from '../data/machines';
+import { CYAN, drawCalendar, drawStreak } from './dailyui';
 import { C, D, FONT, THEMES, T } from '../theme';
 import { DialogPart } from './dialog';
 import { alertCard, artClear, artNoLives, artScrap } from '../alert';
@@ -171,7 +174,7 @@ export class Menu extends Phaser.Scene {
   }
 
   // durum: şu anki level, bitti mi
-  curLevel() { return Math.min(META.unlocked || 0, LEVELS.length - 1); }
+  curLevel() { return Math.min(META.unlocked || 0, NLEV - 1); }
   allDone() { return false; }
   totalStars() { return META.stars.reduce((a, b) => a + (b || 0), 0); }
 
@@ -374,7 +377,19 @@ export class Menu extends Phaser.Scene {
     saveRun();
     state.enterFx = true; state.menuTab = 'home';
     sfx.pick(); buzz(20);
-    const W = this.W, H = this.H, A = AREAS[LEVELS[n].area];
+    this.irisToBuild(AREAS[LEVELS[n].area]);
+  }
+  // 📅 Günlük Vardiya: can gitmez, güçlendirici yok
+  startDaily() {
+    if (this.popup) { this.popup.destroy(); this.popup = null; }
+    setupDaily();
+    state.boostPick = {}; state.enterFx = true; state.menuTab = 'home';
+    sfx.pick(); buzz(20);
+    this.irisToBuild({ glow: CYAN.edge });
+  }
+  // dışarıdan içe kapanan daire ve logo, sonra oyun
+  irisToBuild(A) {
+    const W = this.W, H = this.H;
     const cx = W / 2, cy = H / 2, Rmax = Math.hypot(W, H) / 2 + 20 * D;
     // dışarıdan içe kapanan daire: kalın çember çizgisiyle
     const iris = this.add.graphics().setDepth(400);
@@ -508,7 +523,9 @@ export class Menu extends Phaser.Scene {
     this.add.text(W / 2, by + bH / 2, `${A.name} · ★ ${got}/${max}`, { fontFamily: FONT, fontSize: Math.round(bH * 0.52) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#1a1030', strokeThickness: 3 * D }).setOrigin(0.5).setDepth(21);
 
     // büyük LEVEL düğmesi
-    const lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2, ly = H - this.barH - lh * 1.15;
+    // altında 📅 Günlük Vardiya kartı ve seri noktaları için yer bırakılır
+    const dH = Math.min(64 * D, H * 0.08), lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2, ly = H - this.barH - dH - 34 * D - lh * 0.72;
+    this.dailyCard(W / 2, ly + lh * 0.5 + 12 * D + dH / 2, dH);
     if (this.allDone()) {
       const b = makeButton(this, lx, ly, lw, lh * 0.8, 'Hepsi bitti! ★', BTN_GO, () => this.play()); b.setDepth(30);
       this.add.text(W / 2, ly - lh * 0.85, 'Festival fenerleri yanıyor! Yeni fabrikayla yıldızlarını artırabilirsin.', { fontFamily: FONT, fontSize: Math.round(lh * 0.2) + 'px', fontStyle: '700', color: '#ffe3a8', align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5).setDepth(30);
@@ -530,6 +547,131 @@ export class Menu extends Phaser.Scene {
         this.add.text(bx, byy, '☠', { fontFamily: FONT, fontSize: Math.round(br * 1.2) + 'px', color: '#ffffff' }).setOrigin(0.5).setDepth(33);
       }
     }
+  }
+
+  // ===================== 📅 GÜNLÜK VARDİYA =====================
+  // Atölye kartı: takvim yaprağı, başlık + gece yarısına kalan süre, durum rozeti; altında 7 seri noktası
+  dailyCard(cx, cy, h) {
+    const W = this.W, cw = Math.min(W * 0.8, 340 * D), x0 = cx - cw / 2, y0 = cy - h / 2, R = 18 * D;
+    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META);
+    const g = this.add.graphics().setDepth(30);
+    g.fillStyle(0x0b0f1c, 0.5).fillRoundedRect(x0, y0 + 4 * D, cw, h, R);
+    g.fillStyle(locked ? 0x4a4a58 : CYAN.deep, 1).fillRoundedRect(x0, y0, cw, h, R);
+    g.lineStyle(3 * D, locked ? 0x6a6a78 : CYAN.edge, 1).strokeRoundedRect(x0, y0, cw, h, R);
+    const cs = Math.min(40 * D, h * 0.66);
+    drawCalendar(this, x0 + 12 * D + cs * 0.45, cy, cs, new Date().getDate(), locked).setDepth(31);
+    const tx = x0 + 22 * D + cs;
+    this.add.text(tx, locked ? cy : cy - 9 * D, 'Günlük Vardiya', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: locked ? '#b8b8c4' : '#ffffff' }).setOrigin(0, 0.5).setDepth(31);
+    this.dailyCd = null;
+    if (!locked) { this.dailyCd = this.add.text(tx, cy + 11 * D, '', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#a8eef2' }).setOrigin(0, 0.5).setDepth(31); this.updateDailyCd(); }
+    const rx = x0 + cw - 12 * D;
+    if (locked) {   // kilitli: 🔒 ve "Lv 10" rozeti
+      this.add.text(rx - 44 * D, cy, '🔒', { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px' }).setOrigin(0.5).setDepth(31);
+      const bw = 40 * D, bh = 22 * D, bg = this.add.graphics().setDepth(31);
+      bg.fillStyle(0x2a2a34, 1).fillRoundedRect(rx - bw, cy - bh / 2, bw, bh, bh / 2);
+      this.add.text(rx - bw / 2, cy, `Lv ${DAILY_UNLOCK}`, { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#d0d0dc' }).setOrigin(0.5).setDepth(32);
+    } else if (info.played) {   // oynandı: bugünkü en iyi yıldızlar
+      for (let i = 0; i < 3; i++) this.add.text(rx - 12 * D - (2 - i) * 22 * D, cy, '★', { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: i < info.best ? '#ffd84a' : '#3d6e72' }).setOrigin(0.5).setDepth(31);
+    } else {   // oynanmadı: kırmızı nokta + yeşil "Oyna ▶" hapı
+      const pw = 66 * D, ph = 28 * D, pg = this.add.graphics().setDepth(31);
+      pg.fillStyle(0x2e8a52, 1).fillRoundedRect(rx - pw, cy - ph / 2 + 3 * D, pw, ph, ph / 2);
+      pg.fillStyle(0x5fd38a, 1).fillRoundedRect(rx - pw, cy - ph / 2, pw, ph, ph / 2);
+      this.add.text(rx - pw / 2, cy, 'Oyna ▶', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#0d2a18' }).setOrigin(0.5).setDepth(32);
+      pg.fillStyle(0x8a1a14, 1).fillCircle(x0 + cw - 4 * D, y0 + 4 * D, 6 * D).fillStyle(0xe0564a, 1).fillCircle(x0 + cw - 4 * D, y0 + 4 * D, 5 * D);
+    }
+    if (!locked) drawStreak(this, cx, y0 + h + 15 * D, streakDots(info.streak), 4 * D, 6 * D).setDepth(31);
+    const hit = this.add.zone(cx, cy, cw, h).setInteractive().setDepth(33);
+    hit.on('pointerup', () => {
+      if (locked) { sfx.bad(); this.tweens.add({ targets: g, x: 4 * D, duration: 50, yoyo: true, repeat: 2 }); return; }
+      sfx.tap(); this.openDaily();
+    });
+  }
+  updateDailyCd() {
+    if (!this.dailyCd || !this.dailyCd.scene) return;
+    const m = Math.ceil(msToMidnight() / 60000);
+    this.dailyCd.setText(`⏱ ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+  }
+  // vardiya penceresi: mini harita + olay rozeti, kit, ödül basamakları, can gitmez, Oyna
+  openDaily() {
+    if (this.popup) this.popup.destroy();
+    const W = this.W, H = this.H, L = makeDaily(), info = dailyInfo(META);
+    const k = this.add.container(0, 0).setDepth(300); this.popup = k;
+    const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
+    const cw = Math.min(W - this.pad * 2.5, 340 * D), cx = W / 2, x0 = cx - cw / 2, R = 26 * D;
+    const bgG = this.add.graphics(), g = this.add.graphics();
+    k.add([dim, bgG, g]);
+    let y = 0;   // içerik y0'a göre; sonda dikeyde ortalanır
+    const rh = 56 * D, rw = cw * 0.84;
+    const fs = Math.round(Math.min(cw * 0.05, 17 * D));
+    y = rh * 0.9;
+    // mini harita (14D kareler): kapalı kareler koyu, sabit kareler kendi renginde
+    const q = 14 * D, gw = L.cols * q, gh = L.rows * q, mx = cx - gw / 2, my = y + 6 * D;
+    g.fillStyle(0x0b0f1c, 0.7).fillRoundedRect(mx - 6 * D, my - 6 * D, gw + 12 * D, gh + 12 * D, 8 * D);
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+      const i = r * 6 + c, x = mx + c * q, yy = my + r * q;
+      if (!L.mask[i]) { g.fillStyle(0x161024, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 2 * D); continue; }
+      const t = L.tiles && L.tiles[i];
+      g.fillStyle(t ? TILES[t].color : 0x3a4670, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 2 * D);
+    }
+    // olay rozeti: mini haritanın sağ üstünde
+    const ev = [L.order && '📋', L.race && '🏁', L.steam && '💨', L.gold && '✨'].filter(Boolean).join('');
+    if (ev) {
+      const et = this.add.text(mx + gw + 6 * D, my - 6 * D, ev, { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px' }).setOrigin(0.5);
+      const eg = this.add.graphics(); eg.fillStyle(0xffffff, 1).fillRoundedRect(et.x - et.width / 2 - 6 * D, et.y - 13 * D, et.width + 12 * D, 26 * D, 13 * D);
+      eg.lineStyle(2 * D, CYAN.edge, 1).strokeRoundedRect(et.x - et.width / 2 - 6 * D, et.y - 13 * D, et.width + 12 * D, 26 * D, 13 * D);
+      k.add([eg, et]);
+    }
+    y = my + gh + 18 * D;
+    // kit: makine resimleri ve xN
+    const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'].filter(t => L.kit[t]);
+    const ks = Math.min((cw - 60 * D) / Math.max(4, kitKeys.length) * 0.8, 46 * D), ky = y + ks / 2;
+    kitKeys.forEach((t, i) => {
+      const x = cx + (i - (kitKeys.length - 1) / 2) * ks * 1.3;
+      k.add([drawMachine(this, t, ks * 0.85).setPosition(x, ky), badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28)]);
+    });
+    y = ky + ks * 0.6 + 14 * D;
+    // ödül basamakları: ★1 🔩3 · ★2 🔩5 · ★3 🔩8 (alınanlar soluk)
+    const sw = (cw - 40 * D) / 3;
+    [1, 2, 3].forEach((n, i) => {
+      const x = cx + (i - 1) * sw, got = info.best >= n, a = got ? 0.35 : 1;
+      const bg = this.add.graphics().setAlpha(a);
+      bg.fillStyle(0x1a1030, 1).fillRoundedRect(x - sw / 2 + 4 * D, y, sw - 8 * D, 30 * D, 15 * D);
+      const t = this.add.text(x, y + 15 * D, `${'★'.repeat(n)}  🔩${DAILY_SCRAP[n]}`, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffd84a' }).setOrigin(0.5).setAlpha(a);
+      k.add([bg, t]);
+    });
+    y += 30 * D + 14 * D;
+    // can gitmez: kalp + yeşil ✓
+    const hx = cx, hy = y + 12 * D, hr = 11 * D, hg = this.add.graphics();
+    hg.fillStyle(0xe0564a, 1).fillCircle(hx - hr * 0.5, hy - hr * 0.3, hr * 0.56).fillCircle(hx + hr * 0.5, hy - hr * 0.3, hr * 0.56).fillTriangle(hx - hr * 1.03, hy - hr * 0.12, hx + hr * 1.03, hy - hr * 0.12, hx, hy + hr);
+    hg.fillStyle(0x2e8a52, 1).fillCircle(hx + hr, hy + hr * 0.6, 8 * D).lineStyle(2 * D, 0xffffff, 1).strokeCircle(hx + hr, hy + hr * 0.6, 8 * D);
+    k.add([hg, this.add.text(hx + hr, hy + hr * 0.6, '✓', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5)]);
+    y = hy + hr + 18 * D;
+    const pbh = Math.min(58 * D, H * 0.075);
+    const pb = makeButton(this, cx, y + pbh / 2, cw * 0.72, pbh, 'Oyna', BTN_GO, () => this.startDaily());
+    pb.label.setFontSize(Math.round(pbh * 0.42));
+    k.add(pb);
+    y += pbh + 24 * D;
+    // pencere zemini ve dikey ortalama
+    const ch = y, y0 = Math.max(rh * 0.5 + 10 * D, H * 0.46 - ch / 2);
+    bgG.fillStyle(0x1a1030, 1).fillRoundedRect(x0, 8 * D, cw, ch, R);
+    bgG.fillStyle(0x5b3fa0, 1).fillRoundedRect(x0, 0, cw, ch, R);
+    bgG.fillStyle(0x4a3385, 1).fillRoundedRect(x0 + 8 * D, 8 * D, cw - 16 * D, ch - 16 * D, R * 0.8);
+    // başlık tabelası (camgöbeği) + tarih çipi
+    const tg = this.add.graphics();
+    tg.fillStyle(0x0f3434, 1).fillRoundedRect(cx - rw / 2, -rh * 0.35 + 5 * D, rw, rh, rh * 0.4);
+    tg.fillStyle(0x2aa8b4, 1).fillRoundedRect(cx - rw / 2, -rh * 0.35, rw, rh, rh * 0.4);
+    tg.fillStyle(0xffffff, 0.18).fillRoundedRect(cx - rw / 2 + 10 * D, -rh * 0.35 + 5 * D, rw - 20 * D, rh * 0.25, rh * 0.12);
+    const title = this.add.text(cx - rw * 0.12, rh * 0.15, 'Günlük Vardiya', { fontFamily: FONT, fontSize: Math.round(rh * 0.4) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0f3434', strokeThickness: 5 * D }).setOrigin(0.5);
+    const chip = this.add.text(cx + rw / 2 - 12 * D, rh * 0.15, dayLabel(), { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#0f3434', backgroundColor: '#fff4e0', padding: { x: 7 * D, y: 3 * D } }).setOrigin(1, 0.5);
+    // kapat
+    const xb = this.add.container(x0 + cw - 10 * D, -4 * D).setSize(40 * D, 40 * D).setInteractive();
+    const xg = this.add.graphics();
+    xg.fillStyle(0x8a2a22, 1).fillCircle(0, 2 * D, 16 * D); xg.fillStyle(0xe0564a, 1).fillCircle(0, 0, 16 * D);
+    xg.lineStyle(2.5 * D, 0xffffff, 1).strokeCircle(0, 0, 16 * D);
+    xg.lineStyle(4 * D, 0xffffff, 1).lineBetween(-6 * D, -6 * D, 6 * D, 6 * D).lineBetween(6 * D, -6 * D, -6 * D, 6 * D);
+    xb.add(xg); xb.on('pointerup', () => { sfx.tap(); k.destroy(); this.popup = null; });
+    k.add([tg, title, chip, xb]);
+    k.list.forEach((o: any) => { if (o !== dim) o.y += y0; });
   }
 
   sparkTex() {
@@ -557,7 +699,7 @@ export class Menu extends Phaser.Scene {
 
   update(_, dt) {
     this.lifeAcc = (this.lifeAcc || 0) + dt;
-    if (this.lifeAcc > 500) { this.lifeAcc = 0; this.updateLives(); }
+    if (this.lifeAcc > 500) { this.lifeAcc = 0; this.updateLives(); this.cdAcc = (this.cdAcc || 0) + 1; if (this.cdAcc >= 20) { this.cdAcc = 0; this.updateDailyCd(); } }
     if (this.homeMachines) this.homeMachines.forEach(m => m.tick && m.tick(dt, 1));
   }
 
@@ -1029,7 +1171,7 @@ export class Menu extends Phaser.Scene {
     // toplam
     const th = Math.min(90 * D, H * 0.11);
     g.fillStyle(0xe0b450, 1).fillRoundedRect(pad, y, W - pad * 2, th, 20 * D);
-    this.add.text(W / 2, y + th * 0.36, `★ ${this.totalStars()} / ${LEVELS.length * 3}`, { fontFamily: FONT, fontSize: Math.round(th * 0.34) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
+    this.add.text(W / 2, y + th * 0.36, `★ ${this.totalStars()} / ${NLEV * 3}`, { fontFamily: FONT, fontSize: Math.round(th * 0.34) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
     const passed = META.stars.filter(s => s > 0).length;
     this.add.text(W / 2, y + th * 0.74, `${passed} level geçildi · ${META.scrap} 🔩 hurda`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '700', color: '#5a3a12' }).setOrigin(0.5);
     y += th + 18 * D;

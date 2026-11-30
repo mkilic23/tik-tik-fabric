@@ -38,7 +38,7 @@ export const RULES = {
   rerollCost: 2,                       // dükkan yenileme (her yenilemede +1)
   tileCool: 0.6, tileHot: 1.4,         // ❄ serin kare: %40 yavaş ısınır; 🔥 sıcak kare: %40 hızlı ısınır
   tileMain: 1.5,                       // ⚡ ana hat: üstündeki Krank %50 fazla enerji verir
-  fuseCharge: 25, fuseTo: 70,          // Sigorta: çalışırken bu kadar saniyede dolar; patlamayı önleyince basınç %70'e iner
+  fuseCharge: 25, fuseTo: 70, fuseHold: 4, fuseCool: 0.3,          // Sigorta: çalışırken bu kadar saniyede dolar; patlamayı önleyince basınç %70'e iner
   autoTime: 4.5,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
 };
 // her makine: kaç saniyede bir çalışır, ne harcar, ne üretir
