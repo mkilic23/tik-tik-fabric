@@ -57,6 +57,7 @@ export class PreviewPart {
     let m = 1 + RULES.nbHeat * this.sameNb(i);
     if (this.hasRingNear(i)) m *= RULES.ringHeat;
     if (state.mod[i] === 'plate') m *= RULES.plateHeat;
+    m *= this.tileHeat(i);
     return m;
   }
   // komşuluk bağları + kurulumda ısı riski boyası (sabit çizim, grid değişince yeniden)
@@ -67,7 +68,7 @@ export class PreviewPart {
     g.setAlpha(build ? 1 : 0.5);
     const len = s * 0.3, th = 6 * D;
     state.grid.forEach((t, i) => {
-      if (!t || t === 'fan') return;
+      if (!t || t === 'fan' || t === 'auto') return;
       [1, 2].forEach(d => {   // sağ ve alt komşu (her bağ bir kez)
         const j = this.nb(i, d); if (j < 0 || state.grid[j] !== t) return;
         const a = this.cellCenter(i), b = this.cellCenter(j), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;

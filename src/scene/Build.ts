@@ -1,7 +1,7 @@
 import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
-import { INFO, MACHINES, ORDER } from '../data/machines';
+import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { alertCard, artHeart, artRestart } from '../alert';
@@ -16,6 +16,7 @@ import { HeatPart } from './heat';
 import { DialogPart } from './dialog';
 import { MinigamePart } from './minigames';
 import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
+import { AutoPart } from './auto';
 
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -85,7 +86,7 @@ export class Build extends Phaser.Scene {
     this.buildHud();
     this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
-    this.gridG = this.add.graphics();
+    this.gridG = this.add.graphics(); this.tileK = null; this.autoG = null; this.tileHint = null;
     this.hl = this.add.graphics().setDepth(5);
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
@@ -198,6 +199,7 @@ export class Build extends Phaser.Scene {
     else this.popWord(`LEVEL ${n}`, '#ffffff', '#2e8a52', 700);
     state.retry = false;
     this.startBadgeIntro();
+    if (!this.bi) this.tileIntro();
   }
 
   // menüden gelişte: mor perde ve logo, sonra daire açılır; patron levelinde ZOR LEVEL rozeti
@@ -583,6 +585,7 @@ export class Build extends Phaser.Scene {
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
+    this.drawAuto();
     this.chimneySmoke(dt);
     this.tutT = (this.tutT || 0) + dt;
     if (this.tutT > 0.25) { this.tutT = 0; this.tutorial(); }
@@ -603,6 +606,7 @@ export class Build extends Phaser.Scene {
     state.res.energy = state.buf.reduce((a, b) => a + b, 0);
     if (!this.mg) Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure);
     this.tickHeat(dt);
+    this.tickAuto(dt);
     this.tickJolt(dt);
     this.tickGold(dt);
     this.tickOrder();
@@ -641,6 +645,7 @@ export class Build extends Phaser.Scene {
   drawGrid() {
     const g = this.gridG, s = this.cell, gap = Math.max(2, s * 0.04), rr = s * 0.14;
     g.clear();
+    if (this.tileK) { this.tileK.destroy(); this.tileK = null; }
     const wx = this.gx - 8 * D, wy = this.gy - 8 * D, ww = s * this.gcols + 16 * D, wh = s * this.grows + 16 * D;
     g.fillStyle(T.frame, 1).fillRoundedRect(wx - T.frameW * D, wy - T.frameW * D, ww + T.frameW * 2 * D, wh + T.frameW * 2 * D, 18 * D);
     g.fillStyle(T.well, 1).fillRoundedRect(wx, wy, ww, wh, 15 * D);
@@ -656,9 +661,48 @@ export class Build extends Phaser.Scene {
       g.fillStyle(T.cell, 1).fillRoundedRect(x, y + 2 * D, w, w - 2 * D, rr);
       if (T.cellLine) g.lineStyle(1.5 * D, T.cellLine, state.theme === 'light' ? 0.15 : 0.3).strokeRoundedRect(x, y, w, w, rr);
       g.fillStyle(T.cellHi, 0.5).fillRoundedRect(x + w * 0.2, y + w - 4 * D, w * 0.6, 2 * D, 1 * D);
+      const tt = this.tileAt(r * COLS + c);
+      if (tt) this.drawTile(g, tt, x, y, w, rr);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]
       .forEach(([x, y]) => rivet(g, x, y, 3.5 * D));
+  }
+  // sabit kare zemini (makinenin çevresinden görünür) + sol alt köşede 14D ikon; hepsi sabit
+  drawTile(g, t, x, y, w, rr) {
+    if (t === 'cool') {
+      g.fillStyle(0x9fd8ff, 0.25).fillRoundedRect(x, y, w, w, rr);
+      const k = w * 0.16;   // köşelerde kırağı üçgenleri
+      g.fillStyle(0xffffff, 0.55);
+      g.fillTriangle(x + 3 * D, y + 3 * D, x + 3 * D + k, y + 3 * D, x + 3 * D, y + 3 * D + k);
+      g.fillTriangle(x + w - 3 * D, y + 3 * D, x + w - 3 * D - k, y + 3 * D, x + w - 3 * D, y + 3 * D + k);
+      g.fillTriangle(x + w - 3 * D, y + w - 3 * D, x + w - 3 * D - k, y + w - 3 * D, x + w - 3 * D, y + w - 3 * D - k);
+    } else if (t === 'hot') {
+      for (let n = 1; n <= 3; n++) g.fillStyle(0x8a2a22, 0.9).fillRect(x + w * 0.1, y + w * n / 4 - 1.5 * D, w * 0.8, 3 * D);
+      [[0.3, 0.37], [0.7, 0.37], [0.45, 0.62], [0.8, 0.62]].forEach(([a, b]) => g.fillStyle(0xff8a3c, 0.9).fillCircle(x + w * a, y + w * b, 2.5 * D));
+    } else if (t === 'main') {
+      g.fillStyle(0x4fd6e0, 0.6).fillRect(x - 2 * D, y + w / 2 - 3 * D, w + 4 * D, 6 * D);
+      g.fillStyle(0x1f8a93, 0.8).fillRect(x - 2 * D, y + w / 2 + 2 * D, w + 4 * D, 1.5 * D);
+    }
+    if (!this.tileK) this.tileK = this.add.container(0, 0).setDepth(8);
+    this.tileK.add(this.add.text(x + 3 * D, y + w - 3 * D, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0, 1));
+  }
+  tileInfo(t) {
+    const T0 = TILES[t];
+    this.setBanner(T0.title, T0.body, T0.color);
+    this.infoUntil = this.time.now + 2800;
+  }
+  // ilk görüldüğü levelde: el + tek kelime (Serin / Sıcak / Ana hat)
+  tileIntro() {
+    if (state.phase !== 'build') return;
+    const tiles = LEVELS[state.round].tiles || {};
+    META.tileSeen = META.tileSeen || {};
+    const k = Object.keys(tiles).find(i => !META.tileSeen[tiles[i]]);
+    if (k == null) return;
+    const i = +k, t = tiles[i];
+    META.tileSeen[t] = true; saveMeta();
+    this.popWord(TILES[t].name, '#ffffff', '#1f3b6e', 800, i);
+    const c = this.cellCenter(i);
+    this.tileHint = { until: this.time.now + 2600, g: { key: 'tile' + i, tap: { x: c.x - this.cell * 0.3, y: c.y + this.cell * 0.2 }, angle: 35 } };
   }
   // yeni levelin sızıntılarını kur (level başında bir kez); kurulduysa true
   setupSteam() {
@@ -668,7 +712,7 @@ export class Build extends Phaser.Scene {
     state.steamR = state.round; state.steam = [];
     // sızıntılar birbirinden en az 2 kare uzak: tek Fan ikisini birden kapatamasın
     const far = i => state.steam.every(s => Math.max(Math.abs(s % COLS - i % COLS), Math.abs(Math.floor(s / COLS) - Math.floor(i / COLS))) >= 2);
-    for (const i of STEAM_SPOTS) { if (state.steam.length >= want) break; if (this.free(i) && far(i)) state.steam.push(i); }
+    for (const i of STEAM_SPOTS) { if (state.steam.length >= want) break; if (this.free(i) && far(i) && !this.tileAt(i)) state.steam.push(i); }
     return true;
   }
   steamInfo() {
@@ -727,6 +771,7 @@ export class Build extends Phaser.Scene {
     v.t = 0; v.cd = 0;
     v.heatG = this.add.graphics();
     v.add(v.heatG);
+    if (v.setArm) v.setArm(this.rotOf(i));
     this.cells[i] = v;
     this.drawHeat(v, i);
     if (animate) {
@@ -767,7 +812,7 @@ export class Build extends Phaser.Scene {
       this.modChips.add([g, t, z]);
     });
   }
-  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0); }
+  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0); }
   // makine bilgi kartı: her tür için sadece ilk seferde kendiliğinden çıkar (sonra basılı tutunca)
   showInfoOnce(type) {
     if (META.infoSeen[type]) return;
@@ -881,6 +926,7 @@ export class Build extends Phaser.Scene {
     }
     const i = this.cellAt(p.x, p.y);
     if (i >= 0 && this.isSteam(i)) { sfx.tap(); this.steamInfo(); return; }
+    if (i >= 0 && !state.grid[i] && this.tileAt(i) && !this.mg) { sfx.tap(); this.tileInfo(this.tileAt(i)); return; }
     if (i >= 0 && state.grid[i]) this.pending = { i, x: p.x, y: p.y, t: this.time.now };
   }
 
@@ -949,7 +995,8 @@ export class Build extends Phaser.Scene {
         this.tweens.add({ targets: v, scaleX: 1.1, scaleY: 0.88, duration: 55, yoyo: true });
         this.sparks.explode(5, p.x, p.y);
         sfx.tap();
-        if (state.phase === 'run') {
+        if (state.phase === 'run' && v.type === 'auto') this.showInfo('auto');   // Otomaton'un mini oyunu yok
+        else if (state.phase === 'run') {
           if ((state.heat[i] || 0) >= RULES.tapAt) this.openMinigame(i);
           else if (!META.coldTipSeen) { META.coldTipSeen = true; saveMeta(); this.popWord('SOĞUK', '#bfe3ff', '#1f3b6e', 500); }
         }
@@ -1010,7 +1057,7 @@ export class Build extends Phaser.Scene {
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }

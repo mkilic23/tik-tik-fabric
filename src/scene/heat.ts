@@ -56,6 +56,7 @@ export class HeatPart {
     r.lineStyle(4 * D, 0xffd84a, 1).beginPath().arc(c.x, c.y, s * 0.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath();
   }
 
+  tileHeat(i) { const t = this.tileAt(i); return t === 'cool' ? RULES.tileCool : t === 'hot' ? RULES.tileHot : 1; }
   tickJolt(dt) {
     // patron: gevşek vidalar, ara ara bir makine aniden ısınır
     const B = BOSS[state.round];
@@ -63,7 +64,7 @@ export class HeatPart {
     state.joltT = (state.joltT ?? B.jolt) - dt;
     if (state.joltT > 0) return;
     state.joltT = B.jolt;
-    const list = state.grid.map((t, i) => (t && state.heat[i] < 1 ? i : -1)).filter(i => i >= 0);
+    const list = state.grid.map((t, i) => (t && t !== 'auto' && state.heat[i] < 1 ? i : -1)).filter(i => i >= 0);
     if (!list.length) return;
     const i = Phaser.Utils.Array.GetRandom(list) as number, c = this.cellCenter(i);
     state.heat[i] = Math.min(1, state.heat[i] + B.joltAmt);
@@ -77,7 +78,7 @@ export class HeatPart {
     if (this.dialog) return;
     if (this.mg) dt *= RULES.mgSlow;
     this.cells.forEach((v, i) => {
-      if (!v) return;
+      if (!v || v.type === 'auto') return;   // Otomaton ısınmaz
       let h = state.heat[i] || 0;
       if (h < 1) {
         let rate = RULES.heatRate[v.type] * (v.rateJ || 1);
@@ -96,6 +97,7 @@ export class HeatPart {
         if (v.boost && state.time > v.boost.until) rate *= 1.25;
         if (this.hasRingNear(i)) rate *= RULES.ringHeat;
         if (state.mod[i] === 'plate') rate *= RULES.plateHeat;
+        rate *= this.tileHeat(i);   // ❄ serin / 🔥 sıcak kare
         rate *= LEVELS[state.round].heat * ((BOSS[state.round] && BOSS[state.round].heat) || 1);
         h = Math.min(1, h + rate * dt);
         state.heat[i] = h;
@@ -123,7 +125,7 @@ export class HeatPart {
   pressureTarget() {
     let sum = 0, n = 0, fans = 0;
     state.grid.forEach((t, i) => {
-      if (!t) return;
+      if (!t || t === 'auto') return;
       const h = state.heat[i] || 0;
       if (t === 'fan') { if (h < 1) fans++; else { sum += 1.2; n++; } return; }
       sum += h >= 1 ? 1.2 : Phaser.Math.Clamp((h - RULES.boilFrom) / (0.9 - RULES.boilFrom), 0, 1);

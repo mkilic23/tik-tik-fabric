@@ -25,7 +25,7 @@ const seeds = +(process.argv[4] || 3);
         const s = __scene, st = __g.state, L = __g.LEVELS[n];
         if (s.dialog) { s.dialog.destroy(); s.dialog = null; }
         const goal0 = __g.RULES.goals[n]; __g.RULES.goals[n] = 1e9;
-        const items = []; Object.keys(st.kit).filter(t => ['crank', 'press', 'mint', 'fan'].includes(t)).forEach(t => { for (let k = 0; k < st.kit[t]; k++) items.push(t); });
+        const items = []; Object.keys(st.kit).filter(t => ['crank', 'press', 'mint', 'fan', 'auto'].includes(t)).forEach(t => { for (let k = 0; k < st.kit[t]; k++) items.push(t); });
         const free = []; for (let i = 0; i < 36; i++) if (s.free(i)) free.push(i);
         let rs = 12345 + n * 101 + sd * 7 + (mode === 'saf' ? 0 : 5000); const R = () => { rs = (rs * 9301 + 49297) % 233280; return rs / 233280; };
         const apply = (lay) => { st.grid.fill(null); st.rot.fill(null); lay.forEach(([i, t, r]) => { st.grid[i] = t; st.rot[i] = r; }); };

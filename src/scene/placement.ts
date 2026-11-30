@@ -18,7 +18,7 @@ export class PlacementPart {
   }
   // aynı türden yan komşu sayısı (en fazla RULES.nbMax); Fan sayılmaz
   sameNb(i, type = state.grid[i]) {
-    if (!type || type === 'fan') return 0;
+    if (!type || type === 'fan' || type === 'auto') return 0;
     let n = 0;
     for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j] === type) n++; }
     return Math.min(n, RULES.nbMax);
@@ -26,7 +26,7 @@ export class PlacementPart {
   // düzenin teorik üretimi (✦/sn ve 💎/sn): komşuluk, Halka, enerji ve tıkalı çıkışlar hesaba katılır
   estimate() {
     const g = state.grid, out = { spark: 0, money: 0 }, users = {};
-    const spd = (i) => (1 + RULES.nbSpeed * this.sameNb(i)) * (this.hasRingNear(i) ? RULES.ringSpeed : 1);
+    const spd = (i) => (1 + RULES.nbSpeed * this.sameNb(i)) * (this.hasRingNear(i) ? RULES.ringSpeed : 1) * (g[i] === 'crank' && this.tileAt(i) === 'main' ? RULES.tileMain : 1);
     const cons = [];
     g.forEach((t, i) => {
       if ((t !== 'press' && t !== 'mint') || this.outputBlocked(i)) return;
@@ -41,6 +41,8 @@ export class PlacementPart {
     });
     return out;
   }
+  // sabit kare (❄ cool / 🔥 hot / ⚡ main) ya da undefined
+  tileAt(i) { const t = LEVELS[state.round].tiles; return t ? t[i] : undefined; }
   // levelin şeklindeki açık kare mi (kapalı kareler ve ızgara dışı yok sayılır)
   active(i) { const m = LEVELS[state.round].mask; return i >= 0 && !!m && !!m[i]; }
   rotOf(i) { return state.rot[i] ?? DEFAULT_ROT[state.grid[i]] ?? 0; }
@@ -91,6 +93,7 @@ export class PlacementPart {
     if (type === 'crank') this.crankPorts(i).forEach(d => arrow(d, 0x4fd6e0));
     else if (type === 'press') arrow(this.rotOf(i), 0xffd84a);
     else if (type === 'mint') arrow(this.rotOf(i), 0x7fd47a);
+    else if (type === 'auto') arrow(this.rotOf(i), 0xb48cff);
     else if (type === 'fan') {
       const r = this.rotOf(i);
       const sx = (r === 0 || r === 3) ? 1 : -1, sy = (r === 0 || r === 1) ? 1 : -1;
@@ -103,6 +106,7 @@ export class PlacementPart {
 
   drawHeat(v, i) {
     const g = v.heatG; if (!g) return;
+    if (v.type === 'auto') { g.clear(); return; }   // Otomaton ısınmaz: çubuk yok
     const h = state.heat[i] || 0, s = this.cell;
     const w = s * 0.6, bh = s * 0.075, x = -w / 2, y = s * 0.29;
     g.clear();

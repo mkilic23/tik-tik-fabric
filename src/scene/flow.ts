@@ -1,4 +1,4 @@
-import { GOLD, LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
+import { AUTO_LV, GOLD, LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
@@ -68,6 +68,8 @@ export class FlowPart {
   guideSpec() {
     const n = state.round, k = state.kit || {};
     if (this.bi) return state.phase === 'build' ? this.biGuide() : null;   // rozet tanıtımı
+    if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
+    if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
     if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
     const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {
@@ -124,6 +126,24 @@ export class FlowPart {
       if (hot >= 0 && (n <= 1 || !state.serviceTaught)) return { key: 'hot' + hot, tap: this.cellCenter(hot), cells: [hot] };
     }
     return null;
+  }
+  // Otomaton tanıtımı: el Otomaton'u bir Pres'in yanına koydurur, sonra okunu Pres'e çevirtir
+  autoGuide() {
+    const ai = state.grid.findIndex(t => t === 'auto');
+    if (ai >= 0) {
+      const j = this.autoTarget(ai);
+      if (j >= 0) { META.autoTaught = true; saveMeta(); return null; }
+      if (state.grid.some((t, q) => t === 'press' && Math.abs(q % COLS - ai % COLS) + Math.abs(Math.floor(q / COLS) - Math.floor(ai / COLS)) === 1))
+        return { key: 'autorot' + ai, tap: this.cellCenter(ai), cells: [ai] };
+      return null;
+    }
+    if (!(state.kit.auto > 0)) return null;
+    const p0 = state.grid.findIndex(t => t === 'press'); if (p0 < 0) return null;
+    let best = -1;
+    for (let d = 0; d < 4; d++) { const j = this.nb(p0, d); if (j >= 0 && this.free(j) && d !== this.rotOf(p0)) { best = j; break; } }
+    const sl = this.slots.find(x => x.type === 'auto');
+    if (best < 0 || !sl) return null;
+    return { key: 'auto' + best, drag: [{ x: sl.x, y: sl.y }, this.cellCenter(best)], cells: [best], ring: 'auto' };
   }
   // el işareti: dokun (tap) ya da sürükle (drag); hedef kareler yanıp söner
   setGuide(g) {
@@ -235,6 +255,7 @@ export class FlowPart {
     state.shopOpen = false;
     if (!state.grid.some(Boolean)) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     if (this.bi) { this.biClear('bub'); this.biClear('leg'); this.bi = null; }   // tanıtım balonları kapanır
+    state.autoP = {}; this.tileHint = null;
     // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
     if (this.kitLeft() > 0 && !this.kitWarned) {
       this.kitWarned = true; sfx.bad();

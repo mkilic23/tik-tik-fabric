@@ -104,6 +104,10 @@ LEVELS.forEach((L, i) => { L.hard = HARD.includes(i); });
 // kitle gelen modüller (level 5 tanıtır; sonra ara ara)
 const MODKIT = { 4: { ring: 1, plate: 1 } };
 LEVELS.forEach((L, i) => { Object.assign(L.kit, MODKIT[i] || {}); });
+// 🔧 Otomaton (Y6): L19'da tanıtılır, L20'de patronla, 3. bölgede karışık
+export const AUTO_LV = 18;   // Otomaton tanıtım leveli (L19)
+const AUTOKIT = { 18: 1, 19: 1, 20: 1, 22: 1, 24: 1, 26: 1, 28: 1, 29: 1 };
+LEVELS.forEach((L, i) => { if (AUTOKIT[i]) L.kit.auto = AUTOKIT[i]; });
 
 // ✨ Altın saat: her 'every' saniyede bir rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
 export const GOLD = { dur: 10, mult: 3 };
@@ -129,7 +133,7 @@ LEVELS.forEach((L, n) => {
   let slack = SLACK[cls];
   if (cls === 'N' && L.area > 0) slack = 3;
   if (cls === 'H' && L.area > 0 && !L.boss) slack = 1;
-  const k = L.kit, target = k.crank + k.press + k.mint + k.fan + slack + L.steam;
+  const k = L.kit, target = k.crank + k.press + k.mint + k.fan + (k.auto || 0) + slack + L.steam;
   L.puzzle = cls === 'P';
   const m = L.mask.slice(), on = () => m.reduce((a, b, i) => (b ? [...a, i] : a), []);
   const nbs = (i) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const c = i % 6 + dx, r = Math.floor(i / 6) + dy; return c >= 0 && c < 6 && r >= 0 && r < 6 ? r * 6 + c : -1; }).filter(j => j >= 0 && m[j]);
@@ -147,6 +151,24 @@ LEVELS.forEach((L, n) => {
   const mm = new Array(36).fill(false);
   a.forEach(i => { mm[(Math.floor(i / 6) - r0) * 6 + (i % 6 - c0)] = true; });
   L.mask = mm; L.cols = c1 - c0 + 1; L.rows = r1 - r0 + 1; L.cells = a.length;
+});
+
+// ---------- Y4 sabit kareler: ❄ serin, 🔥 sıcak, ⚡ ana hat (levelde 0-2 tane) ----------
+// L12 ❄, L13 ⚡, L15 🔥 tanıtır; sonra karışık. Yerleri ızgara kırpıldıktan sonra sabit kuralla seçilir
+// (ortaya yakın kareler; iki kare yan yana değil). Buhar sızıntısı bu karelere konmaz.
+const TILE_LV = { 11: ['cool'], 12: ['main'], 14: ['hot'], 17: ['cool'], 19: ['main'], 20: ['cool', 'hot'], 22: ['main'], 23: ['hot'], 24: ['main', 'cool'], 26: ['hot', 'cool'], 28: ['main'], 29: ['hot', 'main'] };
+LEVELS.forEach((L, n) => {
+  L.tiles = {};
+  const want = TILE_LV[n]; if (!want) return;
+  const cx = (L.cols - 1) / 2, cy = (L.rows - 1) / 2;
+  const cells = L.mask.map((b, i) => (b ? i : -1)).filter(i => i >= 0)
+    .map(i => ({ i, d: Math.hypot(i % 6 - cx, Math.floor(i / 6) - cy) + ((i * 7 + n * 3) % 5) * 0.13 }))
+    .sort((a, b) => a.d - b.d);
+  const used = [];
+  want.forEach(t => {
+    const c = cells.find(c => !used.some(u => Math.abs(u % 6 - c.i % 6) + Math.abs(Math.floor(u / 6) - Math.floor(c.i / 6)) <= 1));
+    if (c) { used.push(c.i); L.tiles[c.i] = t; }
+  });
 });
 
 // 📋 Sıralı sipariş: hedef sırayla tamamlanan 3 adım (önce ✦, sonra 💎, sonra yine ✦)
@@ -169,12 +191,14 @@ export function levelTags(L) {
   if (L.race) t.push('🏁 Rıza yarışı');
   if (L.steam) t.push('💨 x' + L.steam);
   if (L.gold) t.push('✨ Altın saat');
+  const tl = { cool: '❄', hot: '🔥', main: '⚡' };
+  Object.values(L.tiles || {}).forEach((x: any) => t.push(tl[x]));
   return t.join('   ');
 }
 
 // kitin kısa yazısı: "2 Krank · 3 Pres · 1 Fan"
 export function kitText(L) {
-  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', ring: 'Halka', plate: 'Plaka' };
+  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', ring: 'Halka', plate: 'Plaka' };
   return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
 
