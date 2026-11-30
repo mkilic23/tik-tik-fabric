@@ -4,6 +4,7 @@ import { RES, RULES, SHOP } from '../data/rules';
 import { BTN_BRASS, BTN_GO, makeButton, rivet } from '../draw';
 import { META, saveRun, state } from '../state';
 import { LEVELS, goalText } from '../data/levels';
+import { compBadge } from './companion';
 import { C, COLS, D, FONT } from '../theme';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -63,13 +64,12 @@ export class ShopPart {
     k.add([bg, blocker, g]);
     const fsT = Math.round(Math.min(W * 0.068, 28 * D)), fs = Math.round(Math.min(W * 0.04, 16 * D)), fsS = Math.round(fs * 0.86);
     let y = Math.max(22 * D, H * 0.035);
-    // Nuri Usta ve başlık
+    // eşlikçi ve başlık
     const os = Math.min(W * 0.18, 76 * D);
-    const og = this.add.graphics();
-    this.drawOwner(og, pad + os * 0.5, y + os * 0.5, os * 0.8);
+    const og = compBadge(this, pad + os * 0.5, y + os * 0.5, os * 0.86, undefined, { tag: false });
     k.add(og);
     const tx = pad + os * 1.15;
-    k.add(this.add.text(tx, y + os * 0.1, 'Nuri Usta\'nın Dükkanı', { fontFamily: FONT, fontSize: fsT + 'px', fontStyle: '700', color: '#f0a76a' }));
+    k.add(this.add.text(tx, y + os * 0.1, 'Dükkan', { fontFamily: FONT, fontSize: fsT + 'px', fontStyle: '700', color: '#f0a76a' }));
     const next = state.round + 1;
     k.add(this.add.text(tx, y + os * 0.1 + fsT * 1.3, `Level ${next} öncesi alışveriş · Hedef ${goalText(LEVELS[state.round])}`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: C.dim, wordWrap: { width: W - tx - pad } }));
     y += os * 1.6;

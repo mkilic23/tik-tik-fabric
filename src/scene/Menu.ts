@@ -15,6 +15,8 @@ import { C, D, FONT, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
 import { DialogPart } from './dialog';
 import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
 import { avatarBadge, openProfile, pencil, profile } from './profile';
+import { RIZA_LINES, compId } from '../data/companion';
+import { companionTap, drawCompanion } from './companion';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
@@ -319,7 +321,7 @@ export class Menu extends Phaser.Scene {
     state.boostPick = Object.assign({}, pick); this.pick = {};
     const n = this.sel != null ? this.sel : this.curLevel(); this.sel = null;
     // her level bağımsız: aynı levelin yarım kurulumu varsa o, yoksa sıfırdan
-    if (!(state.round === n && state.phase === 'build')) setupLevel(n);
+    if (!(state.round === n && state.phase === 'build')) { setupLevel(n); if (compId() === 'riza' && RIZA_LINES[n]) state.storyLines = [RIZA_LINES[n]]; }
     else state.result = null;
     saveRun();
     state.enterFx = true; state.menuTab = 'home';
@@ -418,10 +420,10 @@ export class Menu extends Phaser.Scene {
       g.fillStyle(0xffffff, 0.5).fillRect(x - 3 * D, y + 9 * D, 3 * D, 14 * D);
       g.fillStyle(0x9a7424, 1).fillRect(x - 9 * D, y + 28 * D, 18 * D, 4 * D);
     }
-    // Nuri Usta ve iki makine (statik)
+    // eşlikçi (profilde seçilen; pişirilmiş tek resim, dokununca kazanma ünlemi) ve iki makine (statik)
     const s = Math.min(W * 0.24, H * 0.115);
-    const og = this.add.graphics();
-    drawOwner(og, W * 0.5, floorY - s * 1.25, s); sc.add(og);
+    const og = drawCompanion(this, compId(), s).setPosition(W * 0.5, floorY); sc.add(og);
+    companionTap(this, og);
     const ms = Math.min(W * 0.2, 90 * D);
     // kısa ekranda (H < 760D) yandaki makineler gizlenir
     this.homeMachines = H / D < 760 ? [] : [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
@@ -704,7 +706,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.93', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.94', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;

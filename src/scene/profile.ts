@@ -38,16 +38,11 @@ export function profile() {
   return p;
 }
 
-// portre (S kare içine): koyu zemin + yüz
-export function drawPortrait(scene, id, S, grey = false) {
-  const k = scene.add.container(0, 0), g = scene.add.graphics(), s = S * 0.62, y = S * 0.06;
-  k.add(g);
-  const bgc = { nuri: 0x5b3fa0, cirak: 0x3a6aa0, tamirci: 0x2e7a52, tuccar: 0x8a6a1a, auto: 0x46277a, gear: 0x2a5a6a, boiler: 0x7a3a2a, cat: 0x4a5a2a, riza: 0x6a2a2a }[id] || UI.panel;
-  g.fillStyle(grey ? 0x3a3a4a : bgc, 1).fillRect(-S / 2, -S / 2, S, S);
-  g.fillStyle(0xffffff, 0.08).fillCircle(0, -S * 0.1, S * 0.4);
+// portrenin kafası (ve insanlarda omuz): drawPortrait ve büyük eşlikçi gövdesi aynı kafayı kullanır; merkez x=0
+export function drawHead(g, id, s, y, withBody = true) {
   const face = (skin = 0xf2c39b, shade = 0xd9a37c) => { g.fillStyle(shade, 1).fillCircle(0, y + s * 0.05, s * 0.46).fillStyle(skin, 1).fillCircle(0, y, s * 0.45); g.fillStyle(0xe99a86, 0.6).fillCircle(-s * 0.26, y + s * 0.1, s * 0.09).fillCircle(s * 0.26, y + s * 0.1, s * 0.09); };
   const eyes = (c = 0x2a1d17) => g.fillStyle(c, 1).fillCircle(-s * 0.15, y - s * 0.02, s * 0.045).fillCircle(s * 0.15, y - s * 0.02, s * 0.045);
-  const body = (c) => g.fillStyle(c, 1).fillRoundedRect(-s * 0.6, y + s * 0.42, s * 1.2, s * 0.8, s * 0.3);
+  const body = (c) => withBody && g.fillStyle(c, 1).fillRoundedRect(-s * 0.6, y + s * 0.42, s * 1.2, s * 0.8, s * 0.3);
   if (id === 'nuri') owner(g, 0, y, s);
   else if (id === 'cirak') { body(0x3a6aa0); face(); eyes(); g.fillStyle(0xc0392b, 1).fillEllipse(0, y - s * 0.3, s * 0.95, s * 0.38).fillEllipse(-s * 0.2, y - s * 0.17, s * 0.7, s * 0.14); g.fillStyle(0xb5645a, 1).fillEllipse(0, y + s * 0.22, s * 0.18, s * 0.06); }
   else if (id === 'tamirci') { body(0x2e8a52); face(); g.fillStyle(0xff8a3c, 1).fillEllipse(0, y - s * 0.32, s * 0.98, s * 0.4); g.fillStyle(0x2a2a34, 1).fillRect(-s * 0.42, y - s * 0.1, s * 0.84, s * 0.12); g.fillStyle(0x8fe0ff, 1).fillCircle(-s * 0.16, y - s * 0.04, s * 0.11).fillCircle(s * 0.16, y - s * 0.04, s * 0.11); g.fillStyle(0x5a4a42, 1).fillEllipse(0, y + s * 0.2, s * 0.4, s * 0.1); }
@@ -57,13 +52,38 @@ export function drawPortrait(scene, id, S, grey = false) {
   else if (id === 'boiler') { g.fillStyle(0x5a6070, 1).fillRect(s * 0.05, y - s * 0.8, s * 0.2, s * 0.4); g.fillStyle(0x8a90a6, 1).fillRoundedRect(-s * 0.48, y - s * 0.42, s * 0.96, s * 0.95, s * 0.3); g.fillStyle(0xc9cfdc, 1).fillRoundedRect(-s * 0.4, y - s * 0.36, s * 0.8, s * 0.3, s * 0.12); eyes(); g.fillStyle(0xe0564a, 0.8).fillCircle(-s * 0.28, y + s * 0.12, s * 0.1).fillCircle(s * 0.28, y + s * 0.12, s * 0.1); g.lineStyle(2.5 * D, 0x2a1d17, 1).beginPath().arc(0, y + s * 0.1, s * 0.12, 0.2, Math.PI - 0.2).strokePath(); }
   else if (id === 'cat') { g.fillStyle(0xe08a3c, 1).fillTriangle(-s * 0.45, y - s * 0.1, -s * 0.3, y - s * 0.55, -s * 0.1, y - s * 0.3).fillTriangle(s * 0.45, y - s * 0.1, s * 0.3, y - s * 0.55, s * 0.1, y - s * 0.3).fillCircle(0, y + s * 0.05, s * 0.44); g.fillStyle(0xfff2d8, 1).fillEllipse(0, y + s * 0.2, s * 0.5, s * 0.3); g.fillStyle(0x2a1d17, 1).fillEllipse(-s * 0.16, y - s * 0.02, s * 0.08, s * 0.12).fillEllipse(s * 0.16, y - s * 0.02, s * 0.08, s * 0.12).fillTriangle(-s * 0.05, y + s * 0.1, s * 0.05, y + s * 0.1, 0, y + s * 0.16); g.fillStyle(0xffc23d, 1).fillEllipse(0, y - s * 0.38, s * 0.86, s * 0.36).fillRect(-s * 0.55, y - s * 0.3, s * 1.1, s * 0.07); }
   else if (id === 'riza') { body(0x8a3a22); face(0xe0b090, 0xc0906a); g.fillStyle(0x9a3a22, 1).fillEllipse(0, y - s * 0.3, s * 1.0, s * 0.42).fillEllipse(s * 0.2, y - s * 0.18, s * 0.7, s * 0.14); g.fillStyle(0x2a1d17, 1).fillRect(-s * 0.26, y - s * 0.14, s * 0.16, s * 0.04).fillRect(s * 0.1, y - s * 0.14, s * 0.16, s * 0.04); eyes(); g.fillStyle(0x8a4a2a, 1).fillEllipse(-s * 0.12, y + s * 0.17, s * 0.3, s * 0.1).fillEllipse(s * 0.12, y + s * 0.17, s * 0.3, s * 0.1); g.fillStyle(0xb06a3a, 0.7).fillCircle(s * 0.3, y - s * 0.25, s * 0.06).fillCircle(-s * 0.2, y + s * 0.3, s * 0.05); }
+}
+// 💥 isli varyant (portre ve büyük gövde ortak; tasarim/eslikci-gorselleri.md §2): s = kafa ölçeği, (hx, hy) kafa merkezi
+export function sootOverlay(g, s, id, hx, hy, body = true) {
+  g.fillStyle(0x8a8a96, 1);   // başın üstünde 2 küçük duman bulutu
+  [[-0.32, -0.78], [0.34, -0.9]].forEach(([dx, dy]) => g.fillCircle(hx + dx * s, hy + dy * s, s * 0.09).fillCircle(hx + (dx + 0.1) * s, hy + (dy - 0.04) * s, s * 0.11).fillCircle(hx + (dx + 0.2) * s, hy + dy * s, s * 0.08));
+  if (id === 'auto') {   // Otomaton: göz ekranında x x, leke yok
+    g.lineStyle(Math.max(2, s * 0.05), 0xff6a5a, 1);
+    [-0.14, 0.14].forEach(dx => { const cx = hx + dx * s, cy = hy - 0.03 * s, r = s * 0.06; g.lineBetween(cx - r, cy - r, cx + r, cy + r).lineBetween(cx + r, cy - r, cx - r, cy + r); });
+    return;
+  }
+  g.fillStyle(0x2a2a33, 0.55);
+  g.fillCircle(hx - 0.28 * s, hy - 0.02 * s, 0.08 * s).fillCircle(hx + 0.24 * s, hy + 0.2 * s, 0.07 * s).fillCircle(hx + 0.06 * s, hy - 0.17 * s, 0.05 * s);
+  if (body) g.fillCircle(hx + 0.2 * s, hy + 0.8 * s, 0.1 * s).fillCircle(hx - 0.25 * s, hy + 1.0 * s, 0.07 * s);
+  g.fillStyle(0x2a2420, 1);   // saç/kulak ucunda 2 kabarık tutam
+  [-0.3, 0.3].forEach(dx => g.fillTriangle(hx + (dx - 0.06) * s, hy - 0.44 * s, hx + (dx + 0.06) * s, hy - 0.44 * s, hx + dx * 1.25 * s, hy - 0.66 * s));
+}
+// portre (S kare içine): koyu zemin + yüz
+export function drawPortrait(scene, id, S, grey = false, soot = false) {
+  const k = scene.add.container(0, 0), g = scene.add.graphics(), s = S * 0.62, y = S * 0.06;
+  k.add(g);
+  const bgc = { nuri: 0x5b3fa0, cirak: 0x3a6aa0, tamirci: 0x2e7a52, tuccar: 0x8a6a1a, auto: 0x46277a, gear: 0x2a5a6a, boiler: 0x7a3a2a, cat: 0x4a5a2a, riza: 0x6a2a2a }[id] || UI.panel;
+  g.fillStyle(grey ? 0x3a3a4a : bgc, 1).fillRect(-S / 2, -S / 2, S, S);
+  g.fillStyle(0xffffff, 0.08).fillCircle(0, -S * 0.1, S * 0.4);
+  drawHead(g, id, s, y);
+  if (soot) sootOverlay(g, s, id, 0, y, false);
   if (grey) { const m = scene.add.graphics(); m.fillStyle(0x2a2a38, 0.72).fillRect(-S / 2, -S / 2, S, S); k.add(m); }
   // portre kare dışına taşmasın
   const mk = scene.make.graphics({ add: false } as any); k.maskG = mk;
   return k;
 }
 // çerçeveli profil resmi (S kare, köşe S*0.25); setPos ile maskeyi taşır
-export function avatarBadge(scene, x, y, S, avatar?, frame?, grey = false) {
+export function avatarBadge(scene, x, y, S, avatar?, frame?, grey = false, soot = false) {
   const p = profile(), a = avatar || p.avatar, f = FRAMES.find(F => F.id === (frame || p.frame)) || FRAMES[0];
   const k: any = scene.add.container(x, y), r = S * 0.25, b = Math.max(3 * D, S * 0.07);
   const g = scene.add.graphics();
@@ -71,7 +91,7 @@ export function avatarBadge(scene, x, y, S, avatar?, frame?, grey = false) {
   g.fillStyle(f.c[1], 1).fillRoundedRect(-S / 2, -S / 2, S, S, r);
   g.fillStyle(f.c[0], 1).fillRoundedRect(-S / 2, -S / 2, S, S - 2 * D, r);
   k.add(g);
-  const por = drawPortrait(scene, a, S - b * 2, grey);
+  const por = drawPortrait(scene, a, S - b * 2, grey, soot);
   k.add(por);
   const mk = scene.make.graphics({ add: false } as any);
   const sync = () => { const m = k.getWorldTransformMatrix(); mk.clear().fillStyle(0xffffff).fillRoundedRect(m.tx - (S / 2 - b) * m.scaleX, m.ty - (S / 2 - b) * m.scaleY, (S - b * 2) * m.scaleX, (S - b * 2) * m.scaleY, (r - b * 0.6) * m.scaleX); };

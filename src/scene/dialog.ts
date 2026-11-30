@@ -1,5 +1,7 @@
 import { beep, sfx } from '../audio';
-import { D, FONT } from '../theme';
+import { D, FONT, FS } from '../theme';
+import { compId, fillLine } from '../data/companion';
+import { compBadge } from './companion';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class DialogPart {
@@ -37,13 +39,15 @@ export class DialogPart {
     const k = this.add.container(0, 0).setDepth(130);
     this.banner.setVisible(false);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.6).setOrigin(0).setInteractive();
-    const ps = Math.min(W * 0.2, 90 * D);
-    const px = pad + ps * 0.7, py = H * 0.66;
-    const g = this.add.graphics();
-    this.drawOwner(g, px, py, ps, !!opt.soot);
-    const name = this.add.text(px, py + ps * 1.35, 'Nuri Usta', { fontFamily: FONT, fontSize: Math.round(ps * 0.22) + 'px', fontStyle: '700', color: '#f0a76a' }).setOrigin(0.5, 0);
-    const bw = W - pad * 2, fs = Math.round(Math.min(W * 0.046, 19 * D));
-    const txt = this.add.text(pad + 18 * D, 0, '', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '500', color: '#1d1408', wordWrap: { width: bw - 36 * D }, lineSpacing: 4 * D });
+    // eşlikçi: 56D portre (profil çerçevesi) + isim etiketi; intro/final Nuri'nin konuk balonu (pirinç etiket)
+    const who = opt.who || compId();
+    lines = lines.map(l => fillLine(l, who));
+    const ps = 40 * D, PS = 56 * D;
+    const px = pad + PS / 2 + 4 * D, py = H * 0.66;
+    const g = compBadge(this, px, py, PS, who, { soot: !!opt.soot, guest: !!opt.guest });
+    const name = this.add.container(0, 0);
+    const bw = W - pad * 2, fs = Math.round(FS.l);
+    const txt = this.add.text(pad + 18 * D, 0, '', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '600', color: '#3a2205', wordWrap: { width: bw - 36 * D }, lineSpacing: 4 * D });
     const more = this.add.text(W - pad - 16 * D, 0, 'Dokun ▶', { fontFamily: FONT, fontSize: Math.round(fs * 0.75) + 'px', fontStyle: '700', color: '#9a7424' }).setOrigin(1, 1);
     const bub = this.add.graphics();
     k.add([dim, g, name, bub, txt, more]);
@@ -55,7 +59,7 @@ export class DialogPart {
       more.setPosition(W - pad - 16 * D, by + bh - 10 * D);
       bub.clear();
       bub.fillStyle(0x000000, 0.3).fillRoundedRect(pad, by + 5 * D, bw, bh, 20 * D);
-      bub.fillStyle(0xfff6e4, 1).fillRoundedRect(pad, by, bw, bh, 20 * D);
+      bub.fillStyle(0xf3ead8, 1).fillRoundedRect(pad, by, bw, bh, 20 * D);
       bub.fillTriangle(px - 14 * D, by + bh - 2, px + 18 * D, by + bh - 2, px, by + bh + 22 * D);
       bub.lineStyle(3 * D, 0xe0b450, 1).strokeRoundedRect(pad, by, bw, bh, 20 * D);
     };

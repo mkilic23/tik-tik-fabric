@@ -1,4 +1,6 @@
 import { avatarBadge } from './profile';
+import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
+import { NAME_HELLO, askName, compBadge } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
 import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
@@ -368,7 +370,7 @@ export class FlowPart {
     } else this.countLoss();
     this.refreshPhase();
     if (state.result.daily) { this.dailyResult(); if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); } return; }
-    if (state.result.last && won) this.showDialog(STORY.win, () => this.showResult());
+    if (state.result.last && won) this.showDialog(STORY.win, () => this.showResult(), { who: 'nuri', guest: true });   // final hep Nuri'den
     else this.showResult();
     if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); }
     else { beep(220, 0.3, 'sawtooth', 0.15); setTimeout(() => beep(150, 0.4, 'sawtooth', 0.15), 200); buzz(120); }
@@ -433,7 +435,7 @@ export class FlowPart {
       smoke.explode(18, cx, cy);
       this.gridG.setAlpha(0.5);
       this.boomRoof();
-      this.time.delayedCall(1500, () => this.showDialog(META.cos && META.cos.boom === 'confetti' ? ['Eyvah… ama güzel!'] : STORY.boom, () => this.showResult(), { soot: true }));
+      this.time.delayedCall(1500, () => this.showDialog([META.cos && META.cos.boom === 'confetti' && compId() === 'nuri' ? 'Eyvah… ama güzel!' : comp().boom], () => this.showResult(), { soot: true }));
     });
   }
 
@@ -596,9 +598,9 @@ export class FlowPart {
     y += t2.height + 6 * D;
     if (good) {
       y += missed.length ? 60 * D : 8 * D;   // tip balonu krem kutunun içinde kalsın
-    } else if (offerHelp) {   // Nuri portresi + "Yardım edeyim mi?"
-      const pg = this.add.graphics(); this.drawOwner(pg, -iw * 0.3, y + 30 * D, 64 * D * 0.62); inner.add(pg);
-      const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
+    } else if (offerHelp) {   // eşlikçi portresi + "{ad}, yardım edeyim mi?"
+      const pg = compBadge(this, -iw * 0.3, y + 26 * D, 56 * D); inner.add(pg);
+      const bt = this.add.text(-iw * 0.08, y + 26 * D, fillLine('{ad}, yardım edeyim mi?'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
       const bw2 = bt.width + 20 * D, bh2 = bt.height + 14 * D, bx = bt.x - 10 * D, byy = bt.y - bh2 / 2;
       const bb = this.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(bx, byy, bw2, bh2, 12 * D).fillTriangle(bx + 2, byy + bh2 * 0.4, bx + 2, byy + bh2 * 0.75, bx - 12 * D, byy + bh2 * 0.7);
       inner.add([bb, bt]); y += 72 * D;
@@ -669,6 +671,8 @@ export class FlowPart {
     card.setScale(0.85); this.tweens.add({ targets: card, scale: 1, duration: 160, ease: 'Back.out', onUpdate: () => av && av.syncMask(), onComplete: () => av && av.syncMask() });
     k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 150 });
     this.resultBox = k;
+    // L2 kazanılınca bir kez: eşlikçi ismini sorar (X = geç); kaydedilirse hemen isimle hitap eder
+    if (good && R.round === 1 && !META.nameAsked && !hasName()) this.time.delayedCall(500, () => { if (this.resultBox === k) askName(this, (saved) => { if (saved) this.showDialog([NAME_HELLO], null); }); });
   }
 
   // sonuç ekranından: 'next' sonraki level, 'retry'/'again' aynı level (Başlat anındaki düzen), 'map' harita
@@ -690,7 +694,8 @@ export class FlowPart {
     // Nuri Usta levelde en fazla 1 balon: bölüm başı > patron > levelin hikâyesi
     const ch = state.round % RULES.roundsPer === 0 && STORY.chapter[this.chapter()];
     const one = (ch && ch[0]) || (BOSS[state.round] && BOSS[state.round].lines[0]) || (STORY.rounds[state.round] && STORY.rounds[state.round][0]);
-    const lines = one ? [one] : [];
+    const rz = compId() === 'riza' && RIZA_LINES[state.round];   // Rıza eşlikçiyken tekrar oynanan levellerde kendi ağzından
+    const lines = rz ? [rz] : one ? [one] : [];
     state.storyLines = lines;
     saveRun();
     this.scene.restart();

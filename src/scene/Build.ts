@@ -203,7 +203,7 @@ export class Build extends Phaser.Scene {
     const n = state.round + 1;
     if (state.needIntro && state.round === 0) {
       // ekran yeniden kurulursa (döndürme) konuşma baştan gösterilir; bitince bir daha çıkmaz
-      this.showDialog(META.seenIntro ? STORY.again : STORY.intro, () => { state.needIntro = false; META.seenIntro = true; saveMeta(); if (state.shopOpen) this.openShop(); });
+      this.showDialog(META.seenIntro ? STORY.again : STORY.intro, () => { state.needIntro = false; META.seenIntro = true; saveMeta(); if (state.shopOpen) this.openShop(); }, { who: 'nuri', guest: true });   // intro hep Nuri'den (konuk balonu)
       return;
     }
     if (state.storyLines && state.storyLines.length) { const ln = state.storyLines; state.storyLines = null; this.showDialog(ln, () => this.enterLevel()); return; }

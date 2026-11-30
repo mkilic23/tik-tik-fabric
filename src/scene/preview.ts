@@ -5,6 +5,7 @@ import { DEFAULT_ROT, RULES } from '../data/rules';
 import { META, TEST, saveMeta, state } from '../state';
 import { COLS, D, FONT, PAL, FS } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
+import { compBadge } from './companion';
 import { sfx } from '../audio';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
@@ -294,12 +295,12 @@ export class BadgeIntroPart {
     const top = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 6 * D;
     return { top, bottom: this.gy - 6 * D };
   }
-  // Nuri portresi (56D) + yanında içerik (balon yazısı ya da lejant)
+  // eşlikçi portresi (56D) + yanında içerik (balon yazısı ya da lejant)
   biFrame(content, h) {
     const band = this.biBand(), pad = this.pad, ps = 56 * D;
     const cy = Math.max(band.top + h / 2, Math.min((band.top + band.bottom) / 2, band.bottom - h / 2));
     const k = this.add.container(0, 0).setDepth(125).setAlpha(0);
-    const g = this.add.graphics(); this.drawOwner(g, pad + ps * 0.5, cy - ps * 0.12, ps * 0.62); k.add(g);
+    const g = compBadge(this, pad + ps * 0.5, cy - 8 * D, ps); k.add(g);   // eşlikçi portresi
     const bx = pad + ps + 10 * D, bw = Math.min(this.W - bx - pad, Math.max(content.w + 24 * D, 0));
     const bg = this.add.graphics();
     bg.fillStyle(0x000000, 0.3).fillRoundedRect(bx, cy - h / 2 + 3 * D, bw, h, 14 * D);
