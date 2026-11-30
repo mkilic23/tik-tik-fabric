@@ -1,6 +1,6 @@
 import { avatarBadge } from './profile';
 import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
-import { NAME_HELLO, askName, compBadge } from './companion';
+import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
 import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
@@ -604,6 +604,10 @@ export class FlowPart {
       const bw2 = bt.width + 20 * D, bh2 = bt.height + 14 * D, bx = bt.x - 10 * D, byy = bt.y - bh2 / 2;
       const bb = this.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(bx, byy, bw2, bh2, 12 * D).fillTriangle(bx + 2, byy + bh2 * 0.4, bx + 2, byy + bh2 * 0.75, bx - 12 * D, byy + bh2 * 0.7);
       inner.add([bb, bt]); y += 72 * D;
+    } else if (R.boom) {   // patlama: solda büyük isli eşlikçi, sağda mini harita
+      const S = 62 * D, fy = y + S * 1.85;
+      const cimg = drawCompanion(this, compId(), S, true).setPosition(-iw / 2 + S * 0.85, fy); inner.add(cimg);
+      y = Math.max(this.diagCard(inner, iw * 0.2, y + 8 * D), fy) + 4 * D;
     } else {      // teşhis: mini harita (en çok kızan makine) + kurulumdaki tahmin çubuğu
       y = this.diagCard(inner, 0, y) + 4 * D;
     }

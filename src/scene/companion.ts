@@ -97,11 +97,26 @@ function drawBody(g, id, s, ox, oy, soot) {
     g.lineStyle(s * 0.09, 0x2a5a6a, 1).lineBetween(X(-0.74), Y(-0.9), X(-0.96), Y(-0.66)).lineBetween(X(0.74), Y(-0.9), X(0.96), Y(-0.66));
     g.fillStyle(0x8fe0ea, 1).fillCircle(X(-0.98), Y(-0.62), s * 0.08).fillCircle(X(0.98), Y(-0.62), s * 0.08);
     drawHead(g, 'gear', hs, hy);
-  } else if (id === 'boiler') {   // yuvarlak kazan gövde, tepede baca, kısa ayaklar
-    hs = s * 1.3; hy = Y(-0.72);
-    g.fillStyle(0x3a3f4c, 1).fillRoundedRect(X(-0.4), Y(-0.24), s * 0.18, s * 0.24, s * 0.05).fillRoundedRect(X(0.22), Y(-0.24), s * 0.18, s * 0.24, s * 0.05);
-    drawHead(g, 'boiler', hs, hy);
-    g.fillStyle(0xe0b450, 1).fillCircle(X(-0.5), hy - hs * 0.2, s * 0.04).fillCircle(X(0.5), hy - hs * 0.2, s * 0.04);
+  } else if (id === 'boiler') {   // bakır fıçı kazan: iki perçinli pirinç kuşak, üst yarıda yüz, göbekte basınç saati, kısa baca
+    hy = Y(-1.02);
+    g.fillStyle(0x3a2a22, 1).fillRoundedRect(X(-0.4), Y(-0.2), s * 0.2, s * 0.2, s * 0.05).fillRoundedRect(X(0.2), Y(-0.2), s * 0.2, s * 0.2, s * 0.05);
+    g.fillStyle(0x6e3518, 1).fillRect(X(0.08), Y(-1.68), s * 0.22, s * 0.3);
+    g.fillStyle(0x4a2410, 1).fillEllipse(X(0.19), Y(-1.68), s * 0.3, s * 0.12);
+    g.fillStyle(0x8a4a22, 1).fillEllipse(X(0.02), Y(-0.8), s * 1.28, s * 1.34).fillRoundedRect(X(-0.56), Y(-0.44), s * 1.14, s * 0.26, s * 0.13);
+    g.fillStyle(0xc8743a, 1).fillEllipse(ox, Y(-0.82), s * 1.22, s * 1.28).fillRoundedRect(X(-0.54), Y(-0.48), s * 1.08, s * 0.26, s * 0.13);
+    g.fillStyle(0xf0a868, 0.9).fillEllipse(X(-0.3), Y(-1.18), s * 0.32, s * 0.16);
+    [[-1.34, 0.86], [-0.46, 1.04]].forEach(([yy, ww]) => {
+      g.fillStyle(0x9a7424, 1).fillRoundedRect(X(-ww / 2), Y(yy) + s * 0.02, s * ww, s * 0.11, s * 0.05);
+      g.fillStyle(0xd9a441, 1).fillRoundedRect(X(-ww / 2), Y(yy), s * ww, s * 0.1, s * 0.05);
+      for (let i = -2; i <= 2; i++) g.fillStyle(0x8a6a1a, 1).fillCircle(ox + i * s * ww * 0.2, Y(yy) + s * 0.05, s * 0.025);
+    });
+    g.fillStyle(0x2a1d17, 1).fillCircle(X(-0.17), hy, s * 0.05).fillCircle(X(0.17), hy, s * 0.05);
+    g.fillStyle(0xe0564a, 0.55).fillCircle(X(-0.32), hy + s * 0.12, s * 0.09).fillCircle(X(0.32), hy + s * 0.12, s * 0.09);
+    g.lineStyle(Math.max(2, s * 0.04), 0x2a1d17, 1).beginPath().arc(ox, hy + s * 0.08, s * 0.11, 0.25, Math.PI - 0.25).strokePath();
+    const gr = 14 * D, gy = Y(-0.6);   // 28D basınç saati
+    g.fillStyle(0x2a1d17, 1).fillCircle(ox, gy, gr + 2 * D).fillStyle(0xf6ecdb, 1).fillCircle(ox, gy, gr);
+    g.lineStyle(2 * D, 0x2a1d17, 1).lineBetween(ox, gy, ox + gr * 0.6, gy - gr * 0.5);
+    g.fillStyle(0xe0564a, 1).fillCircle(ox, gy, 2.5 * D);
   } else if (id === 'cat') {   // tezgâhta oturan kedi, başında baret
     hy = Y(-1.0);
     g.lineStyle(s * 0.12, 0xc8742c, 1).beginPath().arc(X(0.48), Y(-0.32), s * 0.24, -Math.PI * 0.4, Math.PI * 0.6).strokePath();
