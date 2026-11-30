@@ -8,8 +8,10 @@ import { RULES } from './data/rules';
 import { Music } from './audio';
 
 import { dailyFor } from './data/daily';
+import { SET } from './audio';
+import { applyPal } from './theme';
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
-(window as any).__g = { state, META, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor };
+(window as any).__g = { state, META, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, SET, applyPal };
 
 // ---------- başlat ----------
 function boot() {

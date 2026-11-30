@@ -1,7 +1,7 @@
 import { DEFAULT_ROT, DIRS, PROD, RULES } from '../data/rules';
 import { state } from '../state';
 import { LEVELS } from '../data/levels';
-import { COLS, D, ROWS } from '../theme';
+import { COLS, D, PAL, ROWS } from '../theme';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class PlacementPart {
@@ -112,9 +112,15 @@ export class PlacementPart {
     g.clear();
     g.fillStyle(0x0b0f1c, 0.95).fillRoundedRect(x - 2 * D, y - 2 * D, w + 4 * D, bh + 4 * D, (bh + 4 * D) / 2);
     if (h > 0.01) {
-      let col = h < 0.5 ? 0x5fd38a : h < RULES.needAt ? 0xffc23d : h < 1 ? 0xff8a3c : 0xe0564a;
+      let col = h < 0.5 ? PAL.good : h < RULES.needAt ? PAL.warn : h < 1 ? PAL.hot : PAL.bad;
       if (h >= 1 && Math.floor(this.time.now / 200) % 2) col = 0xffffff;
-      g.fillStyle(col, 1).fillRoundedRect(x, y, Math.max(bh, w * h), bh, bh / 2);
+      const fw = Math.max(bh, w * Math.min(1, h));
+      g.fillStyle(col, 1).fillRoundedRect(x, y, fw, bh, bh / 2);
+      if (PAL.cb && h >= RULES.needAt) {   // Renk körü: ! eşiğinden sonra çapraz çizgiler, kızgınken sağ uçta ▲
+        g.lineStyle(1.5 * D, 0x0b0f1c, 0.8);
+        for (let k = 1; k <= 3; k++) { const xx = x + fw * k / 4; g.lineBetween(xx - bh * 0.5, y + bh, xx + bh * 0.5, y); }
+        if (h >= 1) g.fillStyle(0xffffff, 1).fillTriangle(x + w + 4 * D, y + bh + 2 * D, x + w + 12 * D, y + bh + 2 * D, x + w + 8 * D, y - 5 * D);
+      }
     }
     // ! eşiği çizgisi
     g.fillStyle(0xffffff, 0.35).fillRect(x + w * RULES.needAt - 1 * D, y - 1 * D, 2 * D, bh + 2 * D);
@@ -145,12 +151,18 @@ export class PlacementPart {
         // makinede tek durum işareti: ısı uyarısı varken enerji/çıkış işareti gösterilmez
         if (state.phase === 'run' && this.cells[i] && this.cells[i].svc && this.cells[i].svc !== 'ok') return;
         if (!sup.length) {
-          g.lineStyle(3 * D, 0xe0564a, state.phase === 'build' ? 0.9 : 0.5).strokeRoundedRect(r.x + gap, r.y + gap, s - gap * 2, s - gap * 2, s * 0.14);
+          g.lineStyle(3 * D, PAL.bad, state.phase === 'build' ? 0.9 : 0.5).strokeRoundedRect(r.x + gap, r.y + gap, s - gap * 2, s - gap * 2, s * 0.14);
+          if (PAL.cb) {   // Renk körü: ortada kesik şimşek
+            const c0 = this.cellCenter(i), z = s * 0.08, c = { x: c0.x - s * 0.3, y: c0.y + s * 0.26 }, pl = this.portL;   // sol alt köşe, makinenin üstünde
+            pl.fillStyle(0x0b0f1c, 0.85).fillCircle(c.x, c.y, z * 2.1);
+            pl.lineStyle(3 * D, PAL.bad, 1).beginPath().moveTo(c.x + z * 0.6, c.y - z * 1.6).lineTo(c.x - z * 0.5, c.y + z * 0.1).lineTo(c.x + z * 0.5, c.y - z * 0.1).lineTo(c.x - z * 0.6, c.y + z * 1.6).strokePath();
+            pl.lineStyle(2.5 * D, 0xffffff, 1).lineBetween(c.x - z * 1.2, c.y + z * 1.0, c.x + z * 1.2, c.y - z * 1.0);
+          }
         }
         if (this.outputBlocked(i)) {
           const [dx, dy] = DIRS[this.rotOf(i)], c = this.cellCenter(i);
           const x = c.x + dx * s * 0.5, y = c.y + dy * s * 0.5, k = s * 0.09;
-          g.lineStyle(4 * D, 0xe0564a, 1).lineBetween(x - k, y - k, x + k, y + k).lineBetween(x - k, y + k, x + k, y - k);
+          g.lineStyle(4 * D, PAL.bad, 1).lineBetween(x - k, y - k, x + k, y + k).lineBetween(x - k, y + k, x + k, y - k);
         }
       }
     });

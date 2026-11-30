@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { MACHINES } from '../data/machines';
 import { DEFAULT_ROT, RULES } from '../data/rules';
 import { META, TEST, saveMeta, state } from '../state';
-import { COLS, D, FONT } from '../theme';
+import { COLS, D, FONT, PAL } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { sfx } from '../audio';
 
@@ -206,7 +206,7 @@ export class PreviewPart {
   fullBadges() { return state.round === BADGE_LV || state.round === BADGE_LV + 1 || this.helpOn(); }
   makeDragBadge(i, d) {
     const p = this.cellCenter(i), s = this.cell;
-    const col = d < 0 ? 0xe0564a : d > 0 ? 0x5fd38a : 0x8a8fa0;
+    const col = d < 0 ? PAL.bad : d > 0 ? PAL.good : 0x8a8fa0;
     const t = this.add.text(0, 0, d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
     const w = Math.max(28 * D, t.width + 12 * D), h = 20 * D;
     const bg = this.add.graphics().fillStyle(0x0b0f1c, 0.5).fillRoundedRect(-w / 2, -h / 2 + 2 * D, w, h, h / 2).fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
@@ -230,7 +230,7 @@ export class PreviewPart {
       // aynı türden komşu kazanacaksa sağ alt köşede alevler (tam modda rozetli karelerde)
       if (full) { const fg = this.add.graphics(); this.drawFlames(fg, c.i, c.nb); k2.add(fg); }
       // en iyi kare: yeşil çerçeve (Altın saatle karışmasın)
-      if (full && c.d > 0 && c.d === top && goldI < 0) { const gap = Math.max(2, s * 0.04); goldI = c.i; gold.setPosition(p.x, p.y).lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(-s / 2 + gap, -s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14); }
+      if (full && c.d > 0 && c.d === top && goldI < 0) { const gap = Math.max(2, s * 0.04); goldI = c.i; gold.setPosition(p.x, p.y).lineStyle(3 * D, PAL.good, 1).strokeRoundedRect(-s / 2 + gap, -s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14); if (PAL.cb) { const cx = s / 2 - gap - 2 * D, cy = -s / 2 + gap + 2 * D; gold.fillStyle(PAL.good, 1).fillCircle(cx, cy, 8 * D).lineStyle(2.5 * D, 0xffffff, 1).beginPath().moveTo(cx - 4 * D, cy).lineTo(cx - 1 * D, cy + 3 * D).lineTo(cx + 4 * D, cy - 3 * D).strokePath(); } }
       items[c.i] = it;
     });
     this.tweens.add({ targets: k2, alpha: 1, duration: 100 });

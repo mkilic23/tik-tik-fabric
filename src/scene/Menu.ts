@@ -3,12 +3,12 @@ import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, NLEV, PER_AREA, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawCbEye, drawGear, drawMachine, drawTurtle, leftHandIcon, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { TILES } from '../data/machines';
 import { CYAN, drawCalendar, drawStreak } from './dailyui';
-import { C, D, FONT, THEMES, T } from '../theme';
+import { C, D, FONT, THEMES, T, applyPal } from '../theme';
 import { DialogPart } from './dialog';
 import { alertCard, artClear, artNoLives, artScrap } from '../alert';
 
@@ -218,6 +218,11 @@ export class Menu extends Phaser.Scene {
     xg.lineStyle(4 * D, 0xffffff, 1).lineBetween(-6 * D, -6 * D, 6 * D, 6 * D).lineBetween(6 * D, -6 * D, -6 * D, 6 * D);
     xb.add(xg); xb.on('pointerup', () => { sfx.tap(); k.destroy(); this.popup = null; this.sel = null; this.scene.restart({ tab: this.tab }); });
     k.add([dim, bgG, g, title, xb]);
+    if (SET.easy) {   // 🐢 Kolay mod: başlığın solunda rozet + "Kolay"
+      const eg = this.add.graphics(), ex = cx - rw / 2 + 22 * D, ey = y0 + rh * 0.15;
+      eg.fillStyle(0x0b0f1c, 0.8).fillCircle(ex, ey, 15 * D); drawTurtle(eg, ex, ey, 22 * D);
+      k.add([eg, this.add.text(ex, ey + 18 * D, 'Kolay', { fontFamily: FONT, fontSize: Math.round(10 * D) + 'px', fontStyle: '700', color: '#9fe0a0', stroke: '#1a1030', strokeThickness: 3 * D }).setOrigin(0.5, 0)]);
+    }
     let y = y0 + rh * 0.9;
     const fs = Math.round(Math.min(cw * 0.05, 17 * D)), fsS = Math.round(fs * 0.84);
     k.add(this.add.text(cx, y, A.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0));
@@ -710,13 +715,37 @@ export class Menu extends Phaser.Scene {
   }
 
   // ayarlar: tema ve yeni fabrika
+  // erişilebilirlik ayarının küçük önizlemesi: Kolay = geniş yeşil bölge, Renk = yeşil/kırmızı → mavi/turuncu, Solak = ❄ sağdan sola
+  a11yPreview(key, cx, y, w) {
+    const k = this.add.container(cx, y).setDepth(320), h = 24 * D, g = this.add.graphics();
+    g.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2); k.add(g);
+    const on = !!SET[key];
+    if (key === 'easy') {
+      const bw = w * 0.6, x0 = -bw / 2 + 20 * D, gw = (on ? 0.34 : 0.24) * bw, pw = (on ? 0.13 : 0.09) * bw;
+      g.fillStyle(0x1a1030, 1).fillRect(x0, -6 * D, bw, 12 * D);
+      g.fillStyle(0x2e8a52, 1).fillRect(x0 + bw * 0.6 - gw / 2, -6 * D, gw, 12 * D).fillStyle(0x7fe3a5, 1).fillRect(x0 + bw * 0.6 - pw / 2, -6 * D, pw, 12 * D);
+      const tg = this.add.graphics(); drawTurtle(tg, -w / 2 + 24 * D, 0, 32 * D); k.add(tg);
+    } else if (key === 'cb') {
+      const a = on ? [0x56b4e9, 0xe69f00] : [0x5fd38a, 0xe0564a];
+      g.fillStyle(a[0], 1).fillRoundedRect(-w * 0.3, -7 * D, w * 0.22, 14 * D, 7 * D).fillStyle(a[1], 1).fillRoundedRect(w * 0.08, -7 * D, w * 0.22, 14 * D, 7 * D);
+      k.add([this.add.text(-w * 0.19, 0, 'İyi', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5), this.add.text(w * 0.19, 0, 'Kötü', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5)]);
+    } else {
+      const pw = 46 * D, ph = h - 6 * D;
+      g.lineStyle(2 * D, 0xc9bde8, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 5 * D);
+      const dot = this.add.text(on ? pw / 2 - 8 * D : -pw / 2 + 8 * D, 0, '❄', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', color: '#8fb4ff' }).setOrigin(0.5);
+      k.add(dot);
+      this.tweens.add({ targets: dot, x: on ? -pw / 2 + 8 * D : pw / 2 - 8 * D, duration: 500, delay: 300, ease: 'Sine.inOut' });
+    }
+    if (this.popup) this.popup.add(k);
+    this.time.delayedCall(2000, () => { if (k.scene) this.tweens.add({ targets: k, alpha: 0, duration: 150, onComplete: () => k.destroy() }); });
+  }
   openSettings() {
     sfx.tap();
     if (this.popup) this.popup.destroy();
     const W = this.W, H = this.H;
     const k = this.add.container(0, 0).setDepth(300);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.7).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 340 * D), U = Math.min(cw * 1.45, H * 0.66), ch = this.devOpen ? U : U * 0.8, cx = W / 2, y0 = H * 0.42 - U / 2, cy = y0 + ch / 2;
+    const cw = Math.min(W - this.pad * 2, 340 * D), U = Math.min(cw * 1.45, H * 0.6), AH = 140 * D, ch = (this.devOpen ? U : U * 0.8) + AH, cx = W / 2, y0 = Math.max(8 * D, H * 0.45 - ch / 2), cy = y0 + ch / 2;   // AH: Erişilebilirlik satırı
     const g = this.add.graphics();
     g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
     g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
@@ -726,8 +755,33 @@ export class Menu extends Phaser.Scene {
     // ses, titreşim, müzik: büyük ikon düğmeleri (yeşil açık, gri üstü çizili kapalı)
     const ib = Math.min(cw * 0.2, 70 * D), iy = y0 + U * 0.245, icons = [];
     icons.push(...setToggles(this, cx, iy, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); re(); sfx.tap(); }));
+    // ♿ Erişilebilirlik: Kolay, Renk körü, Solak (açık yeşil + ✓, kapalı gri) + son değişenin 2 sn önizlemesi
+    const ay = iy + ib / 2 + 22 * D;
+    icons.push(this.add.text(cx, ay, 'Erişilebilirlik', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#c9bde8' }).setOrigin(0.5));
+    const ab = 64 * D, aby = ay + 14 * D + ab / 2;
+    [['easy', 'Kolay'], ['cb', 'Renk körü'], ['left', 'Solak']].forEach(([key, lab], i) => {
+      const x = cx + (i - 1) * ab * 1.45, on = !!SET[key];
+      const c = this.add.container(x, aby).setSize(ab, ab).setInteractive();
+      const bg = this.add.graphics();
+      bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ab / 2, -ab / 2 + 4 * D, ab, ab, ab * 0.26);
+      bg.fillStyle(on ? 0x5fd38a : 0x6e6890, 1).fillRoundedRect(-ab / 2, -ab / 2, ab, ab, ab * 0.26);
+      bg.fillStyle(0xffffff, 0.22).fillRoundedRect(-ab / 2 + 7 * D, -ab / 2 + 4 * D, ab - 14 * D, ab * 0.13, 5 * D);
+      let ig;
+      if (key === 'left') ig = leftHandIcon(this, 0, 2 * D, ab * 0.5);
+      else { ig = this.add.graphics(); if (key === 'easy') drawTurtle(ig, 0, 0, ab * 0.78); else drawCbEye(ig, 0, 0, ab * 0.78); }
+      ig.setAlpha(on ? 1 : 0.6);
+      c.add([bg, ig]);
+      if (on) { const ck = this.add.graphics(); ck.fillStyle(0x2e8a52, 1).fillCircle(ab / 2 - 4 * D, -ab / 2 + 4 * D, 10 * D).lineStyle(2 * D, 0xffffff, 1).strokeCircle(ab / 2 - 4 * D, -ab / 2 + 4 * D, 10 * D); ck.lineStyle(2.5 * D, 0xffffff, 1).beginPath().moveTo(ab / 2 - 9 * D, -ab / 2 + 4 * D).lineTo(ab / 2 - 5 * D, -ab / 2 + 8 * D).lineTo(ab / 2 + 1 * D, -ab / 2).strokePath(); c.add(ck); }
+      const lt = this.add.text(x, aby + ab / 2 + 10 * D, lab, { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+      c.on('pointerdown', () => c.setScale(0.92));
+      c.on('pointerout', () => c.setScale(1));
+      c.on('pointerup', () => { c.setScale(1); SET[key] = !SET[key]; if (key === 'cb') applyPal(SET.cb); this.a11yLast = key; sfx.tap(); re(); });
+      icons.push(c, lt);
+    });
+    // canlı önizleme şeridi (2 sn, sonra 150 ms'de kaybolur)
+    if (this.a11yLast) { const key = this.a11yLast; this.a11yLast = null; this.time.delayedCall(0, () => this.a11yPreview(key, cx, aby + ab / 2 + 30 * D, cw * 0.8)); }
     // bildirim: Kapalı | Açık anahtarı
-    const ny = y0 + U * 0.4, sw = cw * 0.36, sh = Math.min(38 * D, U * 0.08);
+    const ny = y0 + U * 0.4 + AH, sw = cw * 0.36, sh = Math.min(38 * D, U * 0.08);
     const nt = this.add.text(cx - cw * 0.38, ny, '🔔 Bildirim', { fontFamily: FONT, fontSize: Math.round(cw * 0.06) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
     const sx = cx + cw * 0.4 - sw;
     const swg = this.add.graphics();
@@ -742,7 +796,7 @@ export class Menu extends Phaser.Scene {
       re();
     });
     const bw = cw * 0.8, bh = Math.min(46 * D, U * 0.1);
-    const theme = makeButton(this, cx, y0 + U * 0.54, bw, bh, state.theme === 'dark' ? 'Tema: Koyu ☾' : 'Tema: Açık ☀', BTN_BRASS, () => {
+    const theme = makeButton(this, cx, y0 + U * 0.54 + AH, bw, bh, state.theme === 'dark' ? 'Tema: Koyu ☾' : 'Tema: Açık ☀', BTN_BRASS, () => {
       const nt = state.theme === 'dark' ? 'light' : 'dark';
       state.theme = nt; Object.assign(T, THEMES[nt]);
       try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
@@ -754,18 +808,18 @@ export class Menu extends Phaser.Scene {
     // geliştirici menüsü: sürüm yazısına 5 kez dokununca kurulumu temizle ve test modu görünür
     const dev = [];
     if (this.devOpen) {
-      const reset = makeButton(this, cx, y0 + U * 0.67, bw, bh, '↺ Kurulumu temizle', BTN_OFF, () => {
+      const reset = makeButton(this, cx, y0 + U * 0.67 + AH, bw, bh, '↺ Kurulumu temizle', BTN_OFF, () => {
         alertCard(this, { title: 'Temizlensin mi?', art: (sc, sz) => artClear(sc, sz), line: 'Düzen silinir', primary: 'Temizle', depth: 500,
           onPrimary: (close) => { close(true); setupLevel(state.round); saveRun(); sfx.pick(); this.scene.restart({ tab: 'home' }); } });
       });
-      const test = makeButton(this, cx, y0 + U * 0.79, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
+      const test = makeButton(this, cx, y0 + U * 0.79 + AH, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
         setTestMode(!TEST); location.reload();
       });
       dev.push(reset, test);
     }
     const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.44', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
     ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.openSettings(); } });
-    const close = makeButton(this, cx, y0 + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
+    const close = makeButton(this, cx, y0 + AH + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
     k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, ...dev, ver, close]);
     // tema önizlemesi: seçilen tema oyunda nasıl görünecek, hemen göster
     const pw = cw, ph = Math.min(120 * D, (H - (cy + ch / 2)) - 24 * D), px = cx - pw / 2, py = cy + ch / 2 + 14 * D;
@@ -1195,6 +1249,7 @@ export class Menu extends Phaser.Scene {
         const s = st[i] || 0, x = pad + 22 * D + i * bw;
         g.fillStyle(s === 3 ? 0xe0a72a : s ? 0x8a6a2a : 0x2a1d47, 1).fillRoundedRect(x, y + rh * 0.56, bw - 4 * D, rh * 0.3, 6 * D);
         this.add.text(x + (bw - 4 * D) / 2, y + rh * 0.71, s ? String(s) : '', { fontFamily: FONT, fontSize: Math.round(rh * 0.2) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+        if ((META.bestEasy || {})[a * PER_AREA + i]) drawTurtle(g, x + bw - 8 * D, y + rh * 0.56, 12 * D);   // 🐢 rekor Kolay modda
       }
       y += rh + 12 * D;
     });

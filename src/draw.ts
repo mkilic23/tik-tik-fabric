@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BODY, MACHINES } from './data/machines';
-import { C, D, FONT } from './theme';
+import { C, D, FONT, PAL } from './theme';
 
 // ---------- çizim yardımcıları ----------
 export function rivet(g, x, y, r) {
@@ -409,6 +409,35 @@ export function drawTaskStar(g, x, y, R, mode) {
   else if (mode === 'grey') g.fillStyle(0x8a8fa0, 1).fillPoints(pts, true);
   else if (mode === 'fail') {
     g.fillStyle(0x6a6f80, 1).fillPoints(pts, true);
-    g.lineStyle(3 * D, 0xe0564a, 1).lineBetween(x - R * 0.8, y + R * 0.6, x + R * 0.8, y - R * 0.6);
+    if (PAL.cb) g.lineStyle(3 * D, PAL.bad, 1).lineBetween(x - R * 0.6, y - R * 0.6, x + R * 0.6, y + R * 0.6).lineBetween(x - R * 0.6, y + R * 0.6, x + R * 0.6, y - R * 0.6);   // Renk körü: ✗
+    else g.lineStyle(3 * D, 0xe0564a, 1).lineBetween(x - R * 0.8, y + R * 0.6, x + R * 0.8, y - R * 0.6);
   } else { g.fillStyle(0x1a1030, 1).fillPoints(pts, true); g.lineStyle(2.5 * D, 0xf2b234, 1).strokePoints(pts, true); }
+}
+
+// ---------- erişilebilirlik ikonları (kodla çizilir) ----------
+// 🐢 Kolay: yeşil kabuk, açık yeşil baş ve ayaklar, koyu kontur; s = genişlik
+export function drawTurtle(g, x, y, s) {
+  const lg = 0xc8f0b8, sh = 0x2f8a4a, ol = 0x123a22, lw = Math.max(1.5 * D, s * 0.05);
+  g.lineStyle(lw, ol, 1);
+  [[-0.28, 0.2], [0.2, 0.2]].forEach(([dx, dy]) => g.fillStyle(lg, 1).fillEllipse(x + s * dx, y + s * dy, s * 0.2, s * 0.16).strokeEllipse(x + s * dx, y + s * dy, s * 0.2, s * 0.16));
+  g.fillStyle(lg, 1).fillCircle(x + s * 0.4, y - s * 0.04, s * 0.14).strokeCircle(x + s * 0.4, y - s * 0.04, s * 0.14);
+  g.fillStyle(ol, 1).fillCircle(x + s * 0.45, y - s * 0.07, s * 0.03);
+  g.fillStyle(sh, 1).fillEllipse(x - s * 0.05, y, s * 0.7, s * 0.46).strokeEllipse(x - s * 0.05, y, s * 0.7, s * 0.46);
+  g.lineStyle(lw * 0.8, 0x8fe0a0, 1).strokeCircle(x - s * 0.05, y - s * 0.02, s * 0.09);
+  g.lineBetween(x - s * 0.36, y + s * 0.05, x - s * 0.15, y - s * 0.01).lineBetween(x + s * 0.05, y - s * 0.01, x + s * 0.26, y + s * 0.05);
+}
+// Renk körü: göz, gözbebeğinde mavi/turuncu/sarı noktalar
+export function drawCbEye(g, x, y, s) {
+  const w = s * 0.5, h = s * 0.3;
+  g.fillStyle(0xffffff, 1).fillEllipse(x, y, w * 2, h * 2);
+  g.lineStyle(2.5 * D, 0x1a1030, 1).strokeEllipse(x, y, w * 2, h * 2);
+  g.fillStyle(0x1a1030, 1).fillCircle(x, y, h * 0.85);
+  const r = h * 0.28;
+  g.fillStyle(0x56b4e9, 1).fillCircle(x - r * 1.1, y + r * 0.5, r);
+  g.fillStyle(0xe69f00, 1).fillCircle(x + r * 1.1, y + r * 0.5, r);
+  g.fillStyle(0xf0e442, 1).fillCircle(x, y - r * 0.8, r);
+}
+// Solak: ipucu elinin (👆) aynalanmış hâli; container döner
+export function leftHandIcon(scene, x, y, s) {
+  return scene.add.text(x, y, '👆', { fontFamily: FONT, fontSize: Math.round(s) + 'px' }).setOrigin(0.5).setFlipX(true);
 }

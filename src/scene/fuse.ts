@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { beep, buzz } from '../audio';
+import { SET, beep, buzz } from '../audio';
 import { FUSE_LV } from '../data/levels';
 import { RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
@@ -111,7 +111,7 @@ export class FusePart {
     META.fuseMg = (META.fuseMg || 0) + 1; saveMeta();
     mg.seq = Phaser.Utils.Array.Shuffle([0, 1, 2]).slice(0, 2);   // 2 adım: mini oyun ~1 sn
     mg.step = first ? 0.3 : 0.2; mg.show = mg.step * mg.seq.length; mg.sc = 0;
-    mg.limit = 1.6; mg.idx = 0; mg.err = 0; mg.pressT = [0, 0, 0]; mg.badT = [0, 0, 0]; mg.lastLit = -1;
+    mg.limit = 1.6 * (SET.easy ? 1.5 : 1); mg.idx = 0; mg.err = 0; mg.pressT = [0, 0, 0]; mg.badT = [0, 0, 0]; mg.lastLit = -1;
     const r = 36 * D, gap = 20 * D;
     mg.btn = [0, 1, 2].map(k => ({ x: mg.cx + (k - 1) * (r * 2 + gap), y: mg.ph * 0.55, r }));
     mg.nums = first ? mg.btn.map(() => { const t = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setVisible(false); mg.panel.add(t); return t; }) : null;

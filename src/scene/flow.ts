@@ -1,6 +1,6 @@
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
-import { Music, beep, boomSound, buzz, sfx } from '../audio';
+import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
@@ -170,7 +170,7 @@ export class FlowPart {
     this.tweens.add({ targets: f, alpha: { from: 1, to: 0.25 }, duration: 450, yoyo: true, repeat: -1 });
     this.guideFlash = f;
     const hs = Math.round(Math.min(this.W * 0.12, 48 * D));
-    const h = this.add.text(0, 0, '👆', { fontFamily: FONT, fontSize: hs + 'px' }).setOrigin(0.35, 0.05).setDepth(120);
+    const h = this.add.text(0, 0, '👆', { fontFamily: FONT, fontSize: hs + 'px' }).setOrigin(SET.left ? 0.65 : 0.35, 0.05).setFlipX(!!SET.left).setDepth(120);   // Solak: sol el
     this.guideHand = h;
     if (g.drag && g.drag[0] && g.drag[1]) {
       const [a, b] = g.drag;
@@ -182,7 +182,7 @@ export class FlowPart {
         { x: a.x, y: a.y, duration: 10 },
       ] });
     } else if (g.tap) {
-      h.setPosition(g.tap.x, g.tap.y).setAngle(g.angle || 0);
+      h.setPosition(g.tap.x, g.tap.y).setAngle((g.angle || 0) * (SET.left ? -1 : 1));
       this.tweens.add({ targets: h, y: g.tap.y + 12 * D, scale: 0.9, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
   }
@@ -334,7 +334,7 @@ export class FlowPart {
       R.took = Math.max(1, Math.round(levelTime() - (state.goalHitT ?? state.time)));
       META.best = META.best || {};
       R.record = META.best[n] != null && R.took < META.best[n];
-      if (META.best[n] == null || R.took < META.best[n]) META.best[n] = R.took;
+      if (META.best[n] == null || R.took < META.best[n]) { META.best[n] = R.took; META.bestEasy = META.bestEasy || {}; META.bestEasy[n] = !!SET.easy; }
       R.stars = starsFor(R.starTime ? levelTime() : 0, levelTime(), R.starTask);
       // yıldızlar ayrı ayrı saklanır, denemeler arasında birleşir
       const old = starBits(n), first = old === 0;

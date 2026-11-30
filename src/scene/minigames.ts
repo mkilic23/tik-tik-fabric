@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { beep, buzz, sfx } from '../audio';
+import { SET, beep, buzz, sfx } from '../audio';
 import { ALERT_SYM, MACHINES } from '../data/machines';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
-import { META, PW, saveMeta, state } from '../state';
-import { C, D, FONT, ROWS } from '../theme';
+import { GW, META, PW, saveMeta, state } from '../state';
+import { C, D, FONT, PAL, ROWS } from '../theme';
+// Renk körü: Mükemmel bölgesine noktalı desen
+function dots(g, x, y, w, h) { const r = Math.max(1.2 * D, Math.min(w, h) * 0.12); g.fillStyle(0x0b0f1c, 0.75); for (let yy = y + r * 2; yy < y + h - r; yy += r * 3.2) for (let xx = x + r * 2; xx < x + w - r; xx += r * 3.2) g.fillCircle(xx, yy, r); }
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class MinigamePart {
@@ -95,9 +97,10 @@ export class MinigamePart {
     const title = this.add.text(16 * D, 20 * D, MG_TEXT[v.type], { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
     const timer = this.add.graphics();
     if (title.width > pw - 200 * D) title.setScale((pw - 200 * D) / title.width);
+    if (SET.left) title.setOrigin(1, 0.5).setX(pw - 16 * D);   // Solak: başlık sağda, süre ve kazan solda
     panel.add([g, title, timer]);
     const mg: any = {
-      i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime, done: false, dim, vDepth,
+      i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime * (SET.easy ? 1.5 : 1), done: false, dim, vDepth,
       cx: pw / 2, cy: ph * 0.58, gfx: this.add.graphics(), parts: {},
       local: (p) => ({ x: p.x - this.pad, y: p.y - py }),
     };
@@ -107,7 +110,7 @@ export class MinigamePart {
       const bg = this.add.graphics(), bt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
       const bk = this.add.container(0, 20 * D, [bg, bt]);
       panel.add(bk);
-      mg.pBadge = { bg, bt, bk, right: pw - 16 * D - pw * 0.3 - 8 * D, key: '' };
+      mg.pBadge = { bg, bt, bk, right: pw - 16 * D - pw * 0.3 - 8 * D, left: SET.left ? 16 * D + pw * 0.3 + 8 * D : null, key: '' };
       this.mgBadge(mg);
     }
     this.mg = mg;
@@ -179,7 +182,7 @@ export class MinigamePart {
     if (key === b.key) return;
     const first = !b.key; b.key = key;
     b.bt.setText(key).setColor(cd ? '#ffffff' : p > 85 ? '#ff8a7c' : p > 65 ? '#ffb36b' : '#7cc8ff');
-    const h = 24 * D, w = Math.max(52 * D, b.bt.width + 16 * D), x = b.right - w;
+    const h = 24 * D, w = Math.max(52 * D, b.bt.width + 16 * D), x = b.left != null ? b.left : b.right - w;
     b.bk.setX(x + w / 2);
     b.bg.clear().fillStyle(cd ? 0xe0564a : 0x0b0f1c, cd ? 1 : 0.85).fillRoundedRect(-w / 2, -h / 2, w, h, 12 * D);
     if (!first) { this.tweens.killTweensOf(b.bk); b.bk.setScale(1.15); this.tweens.add({ targets: b.bk, scale: 1, duration: 120 }); }
@@ -191,8 +194,9 @@ export class MinigamePart {
     this.mgBadge(mg);
     const f = Math.max(0, 1 - mg.t / mg.limit);
     const tg = mg.timer; tg.clear();
-    tg.fillStyle(0x0b0f1c, 1).fillRoundedRect(mg.pw - 16 * D - mg.pw * 0.3, 14 * D, mg.pw * 0.3, 10 * D, 5 * D);
-    tg.fillStyle(f > 0.35 ? 0x5fd38a : 0xe0564a, 1).fillRoundedRect(mg.pw - 16 * D - mg.pw * 0.3, 14 * D, Math.max(10 * D, mg.pw * 0.3 * f), 10 * D, 5 * D);
+    const tx = SET.left ? 16 * D : mg.pw - 16 * D - mg.pw * 0.3;
+    tg.fillStyle(0x0b0f1c, 1).fillRoundedRect(tx, 14 * D, mg.pw * 0.3, 10 * D, 5 * D);
+    tg.fillStyle(f > 0.35 ? PAL.good : PAL.bad, 1).fillRoundedRect(tx, 14 * D, Math.max(10 * D, mg.pw * 0.3 * f), 10 * D, 5 * D);
     this['mgStep_' + mg.type](mg, dt);
     if (this.mg === mg && mg.t >= mg.limit) this.closeMinigame('bad');
   }
@@ -235,7 +239,8 @@ export class MinigamePart {
     // hedef (geniş koyu yeşil: iyi, dar açık yeşil: mükemmel)
     const z = mg.wa + mg.zoneRel;
     const arc = (half, col) => { g.lineStyle(R * 0.2, col, 1); g.beginPath(); g.arc(x, y, R * 0.9, z - half, z + half, false); g.strokePath(); };
-    arc(0.42, 0x2e8a52); arc(0.16 * PW(), 0x7fe3a5);
+    arc(0.42 * GW(), PAL.goodDark); arc(0.16 * PW(), PAL.goodLight);
+    if (PAL.cb) for (let a = -0.16 * PW(); a <= 0.16 * PW() + 1e-6; a += 0.08) g.fillStyle(0x0b0f1c, 0.8).fillCircle(x + Math.cos(z + a) * R * 0.9, y + Math.sin(z + a) * R * 0.9, R * 0.035);   // Mükemmel: noktalı
     // alttaki nişan işareti
     g.fillStyle(0xffffff, 0.5).fillTriangle(x - 7 * D, y + R + 8 * D, x + 7 * D, y + R + 8 * D, x, y + R + 1 * D);
     // bıçak
@@ -249,7 +254,7 @@ export class MinigamePart {
       if (mg.kt >= 1) {
         mg.hit = true; mg.knRel = Math.PI / 2 - mg.wa;
         const d = Math.abs(Phaser.Math.Angle.Wrap(Math.PI / 2 - z));
-        const gr = d < 0.16 * PW() ? 'perfect' : d < 0.42 ? 'good' : 'bad';
+        const gr = d < 0.16 * PW() ? 'perfect' : d < 0.42 * GW() ? 'good' : 'bad';
         beep(gr === 'bad' ? 160 : 520, 0.07, 'square', 0.18); buzz(20);
         this.cameras.main.shake(70, 0.004);
         this.time.delayedCall(220, () => { if (this.mg === mg) this.closeMinigame(gr); });
@@ -266,7 +271,7 @@ export class MinigamePart {
     mg.bw = mg.pw * 0.8; mg.bx = (mg.pw - mg.bw) / 2; mg.bh = Math.min(44 * D, mg.ph * 0.2);
     mg.zone = Phaser.Math.FloatBetween(0.28, 0.72);
     mg.speed = 1 / 1.1; mg.pos = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'İbre yeşil bölgedeyken dokun', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, PAL.cb ? 'İbre mavi bölgedeyken dokun' : 'İbre yeşil bölgedeyken dokun', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_press(mg) {
@@ -274,15 +279,16 @@ export class MinigamePart {
     const g = mg.gfx, y = mg.cy - mg.bh / 2;
     g.clear();
     g.fillStyle(0x0b0f1c, 1).fillRoundedRect(mg.bx, y, mg.bw, mg.bh, mg.bh * 0.3);
-    g.fillStyle(0x2e8a52, 1).fillRect(mg.bx + mg.bw * (mg.zone - 0.12), y + 4 * D, mg.bw * 0.24, mg.bh - 8 * D);
-    g.fillStyle(0x7fe3a5, 1).fillRect(mg.bx + mg.bw * (mg.zone - 0.045 * PW()), y + 4 * D, mg.bw * 0.09 * PW(), mg.bh - 8 * D);
+    g.fillStyle(PAL.goodDark, 1).fillRect(mg.bx + mg.bw * (mg.zone - 0.12 * GW()), y + 4 * D, mg.bw * 0.24 * GW(), mg.bh - 8 * D);
+    g.fillStyle(PAL.goodLight, 1).fillRect(mg.bx + mg.bw * (mg.zone - 0.045 * PW()), y + 4 * D, mg.bw * 0.09 * PW(), mg.bh - 8 * D);
+    if (PAL.cb) dots(g, mg.bx + mg.bw * (mg.zone - 0.045 * PW()), y + 4 * D, mg.bw * 0.09 * PW(), mg.bh - 8 * D);
     const nx = mg.bx + mg.bw * mg.pos;
     g.fillStyle(0xffd84a, 1).fillTriangle(nx - 10 * D, y - 14 * D, nx + 10 * D, y - 14 * D, nx, y + 2 * D);
     g.fillStyle(0xffffff, 1).fillRect(nx - 2 * D, y, 4 * D, mg.bh);
   }
   mgDown_press(mg) {
     const d = Math.abs(mg.pos - mg.zone);
-    this.closeMinigame(d < 0.045 * PW() ? 'perfect' : d < 0.12 ? 'good' : 'bad');
+    this.closeMinigame(d < 0.045 * PW() ? 'perfect' : d < 0.12 * GW() ? 'good' : 'bad');
   }
 
   // --- Basıcı: elmas düşerken kayan kalıbı tam altında durdur (tek dokunuş) ---
@@ -317,15 +323,15 @@ export class MinigamePart {
     g.fillStyle(C.copperDark, 1).fillRoundedRect(x0, my - r * 0.9 + 3 * D, mg.mw, r * 1.8, 8 * D);
     g.fillStyle(mg.locked ? C.copperHi : C.copper, 1).fillRoundedRect(x0, my - r * 0.9, mg.mw, r * 1.8, 8 * D);
     g.fillStyle(0x10162a, 1).fillRoundedRect(mg.mx - mg.mw * 0.3, my - r * 0.6, mg.mw * 0.6, r * 1.1, 5 * D);
-    g.fillStyle(0x2e8a52, 1).fillRect(mg.mx - mg.mw * 0.28, my - r * 0.75, mg.mw * 0.56, 4 * D);
-    g.fillStyle(0x7fe3a5, 1).fillRect(mg.mx - mg.mw * 0.09 * PW(), my - r * 0.75, mg.mw * 0.18 * PW(), 4 * D);
+    g.fillStyle(PAL.goodDark, 1).fillRect(mg.mx - mg.mw * 0.28 * GW(), my - r * 0.75, mg.mw * 0.56 * GW(), 4 * D);
+    g.fillStyle(PAL.goodLight, 1).fillRect(mg.mx - mg.mw * 0.09 * PW(), my - r * 0.75, mg.mw * 0.18 * PW(), 4 * D);
     // elmas
     if (!mg.landed) {
       this.drawGem(g, mg.fx, gy, r);
       if (mg.t >= mg.T) {
         mg.landed = true;
         const d = mg.locked ? Math.abs(mg.fx - mg.mx) / (mg.mw / 2) : 9;
-        const gr = d < 0.3 * PW() ? 'perfect' : d < 0.8 ? 'good' : 'bad';
+        const gr = d < 0.3 * PW() ? 'perfect' : d < 0.8 * GW() ? 'good' : 'bad';
         beep(gr === 'bad' ? 150 : 700, 0.08, gr === 'bad' ? 'sawtooth' : 'triangle', 0.18); buzz(20);
         mg.result = gr;
         this.time.delayedCall(220, () => { if (this.mg === mg) this.closeMinigame(gr); });
@@ -364,7 +370,7 @@ export class MinigamePart {
   }
   mgDown_fan(mg) {
     mg.taps++; mg.spin = 1; beep(500 + mg.taps * 90, 0.05, 'square', 0.12); buzz(8);
-    if (mg.taps >= mg.need) this.closeMinigame(this.grade(mg, 1.1 * PW(), 1.9));
+    if (mg.taps >= mg.need) this.closeMinigame(this.grade(mg, 1.1 * PW(), 1.9 * GW()));
   }
 
   flowEnergy(from, to) {

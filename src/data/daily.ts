@@ -10,13 +10,13 @@ const POOL = [10, 11, 12, 13, 14, 16, 17];       // L11-L18 (bulmaca ve Otomaton
 // hurda ana ilerlemeyi desteklesin, önüne geçmesin: haftada en fazla 7x3 + 5 = 26 (bütün Atölye yükseltmeleri ~143)
 export const DAILY_SCRAP = [0, 1, 2, 3];         // ★ sayısına göre toplam hurda
 export const DAILY_CHEST = 5;                    // 7. gün sandığı
-// günün bükülmesi: tabana tek kural değişikliği (her gün tohumla biri). goal = hedef çarpanı (sabit, bot ölçümüne göre yuvarlak)
+// günün bükülmesi: tabana tek kural değişikliği (her gün tohumla biri). goal = hedef çarpanı: 7 taban x 2 mod x 2 tohum bot ölçümünde bükülmesiz hâle göre üretim oranının medyanı (2026-11-30)
 export const TWISTS = {
-  gold:  { icon: '✨', name: 'Sık altın saat', goal: 1.06 },
+  gold:  { icon: '✨', name: 'Sık altın saat', goal: 1.12 },
   steam: { icon: '💨', name: '1 buhar sızıntısı', goal: 0.96 },
   tile:  { icon: '', name: 'Sabit kare', goal: 1 },
-  press: { icon: '+1', name: '+1 Pres, ısı +%10', goal: 1.08 },
-  rush:  { icon: '⏱', name: 'Süre ve hedef −%15', goal: 0.85 },
+  press: { icon: '+1', name: '+1 Pres, ısı +%10', goal: 1.1 },
+  rush:  { icon: '⏱', name: 'Süre ve hedef −%15', goal: 0.84 },
 };
 const TW_KEYS = Object.keys(TWISTS);
 const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];

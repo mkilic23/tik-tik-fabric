@@ -5,10 +5,10 @@ import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { alertCard, artHeart, artRestart } from '../alert';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, drawTurtle, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
-import { C, COLS, D, FONT, ROWS, T, THEMES } from '../theme';
+import { C, COLS, D, FONT, PAL, ROWS, T, THEMES } from '../theme';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
 import { PlacementPart } from './placement';
@@ -122,13 +122,13 @@ export class Build extends Phaser.Scene {
     this.modRow = { x: pad, y: trayY + rowH / 2 + 4 * D, h: rowH * 0.72 };
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
-    this.goBtn = makeButton(this, W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
+    this.goBtn = makeButton(this, SET.left ? pad + bw / 2 : W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
     this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null; this.helpBtn = null; this.helpK = null; this.bi = null;
     this.makeEstBar();
 
     // ❄ Soğut: koşu sırasında Başlat'ın yerinde, güçlendirici düğmesi + fiyat rozeti
     const vb = bh * 1.25;
-    this.ventBtn = makeButton(this, W - pad - vb * 0.75, trayY + rowH / 2 + 4 * D, vb * 1.5, bh, '❄', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.vent());
+    this.ventBtn = makeButton(this, SET.left ? pad + vb * 0.75 : W - pad - vb * 0.75, trayY + rowH / 2 + 4 * D, vb * 1.5, bh, '❄', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.vent());
     this.ventBtn.label.setFontSize(Math.round(bh * 0.6));
     this.ventPrice = badge(this, vb * 0.62, -bh * 0.42, '', bh * 0.3, 0x2e8a52);
     this.ventBtn.add(this.ventPrice); this.ventPx = vb * 0.62;
@@ -340,6 +340,10 @@ export class Build extends Phaser.Scene {
     pill(x1, w1); pill(x1 + w1 + gap, w2); pill(x1 + w1 + w2 + gap * 2, w3);
     const tx = (x, w, size, col) => this.add.text(x + w / 2, row1, '', { fontFamily: FONT, fontSize: size + 'px', fontStyle: '700', color: col }).setOrigin(0.5);
     this.roundText = tx(x1, w1, Math.round(fs * 0.85), T.hud);
+    if (SET.easy) {   // 🐢 Kolay mod açık: Lv hapının sol üstünde rozet
+      const tg = this.add.graphics().setDepth(12); tg.fillStyle(0x0b0f1c, 0.85).fillCircle(x1 + 2 * D, row1 - 12 * D, 12 * D);
+      drawTurtle(tg, x1 + 2 * D, row1 - 12 * D, 18 * D);
+    }
     if (LEVELS[state.round].daily) {   // 📅 Lv yerine takvim + tarih
       const cs = Math.round(fs * 1.05);
       this.add.existing(drawCalendar(this, x1 + 6 * D + cs * 0.45, row1, cs, null));
@@ -425,7 +429,9 @@ export class Build extends Phaser.Scene {
     const pInt = Math.floor(state.pressure);
     // basınç düşerken yüzde yeşil yanar (tamirin işe yaradığı görünsün)
     const falling = state.phase === 'run' && state.pTarget != null && state.pTarget < state.pressure - 2;
-    this.pText.setText(`%${pInt}`).setColor(falling ? '#7fe3a5' : '#f6ecdb');
+    const rising = state.phase === 'run' && state.pTarget != null && state.pTarget > state.pressure + 2;
+    const arrow = PAL.cb ? (rising ? ' ▲' : falling ? ' ▼' : '') : '';   // Renk körü: renk yerine yön işareti
+    this.pText.setText(`%${pInt}${arrow}`).setColor(falling ? '#' + PAL.goodLight.toString(16).padStart(6, '0') : '#f6ecdb');
     if (this.lastP !== undefined && pInt >= this.lastP + 5 && !force) {
       this.tweens.killTweensOf(this.pText); this.pText.setScale(1);
       this.tweens.add({ targets: this.pText, scale: 1.2, duration: 90, yoyo: true });
@@ -912,6 +918,7 @@ export class Build extends Phaser.Scene {
       c.hit.setSize(w, h); if (c.hit.input) c.hit.input.hitArea.setSize(w, h);
       c.w = w;
     }
+    if (SET.left) c.k.x = this.W - this.pad - w;   // Solak: görev çipi sağa yaslı
     if (mode !== c.mode) {
       if (c.mode && mode === 'done') this.tweens.add({ targets: c.star, scale: { from: 1.3, to: 1 }, duration: 180 });
       c.mode = mode;

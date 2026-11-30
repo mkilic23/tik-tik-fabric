@@ -1,4 +1,5 @@
 import { RULES } from './data/rules';
+import { SET } from './audio';
 import { AREAS, LEVELS, NLEV, PER_AREA } from './data/levels';
 import { DAILY, makeDaily } from './data/daily';
 import { COLS, ROWS, savedTheme } from './theme';
@@ -115,7 +116,9 @@ export function starBits(n) {
 }
 export function bitCount(b) { return (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1); }
 // Usta Tamirci: mükemmel alanı çarpanı
-export function PW() { return state.eng === 'tamirci' ? 1.6 : 1; }
+export function PW() { return (state.eng === 'tamirci' ? 1.6 : 1) * (SET.easy ? 1.4 : 1); }
+// 🐢 Kolay mod: İyi bölgesi de %40 geniş
+export function GW() { return SET.easy ? 1.4 : 1; }
 // ★1 hedef, ★2 süre, ★3 levelin görevi
 export function starsFor(timeLeft, total, taskOk) { return 1 + (timeLeft / total >= RULES.timeStar ? 1 : 0) + (taskOk ? 1 : 0); }
 // şu anki levelin süresi

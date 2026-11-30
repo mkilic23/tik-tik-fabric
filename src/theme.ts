@@ -25,3 +25,10 @@ export let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem('tiktik-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
 export const T: any = Object.assign({}, THEMES[savedTheme]);
 export const FONT = '"Fredoka", system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+
+// ---------- iyi/kötü renk token'ı (Renk körü ayarı Okabe-Ito paletine çevirir) ----------
+const PAL_STD = { good: 0x5fd38a, goodDark: 0x2e8a52, goodLight: 0x7fe3a5, warn: 0xffc23d, hot: 0xff8a3c, bad: 0xe0564a };
+const PAL_CB = { good: 0x56b4e9, goodDark: 0x2a6f9a, goodLight: 0xa8dcf5, warn: 0xf0e442, hot: 0xe69f00, bad: 0xd55e00 };
+export const PAL: any = Object.assign({ cb: false }, PAL_STD);
+export function applyPal(cb) { Object.assign(PAL, cb ? PAL_CB : PAL_STD, { cb: !!cb }); }
+try { applyPal(!!JSON.parse(localStorage.getItem('tiktik-set') || '{}').cb); } catch (e) {}

@@ -1,6 +1,6 @@
 import { GOLD, LEVELS } from '../data/levels';
 import Phaser from 'phaser';
-import { beep, buzz } from '../audio';
+import { SET, beep, buzz } from '../audio';
 import { BOSS, RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
 import { D, FONT } from '../theme';
@@ -97,7 +97,7 @@ export class HeatPart {
         if (v.boost && state.time > v.boost.until) rate *= 1.25;
         if (this.hasRingNear(i)) rate *= RULES.ringHeat;
         if (state.mod[i] === 'plate') rate *= RULES.plateHeat;
-        rate *= this.tileHeat(i);   // ❄ serin / 🔥 sıcak kare
+        rate *= this.tileHeat(i) * (SET.easy ? 0.8 : 1);   // 🐢 Kolay mod: %20 yavaş ısınma   // ❄ serin / 🔥 sıcak kare
         rate *= LEVELS[state.round].heat * ((BOSS[state.round] && BOSS[state.round].heat) || 1);
         h = Math.min(1, h + rate * dt);
         state.heat[i] = h;
