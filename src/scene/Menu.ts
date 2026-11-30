@@ -8,14 +8,14 @@ import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayKey, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { MACHINES, TILES } from '../data/machines';
 import { CYAN, drawBigChest, drawCalendar, drawCalStrip } from './dailyui';
-import { COSMETICS, PACK_COST, WRENCH_COST, buyCos, cosState, dailyOffer, mapChest } from '../data/rewards';
+import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, buyCos, cosState, dailyOffer, mapChest } from '../data/rewards';
 import { drawCosArt, drawPieces } from './cosui';
 import { drawWrench } from './wrench';
 import { C, D, FONT, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
 import { DialogPart } from './dialog';
-import { ICON, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
-import { avatarBadge, openProfile, pencil } from './profile';
-import { alertCard, artClear, artNoLives, artScrap } from '../alert';
+import { ICON, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
+import { avatarBadge, openProfile, pencil, profile } from './profile';
+import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
 const TABS = [
@@ -159,17 +159,19 @@ export class Menu extends Phaser.Scene {
     else this.pageStats();
   }
 
+  // sayfa üstü (sade 4): sayfa başlığı yok, en üstte üst bar; kayan içerik altında kalsın diye zemin şeridi.
+  // Harita'da bölge adı kurdelede kalır (this.hdrT)
   header(title) {
-    const W = this.W, hh = Math.min(78 * D, this.H * 0.095);
-    const g = this.add.graphics().setDepth(150);
-    g.fillStyle(PURPLE.head, 1).fillRect(0, 0, W, hh);
-    g.fillStyle(0x000000, 0.3).fillRect(0, hh, W, 5 * D);
-    g.fillStyle(0xffffff, 0.08).fillRect(0, hh - 4 * D, W, 4 * D);
-    const fs = Math.round(hh * 0.4);
-    this.hdrT = [
-      this.add.text(W / 2, hh * 0.56 + 2 * D, title, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#1a1030' }).setOrigin(0.5).setDepth(151),
-      this.add.text(W / 2, hh * 0.56, title, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(151),
-    ];
+    const W = this.W, bot = this.topBar() + 10 * D, map = this.tab === 'map';
+    const hh = map ? bot + 50 * D : bot;
+    const g = this.add.graphics().setDepth(15);
+    g.fillStyle(0x4a3398, 1).fillRect(0, 0, W, hh);
+    g.fillStyle(0x000000, 0.25).fillRect(0, hh, W, 4 * D);
+    this.hdrT = [];
+    if (map) {
+      const r = uiRibbon(this, W / 2, bot + 22 * D, Math.min(W * 0.84, 340 * D), title, 40 * D).setDepth(16);
+      this.hdrT = [r.list[1]];
+    }
     return hh;
   }
 
@@ -521,97 +523,65 @@ export class Menu extends Phaser.Scene {
   // vardiya penceresi: mini harita + olay rozeti, kit, ödül basamakları, can gitmez, Oyna
   openDaily() {
     if (this.popup) this.popup.destroy();
-    const W = this.W, H = this.H, L = makeDaily(), info = dailyInfo(META);
-    const k = this.add.container(0, 0).setDepth(300); this.popup = k;
-    const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2.5, 340 * D), cx = W / 2, x0 = cx - cw / 2, R = 26 * D;
-    const bgG = this.add.graphics(), g = this.add.graphics();
-    k.add([dim, bgG, g]);
-    let y = 0;   // içerik y0'a göre; sonda dikeyde ortalanır
-    const rh = 56 * D, rw = cw * 0.84;
-    const fs = Math.round(Math.min(cw * 0.05, 17 * D));
-    y = rh * 0.65 + 20 * D;   // başlık tabelasının altından 20D boşluk
-    // mini harita (20D kareler): kapalı kareler koyu, sabit kareler kendi renginde
-    const q = 20 * D, gw = L.cols * q, gh = L.rows * q, mx = cx - gw / 2, my = y + 6 * D;
-    g.fillStyle(0x0b0f1c, 0.7).fillRoundedRect(mx - 6 * D, my - 6 * D, gw + 12 * D, gh + 12 * D, 8 * D);
-    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
-      const i = r * 6 + c, x = mx + c * q, yy = my + r * q;
-      if (!L.mask[i]) { g.fillStyle(0x161024, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 3 * D); continue; }
-      const t = L.tiles && L.tiles[i];
-      g.fillStyle(t ? TILES[t].color : 0x3a4670, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 3 * D);
-    }
-    y = my + gh + 18 * D;
-    // olaylar şeridi: solda günün bükülmesi (40D altın çerçeveli yuvarlak + tek kelime), sağında levelin olay ikonları
-    const twi = twistIcon(L), evs = [L.order && '📋', L.race && '🏁', L.steam && L.twist !== 'steam' && '💨', L.gold && L.twist !== 'gold' && '✨'].filter(Boolean);
-    const er = 20 * D, ew = 24 * D, gap2 = 10 * D, rowW = (twi ? er * 2 : 0) + (evs.length ? gap2 + evs.length * (ew + 6 * D) : 0);
-    let ex = cx - rowW / 2;
-    if (twi) {
-      const tx = ex + er, ty = y + er, tgc = this.add.graphics();
-      tgc.fillStyle(0x9a7424, 1).fillCircle(tx, ty + 3 * D, er).fillStyle(0xffe9a0, 1).fillCircle(tx, ty, er).lineStyle(3 * D, 0xe0b450, 1).strokeCircle(tx, ty, er);
-      const tt = this.add.text(tx, ty, twi, { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
-      const tn = this.add.text(tx, ty + er + 4 * D, twistWord(L), { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0);
-      k.add([tgc, tt, tn]); ex += er * 2 + gap2;
-    }
-    evs.forEach(e => { k.add(this.add.text(ex + ew / 2, y + er, e as string, { fontFamily: FONT, fontSize: Math.round(ew * 0.85) + 'px' }).setOrigin(0.5)); ex += ew + 6 * D; });
-    y += er * 2 + (twi ? 30 * D : 8 * D);
-    // kit: makine resimleri ve xN
-    const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'].filter(t => L.kit[t]);
-    const ks = Math.min((cw - 60 * D) / Math.max(4, kitKeys.length) * 0.8, 46 * D), ky = y + ks / 2;
-    kitKeys.forEach((t, i) => {
-      const x = cx + (i - (kitKeys.length - 1) / 2) * ks * 1.3;
-      k.add([drawMachine(this, t, ks * 0.85).setPosition(x, ky), badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28, UI.ink)]);
+    const W = this.W, L = makeDaily(), info = dailyInfo(META);
+    const P = pano(this, {
+      title: 'Günlük Vardiya', ribbonKind: 'daily', w: Math.min(W * 0.9, 360 * D),
+      onClose: () => { this.popup = null; },
+      primary: { label: 'Oyna', kind: 'go', onTap: () => this.startDaily(), badge: artHeart(this, 44 * D, 'full', true) },
+      build: (k, y, pw) => {
+        const cw = pw - 32 * D, cx = 0;
+        // mini harita (20D kareler): kapalı kareler koyu, sabit kareler kendi renginde
+        const q = 20 * D, gw = L.cols * q, gh = L.rows * q, mx = cx - gw / 2, my = y + 10 * D, g = this.add.graphics();
+        g.fillStyle(UI.ink, 0.8).fillRoundedRect(mx - 6 * D, my - 6 * D, gw + 12 * D, gh + 12 * D, 8 * D);
+        for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+          const i = r * 6 + c, x = mx + c * q, yy = my + r * q;
+          if (!L.mask[i]) { g.fillStyle(0x161024, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 3 * D); continue; }
+          const t = L.tiles && L.tiles[i];
+          g.fillStyle(t ? TILES[t].color : 0x3a4670, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 3 * D);
+        }
+        k.add(g);
+        y = my + gh + 18 * D;
+        // olaylar: günün bükülmesi (altın yuvarlak, dokununca ipucu) + levelin olay ikonları
+        const twi = twistIcon(L), evs = [L.order && '📋', L.race && '🏁', L.steam && L.twist !== 'steam' && '💨', L.gold && L.twist !== 'gold' && '✨'].filter(Boolean);
+        const er = 20 * D, ew = 28 * D, all = (twi ? 1 : 0) + evs.length;
+        if (all) {
+          let ex = cx - (all * (er * 2 + 8 * D) - 8 * D) / 2;
+          if (twi) {
+            const tx = ex + er, ty = y + er, tgc = this.add.graphics();
+            tgc.fillStyle(UI.brassLo, 1).fillCircle(tx, ty + 3 * D, er).fillStyle(0xffe9a0, 1).fillCircle(tx, ty, er).lineStyle(3 * D, UI.brass, 1).strokeCircle(tx, ty, er);
+            const tz = this.add.zone(tx, ty, er * 2, er * 2).setInteractive();
+            tz.on('pointerup', () => { const m = tz.getWorldTransformMatrix(); uiTip(this, m.tx, m.ty - er, twistWord(L)); });
+            k.add([tgc, uiTxt(this, tx, ty, twi, 18 * D, UI.dark).setOrigin(0.5), tz]); ex += er * 2 + 8 * D;
+          }
+          evs.forEach(e => { k.add(this.add.text(ex + er, y + er, e as string, { fontFamily: FONT, fontSize: Math.round(ew * 0.85) + 'px' }).setOrigin(0.5)); ex += er * 2 + 8 * D; });
+          y += er * 2 + 14 * D;
+        }
+        // kit: makine resimleri ve xN
+        const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'].filter(t => L.kit[t]);
+        const ks = Math.min((cw - 40 * D) / Math.max(4, kitKeys.length) * 0.8, 46 * D), ky = y + ks / 2;
+        kitKeys.forEach((t, i) => {
+          const x = cx + (i - (kitKeys.length - 1) / 2) * ks * 1.3;
+          k.add([drawMachine(this, t, ks * 0.85).setPosition(x, ky), badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28, UI.ink)]);
+        });
+        y = ky + ks * 0.6 + 16 * D;
+        // 📅 7 günlük takvim şeridi; dokununca büyük hali
+        const gp = 4 * D, bw = Math.min(40 * D, (cw - gp * 6) / 7.3), bh = bw * 1.15;
+        const strip = drawCalStrip(this, cx, y + bh / 2, info, bw, bh, gp);
+        const sz = this.add.zone(cx, strip.y, strip.w, bh).setInteractive();
+        sz.on('pointerup', () => { sfx.tap(); this.openCalendar(); });
+        k.add([strip, sz]); y += bh + 16 * D;
+        // ödül basamakları: haplar (★ sayısı + 🔩), alınanlar soluk
+        const sw = cw / 3;
+        [1, 2, 3].forEach((n, i) => {
+          const x = cx + (i - 1) * sw, got = info.best >= n;
+          const st = uiTxt(this, x, y + 8 * D, '★'.repeat(n), FS.l, '#ffd84a', { stroke: UI.inkS, strokeThickness: 3 * D }).setOrigin(0.5).setAlpha(got ? 0.4 : 1);
+          const p = uiPill(this, x, y + 38 * D, 'scrap', `+${DAILY_SCRAP[n]}`, { h: 32 * D, size: FS.l, alpha: 1 }).setAlpha(got ? 0.4 : 1);
+          k.add([st, p]);
+        });
+        return y + 54 * D;
+      },
     });
-    y = ky + ks * 0.6 + 14 * D;
-    // 📅 7 günlük takvim şeridi (Atölye'den buraya taşındı); dokununca büyük hali
-    {
-      const gp = 4 * D, bw = Math.min(40 * D, (cw - 40 * D - gp * 6) / 7.3), bh = bw * 1.15;
-      const strip = drawCalStrip(this, cx, y + bh / 2, info, bw, bh, gp);
-      const sz = this.add.zone(cx, strip.y, strip.w, bh).setInteractive();
-      sz.on('pointerup', () => { sfx.tap(); this.openCalendar(); });
-      k.add([strip, sz]); y += bh + 16 * D;
-    }
-    // ödül basamakları: ★1 🔩3 · ★2 🔩5 · ★3 🔩8 (alınanlar soluk)
-    const sw = (cw - 40 * D) / 3;
-    [1, 2, 3].forEach((n, i) => {
-      const x = cx + (i - 1) * sw, got = info.best >= n, a = got ? 0.35 : 1;
-      const bg = this.add.graphics().setAlpha(a);
-      bg.fillStyle(0x1a1030, 1).fillRoundedRect(x - sw / 2 + 4 * D, y, sw - 8 * D, 30 * D, 15 * D);
-      const t = this.add.text(x, y + 15 * D, `${'★'.repeat(n)}  🔩${DAILY_SCRAP[n]}`, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffd84a' }).setOrigin(0.5).setAlpha(a);
-      k.add([bg, t]);
-    });
-    y += 30 * D + 14 * D;
-    // can gitmez: kalp + yeşil ✓
-    const hx = cx, hy = y + 12 * D, hr = 11 * D, hg = this.add.graphics();
-    hg.fillStyle(0xe0564a, 1).fillCircle(hx - hr * 0.5, hy - hr * 0.3, hr * 0.56).fillCircle(hx + hr * 0.5, hy - hr * 0.3, hr * 0.56).fillTriangle(hx - hr * 1.03, hy - hr * 0.12, hx + hr * 1.03, hy - hr * 0.12, hx, hy + hr);
-    hg.fillStyle(0x2e8a52, 1).fillCircle(hx + hr, hy + hr * 0.6, 8 * D).lineStyle(2 * D, 0xffffff, 1).strokeCircle(hx + hr, hy + hr * 0.6, 8 * D);
-    k.add([hg, this.add.text(hx + hr, hy + hr * 0.6, '✓', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5)]);
-    y = hy + hr + 18 * D;
-    const pbh = Math.min(58 * D, H * 0.075);
-    const pb = makeButton(this, cx, y + pbh / 2, cw * 0.72, pbh, 'Oyna', BTN_GO, () => this.startDaily());
-    pb.label.setFontSize(Math.round(pbh * 0.42));
-    k.add(pb);
-    y += pbh + 24 * D;
-    // pencere zemini ve dikey ortalama
-    const ch = y, y0 = Math.max(rh * 0.5 + 10 * D, H * 0.46 - ch / 2);
-    bgG.fillStyle(0x1a1030, 1).fillRoundedRect(x0, 8 * D, cw, ch, R);
-    bgG.fillStyle(0x5b3fa0, 1).fillRoundedRect(x0, 0, cw, ch, R);
-    bgG.fillStyle(0x4a3385, 1).fillRoundedRect(x0 + 8 * D, 8 * D, cw - 16 * D, ch - 16 * D, R * 0.8);
-    // başlık tabelası (camgöbeği) + tarih çipi
-    const tg = this.add.graphics();
-    tg.fillStyle(0x0f3434, 1).fillRoundedRect(cx - rw / 2, -rh * 0.35 + 5 * D, rw, rh, rh * 0.4);
-    tg.fillStyle(0x2aa8b4, 1).fillRoundedRect(cx - rw / 2, -rh * 0.35, rw, rh, rh * 0.4);
-    tg.fillStyle(0xffffff, 0.18).fillRoundedRect(cx - rw / 2 + 10 * D, -rh * 0.35 + 5 * D, rw - 20 * D, rh * 0.25, rh * 0.12);
-    const title = this.add.text(cx - rw * 0.12, rh * 0.15, 'Günlük Vardiya', { fontFamily: FONT, fontSize: Math.round(rh * 0.4) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0f3434', strokeThickness: 5 * D }).setOrigin(0.5);
-    const chip = this.add.text(cx + rw / 2 - 12 * D, rh * 0.15, dayLabel(), { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#0f3434', backgroundColor: '#fff4e0', padding: { x: 7 * D, y: 3 * D } }).setOrigin(1, 0.5);
-    // kapat
-    const xb = this.add.container(x0 + cw - 10 * D, -4 * D).setSize(40 * D, 40 * D).setInteractive();
-    const xg = this.add.graphics();
-    xg.fillStyle(0x8a2a22, 1).fillCircle(0, 2 * D, 16 * D); xg.fillStyle(0xe0564a, 1).fillCircle(0, 0, 16 * D);
-    xg.lineStyle(2.5 * D, 0xffffff, 1).strokeCircle(0, 0, 16 * D);
-    xg.lineStyle(4 * D, 0xffffff, 1).lineBetween(-6 * D, -6 * D, 6 * D, 6 * D).lineBetween(6 * D, -6 * D, -6 * D, 6 * D);
-    xb.add(xg); xb.on('pointerup', () => { sfx.tap(); k.destroy(); this.popup = null; });
-    k.add([tg, title, chip, xb]);
-    k.list.forEach((o: any) => { if (o !== dim) o.y += y0; });
+    this.popup = P;
   }
 
   sparkTex() {
@@ -665,110 +635,88 @@ export class Menu extends Phaser.Scene {
       k.add(dot);
       this.tweens.add({ targets: dot, x: on ? -pw / 2 + 8 * D : pw / 2 - 8 * D, duration: 500, delay: 300, ease: 'Sine.inOut' });
     }
-    if (this.popup) this.popup.add(k);
+    if (this.popup) (this.popup.body || this.popup).add(k);
     this.time.delayedCall(2000, () => { if (k.scene) this.tweens.add({ targets: k, alpha: 0, duration: 150, onComplete: () => k.destroy() }); });
   }
+  // Ayarlar (Pano): ses/titreşim/müzik, bildirim/tema ikon düğmeleri, erişilebilirlik, küçük tema önizlemesi
   openSettings() {
     sfx.tap();
     if (this.popup) this.popup.destroy();
-    const W = this.W, H = this.H;
-    const k = this.add.container(0, 0).setDepth(300);
-    const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.7).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 340 * D), U = Math.min(cw * 1.45, H * 0.6), AH = 162 * D, ch = (this.devOpen ? U : U * 0.8) + AH, cx = W / 2, y0 = Math.max(8 * D, H * 0.45 - ch / 2), cy = y0 + ch / 2;   // AH: Erişilebilirlik satırı
-    const g = this.add.graphics();
-    g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
-    g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
-    g.lineStyle(3 * D, 0xb9a8e0, 1).strokeRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
-    const t = this.add.text(cx, y0 + U * 0.08, 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.09) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-    const re = () => { saveSet(); this.openSettings(); };
-    // ses, titreşim, müzik: büyük ikon düğmeleri (yeşil açık, gri üstü çizili kapalı)
-    const ib = Math.min(cw * 0.2, 70 * D), iy = y0 + U * 0.245, icons = [];
-    icons.push(...setToggles(this, cx, iy, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); re(); sfx.tap(); }));
-    // ♿ Erişilebilirlik: Kolay, Renk körü, Solak (açık yeşil + ✓, kapalı gri) + son değişenin 2 sn önizlemesi
-    const sepY = iy + ib / 2 + 14 * D, ay = sepY + 14 * D + 7 * D;
-    const sep = this.add.graphics(); sep.fillStyle(0xffffff, 0.2).fillRect(cx - cw * 0.38, sepY, cw * 0.76, 1 * D);
-    icons.push(sep, this.add.text(cx, ay, 'Erişilebilirlik', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#e8dcc8' }).setOrigin(0.5));
-    const ab = 64 * D, aby = ay + 14 * D + ab / 2;
-    [['easy', 'Kolay'], ['cb', 'Renk körü'], ['left', 'Solak']].forEach(([key, lab], i) => {
-      const x = cx + (i - 1) * ab * 1.45, on = !!SET[key];
-      const c = this.add.container(x, aby).setSize(ab, ab).setInteractive();
-      const bg = this.add.graphics();
-      bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ab / 2, -ab / 2 + 4 * D, ab, ab, ab * 0.26);
-      bg.fillStyle(on ? 0x5fd38a : 0x6e6890, 1).fillRoundedRect(-ab / 2, -ab / 2, ab, ab, ab * 0.26);
-      bg.fillStyle(0xffffff, 0.22).fillRoundedRect(-ab / 2 + 7 * D, -ab / 2 + 4 * D, ab - 14 * D, ab * 0.13, 5 * D);
-      let ig;
-      if (key === 'left') ig = leftHandIcon(this, 0, 2 * D, ab * 0.5);
-      else { ig = this.add.graphics(); if (key === 'easy') drawTurtle(ig, 0, 0, ab * 0.78); else drawCbEye(ig, 0, 0, ab * 0.78); }
-      ig.setAlpha(on ? 1 : 0.6);
-      c.add([bg, ig]);
-      if (on) { const ck = this.add.graphics(); ck.fillStyle(0x2e8a52, 1).fillCircle(ab / 2 - 4 * D, -ab / 2 + 4 * D, 10 * D).lineStyle(2 * D, 0xffffff, 1).strokeCircle(ab / 2 - 4 * D, -ab / 2 + 4 * D, 10 * D); ck.lineStyle(2.5 * D, 0xffffff, 1).beginPath().moveTo(ab / 2 - 9 * D, -ab / 2 + 4 * D).lineTo(ab / 2 - 5 * D, -ab / 2 + 8 * D).lineTo(ab / 2 + 1 * D, -ab / 2).strokePath(); c.add(ck); }
-      const lt = this.add.text(x, aby + ab / 2 + 10 * D, lab, { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-      c.on('pointerdown', () => c.setScale(0.92));
-      c.on('pointerout', () => c.setScale(1));
-      c.on('pointerup', () => { c.setScale(1); SET[key] = !SET[key]; if (key === 'cb') applyPal(SET.cb); this.a11yLast = key; sfx.tap(); re(); });
-      icons.push(c, lt);
+    const W = this.W, re = () => { saveSet(); this.openSettings(); };
+    let aPrev = null;
+    const P = pano(this, {
+      title: 'Ayarlar', w: Math.min(W * 0.9, 360 * D), noAnim: !!this.setNoAnim,
+      onClose: () => { this.popup = null; },
+      primary: { label: 'Tamam', kind: 'go', onTap: () => { P.close(); this.popup = null; } },
+      build: (b, y, pw) => {
+        const ib = Math.min(pw * 0.19, 64 * D);
+        y += 8 * D + ib / 2;
+        b.add(setToggles(this, 0, y, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); this.setNoAnim = true; re(); sfx.tap(); }));
+        y += ib / 2 + 18 * D + ib / 2;
+        // 🔔 bildirim (üstü çizili = kapalı) ve tema (ay / güneş)
+        b.add(setToggles(this, 0, y, ib, SET, (key) => {
+          sfx.tap(); this.setNoAnim = true;
+          if (key === 'notif') { re(); return; }
+          const nt = state.theme === 'dark' ? 'light' : 'dark';
+          state.theme = nt; Object.assign(T, THEMES[nt]);
+          try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
+          const c = nt === 'light' ? [255, 244, 224] : [14, 19, 34];
+          this.cameras.main.flash(280, c[0], c[1], c[2]);
+          this.openSettings();
+        }, ['notif', state.theme === 'dark' ? 'dark' : 'light']));
+        y += ib / 2 + 16 * D;
+        // tema önizlemesi: 3 kare + 2 makine (yazısız)
+        const ph = 56 * D, pw2 = pw - 48 * D, pg = this.add.graphics();
+        pg.fillStyle(T.bgBot, 1).fillRoundedRect(-pw2 / 2, y, pw2, ph, 14 * D);
+        pg.lineStyle(3 * D, T.frame, 1).strokeRoundedRect(-pw2 / 2, y, pw2, ph, 14 * D);
+        const cs = ph * 0.76, gx = -cs * 1.5, gy = y + (ph - cs) / 2;
+        for (let i = 0; i < 3; i++) pg.fillStyle(T.cell, 1).fillRoundedRect(gx + i * cs + 2 * D, gy + 2 * D, cs - 4 * D, cs - 4 * D, cs * 0.14);
+        b.add([pg, drawMachine(this, 'crank', cs * 0.62).setPosition(gx + cs / 2, gy + cs / 2), drawMachine(this, 'press', cs * 0.62).setPosition(gx + cs * 1.5, gy + cs / 2)]);
+        y += ph + 16 * D;
+        // ♿ Erişilebilirlik: Kolay, Renk körü, Solak (açık yeşil + ✓, kapalı gri)
+        const ab = Math.min(60 * D, ib), aby = y + ab / 2;
+        [['easy', 'Kolay'], ['cb', 'Renk körü'], ['left', 'Solak']].forEach(([key, lab], i) => {
+          const x = (i - 1) * ab * 1.6, on = !!SET[key];
+          const c = this.add.container(x, aby).setSize(ab, ab).setInteractive();
+          const bg = this.add.graphics();
+          bg.fillStyle(UI.ink, 1).fillRoundedRect(-ab / 2, -ab / 2 + 4 * D, ab, ab, ab * 0.26);
+          bg.fillStyle(on ? UI.go : 0x6e6890, 1).fillRoundedRect(-ab / 2, -ab / 2, ab, ab, ab * 0.26);
+          bg.fillStyle(0xffffff, 0.22).fillRoundedRect(-ab / 2 + 7 * D, -ab / 2 + 4 * D, ab - 14 * D, ab * 0.13, 5 * D);
+          let ig;
+          if (key === 'left') ig = leftHandIcon(this, 0, 2 * D, ab * 0.5);
+          else { ig = this.add.graphics(); if (key === 'easy') drawTurtle(ig, 0, 0, ab * 0.78); else drawCbEye(ig, 0, 0, ab * 0.78); }
+          ig.setAlpha(on ? 1 : 0.6);
+          c.add([bg, ig]);
+          if (on) { const ck = uiIcon(this, 'check', 20 * D); ck.setPosition(ab / 2 - 4 * D, -ab / 2 + 4 * D); c.add(ck); }
+          c.on('pointerdown', () => c.setScale(0.92));
+          c.on('pointerout', () => c.setScale(1));
+          c.on('pointerup', () => { c.setScale(1); SET[key] = !SET[key]; if (key === 'cb') applyPal(SET.cb); this.a11yLast = key; sfx.tap(); this.setNoAnim = true; re(); });
+          b.add([c, uiTxt(this, x, aby + ab / 2 + 12 * D, lab, FS.s).setOrigin(0.5)]);
+        });
+        y = aby + ab / 2 + 30 * D;
+        aPrev = y + 4 * D;
+        y += 28 * D;
+        // geliştirici menüsü: sürüm yazısına 5 kez dokununca kurulumu temizle ve test modu görünür
+        if (this.devOpen) {
+          const bw = pw * 0.7, bh = 44 * D;
+          y += 12 * D;
+          b.add(uiButton(this, 0, y + bh / 2, bw, bh, 'Kurulumu temizle', 'off', () => {
+            alertCard(this, { title: 'Temizlensin mi?', art: (sc, sz) => artClear(sc, sz), line: 'Düzen silinir', primary: 'Temizle', depth: 500,
+              onPrimary: (close) => { close(true); setupLevel(state.round); saveRun(); sfx.pick(); this.scene.restart({ tab: 'home' }); } });
+          }));
+          y += bh + 14 * D;
+          b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
+          y += bh + 8 * D;
+        }
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.82', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
+        b.add(ver);
+        return y + 16 * D;
+      },
     });
-    // canlı önizleme şeridi (2 sn, sonra 150 ms'de kaybolur)
-    if (this.a11yLast) { const key = this.a11yLast; this.a11yLast = null; this.time.delayedCall(0, () => this.a11yPreview(key, cx, aby + ab / 2 + 38 * D, cw * 0.8)); }
-    // bildirim: Kapalı | Açık anahtarı
-    const ny = y0 + U * 0.4 + AH, sw = cw * 0.36, sh = Math.min(38 * D, U * 0.08);
-    const nt = this.add.text(cx - cw * 0.38, ny, '🔔 Bildirim', { fontFamily: FONT, fontSize: Math.round(cw * 0.06) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-    const sx = cx + cw * 0.4 - sw;
-    const swg = this.add.graphics();
-    swg.fillStyle(0x1a1030, 1).fillRoundedRect(sx, ny - sh / 2, sw, sh, sh / 2);
-    const half = sw / 2, onN = !!SET.notif;
-    swg.fillStyle(onN ? 0x5fd38a : 0xe0b450, 1).fillRoundedRect(sx + (onN ? half : 0) + 2 * D, ny - sh / 2 + 2 * D, half - 4 * D, sh - 4 * D, sh / 2 - 2 * D);
-    const l1 = this.add.text(sx + half / 2, ny, 'Kapalı', { fontFamily: FONT, fontSize: Math.round(sh * 0.4) + 'px', fontStyle: '700', color: onN ? '#8e86b0' : '#2a1a05' }).setOrigin(0.5);
-    const l2 = this.add.text(sx + half * 1.5, ny, 'Açık', { fontFamily: FONT, fontSize: Math.round(sh * 0.4) + 'px', fontStyle: '700', color: onN ? '#0d2a18' : '#8e86b0' }).setOrigin(0.5);
-    const sz = this.add.zone(sx + sw / 2, ny, sw, sh).setInteractive();
-    sz.on('pointerup', () => {
-      SET.notif = !SET.notif; sfx.tap();
-      re();
-    });
-    const bw = cw * 0.8, bh = Math.min(46 * D, U * 0.1);
-    const theme = makeButton(this, cx, y0 + U * 0.54 + AH, bw, bh, state.theme === 'dark' ? 'Tema: Koyu ☾' : 'Tema: Açık ☀', BTN_BRASS, () => {
-      const nt = state.theme === 'dark' ? 'light' : 'dark';
-      state.theme = nt; Object.assign(T, THEMES[nt]);
-      try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
-      const c = nt === 'light' ? [255, 244, 224] : [14, 19, 34];
-      this.cameras.main.flash(280, c[0], c[1], c[2]);
-      this.themeFlash = true;
-      this.openSettings();
-    });
-    // geliştirici menüsü: sürüm yazısına 5 kez dokununca kurulumu temizle ve test modu görünür
-    const dev = [];
-    if (this.devOpen) {
-      const reset = makeButton(this, cx, y0 + U * 0.67 + AH, bw, bh, '↺ Kurulumu temizle', BTN_OFF, () => {
-        alertCard(this, { title: 'Temizlensin mi?', art: (sc, sz) => artClear(sc, sz), line: 'Düzen silinir', primary: 'Temizle', depth: 500,
-          onPrimary: (close) => { close(true); setupLevel(state.round); saveRun(); sfx.pick(); this.scene.restart({ tab: 'home' }); } });
-      });
-      const test = makeButton(this, cx, y0 + U * 0.79 + AH, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? BTN_RED : BTN_OFF, () => {
-        setTestMode(!TEST); location.reload();
-      });
-      dev.push(reset, test);
-    }
-    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.82', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
-    ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.openSettings(); } });
-    const close = makeButton(this, cx, y0 + AH + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
-    k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, ...dev, ver, close]);
-    // tema önizlemesi: seçilen tema oyunda nasıl görünecek, hemen göster
-    const pw = cw, ph = Math.min(120 * D, (H - (cy + ch / 2)) - 24 * D), px = cx - pw / 2, py = cy + ch / 2 + 14 * D;
-    if (ph > 60 * D) {
-      const pg = this.add.graphics();
-      pg.fillGradientStyle(T.bgTop, T.bgTop, T.bgBot, T.bgBot, 1).fillRoundedRect(px, py, pw, ph, 18 * D);
-      pg.lineStyle(3 * D, T.frame, 1).strokeRoundedRect(px, py, pw, ph, 18 * D);
-      const cs = ph * 0.62, n = 3, gx = px + pw - 14 * D - cs * n, gy = py + (ph - cs) / 2;
-      for (let i = 0; i < n; i++) {
-        pg.fillStyle(T.cell, 1).fillRoundedRect(gx + i * cs + 2 * D, gy + 2 * D, cs - 4 * D, cs - 4 * D, cs * 0.14);
-        if (T.cellLine) pg.lineStyle(1.5 * D, T.cellLine, 0.5).strokeRoundedRect(gx + i * cs + 2 * D, gy + 2 * D, cs - 4 * D, cs - 4 * D, cs * 0.14);
-      }
-      const m1 = drawMachine(this, 'crank', cs * 0.62).setPosition(gx + cs / 2, gy + cs / 2);
-      const m2 = drawMachine(this, 'press', cs * 0.62).setPosition(gx + cs * 1.5, gy + cs / 2);
-      const pt = this.add.text(px + 16 * D, py + ph / 2, state.theme === 'dark' ? 'Koyu tema\nOyun böyle\ngörünecek' : 'Açık tema\nOyun böyle\ngörünecek', { fontFamily: FONT, fontSize: Math.round(cw * 0.045) + 'px', fontStyle: '700', color: T.hud, lineSpacing: 2 * D }).setOrigin(0, 0.5);
-      k.add([pg, m1, m2, pt]);
-      if (this.themeFlash) { this.themeFlash = false; [pg, m1, m2, pt].forEach(o => { o.setAlpha(0); this.tweens.add({ targets: o, alpha: 1, duration: 260 }); }); }
-    }
-    this.popup = k;
+    this.setNoAnim = false;
+    this.popup = P;
+    if (this.a11yLast) { const key = this.a11yLast; this.a11yLast = null; this.time.delayedCall(0, () => this.a11yPreview(key, 0, aPrev, Math.min(W * 0.9, 360 * D) * 0.8)); }
   }
 
   // ===================== HARİTA: dikey level yolu (fabrika içi, sabit) =====================
@@ -1033,7 +981,7 @@ export class Menu extends Phaser.Scene {
     // kaydırma: maske yok, başlık (149-151) ve alt bar (200) haritanın üstünde
     this.scrollBox = { k, base: bottom - 34 * D, min: 0, max: Math.max(0, contentH - view + 34 * D) };
     this.mapView = { segs, mid: top + view / 2, area: -1, chunks, top, bottom };
-    this.hdrT.forEach(t => t.setFontSize(Math.round(Math.min(hh * 0.3, W * 0.055))));
+    this.hdrT.forEach(t => t.setFontSize(Math.round(Math.min(FS.l, W * 0.045))));
     k.y = this.scrollBox.base;
     const target = curItem ? -curItem.y - view * 0.45 : 0;
     this.setScroll(Phaser.Math.Clamp(target, 0, this.scrollBox.max));
@@ -1062,142 +1010,117 @@ export class Menu extends Phaser.Scene {
     const top = this.header('Dükkan'), bot = H - this.barH;
     const sc = this.add.container(0, 0), A = (o) => { sc.add(o); return o; };
     // kaydırırken ya da görünüm dışında dokunma sayılmaz
-    const tap = (fn) => () => { const p = this.input.activePointer; if ((this.drag && this.drag.moved) || p.y < top || p.y > bot) return; fn(); };
-    const btn = (x, y, w, h, label, style, fn) => A(makeButton(this, x, y, w, h, label, style, tap(fn)));
-    const txt = (x, y, s, size, color = '#ffffff', o: any = {}) => A(this.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, o)));
-    const g = A(this.add.graphics());
-    const card = (x, y, w, h, edge = 0xe0b450) => {
-      g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y + 5 * D, w, h, 16 * D);
-      g.fillStyle(0x3a2760, 1).fillRoundedRect(x, y, w, h, 16 * D);
-      g.lineStyle(2.5 * D, edge, 1).strokeRoundedRect(x, y, w, h, 16 * D);
-    };
-    // raf başlığı: pirinç tabela (28D)
-    const shelf = (y, title) => {
-      y += 12 * D;
-      const tw = Math.min(W * 0.62, 240 * D), th = 28 * D;
-      g.fillStyle(0x9a7424, 1).fillRoundedRect(W / 2 - tw / 2, y + 3 * D, tw, th, 9 * D);
-      g.fillStyle(0xd9a441, 1).fillRoundedRect(W / 2 - tw / 2, y, tw, th, 9 * D);
-      g.fillStyle(0xffffff, 0.25).fillRoundedRect(W / 2 - tw / 2 + 6 * D, y + 3 * D, tw - 12 * D, 5 * D, 3 * D);
-      [-1, 1].forEach(s2 => g.fillStyle(0x7a4a1a, 1).fillCircle(W / 2 + s2 * (tw / 2 - 10 * D), y + th / 2, 3 * D));
-      txt(W / 2, y + th / 2, title, 15 * D, '#ffffff', { stroke: '#5a3a08', strokeThickness: 4 * D }).setOrigin(0.5);
-      return y + th + 10 * D;
-    };
-    let y = top + 14 * D;
-    // hurda hapı
-    const ch = Math.min(46 * D, H * 0.06), cw = Math.min(W * 0.5, 200 * D);
-    g.fillStyle(0x1a1030, 1).fillRoundedRect(W / 2 - cw / 2, y + 3 * D, cw, ch, ch / 2);
-    g.fillStyle(0xf6ecdb, 1).fillRoundedRect(W / 2 - cw / 2, y, cw, ch, ch / 2);
-    txt(W / 2, y + ch / 2, `🔩 ${META.scrap} hurda`, ch * 0.45, '#3a2760').setOrigin(0.5);
-    y += ch + 4 * D;
-    const c = cosState(META), fw = W - pad * 2;
+    const ok = () => { const p = this.input.activePointer; return !((this.drag && this.drag.moved) || p.y < top || p.y > bot); };
+    const tapZone = (x, y, w, h, fn) => { const z = A(this.add.zone(x, y, w, h).setInteractive()); z.on('pointerup', () => { if (ok()) fn(); }); return z; };
+    const fw = W - pad * 2, c = cosState(META);
+    const rib = (y, title) => { A(uiRibbon(this, W / 2, y + 26 * D, fw, title, 44 * D)); return y + 60 * D; };
+    // 3 sütun kart ölçüsü
+    const cw3 = (fw - 20 * D) / 3, col = (i) => pad + (i % 3) * (cw3 + 10 * D) + cw3 / 2;
+    let y = top + 8 * D;
 
-    // 1) günün teklifi: tek geniş kart, "Bugün" şeridi, eski fiyat çizili + yeni fiyat (geri sayım yok)
+    // 1) Bugün: tek geniş kart, arkada statik ışık hüzmesi; eski fiyat çizili + yeşil fiyat düğmesi
     const off = dailyOffer(META, dayKey());
     if (off) {
-      y = shelf(y, 'Günün teklifi');
-      const h = 104 * D, cs = COSMETICS[off.id];
-      card(pad, y, fw, h);
-      g.fillStyle(0xffd84a, 1).fillRoundedRect(pad, y, 64 * D, 22 * D, { tl: 16 * D, tr: 0, bl: 0, br: 10 * D });
-      txt(pad + 32 * D, y + 11 * D, 'Bugün', 12 * D, '#3a2205').setOrigin(0.5);
-      A(drawCosArt(this, off.id, 78 * D).setPosition(pad + 60 * D, y + h / 2 + 8 * D));
-      const tx = pad + 112 * D;
-      txt(tx, y + h * 0.34, cs.name, 17 * D).setOrigin(0, 0.5);
-      // fiyat: yeşil düğme (hurda yetmezse gri), eski fiyat düğmenin solunda küçük ve üstü çizili
-      const ob = btn(W - pad - 52 * D, y + h / 2, 88 * D, 44 * D, `${off.price} 🔩`, META.scrap >= off.price ? BTN_GO : BTN_OFF, () => this.buyCosAsk(off.id, off.price));
-      const old = txt(ob.x - 50 * D, y + h / 2, `${cs.cost} 🔩`, 12 * D, '#a898c8').setOrigin(1, 0.5);
-      g.lineStyle(2 * D, 0xe0564a, 1).lineBetween(old.x - old.width - 2 * D, y + h / 2, old.x + 2 * D, y + h / 2);
-      y += h + 6 * D;
+      y = rib(y, 'Bugün');
+      const h = 112 * D, cs = COSMETICS[off.id], g = A(this.add.graphics());
+      g.fillStyle(UI.ink, 0.5).fillRoundedRect(pad, y + 4 * D, fw, h, 18 * D);
+      g.fillStyle(UI.card, 1).fillRoundedRect(pad, y, fw, h, 18 * D);
+      g.fillStyle(0xffe9a0, 0.12);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, ax = pad + 66 * D, ay = y + h / 2, L2 = 50 * D; g.fillTriangle(ax, ay, ax + Math.cos(a - 0.14) * L2, ay + Math.sin(a - 0.14) * L2, ax + Math.cos(a + 0.14) * L2, ay + Math.sin(a + 0.14) * L2); }
+      g.lineStyle(3 * D, UI.brass, 1).strokeRoundedRect(pad, y, fw, h, 18 * D);
+      A(drawCosArt(this, off.id, 92 * D).setPosition(pad + 66 * D, y + h / 2 + 6 * D));
+      const can = META.scrap >= off.price, bw = Math.min(130 * D, fw * 0.4), bx = W - pad - 14 * D - bw / 2;
+      const pb = A(this.priceBtn(bx, y + h / 2 + 10 * D, bw, 52 * D, off.price, can, () => { if (ok()) this.buyCosAsk(off.id, off.price); }));
+      const old = A(uiPill(this, bx, y + 22 * D, 'scrap', cs.cost, { h: 26 * D, size: FS.s, alpha: 0.6 }));
+      const sl = A(this.add.graphics()); sl.lineStyle(3 * D, UI.danger, 1).lineBetween(bx - old.pw / 2 - 2 * D, y + 26 * D, bx + old.pw / 2 + 2 * D, y + 18 * D);
+      void pb;
+      y += h + 14 * D;
     }
 
-    // 2) güçlendiriciler: ❄ / ⏱ / 🔧 + geniş Paket kartı
-    y = shelf(y, 'Güçlendiriciler');
+    // 2) Güçlendirici: 4 kart (❄ ⏱ 🔧 Paket), altta fiyat hapı, sağ üstte sahip olunan sayı
+    y = rib(y, 'Güçlendirici');
+    const cw4 = (fw - 24 * D) / 4, ch4 = cw4 + 30 * D;
+    const pack = () => { const k = this.add.container(0, 0); [['snow', -0.28, -0.18], ['clock', 0.28, -0.18], ['gem', 0, 0.22]].forEach(([n, fx, fy]: any) => { const i = uiIcon(this, n, cw4 * 0.36); i.setPosition(fx * cw4 * 0.9, fy * cw4 * 0.9); k.add(i); }); return k; };
     const items = [
-      { k: 'cool', icon: BOOST.cool.icon, n: META.boost.cool || 0, cost: BOOST.cool.cost },
-      { k: 'time', icon: BOOST.time.icon, n: META.boost.time || 0, cost: BOOST.time.cost },
-      { k: 'wrench', icon: '', n: META.wrench || 0, cost: WRENCH_COST },
+      { k: 'cool', ic: () => uiIcon(this, 'snow', cw4 * 0.5), n: META.boost.cool || 0, cost: BOOST.cool.cost, fx: [['snow', '%25']] },
+      { k: 'time', ic: () => uiIcon(this, 'clock', cw4 * 0.5), n: META.boost.time || 0, cost: BOOST.time.cost, fx: [['clock', '+15 sn']] },
+      { k: 'wrench', ic: () => uiIcon(this, 'wrench', cw4 * 0.5), n: META.wrench || 0, cost: WRENCH_COST, fx: [['wrench', 'x1']] },
+      { k: 'pack', ic: pack, n: 0, cost: PACK_COST, fx: [['snow', '1'], ['clock', '1'], ['gem', '1']] },
     ];
-    const bw3 = (fw - 16 * D) / 3, bh3 = 116 * D;
     items.forEach((it, i) => {
-      const x = pad + i * (bw3 + 8 * D);
-      card(x, y, bw3, bh3, 0x5b3fa0);
-      if (it.k === 'wrench') A(drawWrench(this, 34 * D, true).setPosition(x + bw3 / 2, y + 36 * D));
-      else { g.fillStyle(0x1a1030, 1).fillCircle(x + bw3 / 2, y + 36 * D, 22 * D); txt(x + bw3 / 2, y + 36 * D, it.icon, 24 * D).setOrigin(0.5); }
-      A(badge(this, x + bw3 / 2 + 22 * D, y + 18 * D, `x${it.n}`, 12 * D, 0x2e8a52).setText(`x${it.n}`));
-      btn(x + bw3 / 2, y + bh3 - 28 * D, bw3 - 16 * D, 36 * D, `${it.cost} 🔩`, META.scrap >= it.cost ? BTN_GO : BTN_OFF, () => this.buyItem(it.k, it.cost));
+      const x = pad + i * (cw4 + 8 * D) + cw4 / 2, cy = y + ch4 / 2;
+      A(uiCard(this, x, cy, cw4, ch4, it.ic(), 'scrap', it.cost, { isz: cw4 * 0.5 }));
+      if (it.n) A(uiPill(this, x + cw4 / 2 - 10 * D, cy - ch4 / 2 + 4 * D, null, `x${it.n}`, { h: 22 * D, size: FS.s, alpha: 1 }));
+      if (it.k === 'pack') A(badge(this, x + cw4 / 2 - 8 * D, cy - ch4 / 2 + 6 * D, '−1', 12 * D, UI.danger).setText('−1'));
+      tapZone(x, cy, cw4, ch4, () => { sfx.tap(); this.buyAsk(it.k === 'pack' ? 'Paket' : it.k === 'wrench' ? 'İngiliz anahtarı' : BOOST[it.k].name, (sc2, s2) => { const o = it.ic(); o.setScale(s2 / (cw4 * 0.6)); return o; }, it.fx, it.cost, () => this.buyItem(it.k, it.cost)); });
     });
-    y += bh3 + 10 * D;
-    // paket: üç ikon iç içe, "8 🔩", küçük "−1" rozeti
-    const ph = 76 * D;
-    card(pad, y, fw, ph);
-    // paket = her güçlendiriciden 1 (3 x 3 🔩 yerine 8 🔩)
-    [BOOST.cool.icon, BOOST.time.icon, BOOST.cash.icon].forEach((ic, i) => {
-      const x = pad + 36 * D + i * 26 * D, yy = y + ph / 2;
-      g.fillStyle(0x1a1030, 1).fillCircle(x, yy, 20 * D); g.lineStyle(2 * D, 0xe0b450, 1).strokeCircle(x, yy, 20 * D);
-      txt(x, yy, ic, 20 * D).setOrigin(0.5);
-    });
-    txt(pad + 124 * D, y + ph / 2, 'Paket', 17 * D).setOrigin(0, 0.5);
-    const pb = btn(W - pad - 56 * D, y + ph / 2, 92 * D, 44 * D, `${PACK_COST} 🔩`, META.scrap >= PACK_COST ? BTN_GO : BTN_OFF, () => this.buyItem('pack', PACK_COST));
-    A(badge(this, pb.x + 40 * D, pb.y - 22 * D, '−1', 11 * D, 0xe0564a).setText('−1'));
-    y += ph + 6 * D;
+    y += ch4 + 14 * D;
 
-    // 3) kozmetik: 2 sütun kart; durum rozeti Açık / Takılı ✓ / parça göstergesi
-    y = shelf(y, 'Kozmetik');
-    const ids = Object.keys(COSMETICS), cw2 = (fw - 10 * D) / 2, chh = 176 * D;
+    // 3) Görünüm: 3 sütun; hapta fiyat / parça n/4 / Takılı ✓; parça göstergesi sol üstte
+    y = rib(y, 'Görünüm');
+    const ids = Object.keys(COSMETICS), ch3 = cw3 + 30 * D;
     ids.forEach((id, i) => {
-      const cs = COSMETICS[id], x = pad + (i % 2) * (cw2 + 10 * D), yy = y + Math.floor(i / 2) * (chh + 10 * D);
-      const own = !!c.own[id], on = own && c[cs.kind] === id;
-      card(x, yy, cw2, chh, on ? 0x5fd38a : 0x5b3fa0);
-      g.fillStyle(0x1a1030, 0.7).fillRoundedRect(x + 10 * D, yy + 10 * D, cw2 - 20 * D, 86 * D, 12 * D);
-      A(drawCosArt(this, id, 80 * D).setPosition(x + cw2 / 2, yy + 54 * D));
-      const z = A(this.add.zone(x + cw2 / 2, yy + 53 * D, cw2 - 20 * D, 86 * D).setInteractive());
-      z.on('pointerup', tap(() => { sfx.tap(); this.cosPreview(id); }));
-      txt(x + cw2 / 2, yy + 110 * D, cs.name, 14 * D).setOrigin(0.5);
-      const by = yy + chh - 28 * D;
-      if (on) {
-        btn(x + cw2 / 2, by, cw2 - 24 * D, 36 * D, 'Takılı ✓', BTN_GO, () => this.equipCos(id, false));
-      } else if (own) {
-        A(badge(this, x + cw2 - 26 * D, yy + 16 * D, 'Açık', 11 * D, 0x2e8a52).setText('Açık'));
-        btn(x + cw2 / 2, by, cw2 - 24 * D, 36 * D, 'Tak', BTN_BRASS, () => this.equipCos(id, true));
-      } else {
-        const n = c.parts[id] || 0;
-        if (n > 0) A(drawPieces(this, id, n, 14 * D).setPosition(x + 32 * D, yy + 40 * D));
-        btn(x + cw2 / 2, by, cw2 - 24 * D, 36 * D, `${cs.cost} 🔩`, META.scrap >= cs.cost ? BTN_GO : BTN_OFF, () => this.buyCosAsk(id, cs.cost));
-      }
+      const cs = COSMETICS[id], x = col(i), cy = y + Math.floor(i / 3) * (ch3 + 12 * D) + ch3 / 2;
+      const own = !!c.own[id], on = own && c[cs.kind] === id, n = c.parts[id] || 0;
+      const val = on ? 'Takılı' : own ? 'Tak' : n > 0 ? `${n}/${PIECES}` : cs.cost, pic = on ? 'check' : own ? null : n > 0 ? '🧩' : 'scrap';
+      A(uiCard(this, x, cy, cw3, ch3, drawCosArt(this, id, cw3 * 0.62), pic, val, { sel: on, isz: cw3 * 0.62 }));
+      if (!own && n > 0) A(drawPieces(this, id, n, 9 * D, false).setPosition(x - cw3 / 2 + 18 * D, cy - ch3 / 2 + 18 * D));
+      tapZone(x, cy, cw3, ch3, () => { if (own) this.equipCos(id, !on); else { sfx.tap(); this.buyCosAsk(id, cs.cost); } });
     });
-    y += Math.ceil(ids.length / 2) * (chh + 10 * D);
+    y += Math.ceil(ids.length / 3) * (ch3 + 12 * D) + 2 * D;
 
-    // 4) Atölye yükseltmeleri
-    y = shelf(y, 'Atölye yükseltmeleri');
-    const fs = Math.round(Math.min(W * 0.04, 16 * D)), fsS = Math.round(fs * 0.86), rh = 84 * D;
-    Object.keys(UPG).forEach(key => {
-      const u = UPG[key], lv = META.lv[key], max = u.cost.length, full = lv >= max;
-      card(pad, y, fw, rh, full ? 0x5fd38a : 0xe0b450);
-      const ir = rh * 0.3;
-      g.fillStyle(0x1a1030, 1).fillCircle(pad + 14 * D + ir, y + rh / 2, ir);
-      txt(pad + 14 * D + ir, y + rh / 2, ({ money: '🐷', place: '➕', shield: '🛡', offer: '🏪' })[key] || '⚙', ir).setOrigin(0.5);
-      const tx = pad + 28 * D + ir * 2;
-      txt(tx, y + rh * 0.3, u.name + '  ' + '●'.repeat(lv) + '○'.repeat(max - lv), fs).setOrigin(0, 0.5);
-      const bw = Math.min(100 * D, W * 0.25), bx = W - pad - 12 * D - bw / 2;
-      txt(tx, y + rh * 0.66, u.desc, fsS, '#c9bde8', { fontStyle: '500', wordWrap: { width: bx - bw / 2 - tx - 8 * D } }).setOrigin(0, 0.5);
-      if (full) txt(bx, y + rh / 2, 'Tam ✓', fs, '#7fe3a5').setOrigin(0.5);
-      else { const cst = u.cost[lv]; btn(bx, y + rh / 2, bw, Math.min(44 * D, rh * 0.5), `${cst} 🔩`, META.scrap >= cst ? BTN_GO : BTN_OFF, () => this.buyUpg(key)); }
-      y += rh + 12 * D;
+    // 4) Atölye yükseltmeleri: 3 sütun; ikon, seviye noktaları, fiyat hapı; dokununca Pano
+    y = rib(y, 'Atölye');
+    const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
+    Object.keys(UPG).forEach((key, i) => {
+      const u = UPG[key], lv = META.lv[key], max = u.cost.length, full = lv >= max, x = col(i), cy = y + Math.floor(i / 3) * (ch3 + 12 * D) + ch3 / 2;
+      A(uiCard(this, x, cy, cw3, ch3, uiIcon(this, UPI[key], cw3 * 0.44), full ? 'check' : 'scrap', full ? 'Tam' : u.cost[lv], { sel: full, isz: cw3 * 0.44 }));
+      const dg = A(this.add.graphics()), dr = 5 * D, dy = cy + ch3 / 2 - 46 * D;
+      for (let j = 0; j < max; j++) { const dx = x + (j - (max - 1) / 2) * dr * 3; dg.fillStyle(UI.ink, 1).fillCircle(dx, dy, dr + 1.5 * D).fillStyle(j < lv ? UI.alt : UI.card, 1).fillCircle(dx, dy, dr); }
+      tapZone(x, cy, cw3, ch3, () => { sfx.tap(); this.upgAsk(key); });
     });
+    y += Math.ceil(Object.keys(UPG).length / 3) * (ch3 + 12 * D);
     // dikey kaydırma
     const view = bot - top, contentH = y - top + 8 * D;
     this.scrollBox = { k: sc, base: 0, min: -Math.max(0, contentH - view), max: 0 };
     this.setScroll(this.shopScroll || 0);
   }
+  // fiyat düğmesi: yeşil (yetmezse gri), içinde çizilmiş 🔩 + sayı
+  priceBtn(x, y, w, h, price, can, fn) {
+    const b = uiButton(this, x, y, w, h, String(price), can ? 'go' : 'off', fn);
+    const ic = uiIcon(this, 'scrap', h * 0.5); b.face.add(ic);
+    const tw = ic.width || h * 0.5; void tw;
+    const total = h * 0.5 + 6 * D + b.label.width;
+    ic.setPosition(-total / 2 + h * 0.25, 0); b.label.setX(-total / 2 + h * 0.5 + 6 * D + b.label.width / 2);
+    return b;
+  }
+  // satın alma onayı (Pano): büyük resim, etkisi (ikon + sayı hapları), "Al"; hurda yetmezse gri + 🔩 x/y
+  buyAsk(title, art, fx, cost, onBuy) {
+    const can = META.scrap >= cost;
+    const row = this.add.container(0, 0);
+    if (!fx.length) fx = [['scrap', cost]];
+    const ps = fx.map(([ic, v]) => uiPill(this, 0, 0, ic, v, { h: 30 * D, size: FS.l, fill: UI.ink, alpha: 1 })), gp = 8 * D, tw = ps.reduce((a, p) => a + p.pw, 0) + gp * (ps.length - 1);
+    let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, 0); px += p.pw + gp; row.add(p); });
+    const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
+    alertCard(this, { title, art, lineObj: row, line: ' ', primary: `Al · ${cost}`, style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
+      onPrimary: (close) => { if (!can) { sfx.bad(); return; } close(true); onBuy(); } });
+  }
+  upgAsk(key) {
+    const u = UPG[key], lv = META.lv[key];
+    const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
+    const fx = { money: [['gem', '+1']], place: [[drawMachine(this, 'fan', 26 * D), '+1']], shield: [['clock', '+2 sn']], offer: [['snow', '−2 💎']] }[key];
+    if (lv >= u.cost.length) { alertCard(this, { title: u.name, art: (sc2, s2) => uiIcon(sc2, UPI[key], s2 * 0.8), lineObj: uiPill(this, 0, 0, 'check', 'Tam', { h: 30 * D, size: FS.l, alpha: 1 }), line: ' ', primary: 'Tamam', style: 'go', onPrimary: (cl) => cl() }); return; }
+    this.buyAsk(u.name, (sc2, s2) => uiIcon(sc2, UPI[key], s2 * 0.8), fx, u.cost[lv], () => this.buyUpg(key));
+  }
   // satın alma onayı: art = ürün resmi, satır = fiyat, düğme "Al"
   buyCosAsk(id, price) {
     const cs = COSMETICS[id];
-    if (META.scrap < price) { sfx.bad(); this.scrapAlert(price); return; }
-    alertCard(this, { title: cs.name, art: (sc, s) => drawCosArt(sc, id, s), line: `🔩 ${price}`, primary: 'Al', style: BTN_GO, onPrimary: (close) => {
-      if (!buyCos(META, id, price)) { close(); return; }
-      cosState(META)[cs.kind] = id; saveMeta(); close();
+    this.buyAsk(cs.name, (sc2, s2) => this.cosArtBig(sc2, id, s2), [], price, () => {
+      if (!buyCos(META, id, price)) return;
+      cosState(META)[cs.kind] = id; saveMeta();
       [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
       this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
-    } });
+    });
   }
   buyItem(k, cost) {
     if (META.scrap < cost) { sfx.bad(); this.scrapAlert(cost); return; }
@@ -1216,21 +1139,19 @@ export class Menu extends Phaser.Scene {
     this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
   }
   // önizleme: görünümler 3 durumda (normal, ısınmış, kızgın); konfeti statik resim
-  cosPreview(id) {
+  cosArtBig(sc, id, s) {
     const cs = COSMETICS[id];
-    alertCard(this, { title: cs.name, primary: 'Tamam', style: BTN_GO, onPrimary: (close) => close(), art: (sc, s) => {
-      if (cs.kind !== 'skin') return drawCosArt(sc, id, s);
-      const k = sc.add.container(0, 0), types = ['crank', 'press', 'mint'];
-      [[0.25, PAL.good], [0.75, 0xf08a3c], [1.0, PAL.bad]].forEach(([f, col]: any, i) => {
-        const x = (i - 1) * s * 0.92, m = drawMachine(sc, types[i], s * 0.62, true, id).setPosition(x, -s * 0.06);
-        const gg = sc.add.graphics(), bw = s * 0.62, bh = 7 * D, by = s * 0.36;
-        if (i === 2) gg.lineStyle(3 * D, PAL.bad, 1).strokeRoundedRect(x - s * 0.42, -s * 0.46, s * 0.84, s * 0.92, 10 * D);
-        gg.fillStyle(0x0b0f1c, 1).fillRoundedRect(x - bw / 2, by, bw, bh, bh / 2);
-        gg.fillStyle(col, 1).fillRoundedRect(x - bw / 2, by, bw * f, bh, bh / 2);
-        k.add([m, gg]);
-      });
-      return k;
-    } });
+    if (cs.kind !== 'skin') return drawCosArt(sc, id, s);
+    const k = sc.add.container(0, 0), types = ['crank', 'press', 'mint'];
+    [[0.25, PAL.good], [0.75, 0xf08a3c], [1.0, PAL.bad]].forEach(([f, col]: any, i) => {
+      const x = (i - 1) * s * 0.92, m = drawMachine(sc, types[i], s * 0.62, true, id).setPosition(x, -s * 0.06);
+      const gg = sc.add.graphics(), bw = s * 0.62, bh = 7 * D, by = s * 0.36;
+      if (i === 2) gg.lineStyle(3 * D, PAL.bad, 1).strokeRoundedRect(x - s * 0.42, -s * 0.46, s * 0.84, s * 0.92, 10 * D);
+      gg.fillStyle(0x0b0f1c, 1).fillRoundedRect(x - bw / 2, by, bw, bh, bh / 2);
+      gg.fillStyle(col, 1).fillRoundedRect(x - bw / 2, by, bw * f, bh, bh / 2);
+      k.add([m, gg]);
+    });
+    return k;
   }
 
   scrapChip(y) {
@@ -1252,35 +1173,44 @@ export class Menu extends Phaser.Scene {
   }
 
   // ===================== USTALAR: mühendis seçimi =====================
+  // Ustalar (sade 4b): 3 sütun portre kart (profil ızgarasıyla aynı); dokununca Pano
   pageEng() {
-    const W = this.W, H = this.H, pad = this.pad;
+    const W = this.W, pad = this.pad;
     this.pageBg(0x5a3fb0, 0x2e2270);
-    let y = this.header('Ustalar') + 16 * D;
-    y = this.scrapChip(y);
-    const fs = Math.round(Math.min(W * 0.042, 17 * D)), fsS = Math.round(fs * 0.84);
-    const g = this.add.graphics();
-    const keys = Object.keys(ENG), gap = 14 * D;
-    const rh = Math.min(130 * D, (H - this.barH - y - 16 * D - gap * (keys.length - 1)) / keys.length);
-    keys.forEach(key => {
-      const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key;
-      g.fillStyle(0x000000, 0.35).fillRoundedRect(pad, y + 5 * D, W - pad * 2, rh, 20 * D);
-      g.fillStyle(sel ? 0x4a3580 : 0x3a2760, 1).fillRoundedRect(pad, y, W - pad * 2, rh, 20 * D);
-      g.lineStyle(sel ? 4 * D : 2 * D, sel ? e.color : 0x5b3fa0, 1).strokeRoundedRect(pad, y, W - pad * 2, rh, 20 * D);
-      const s = rh * 0.42, ox = pad + 16 * D + s * 0.6;
-      const og = this.add.graphics();
-      drawOwner(og, ox, y + rh * 0.4, s);
-      og.fillStyle(e.color, 1).fillEllipse(ox, y + rh * 0.4 - s * 0.3, s * 1.02, s * 0.44);   // mühendisin şapka rengi
-      const tx = ox + s * 0.9;
-      const bw = Math.min(104 * D, W * 0.26), bx = W - pad - 12 * D - bw / 2;
-      this.add.text(tx, y + rh * 0.26, e.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-      this.add.text(tx, y + rh * 0.42, e.desc, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: '#c9bde8', wordWrap: { width: bx - bw / 2 - tx - 8 * D } }).setOrigin(0, 0);
-      if (sel) this.add.text(bx, y + rh / 2, 'Seçili ✓', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#7fe3a5' }).setOrigin(0.5);
-      else {
-        const can = owned || META.scrap >= e.cost;
-        makeButton(this, bx, y + rh / 2, bw, Math.min(44 * D, rh * 0.36), owned ? 'Seç' : `${e.cost} 🔩 Aç`, can ? (owned ? BTN_BRASS : BTN_GO) : BTN_OFF, () => this.pickEng(key));
-      }
-      y += rh + gap;
+    const y = this.header('Ustalar') + 20 * D, fw = W - pad * 2, cw = (fw - 20 * D) / 3, ps = cw * 0.8, ch = ps + 66 * D;
+    Object.keys(ENG).forEach((key, i) => {
+      const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key || (!META.pick && key === 'cirak');
+      const x = pad + i * (cw + 10 * D) + cw / 2, cy = y + ch / 2;
+      const pic = avatarBadge(this, 0, 0, ps, key, 'copper');
+      const c = uiCard(this, x, cy, cw, ch, pic, sel ? 'check' : owned ? null : 'scrap', sel ? 'Seçili' : owned ? 'Seç' : e.cost, { sel, isz: ps });
+      pic.setPosition(0, -ch / 2 + 7 * D + ps / 2); pic.syncMask();
+      c.add(uiTxt(this, 0, -ch / 2 + 7 * D + ps + 14 * D, e.name, FS.s).setOrigin(0.5));
+      const z = this.add.zone(x, cy, cw, ch).setInteractive();
+      z.on('pointerup', () => { sfx.tap(); this.engAsk(key); });
     });
+  }
+  // usta Pano'su: büyük portre, ▲ artı ve ▼ eksi (ikon + sayı), düğme Seç ya da fiyat
+  engAsk(key) {
+    const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key || (!META.pick && key === 'cirak');
+    const FX = { cirak: [], tamirci: [['up', 'check', 'Mükemmel x1.6']], tuccar: [['up', 'gem', '+5'], ['down', 'clock', 'makine %15 yavaş']] }[key];
+    const rows = this.add.container(0, 0);
+    if (!FX.length) rows.add(uiPill(this, 0, 0, 'star', 'Herkes buradan başlar', { h: 30 * D, size: FS.s, alpha: 1 }));
+    FX.forEach(([d, ic, v], i) => {
+      const yy = (i - (FX.length - 1) / 2) * 36 * D, ar = this.add.graphics(), up = d === 'up', ax = -96 * D;
+      ar.fillStyle(up ? UI.go : UI.danger, 1).fillTriangle(ax - 10 * D, yy + (up ? 7 : -7) * D, ax + 10 * D, yy + (up ? 7 : -7) * D, ax, yy + (up ? -9 : 9) * D);
+      const p = uiPill(this, 0, yy, ic, v, { h: 30 * D, size: FS.s, alpha: 1 }); p.x = ax + 18 * D + p.pw / 2;
+      rows.add([ar, p]);
+    });
+    const can = owned || META.scrap >= e.cost;
+    const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${e.cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
+    const a = alertCard(this, {
+      title: e.name, art: (sc2, s2) => avatarBadge(sc2, 0, 0, s2, key, 'copper'), lineObj: rows, line: ' ', lineH: Math.max(1, FX.length) * 36 * D,
+      primary: sel ? 'Seçili' : owned ? 'Seç' : `Aç · ${e.cost}`, style: sel ? 'off' : can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
+      onPrimary: (close) => { if (sel) { close(); return; } if (!can) { sfx.bad(); return; } close(true); this.pickEng(key); },
+    });
+    // portre maskesi Pano açılırken yerinde kalsın
+    const sync = () => { if (!a.k.scene) { this.events.off('postupdate', sync); return; } const w = (o) => { if (o.syncMask) o.syncMask(); (o.list || []).forEach(w); }; w(a.k); };
+    this.events.on('postupdate', sync);
   }
 
   pickEng(key) {
@@ -1295,41 +1225,58 @@ export class Menu extends Phaser.Scene {
   }
 
   // ===================== REKORLAR =====================
+  // Rekorlar (sade 4c): profil satırı, 2 sütun istatistik kartı, level rekorları listesi (kaydırılır)
   pageStats() {
-    const W = this.W, H = this.H, pad = this.pad;
+    const W = this.W, H = this.H, pad = this.pad, fw = W - pad * 2;
     this.pageBg(0x5a3fb0, 0x2e2270);
-    let y = this.header('Rekorlar') + 18 * D;
-    const fs = Math.round(Math.min(W * 0.042, 17 * D)), fsS = Math.round(fs * 0.84);
-    const g = this.add.graphics();
-    // toplam
-    const th = Math.min(90 * D, H * 0.11);
-    g.fillStyle(0xe0b450, 1).fillRoundedRect(pad, y, W - pad * 2, th, 20 * D);
-    // profil: resim + isim (sade 3d)
-    const AS = th - 20 * D, ax = pad + 10 * D + AS / 2, tx2 = (ax + AS / 2 + W - pad) / 2;
-    avatarBadge(this, ax, y + th / 2 - 2 * D, AS).syncMask();
-    uiTxt(this, tx2, y + th * 0.2, (META.profile && META.profile.name) || 'Usta', FS.s, UI.dark).setOrigin(0.5);
-    this.add.text(tx2, y + th * 0.52, `★ ${this.totalStars()} / ${NLEV * 3}`, { fontFamily: FONT, fontSize: Math.round(th * 0.3) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
-    const passed = META.stars.filter(s => s > 0).length;
-    this.add.text(tx2, y + th * 0.82, `${passed} level geçildi · ${META.scrap} 🔩 hurda`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '700', color: '#5a3a12' }).setOrigin(0.5);
-    y += th + 18 * D;
-    AREAS.forEach((A, a) => {
-      const rh = Math.min(84 * D, H * 0.1);
-      g.fillStyle(0x3a2760, 1).fillRoundedRect(pad, y, W - pad * 2, rh, 18 * D);
-      g.fillStyle(A.glow, 1).fillRoundedRect(pad, y, 8 * D, rh, { tl: 18 * D, bl: 18 * D, tr: 0, br: 0 });
-      const st = META.stars.slice(a * PER_AREA, (a + 1) * PER_AREA);
-      const got = st.reduce((x, s) => x + (s || 0), 0);
-      this.add.text(pad + 22 * D, y + rh * 0.3, A.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-      this.add.text(W - pad - 16 * D, y + rh * 0.3, `★ ${got}/${PER_AREA * 3}`, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffd84a' }).setOrigin(1, 0.5);
-      // 10 levelin yıldızları küçük kutularda
-      const bw = (W - pad * 2 - 40 * D) / PER_AREA;
-      for (let i = 0; i < PER_AREA; i++) {
-        const s = st[i] || 0, x = pad + 22 * D + i * bw;
-        g.fillStyle(s === 3 ? 0xe0a72a : s ? 0x8a6a2a : 0x2a1d47, 1).fillRoundedRect(x, y + rh * 0.56, bw - 4 * D, rh * 0.3, 6 * D);
-        this.add.text(x + (bw - 4 * D) / 2, y + rh * 0.71, s ? String(s) : '', { fontFamily: FONT, fontSize: Math.round(rh * 0.2) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-        if ((META.bestEasy || {})[a * PER_AREA + i]) drawTurtle(g, x + bw - 8 * D, y + rh * 0.56, 12 * D);   // 🐢 rekor Kolay modda
-      }
-      y += rh + 12 * D;
+    const top = this.header('Rekorlar'), bot = H - this.barH;
+    const sc = this.add.container(0, 0), A = (o) => { sc.add(o); return o; };
+    let y = top + 14 * D;
+    // profil satırı: portre + isim
+    const AS = 64 * D, av = A(avatarBadge(this, pad + AS / 2, y + AS / 2, AS));
+    A(uiTxt(this, pad + AS + 14 * D, y + AS / 2, profile().name, FS.h).setOrigin(0, 0.5));
+    y += AS + 18 * D;
+    // istatistik kartları: büyük ikon + büyük sayı, altında tek kelime
+    const st = META.st || {}, cw = (fw - 12 * D) / 2, ch = 76 * D;
+    const stats = [
+      ['star', this.totalStars(), 'Yıldız'], ['🔥', (META.daily && META.daily.maxStreak) || 0, 'Seri'],
+      ['check', st.perfect || 0, 'Mükemmel'], ['💥', st.boom || 0, 'Patlama'],
+      ['✦', st.spark || 0, 'Üretim'], ['calendar', st.daily || 0, 'Vardiya'],
+    ];
+    stats.forEach(([ic, n, w]: any, i) => {
+      const x = pad + (i % 2) * (cw + 12 * D), yy = y + Math.floor(i / 2) * (ch + 12 * D), g = A(this.add.graphics());
+      g.fillStyle(UI.ink, 0.5).fillRoundedRect(x, yy + 4 * D, cw, ch, 16 * D).fillStyle(UI.card, 1).fillRoundedRect(x, yy, cw, ch, 16 * D);
+      g.fillStyle(UI.cardHi, 1).fillRoundedRect(x + 8 * D, yy + 6 * D, cw - 16 * D, 4 * D, 2 * D);
+      const icn = ic === 'calendar' ? drawCalendar(this, 0, 0, 40 * D, new Date().getDate()) : uiIcon(this, ic, 44 * D);
+      A(icn.setPosition(x + 34 * D, yy + ch / 2));
+      A(uiTxt(this, x + 66 * D, yy + ch * 0.4, String(n), FS.h).setOrigin(0, 0.5));
+      A(uiTxt(this, x + 66 * D, yy + ch * 0.74, w, FS.s, '#d8ccff', { stroke: UI.inkS, strokeThickness: 3 * D }).setOrigin(0, 0.5));
     });
-    this.add.text(W / 2, y + 10 * D, 'Dünya sıralaması mağaza sürümünde gelecek.', { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: '#9c8cc8', align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5, 0);
+    y += Math.ceil(stats.length / 2) * (ch + 12 * D) + 4 * D;
+    // level rekorları: kalkan + 3 yıldız + en iyi süre (🐢 Kolay modda)
+    A(uiRibbon(this, W / 2, y + 22 * D, fw, 'Leveller', 44 * D)); y += 56 * D;
+    const rh = 52 * D, last = Math.min(NLEV, Math.max(1, (META.unlocked || 0) + 1));
+    for (let n = 0; n < last; n++) {
+      const g = A(this.add.graphics()), yy = y + n * (rh + 8 * D), cy = yy + rh / 2, hard = !!(BOSS[n] || LEVELS[n].hard);
+      g.fillStyle(UI.ink, 0.45).fillRoundedRect(pad, yy, fw, rh, rh / 2);
+      const sw = 36 * D, sh = 42 * D, sx = pad + 30 * D;
+      const sp = (c, dx, dy, k) => g.fillStyle(c, 1).fillPoints([[-sw / 2, -sh / 2], [sw / 2, -sh / 2], [sw / 2, sh * 0.12], [0, sh / 2], [-sw / 2, sh * 0.12]].map(([x, yv]) => new Phaser.Math.Vector2(sx + x * k + dx, cy + yv * k + dy)), true);
+      sp(UI.ink, 0, 2 * D, 1); sp(UI.brass, 0, 0, 1); sp(hard ? UI.hard : UI.panel, 0, 0, 0.82);
+      A(uiTxt(this, sx, cy - 2 * D, String(n + 1), FS.s).setOrigin(0.5));
+      const s3 = META.stars[n] || 0;
+      for (let j = 0; j < 3; j++) A(uiIcon(this, j < s3 ? 'star' : 'starOff', 26 * D).setPosition(sx + 46 * D + j * 30 * D, cy));
+      const best = META.best && META.best[n];
+      if (best != null) {
+        const p = A(uiPill(this, 0, cy, 'clock', `${best} sn`, { h: 30 * D, size: FS.s, alpha: 1 })); p.x = W - pad - 10 * D - p.pw / 2;
+        if ((META.bestEasy || {})[n]) { const tg = A(this.add.graphics()); drawTurtle(tg, p.x - p.pw / 2 - 18 * D, cy, 24 * D); }
+      }
+    }
+    y += last * (rh + 8 * D) + 8 * D;
+    const view = bot - top, contentH = y - top;
+    this.scrollBox = { k: sc, base: 0, min: -Math.max(0, contentH - view), max: 0 };
+    this.setScroll(0);
+    av.syncMask();
+    const h = () => { if (av.scene) av.syncMask(); };
+    this.events.on('postupdate', h); this.events.once('shutdown', () => this.events.off('postupdate', h));
   }
 }

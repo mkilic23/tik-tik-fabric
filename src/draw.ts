@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BODY, MACHINES } from './data/machines';
 import { C, D, FONT, PAL } from './theme';
+import { button as uiButton, kindOf } from './ui';
 
 // ---------- çizim yardımcıları ----------
 // 🎨 kozmetik görünümler: sadece palet + küçük detay, siluet aynı. SKIN.id oyuncunun taktığı (copper = varsayılan)
@@ -264,24 +265,9 @@ export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
   return k;
 }
 
+// eski düğme çağrıları da sade düğmeyi çizer (birincil yeşil, ikincil sarı, tehlike kırmızı, pasif gri)
 export function makeButton(scene, x, y, w, h, label, color, onTap) {
-  const k = scene.add.container(x, y);
-  const g = scene.add.graphics();
-  const r = h / 2;
-  g.fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h / 2 + 4 * D, w, h, r);
-  g.fillStyle(color.dark, 1).fillRoundedRect(-w / 2, -h / 2 + 3 * D, w, h, r);
-  g.fillStyle(color.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
-  g.fillStyle(0xffffff, 0.25).fillRoundedRect(-w / 2 + r * 0.6, -h / 2 + h * 0.12, w - r * 1.2, h * 0.22, h * 0.11);
-  const t = scene.add.text(0, 0, label, {
-    fontFamily: FONT, fontSize: Math.round(h * 0.42) + 'px', fontStyle: '700', color: color.text || '#2a1405',
-  }).setOrigin(0.5);
-  k.add([g, t]);
-  k.label = t;
-  k.setSize(w, h).setInteractive();
-  k.on('pointerdown', () => { k.setScale(0.95); });
-  k.on('pointerout', () => { k.setScale(1); });
-  k.on('pointerup', () => { k.setScale(1); onTap(); });
-  return k;
+  return uiButton(scene, x, y, w, h, label, kindOf(color), onTap);
 }
 export const BTN_GO = { base: 0x5fd38a, dark: 0x2e8a52, text: '#0d2a18' };
 export const BTN_BRASS = { base: 0xe0b450, dark: 0x9a7424, text: '#2a1a05' };
@@ -342,6 +328,15 @@ export function drawSetIcon(gr, key, r) {
     gr.lineStyle(r * 0.13, 0xffffff, 1).strokeRoundedRect(-r * 0.28, -r * 0.55, r * 0.56, r * 1.1, r * 0.12);
     gr.fillRect(-r * 0.1, r * 0.36, r * 0.2, r * 0.07);
     [-1, 1].forEach(sd => { gr.lineBetween(sd * r * 0.48, -r * 0.3, sd * r * 0.58, -r * 0.12).lineBetween(sd * r * 0.58, -r * 0.12, sd * r * 0.48, r * 0.06).lineBetween(sd * r * 0.48, r * 0.06, sd * r * 0.58, r * 0.24); });
+  } else if (key === 'notif') {   // zil
+    gr.fillCircle(0, -r * 0.08, r * 0.42).fillRect(-r * 0.42, -r * 0.08, r * 0.84, r * 0.4);
+    gr.fillTriangle(-r * 0.62, r * 0.44, r * 0.62, r * 0.44, 0, r * 0.1).fillRoundedRect(-r * 0.62, r * 0.3, r * 1.24, r * 0.16, r * 0.08);
+    gr.fillCircle(0, r * 0.6, r * 0.14).fillCircle(0, -r * 0.56, r * 0.1);
+  } else if (key === 'dark') {    // ay
+    gr.fillCircle(0, 0, r * 0.55); gr.fillStyle(0x5fd38a, 1).fillCircle(r * 0.28, -r * 0.2, r * 0.48);
+  } else if (key === 'light') {   // güneş
+    gr.fillCircle(0, 0, r * 0.34);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; gr.lineBetween(Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.48, Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68); }
   } else {
     gr.fillCircle(-r * 0.3, r * 0.38, r * 0.2).fillCircle(r * 0.36, r * 0.26, r * 0.2);
     gr.fillRect(-r * 0.14, -r * 0.5, r * 0.1, r * 0.9).fillRect(r * 0.52, -r * 0.62, r * 0.1, r * 0.9);
@@ -349,9 +344,9 @@ export function drawSetIcon(gr, key, r) {
   }
 }
 // ses / titreşim / müzik anahtarları: yeşil açık, gri üstü çizili kapalı. Dokununca SET değişir, onChange çağrılır.
-export function setToggles(scene, cx, iy, ib, SET, onChange) {
-  return ['sfx', 'vib', 'music'].map((key, i) => {
-    const x = cx + (i - 1) * ib * 1.35, on = !!SET[key];
+export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib', 'music']) {
+  return keys.map((key, i) => {
+    const x = cx + (i - (keys.length - 1) / 2) * ib * 1.35, flag = key in SET || key === 'notif', on = flag ? !!SET[key] : true;
     const c = scene.add.container(x, iy).setSize(ib, ib).setInteractive();
     const bg = scene.add.graphics();
     bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D + 4 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);
@@ -362,7 +357,7 @@ export function setToggles(scene, cx, iy, ib, SET, onChange) {
     const tx = scene.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawSetIcon(tx, key, ib * 0.42);
     c.add([bg, tx]);
     if (!on) { const sl = scene.add.graphics(); sl.lineStyle(5 * D, 0xe0564a, 1).lineBetween(-ib * 0.3, ib * 0.28, ib * 0.3, -ib * 0.32); c.add(sl); }
-    c.on('pointerup', () => { SET[key] = !SET[key]; onChange(key); });
+    c.on('pointerup', () => { if (flag) SET[key] = !SET[key]; onChange(key); });
     return c;
   });
 }

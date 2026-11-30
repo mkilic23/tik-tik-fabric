@@ -56,6 +56,31 @@ export function icon(scene, name, s, grey = false) {
     g.fillStyle(0xffffff, 1).fillCircle(0, -r * 0.12, r * 0.72).fillRoundedRect(-r * 0.42, r * 0.2, r * 0.84, r * 0.5, r * 0.12);
     g.lineStyle(lw, ink, 1).strokeCircle(0, -r * 0.12, r * 0.72);
     g.fillStyle(ink, 1).fillCircle(-r * 0.28, -r * 0.12, r * 0.18).fillCircle(r * 0.28, -r * 0.12, r * 0.18).fillTriangle(0, r * 0.05, -r * 0.08, r * 0.22, r * 0.08, r * 0.22);
+  } else if (name === 'piggy') {   // kumbara
+    g.fillStyle(ink, 1).fillEllipse(0, r * 0.1, r * 1.9, r * 1.5);
+    g.fillStyle(G(0xff9ec4), 1).fillEllipse(0, r * 0.1, r * 1.9 - lw * 2, r * 1.5 - lw * 2);
+    g.fillStyle(G(0xe06a9a), 1).fillEllipse(r * 0.78, r * 0.12, r * 0.42, r * 0.36).fillTriangle(-r * 0.3, -r * 0.5, 0, -r * 0.62, -r * 0.18, -r * 0.92);
+    g.fillStyle(ink, 1).fillRect(-r * 0.22, -r * 0.58, r * 0.44, r * 0.1).fillCircle(r * 0.4, -r * 0.12, r * 0.08).fillRect(-r * 0.55, r * 0.72, r * 0.22, r * 0.22).fillRect(r * 0.3, r * 0.72, r * 0.22, r * 0.22);
+    g.fillStyle(0xffffff, 0.5).fillEllipse(-r * 0.4, -r * 0.2, r * 0.4, r * 0.2);
+  } else if (name === 'plus') {    // fazla tezgâh: yeşil artı
+    g.fillStyle(ink, 1).fillRoundedRect(-r * 0.32 - lw, -r * 0.9 - lw, r * 0.64 + lw * 2, r * 1.8 + lw * 2, r * 0.18).fillRoundedRect(-r * 0.9 - lw, -r * 0.32 - lw, r * 1.8 + lw * 2, r * 0.64 + lw * 2, r * 0.18);
+    g.fillStyle(G(0x4cc96b), 1).fillRoundedRect(-r * 0.32, -r * 0.9, r * 0.64, r * 1.8, r * 0.14).fillRoundedRect(-r * 0.9, -r * 0.32, r * 1.8, r * 0.64, r * 0.14);
+  } else if (name === 'shield') {  // sigorta: kalkan
+    const pts = [V(-r * 0.8, -r * 0.75), V(0, -r * 0.98), V(r * 0.8, -r * 0.75), V(r * 0.72, r * 0.15), V(0, r * 0.98), V(-r * 0.72, r * 0.15)];
+    g.fillStyle(G(0x5a8fe0), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true);
+    g.fillStyle(0xffd84a, 1).fillTriangle(r * 0.1, -r * 0.6, -r * 0.3, r * 0.08, r * 0.02, r * 0.08).fillTriangle(-r * 0.1, r * 0.62, r * 0.3, -r * 0.08, -r * 0.02, -r * 0.08);
+  } else if (name === 'valve') {   // ucuz vana: kırmızı çark
+    g.fillStyle(G(0x8a90a6), 1).fillRect(-r * 0.12, -r * 0.1, r * 0.24, r * 1.0);
+    g.fillStyle(ink, 1).fillCircle(0, -r * 0.2, r * 0.8);
+    g.fillStyle(G(0xe0564a), 1).fillCircle(0, -r * 0.2, r * 0.8 - lw);
+    g.fillStyle(UI.panel, 1).fillCircle(0, -r * 0.2, r * 0.45);
+    g.lineStyle(r * 0.2, G(0xe0564a), 1).lineBetween(-r * 0.6, -r * 0.2, r * 0.6, -r * 0.2).lineBetween(0, -r * 0.8, 0, r * 0.4);
+    g.fillStyle(0xffffff, 0.5).fillCircle(-r * 0.4, -r * 0.6, r * 0.12);
+  } else if (name === 'gem') {     // 💎 yerine çizilmiş elmas
+    const pts = [V(-r * 0.9, -r * 0.3), V(-r * 0.45, -r * 0.8), V(r * 0.45, -r * 0.8), V(r * 0.9, -r * 0.3), V(0, r * 0.9)];
+    g.fillStyle(G(0x4fc3f7), 1).fillPoints(pts, true);
+    g.fillStyle(G(0x9be7ff), 1).fillTriangle(-r * 0.45, -r * 0.8, r * 0.45, -r * 0.8, 0, -r * 0.3).fillTriangle(-r * 0.9, -r * 0.3, 0, -r * 0.3, 0, r * 0.9);
+    g.lineStyle(lw, ink, 1).strokePoints(pts, true);
   } else {   // emoji / harf ikonları (💎 ✦ ...) aynı boy kuralıyla
     k.remove(g, true);
     k.add(scene.add.text(0, 0, name, { fontFamily: FONT, fontSize: Math.round(s * 0.86) + 'px', fontStyle: '700', color: name === '✦' ? '#e0a72a' : '#ffffff', stroke: name === '✦' ? '#7a4a05' : undefined, strokeThickness: name === '✦' ? 3 * D : 0 }).setOrigin(0.5).setAlpha(grey ? 0.45 : 1));
@@ -72,6 +97,15 @@ export const BTN = {
   danger: { base: UI.danger, dark: UI.dangerLo },
   off: { base: 0x5a5480, dark: 0x3a3460 },
 };
+// eski düğme stillerini sade düğme türlerine çevir: birincil yeşil, ikincil sarı, tehlike kırmızı, pasif gri
+export function kindOf(st) {
+  if (typeof st === 'string') return st;
+  if (!st) return 'danger';
+  if (st.base === 0x5fd38a || st.base === UI.go) return 'go';
+  if (st.base === 0xe0564a || st.base === UI.danger) return 'danger';
+  if (st.base === 0x3a4466 || st.base === 0x5a5480) return 'off';
+  return 'alt';
+}
 export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () => {}) {
   const c = typeof kind === 'string' ? BTN[kind] : kind;
   const k: any = scene.add.container(x, y), face = scene.add.container(0, 0), g = scene.add.graphics(), r = Math.min(h / 2, 24 * D);
@@ -80,7 +114,7 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
   const top = scene.add.graphics();
   top.fillStyle(c.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
   top.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10 * D, -h / 2 + 5 * D, w - 20 * D, h * 0.3, h * 0.15);
-  const t = txt(scene, 0, 0, label, h >= 60 * D ? FS.h : FS.l).setOrigin(0.5);
+  const t = txt(scene, 0, 0, label, h >= 60 * D ? FS.h : h >= 40 * D ? FS.l : FS.s).setOrigin(0.5);
   face.add([top, t]);
   k.add([g, face]); k.label = t; k.face = face;
   k.setKind = (kd) => {   // rengi sonradan değiştir (pasif gri ↔ canlı yeşil)

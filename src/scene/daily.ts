@@ -4,7 +4,9 @@ import { CALENDAR, rewardIcon, rewardText } from '../data/rewards';
 import { LEVELS } from '../data/levels';
 import { BTN_BRASS, BTN_GO, makeButton } from '../draw';
 import { META, newRun, restoreStart, saveMeta, saveRun, state } from '../state';
-import { C, D, FONT } from '../theme';
+import { C, D, FONT, FS, UI } from '../theme';
+import { RIB, panoFrame, panoX } from '../alert';
+import { ribbon as uiRibbon } from '../ui';
 import { drawPieces } from './cosui';
 import { chestPreview, drawBigChest, drawCalBox, drawCalStrip } from './dailyui';
 
@@ -23,7 +25,7 @@ export class DailyPart {
     const W = this.W, H = this.H, R = state.result, good = R.won && !R.boom;
     const k = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
-    const cw = Math.min(W - this.pad * 2, 360 * D), iw = cw - 40 * D, L0 = -cw / 2, cTop = 36 * D;
+    const cw = Math.min(W - this.pad * 2, 360 * D), iw = cw - 32 * D, L0 = -cw / 2, cTop = 44 * D;
     const card = this.add.container(W / 2, 0), frame = this.add.graphics(); card.add(frame);
     let y = cTop + 14 * D;
     const st = good ? R.stars : 0;
@@ -54,18 +56,12 @@ export class DailyPart {
     card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.44, bh * 0.8, '⌂  Atölye', BTN_BRASS, () => this.afterDaily('home')));
     y += bh * 0.8;
     const ch = y + 24 * D;
-    frame.fillStyle(0x000000, 0.35).fillRoundedRect(L0, 8 * D, cw, ch, 22 * D);
-    frame.fillStyle(0xb8733a, 1).fillRoundedRect(L0, 0, cw, ch, 22 * D);
-    frame.fillStyle(0x232c4a, 1).fillRoundedRect(L0 + 6 * D, 6 * D, cw - 12 * D, ch - 12 * D, 17 * D);
-    frame.lineStyle(2 * D, 0xe0904a, 1).strokeRoundedRect(L0 + 4 * D, 4 * D, cw - 8 * D, ch - 8 * D, 19 * D);
-    [[L0 + 14 * D, 14 * D], [-L0 - 14 * D, 14 * D], [L0 + 14 * D, ch - 14 * D], [-L0 - 14 * D, ch - 14 * D]].forEach(([x, yy]) => frame.fillStyle(0x7a4a1a, 1).fillCircle(x, yy + 1 * D, 3.5 * D).fillStyle(0xe0b450, 1).fillCircle(x, yy, 3.5 * D));
-    frame.fillStyle(0xd9c9aa, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
-    frame.fillStyle(0xf6ecdb, 1).fillRoundedRect(-iw / 2, cTop + 3 * D, iw, cBot - cTop - 3 * D, 16 * D);
-    const tw = cw * 0.7, th = 44 * D, tg = this.add.graphics();
-    tg.fillStyle(0x2a7a80, 1).fillRoundedRect(-tw / 2, -th / 2 + 4 * D, tw, th, 14 * D);
-    tg.fillStyle(0x4fd6e0, 1).fillRoundedRect(-tw / 2, -th / 2, tw, th, 14 * D);
-    tg.fillStyle(0xffffff, 0.25).fillRoundedRect(-tw / 2 + 8 * D, -th / 2 + 4 * D, tw - 16 * D, 7 * D, 4 * D);
-    card.add([tg, this.add.text(0, 0, 'Vardiya bitti', { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0f3434', strokeThickness: 5 * D }).setOrigin(0.5)]);
+    panoFrame(frame, L0, 0, cw, ch);
+    frame.fillStyle(UI.creamLo, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
+    frame.fillStyle(UI.cream, 1).fillRoundedRect(-iw / 2, cTop + 2 * D, iw, cBot - cTop - 2 * D, 16 * D);
+    const th = 56 * D;
+    card.add(uiRibbon(this, 0, 0, cw * 0.8, 'Vardiya bitti', th, RIB.daily[0], RIB.daily[1], FS.h));
+    card.add(panoX(this, -L0 - 10 * D, 6 * D, () => this.afterDaily('home')));
     card.y = Math.max(th / 2 + 8 * D, H * 0.46 - ch / 2);
     k.add([dim, card]);
     // ödül alma anı (tek sefer): ikon kutudan yukarı uçar, kutu ✓ alır, kazanılanlar alta dizilir

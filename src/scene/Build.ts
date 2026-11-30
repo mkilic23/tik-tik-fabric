@@ -4,7 +4,7 @@ import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
-import { alertCard, artHeart, artRestart } from '../alert';
+import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, drawTurtle, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
@@ -21,7 +21,7 @@ import { FusePart } from './fuse';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
 import { drawHall } from './hallbg';
-import { button as uiButton, icon as uiIcon, roundBtn as uiRoundBtn, txt as uiTxt } from '../ui';
+import { button as uiButton, icon as uiIcon, ribbon as uiRibbon, roundBtn as uiRoundBtn, txt as uiTxt } from '../ui';
 import { ContPart } from './cont';
 import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel } from '../data/daily';
@@ -257,11 +257,9 @@ export class Build extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.6).setOrigin(0).setInteractive();
     const cw = Math.min(W - this.pad * 2, 340 * D), ch = cw * 0.78, cx = W / 2, cy = this.gy + this.cell * this.grows / 2;
     const g = this.add.graphics();
-    g.fillStyle(C.copperDark, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2 + 6 * D, cw, ch, 22 * D);
-    g.fillStyle(0x1d2540, 1).fillRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
-    g.lineStyle(3 * D, 0xffd84a, 1).strokeRoundedRect(cx - cw / 2, cy - ch / 2, cw, ch, 22 * D);
+    panoFrame(g, cx - cw / 2, cy - ch / 2, cw, ch);
     const fs = Math.round(cw * 0.06);
-    const t1 = this.add.text(cx, cy - ch * 0.36, 'Hedef tamam! ✦', { fontFamily: FONT, fontSize: Math.round(fs * 1.3) + 'px', fontStyle: '700', color: '#7fe3a5' }).setOrigin(0.5);
+    const t1 = uiRibbon(this, cx, cy - ch / 2, cw * 0.8, 'Hedef tamam!', 56 * D, UI.go, UI.goLo, FS.h);
     const t2 = this.add.text(cx, cy - ch * 0.14, `★ ${taskText(LEVELS[state.round].task)}\n${ts.prog}`, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#ffe3a8', align: 'center', lineSpacing: 4 * D, wordWrap: { width: cw - 30 * D } }).setOrigin(0.5);
     const t3 = this.add.text(cx, cy + ch * 0.06, 'Süre yıldızı şimdiden hesaplandı. Devam edersen sadece görev için oynarsın.', { fontFamily: FONT, fontSize: Math.round(fs * 0.72) + 'px', fontStyle: '500', color: C.dim, align: 'center', wordWrap: { width: cw - 36 * D } }).setOrigin(0.5);
     const bw = (cw - 40 * D) / 2, bh = Math.min(50 * D, ch * 0.2), by = cy + ch * 0.32;
@@ -541,15 +539,13 @@ export class Build extends Phaser.Scene {
     const cw = Math.min(W - this.pad * 2, 380 * D), ib = Math.min(cw * 0.23, 84 * D), bh = Math.min(58 * D, H * 0.075), bw = cw * 0.78, gp = bh * 0.32;
     // içerik yüksekliği: başlık, ikonlar, düğmeler (+ onay yazısı)
     const btns = run ? 3 : 2, note = ask ? bh * 0.6 : 0;
-    const ch = cw * 0.2 + ib + gp * 2 + btns * bh + (btns - 1) * gp + note + gp * 1.6;
+    const ch = 44 * D + ib + gp * 2 + btns * bh + (btns - 1) * gp + note + gp * 1.6;
     const y0 = H * 0.48 - ch / 2;
     const g = this.add.graphics();
-    g.fillStyle(0x1a1030, 1).fillRoundedRect(cx - cw / 2, y0 + 6 * D, cw, ch, 24 * D);
-    g.fillStyle(0x5a3fb0, 1).fillRoundedRect(cx - cw / 2, y0, cw, ch, 24 * D);
-    g.lineStyle(3 * D, 0xb9a8e0, 1).strokeRoundedRect(cx - cw / 2, y0, cw, ch, 24 * D);
-    const gr = this.add.graphics(); drawGear(gr, cx, y0, cw * 0.075);
-    const t = this.add.text(cx, y0 + cw * 0.13, run ? 'Duraklatıldı' : 'Ayarlar', { fontFamily: FONT, fontSize: Math.round(cw * 0.09) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-    let y = y0 + cw * 0.2 + gp + ib / 2;
+    panoFrame(g, cx - cw / 2, y0, cw, ch);
+    const gr = this.add.graphics();
+    const t = uiRibbon(this, cx, y0, cw * 0.8, run ? 'Duraklatıldı' : 'Ayarlar', 56 * D, UI.ribbon, UI.ribbonLo, FS.h);
+    let y = y0 + 44 * D + gp + ib / 2;
     const icons = setToggles(this, cx, y, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); saveSet(); this.openGameSettings(ask); sfx.tap(); });
     y += ib / 2 + gp * 1.4 + bh / 2;
     const close = () => { k.destroy(); this.setPanel = null; this.dialog = null; };
@@ -561,7 +557,7 @@ export class Build extends Phaser.Scene {
     navBtn('⌂ Ana menü', () => this.exitAlert());
     // "?": sürükleme rozetlerinin lejantı (tanıtım levelinden sonra)
     if (state.round >= BADGE_LV || META.badgeSeen) {
-      const qb = makeButton(this, cx + cw / 2 - 30 * D, y0 + 30 * D, 40 * D, 40 * D, '?', BTN_BRASS, () => { sfx.tap(); close(); this.legendAlert(); });
+      const qb = makeButton(this, cx + cw / 2 - 10 * D, y0 + 6 * D, 44 * D, 44 * D, '?', BTN_BRASS, () => { sfx.tap(); close(); this.legendAlert(); });
       parts.push(qb);
     }
     k.add(parts);

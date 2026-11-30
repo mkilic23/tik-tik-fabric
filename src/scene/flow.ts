@@ -1,4 +1,6 @@
 import { avatarBadge } from './profile';
+import { RIB, panoFrame, panoX } from '../alert';
+import { pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
@@ -7,7 +9,7 @@ import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, drawGear, makeButton, noTimeBadge, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
-import { C, COLS, D, FONT, ROWS } from '../theme';
+import { C, COLS, D, FONT, FS, ROWS, UI } from '../theme';
 import { CONT_SECS, giveReward, mapChest } from '../data/rewards';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -316,6 +318,8 @@ export class FlowPart {
     const delta = 0;
     state.phase = 'end';
     state.result = { won, spark: state.res.spark, goal, frac, rival: !!state.rivalWon, ord: state.ord ? state.ord.step : null, bonus, delta, round: state.round, last: state.round === NLEV - 1 };
+    // Rekorlar sayaçları: toplam ✦, Mükemmel tamir, oynanan vardiya (patlama boom()'da)
+    { const st = META.st = META.st || {}; st.spark = (st.spark || 0) + (state.res.spark || 0); st.perfect = (st.perfect || 0) + ((state.task && state.task.perfect) || 0); if (LEVELS[state.round].daily) st.daily = (st.daily || 0) + 1; }
     if (LEVELS[state.round].daily) {   // 📅 vardiya: ilerleme yok, sadece günün yıldızı, hurda ve seri
       const R = state.result;
       if (won) {
@@ -383,6 +387,7 @@ export class FlowPart {
     this.boomed = true;
     if (this.mg) { this.mg.panel.destroy(); this.mgCleanup(this.mg); this.mg = null; }
     state.phase = 'boom';
+    { const st = META.st = META.st || {}; st.boom = (st.boom || 0) + 1; st.perfect = (st.perfect || 0) + ((state.task && state.task.perfect) || 0); }
     state.pressure = 100;
     this.countText.setVisible(false);
     this.cells.forEach(v => { if (v) this.setAlert(v, null); });
@@ -533,27 +538,26 @@ export class FlowPart {
     // üst üste 3. kayıpta yardım teklifi (reddedilirse sonraki 3 kayıpta yine)
     META.loseRow = META.loseRow || {};
     const offerHelp = !good && (META.loseRow[R.round] || 0) >= 3 && (META.loseRow[R.round] % 3 === 0) && !(state.help && state.help[R.round]);
-    let title, big, sub, label, style, action;
+    let title, big, sub, label, style, action; const pills: any[] = [];
     if (!good) {
       title = R.boom ? 'Patladı!' : R.rival ? 'Rıza kazandı' : 'Hedef tutmadı';
       big = R.boom ? `Level ${n}` : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`;
-      sub = state.lifeTaken ? `❤ ${META.lives} kaldı` : '';
+      sub = ''; if (state.lifeTaken) pills.push(['heart', META.lives]);
       label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
     } else {
       title = R.last ? 'Bitti!' : 'Tamam!';
       big = '★'.repeat(R.stars) + '☆'.repeat(3 - R.stars);
-      const extra = [];
-      if (R.bonus) extra.push(`+${R.bonus} 💎`);
-      extra.push(`+${R.scrap} 🔩`);
-      if (R.inf) extra.push('❤ ∞ 30 dk');
-      if (R.chestGot) extra.push('🎁 ' + R.chestGot.join(' '));
-      sub = extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ ${goalText(LEVELS[R.round + 1])}` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
+      if (R.bonus) pills.push(['💎', `+${R.bonus}`]);
+      pills.push(['scrap', `+${R.scrap}`]);
+      if (R.inf) pills.push(['heart', '∞ 30 dk']);
+      if (R.chestGot) pills.push(['🎁', R.chestGot.join(' ')]);
+      sub = '';
       label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
     }
     // kart: alertCard stili (bakır çerçeve, pirinç başlık levhası, krem resim alanı); içerik yukarıdan aşağı dizilir
     const card = this.add.container(cx, 0);
     const frame = this.add.graphics(); card.add(frame);
-    const L0 = -cw / 2, iw = cw - 40 * D, cTop = 36 * D;
+    const L0 = -cw / 2, iw = cw - 32 * D, cTop = 44 * D;
     let y = cTop + 14 * D;
     const inner = this.add.container(0, 0); card.add(inner);
     const t2 = this.add.text(0, y, big, { fontFamily: FONT, fontSize: Math.round(good ? 44 * D : 26 * D) + 'px', fontStyle: '700', color: good ? '#f2b234' : '#3a2205', stroke: good ? '#7a4a05' : undefined, strokeThickness: good ? 4 * D : 0 }).setOrigin(0.5, 0);
@@ -584,7 +588,11 @@ export class FlowPart {
     const cBot = y + 12 * D;
     y = cBot + 14 * D;
     if (good) { this.statPills(card, 0, y + 13 * D, R); card.list.slice(-3).forEach((o: any) => { o.x -= 0; }); y += 26 * D + 12 * D; }
-    if (sub) { const t3 = this.add.text(0, y, sub, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '500', color: C.dim, align: 'center', lineSpacing: 4 * D, wordWrap: { width: cw - 28 * D } }).setOrigin(0.5, 0); card.add(t3); y += t3.height + 12 * D; }
+    if (pills.length) {   // ödüller: yan yana haplar (cümle yok)
+      const ps = pills.map(([ic, v]) => uiPill(this, 0, 0, ic, v, { h: 34 * D, size: FS.l, alpha: 1 })), gp = 8 * D, tw = ps.reduce((a, p) => a + p.pw, 0) + gp * (ps.length - 1);
+      let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, y + 17 * D); px += p.pw + gp; card.add(p); });
+      y += 34 * D + 14 * D;
+    }
     const bh = 52 * D;
     const GOLD_BTN = { base: 0xf2c94c, dark: 0x9a7424, text: '#3a2205' };
     if (offerHelp) {
@@ -605,20 +613,13 @@ export class FlowPart {
       } else if (action !== 'map') { card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += bh * 0.8; }
     }
     const ch = y + 24 * D;
-    // çerçeve (alertCard ile aynı)
-    frame.fillStyle(0x000000, 0.35).fillRoundedRect(L0, 8 * D, cw, ch, 22 * D);
-    frame.fillStyle(0xb8733a, 1).fillRoundedRect(L0, 0, cw, ch, 22 * D);
-    frame.fillStyle(0x232c4a, 1).fillRoundedRect(L0 + 6 * D, 6 * D, cw - 12 * D, ch - 12 * D, 17 * D);
-    frame.lineStyle(2 * D, 0xe0904a, 1).strokeRoundedRect(L0 + 4 * D, 4 * D, cw - 8 * D, ch - 8 * D, 19 * D);
-    [[L0 + 14 * D, 14 * D], [-L0 - 14 * D, 14 * D], [L0 + 14 * D, ch - 14 * D], [-L0 - 14 * D, ch - 14 * D]].forEach(([x, yy]) => frame.fillStyle(0x7a4a1a, 1).fillCircle(x, yy + 1 * D, 3.5 * D).fillStyle(0xe0b450, 1).fillCircle(x, yy, 3.5 * D));
-    frame.fillStyle(0xd9c9aa, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
-    frame.fillStyle(0xf6ecdb, 1).fillRoundedRect(-iw / 2, cTop + 3 * D, iw, cBot - cTop - 3 * D, 16 * D);
-    const tw = cw * 0.7, th = 44 * D;
-    const tg = this.add.graphics();
-    tg.fillStyle(0x9a7424, 1).fillRoundedRect(-tw / 2, -th / 2 + 4 * D, tw, th, 14 * D);
-    tg.fillStyle(good ? 0x5fd38a : R.boom ? 0xff8a3c : 0xd9a441, 1).fillRoundedRect(-tw / 2, -th / 2, tw, th, 14 * D);
-    tg.fillStyle(0xffffff, 0.25).fillRoundedRect(-tw / 2 + 8 * D, -th / 2 + 4 * D, tw - 16 * D, 7 * D, 4 * D);
-    card.add([tg, this.add.text(0, 0, title, { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#5a3a08', strokeThickness: 5 * D }).setOrigin(0.5)]);
+    // çerçeve: Pano (pirinç kenar, mor gövde), krem içerik kutusu, kurdele rengi sonuca göre
+    panoFrame(frame, L0, 0, cw, ch);
+    frame.fillStyle(UI.creamLo, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
+    frame.fillStyle(UI.cream, 1).fillRoundedRect(-iw / 2, cTop + 2 * D, iw, cBot - cTop - 2 * D, 16 * D);
+    const th = 56 * D, rc = RIB[good ? 'win' : R.boom ? 'boom' : 'lose'];
+    card.add(uiRibbon(this, 0, 0, cw * 0.8, title, th, rc[0], rc[1], FS.h));
+    card.add(panoX(this, -L0 - 10 * D, 6 * D, () => this.afterResult('map')));
     card.y = Math.max(th / 2 + 8 * D, H * 0.46 - ch / 2);
     k.add([dim, card]);
     // kaybedince can kırılır: kalp iki yarıya ayrılıp düşer, yerinde "−1" kalır

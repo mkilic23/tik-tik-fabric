@@ -1,65 +1,71 @@
 import Phaser from 'phaser';
 import { sfx } from './audio';
 import { drawGear, makeButton } from './draw';
-import { D, FONT } from './theme';
+import { D, FONT, FS, UI } from './theme';
+import { button, creamBox, kindOf, ribbon, txt } from './ui';
 
 // ---------- ortak uyarı kartı: büyük çizilmiş görsel + tek kısa satır + tek büyük düğme ----------
 // Karta dokunmayan tık kapatmaz; kapatma X ya da geri tuşuyla. Tek seferlik açılış, sürekli tween yok.
 export const BTN_ALERT = { base: 0xe0564a, dark: 0x8a2a22, text: '#fff2e8' };
 const V2 = (x, y) => new Phaser.Math.Vector2(x, y);
 
+// kurdele renkleri (Pano ailesi): normal pirinç, kazanma yeşil, kaybetme/zor kırmızı, patlama turuncu, vardiya camgöbeği
+export const RIB = {
+  normal: [UI.ribbon, UI.ribbonLo], win: [UI.go, UI.goLo], lose: [UI.hard, UI.hardLo], hard: [UI.hard, UI.hardLo],
+  boom: [0xf08a3c, 0xa8501a], daily: [UI.daily, UI.dailyLo],
+};
+// Pano çerçevesi: pirinç kenar, mor gövde, 4 perçin (g'ye L..L+w, T..T+h)
+export function panoFrame(g, L, T, w, h) {
+  g.fillStyle(0x000000, 0.35).fillRoundedRect(L, T + 8 * D, w, h, 24 * D);
+  g.fillStyle(UI.brassLo, 1).fillRoundedRect(L, T, w, h, 24 * D);
+  g.fillStyle(UI.brass, 1).fillRoundedRect(L, T, w, h - 3 * D, 24 * D);
+  g.fillStyle(UI.panel, 1).fillRoundedRect(L + 4 * D, T + 4 * D, w - 8 * D, h - 8 * D, 20 * D);
+  [[L + 14 * D, T + 14 * D], [L + w - 14 * D, T + 14 * D], [L + 14 * D, T + h - 14 * D], [L + w - 14 * D, T + h - 14 * D]].forEach(([x, y]) => g.fillStyle(UI.brassLo, 1).fillCircle(x, y + 1 * D, 4 * D).fillStyle(0xffe08a, 1).fillCircle(x, y, 4 * D));
+}
+// X düğmesi (Pano ile aynı)
+export function panoX(scene, x, y, onTap) {
+  const xr = 22 * D, xg = scene.add.graphics();
+  xg.fillStyle(UI.dangerLo, 1).fillCircle(x, y + 3 * D, xr).fillStyle(UI.danger, 1).fillCircle(x, y, xr);
+  xg.lineStyle(3 * D, 0xffffff, 1).strokeCircle(x, y, xr);
+  xg.lineStyle(5 * D, 0xffffff, 1).lineBetween(x - xr * 0.36, y - xr * 0.36, x + xr * 0.36, y + xr * 0.36).lineBetween(x + xr * 0.36, y - xr * 0.36, x - xr * 0.36, y + xr * 0.36);
+  const xz = scene.add.zone(x, y, 52 * D, 52 * D).setInteractive();
+  xz.on('pointerup', () => { sfx.tap(); onTap(); });
+  return [xg, xz];
+}
+
+// Uyarı kartı = küçük Pano: kurdele başlık, krem kutuda resim + tek satır, tek büyük düğme, X
 export function alertCard(scene, o) {
   const W = scene.scale.width, H = scene.scale.height;
   if (scene.alert) scene.alert.close(true);
   const k = scene.add.container(0, 0).setDepth(o.depth || 450);
-  const dim = scene.add.rectangle(0, 0, W, H, 0x000000, 0.55).setOrigin(0).setInteractive().setAlpha(0);
+  const dim = scene.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive().setAlpha(0);
   scene.tweens.add({ targets: dim, alpha: 1, duration: 150 });
-  const cw = Math.min(W * 0.82, 340 * D), art = 96 * D, ln = o.line ? 22 * D : 0, ex = o.extraH || 0;
-  const inH = art + 24 * D + ln + 12 * D, bh = 54 * D;
-  const ch = 36 * D + inH + 18 * D + bh + ex + 26 * D;
+  const cw = Math.min(W * 0.86, 340 * D), art = 96 * D, ln = o.lineH || (o.line ? 26 * D : 0), ex = o.extraH || 0;
+  const inH = art + 24 * D + ln + 12 * D, bh = 64 * D;
+  const ch = 44 * D + inH + 18 * D + bh + 6 * D + ex + 24 * D;
   const cx = W / 2, cy = H * 0.47, x0 = cx - cw / 2, y0 = cy - ch / 2;
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   const L = -cw / 2, T = -ch / 2;
-  g.fillStyle(0x000000, 0.35).fillRoundedRect(L, T + 8 * D, cw, ch, 22 * D);
-  g.fillStyle(0xb8733a, 1).fillRoundedRect(L, T, cw, ch, 22 * D);
-  g.fillStyle(0x232c4a, 1).fillRoundedRect(L + 6 * D, T + 6 * D, cw - 12 * D, ch - 12 * D, 17 * D);
-  g.lineStyle(2 * D, 0xe0904a, 1).strokeRoundedRect(L + 4 * D, T + 4 * D, cw - 8 * D, ch - 8 * D, 19 * D);
-  [[L + 14 * D, T + 14 * D], [-L - 14 * D, T + 14 * D], [L + 14 * D, -T - 14 * D], [-L - 14 * D, -T - 14 * D]].forEach(([x, y]) => g.fillStyle(0x7a4a1a, 1).fillCircle(x, y + 1 * D, 3.5 * D).fillStyle(0xe0b450, 1).fillCircle(x, y, 3.5 * D));
-  // iç krem kart
-  const iy = T + 36 * D, iw = cw - 40 * D;
-  g.fillStyle(0xd9c9aa, 1).fillRoundedRect(-iw / 2, iy, iw, inH, 16 * D);
-  g.fillStyle(0xf6ecdb, 1).fillRoundedRect(-iw / 2, iy + 3 * D, iw, inH - 3 * D, 16 * D);
-  card.add(g);
+  panoFrame(g, L, T, cw, ch);
+  const iy = T + 44 * D, iw = cw - 32 * D;
+  card.add([g, creamBox(scene, -iw / 2, iy, iw, inH)]);
   const artK = o.art ? o.art(scene, art) : null;
   if (artK) { artK.setPosition(0, iy + 14 * D + art / 2); card.add(artK); }
-  if (o.line) card.add(scene.add.text(0, iy + 14 * D + art + 10 * D + ln / 2, o.line, { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5));
+  if (o.line) card.add(txt(scene, 0, iy + 14 * D + art + 10 * D + ln / 2, o.line, FS.l, UI.dark).setOrigin(0.5));
   if (o.lineObj) { o.lineObj.setPosition(0, iy + 14 * D + art + 10 * D + ln / 2); card.add(o.lineObj); }
-  // başlık levhası (üst kenara yarı taşar)
-  const tw = cw * 0.7, th = 44 * D;
-  const tg = scene.add.graphics();
-  tg.fillStyle(0x9a7424, 1).fillRoundedRect(-tw / 2, T - th / 2 + 4 * D, tw, th, 14 * D);
-  tg.fillStyle(0xd9a441, 1).fillRoundedRect(-tw / 2, T - th / 2, tw, th, 14 * D);
-  tg.fillStyle(0xffffff, 0.25).fillRoundedRect(-tw / 2 + 8 * D, T - th / 2 + 4 * D, tw - 16 * D, 7 * D, 4 * D);
-  card.add(tg);
-  card.add(scene.add.text(0, T, o.title, { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#5a3a08', strokeThickness: 5 * D }).setOrigin(0.5));
-  // ana düğme
+  const rc = RIB[o.ribbon || 'normal'] || RIB.normal;
+  card.add(ribbon(scene, 0, T, cw * 0.8, o.title, 56 * D, rc[0], rc[1], FS.h));
   const by = iy + inH + 18 * D + bh / 2;
-  const btn = makeButton(scene, 0, by, cw * 0.7, bh, o.primary, o.style || BTN_ALERT, () => { if (o.onPrimary) o.onPrimary(close); });
-  btn.label.setFontSize(Math.round(22 * D));
+  const btn = button(scene, 0, by, cw * 0.7, bh, o.primary, kindOf(o.style), () => { if (o.onPrimary) o.onPrimary(close); });
   card.add(btn);
-  if (o.extra) { o.extra.setPosition(0, by + bh / 2 + 6 * D + ex / 2); card.add(o.extra); }
-  // kapat (X): sağ üst köşede yarı taşan kırmızı daire
-  const xr = 17 * D, xx = -L - 6 * D, xy = T + 6 * D;
-  const xg = scene.add.graphics();
-  xg.fillStyle(0x8a2a22, 1).fillCircle(xx, xy + 3 * D, xr).fillStyle(0xe0564a, 1).fillCircle(xx, xy, xr);
-  xg.lineStyle(4 * D, 0xffffff, 1).lineBetween(xx - xr * 0.38, xy - xr * 0.38, xx + xr * 0.38, xy + xr * 0.38).lineBetween(xx + xr * 0.38, xy - xr * 0.38, xx - xr * 0.38, xy + xr * 0.38);
-  const xz = scene.add.zone(xx, xy, 48 * D, 48 * D).setInteractive();
-  xz.on('pointerup', () => { sfx.tap(); close(); });
-  card.add([xg, xz]);
+  if (o.extra) { o.extra.setPosition(0, by + bh / 2 + 10 * D + ex / 2); card.add(o.extra); }
+  card.add(panoX(scene, -L - 10 * D, T + 6 * D, () => close()));
   k.add([dim, card]);
-  card.setScale(0.85);
-  scene.tweens.add({ targets: card, scale: 1, duration: 160, ease: 'Back.out' });
+  // kısa ekranda sığdır
+  const fit = Math.min(1, (H - 60 * D) / (ch + 40 * D));
+  card.setScale(fit * 0.85);
+  scene.tweens.add({ targets: card, scale: fit, duration: 160, ease: 'Back.out' });
   sfx.pick();
   let closed = false;
   function close(silent = false) {
@@ -68,13 +74,11 @@ export function alertCard(scene, o) {
     if (scene.alert === api) scene.alert = null;
     if (!silent && o.onClose) o.onClose();
   }
-  const api = { k, close, x0, y0 };
+  const api = { k, close, x0, y0, btn };
   scene.alert = api;
   return api;
 }
 
-// ---------- uyarı görselleri (96D) ----------
-// kalp: 'full' tam, 'broken' kırık (yarımlar bir kez açılır), 'empty' boş çerçeve
 export function artHeart(scene, s, mode = 'full', check = false) {
   const k = scene.add.container(0, 0), r = s * 0.42;
   const half = (side) => {
