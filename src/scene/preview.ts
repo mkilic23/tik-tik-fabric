@@ -342,6 +342,7 @@ export class BadgeIntroPart {
   biDragStart(type) {
     if (!this.bi || type === 'fan') return;
     this.bi.step = 2;
+    this.setGuide(null);   // sürüklerken el gizlenir; iptal edilirse geri gelir
     this.biLegend();
     const b = this.dragB;
     if (b && b.goldI >= 0) this.tweens.add({ targets: b.gold, scale: 1.08, duration: 150, yoyo: true });
