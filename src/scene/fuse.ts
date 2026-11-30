@@ -3,7 +3,8 @@ import { SET, beep, buzz } from '../audio';
 import { FUSE_LV } from '../data/levels';
 import { RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
-import { C, D, FONT } from '../theme';
+import { C, D, FONT, FS } from '../theme';
+import { icon as uiIcon } from '../ui';
 
 // Build sahnesinin bir parçası: 🛡 Sigorta Kutusu. Çalıştıkça tüpü dolar; doluyken (ve kızgın değilken)
 // kazan %100'e varınca geri sayım başlamadan sigorta atar: basınç %70'e iner.
@@ -41,7 +42,7 @@ export class FusePart {
     const p = this.shieldPos();
     this.shieldK = this.add.container(p.x, p.y).setDepth(60);
     this.shieldK.add(this.drawShield(0, 0, 22 * D));
-    if (n > 1) this.shieldK.add(this.add.text(13 * D, 2 * D, 'x' + n, { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#6e1f45', strokeThickness: 3 * D }).setOrigin(0, 0.5));
+    if (n > 1) this.shieldK.add(this.add.text(13 * D, 2 * D, 'x' + n, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#6e1f45', strokeThickness: 3 * D }).setOrigin(0, 0.5));
   }
   shieldPos() { const f = this.fac; return { x: f.x + 13 * D, y: f.y + f.h - 13 * D }; }
   drawShield(x, y, s, half = 0) {
@@ -101,7 +102,7 @@ export class FusePart {
     this.tweens.add({ targets: band, x: x0 + w, duration: 400, onComplete: () => band.destroy() });
     const sp = this.shieldPos();
     if (this.fuseSnow) this.fuseSnow.destroy();
-    const t = this.fuseSnow = this.add.text(sp.x, sp.y - 26 * D, '❄', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', color: '#9fd8ff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5).setDepth(61);
+    const t = this.fuseSnow = uiIcon(this, 'snow', 18 * D).setPosition(sp.x, sp.y - 26 * D).setDepth(61);
     this.time.delayedCall(RULES.fuseHold * 1000, () => this.tweens.add({ targets: t, alpha: 0, duration: 150, onComplete: () => { t.destroy(); if (this.fuseSnow === t) this.fuseSnow = null; } }));
   }
 
@@ -114,8 +115,8 @@ export class FusePart {
     mg.limit = 1.6 * (SET.easy ? 1.5 : 1); mg.idx = 0; mg.err = 0; mg.pressT = [0, 0, 0]; mg.badT = [0, 0, 0]; mg.lastLit = -1;
     const r = 36 * D, gap = 20 * D;
     mg.btn = [0, 1, 2].map(k => ({ x: mg.cx + (k - 1) * (r * 2 + gap), y: mg.ph * 0.55, r }));
-    mg.nums = first ? mg.btn.map(() => { const t = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setVisible(false); mg.panel.add(t); return t; }) : null;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'Yanan sırayla bas', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.nums = first ? mg.btn.map(() => { const t = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setVisible(false); mg.panel.add(t); return t; }) : null;
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'Yanan sırayla bas', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_fuse(mg, dt) {

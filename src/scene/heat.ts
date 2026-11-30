@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { SET, beep, buzz } from '../audio';
 import { BOSS, RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
-import { D, FONT } from '../theme';
+import { D, FONT, FS } from '../theme';
+import { iconText } from '../ui';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class HeatPart {
@@ -34,7 +35,7 @@ export class HeatPart {
     const i = Phaser.Utils.Array.GetRandom(list) as number;
     state.goldI = i; state.goldLeft = GOLD.dur; state.goldT = L.gold;
     const c = this.cellCenter(i);
-    const t = this.add.text(c.x, c.y - this.cell * 0.55, `✨ ALTIN SAAT x${GOLD.mult}`, { fontFamily: FONT, fontSize: Math.round(this.cell * 0.2) + 'px', fontStyle: '700', color: '#ffe066', stroke: '#5a3a00', strokeThickness: 5 * D }).setOrigin(0.5).setDepth(92).setScale(0.3);
+    const t: any = iconText(this, c.x, c.y - this.cell * 0.55, `✨ x${GOLD.mult}`, Math.min(this.cell * 0.24, FS.l), '#ffe066', { stroke: '#5a3a00', strokeThickness: 5 * D }).setDepth(92).setScale(0.3);
     this.tweens.add({ targets: t, scale: 1, duration: 220, ease: 'Back.out' });
     this.tweens.add({ targets: t, y: t.y - this.cell * 0.4, alpha: 0, delay: 1100, duration: 600, onComplete: () => t.destroy() });
     [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => beep(f, 0.1, 'triangle', 0.13), k * 70)); buzz([15, 30, 15]);

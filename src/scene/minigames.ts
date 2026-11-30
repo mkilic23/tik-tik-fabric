@@ -1,9 +1,10 @@
+import { hasEmoji, icon as uiIcon, iconText } from '../ui';
 import Phaser from 'phaser';
 import { SET, beep, buzz, sfx } from '../audio';
 import { ALERT_SYM, MACHINES } from '../data/machines';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
 import { GW, META, PW, saveMeta, state } from '../state';
-import { C, D, FONT, PAL, ROWS } from '../theme';
+import { C, D, FONT, PAL, ROWS, FS } from '../theme';
 // Renk körü: Mükemmel bölgesine noktalı desen
 function dots(g, x, y, w, h) { const r = Math.max(1.2 * D, Math.min(w, h) * 0.12); g.fillStyle(0x0b0f1c, 0.75); for (let yy = y + r * 2; yy < y + h - r; yy += r * 3.2) for (let xx = x + r * 2; xx < x + w - r; xx += r * 3.2) g.fillCircle(xx, yy, r); }
 
@@ -26,7 +27,7 @@ export class MinigamePart {
     g.fillStyle(broken ? 0xe0564a : 0xffc23d, 1).fillCircle(0, 0, R);
     g.fillStyle(col, 1).fillCircle(0, 0, R * 0.74);
     g.lineStyle(2 * D, 0x2a1405, 1).strokeCircle(0, 0, R);
-    const t = this.add.text(0, 0, ALERT_SYM[v.type], { fontFamily: FONT, fontSize: Math.round(s * 0.2) + 'px', fontStyle: '700', color: '#0d1220' }).setOrigin(0.5);
+    const t = uiIcon(this, ALERT_SYM[v.type], s * 0.24);
     const tag = this.add.text(R * 0.75, -R * 0.75, broken ? '✕' : '!', { fontFamily: FONT, fontSize: Math.round(s * 0.17) + 'px', fontStyle: '700', color: '#ffffff', stroke: broken ? '#7a1a12' : '#7a4a05', strokeThickness: 4 * D }).setOrigin(0.5);
     a.add([g, t, tag]);
     this.tweens.add({ targets: a, y: a.y - s * 0.06, duration: kind === 'broken' ? 180 : 320, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -52,7 +53,9 @@ export class MinigamePart {
     let cx = this.W / 2, cy = (this.bar.y + this.bar.h + this.gy) / 2, size = Math.min(this.W * 0.075, 30 * D);
     if (at >= 0) { const c = this.cellCenter(at); cx = Phaser.Math.Clamp(c.x, this.W * 0.2, this.W * 0.8); cy = c.y - this.cell * 0.62; size = Math.min(this.cell * 0.3, 24 * D); }
     if (this.popW) { this.popW.destroy(); this.popW = null; }
-    const t = this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color, stroke, strokeThickness: 6 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
+    // emoji varsa çizilmiş ikonla (cihazdan bağımsız); vurgu boyu en fazla 34D
+    size = Math.min(size, 34 * D);
+    const t: any = hasEmoji(word) ? iconText(this, cx, cy, word, size, color, { stroke, strokeThickness: 6 * D }).setDepth(105).setScale(0.3) : this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color, stroke, strokeThickness: 6 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
     this.popW = t;
     this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
     this.tweens.add({ targets: t, alpha: 0, y: cy - 14 * D, delay: ms - 200, duration: 200, onComplete: () => { t.destroy(); if (this.popW === t) this.popW = null; } });
@@ -107,7 +110,7 @@ export class MinigamePart {
     panel.add(mg.gfx);
     // panel HUD'u örtüyorsa kazanın yüzdesi / patlama geri sayımı başlıkta küçük rozet olarak
     if (py < hudBottom) {
-      const bg = this.add.graphics(), bt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+      const bg = this.add.graphics(), bt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
       const bk = this.add.container(0, 20 * D, [bg, bt]);
       panel.add(bk);
       mg.pBadge = { bg, bt, bk, right: pw - 16 * D - pw * 0.3 - 8 * D, left: SET.left ? 16 * D + pw * 0.3 + 8 * D : null, key: '' };
@@ -212,7 +215,7 @@ export class MinigamePart {
     mg.base = Math.PI * 2 / 1.4; mg.phase = Phaser.Math.FloatBetween(0, 6);
     mg.thrown = false; mg.kt = 0; mg.hit = false;
     mg.kStart = mg.wy + mg.R * 1.75;                           // bıçak ucu başlangıçta
-    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Yeşil alta gelince fırlat', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', color: C.dim }).setOrigin(0, 0.5);
+    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Yeşil alta gelince fırlat', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
     mg.panel.add(mg.hint);
   }
   drawKnife(g, tx, ty, a, R) {
@@ -271,7 +274,7 @@ export class MinigamePart {
     mg.bw = mg.pw * 0.8; mg.bx = (mg.pw - mg.bw) / 2; mg.bh = Math.min(44 * D, mg.ph * 0.2);
     mg.zone = Phaser.Math.FloatBetween(0.28, 0.72);
     mg.speed = 1 / 1.1; mg.pos = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, PAL.cb ? 'İbre mavi bölgedeyken dokun' : 'İbre yeşil bölgedeyken dokun', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, PAL.cb ? 'İbre mavi bölgedeyken dokun' : 'İbre yeşil bölgedeyken dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_press(mg) {
@@ -299,7 +302,7 @@ export class MinigamePart {
     mg.A = mg.pw * 0.28; mg.om = Math.PI * 2 / 1.4; mg.ph0 = Phaser.Math.FloatBetween(0, 6);
     mg.T = 1.2; mg.gv = 2 * (mg.floor - mg.dy0) / (mg.T * mg.T);
     mg.locked = false; mg.landed = false; mg.mx = mg.cx;
-    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Kalıp elmasın altına gelince dokun', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', color: C.dim }).setOrigin(0, 0.5);
+    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Kalıp elmasın altına gelince dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
     mg.panel.add(mg.hint);
   }
   drawGem(g, x, y, r, a = 1) {
@@ -347,7 +350,7 @@ export class MinigamePart {
   // --- Fan: 5 hızlı dokunuş ---
   mgInit_fan(mg) {
     mg.taps = 0; mg.need = 5; mg.spin = 0; mg.rot = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'Hızlıca 5 kez dokun', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'Hızlıca 5 kez dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_fan(mg, dt) {

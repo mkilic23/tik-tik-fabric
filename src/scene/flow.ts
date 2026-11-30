@@ -1,6 +1,6 @@
 import { avatarBadge } from './profile';
 import { RIB, panoFrame, panoX } from '../alert';
-import { pill as uiPill, ribbon as uiRibbon } from '../ui';
+import { icon as uiIcon, iconImg, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
@@ -37,7 +37,7 @@ export class FlowPart {
     this.slots.forEach(s => s.ring.setVisible(false));
     this.goRing.setVisible(false);
     if (!(this.infoUntil && this.time.now < this.infoUntil) && !this.pickMod) this.banner.setVisible(false);
-    if (this.dialog || this.mg || this.choice || this.shop) { this.setGuide(null); return; }
+    if (this.dialog || this.mg || this.choice || this.shop || this.resultBox) { this.setGuide(null); return; }
     const g = this.guideSpec();
     if (g && g.ring) { const sl = this.slots.find(s => s.type === g.ring); if (sl) sl.ring.setVisible(true); }
     if (g && g.go) this.goRing.setVisible(true);
@@ -161,7 +161,7 @@ export class FlowPart {
     if (this.guideBub) { this.guideBub.destroy(); this.guideBub = null; }
     if (!g) return;
     if (g.bubble) {   // tek kısa satır balon
-      const t = this.add.text(0, 0, g.bubble, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
+      const t = this.add.text(0, 0, g.bubble, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
       const w = t.width + 24 * D, h = t.height + 12 * D, bx = Phaser.Math.Clamp(g.tap.x, w / 2 + 8 * D, this.W - w / 2 - 8 * D);
       const bg = this.add.graphics().fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h + 3 * D, w, h, h / 2).fillStyle(0xfff3d6, 1).fillRoundedRect(-w / 2, -h, w, h, h / 2).fillTriangle(g.tap.x - bx - 7 * D, -1, g.tap.x - bx + 7 * D, -1, g.tap.x - bx, 8 * D);
       t.setY(-h / 2);
@@ -232,7 +232,7 @@ export class FlowPart {
     const goal = RULES.goals[state.round];
     state.rival = Math.max(0, state.rival - goal * RULES.rivalPush);
     const b = this.bar, x = b.x + b.w * state.rival / goal, y = b.y + b.h + 7 * D;
-    const t = this.add.text(x, y, '−', { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(60);
+    const t = this.add.text(x, y, '−', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(60);
     this.tweens.add({ targets: t, x: x - 18 * D, alpha: 0, duration: 700, onComplete: () => t.destroy() });
     if (!state.pushTaught) { state.pushTaught = true; this.popWord('RIZA ◀', '#ffb3ab', '#7a1a12', 700); }
   }
@@ -484,7 +484,7 @@ export class FlowPart {
     if (hi >= 0) {
       const x = x0 + (hi % COLS) * q, y = y0 + Math.floor(hi / COLS) * q;
       g.lineStyle(2.5 * D, 0xe0564a, 1).strokeRoundedRect(x, y, q, q, 3 * D);
-      k.add(this.add.text(x + q + 1 * D, y - 2 * D, '🔥', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px' }).setOrigin(0, 0.5));
+      k.add(uiIcon(this, 'flame', 16 * D).setPosition(x + q + 9 * D, y - 2 * D));
     }
     // tahmin çubuğu (küçük): kurulumdaki tahmin hedefin altındaysa kırmızı, üstündeyse yeşil + 🔧
     const goal = RULES.goals[state.round], est = state.estStart;
@@ -495,20 +495,20 @@ export class FlowPart {
       b.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(bx, y, bw, h, h / 2);
       if (f > 0) b.fillStyle(ok ? 0x5fd38a : 0xe0564a, 1).fillRoundedRect(bx, y, Math.max(h, bw * f / 1.3), h, h / 2);
       b.fillStyle(0xffffff, 1).fillRect(bx + bw / 1.3 - 1 * D, y - 2 * D, 2 * D, h + 4 * D);
-      k.add(this.add.text(bx + bw / 2, y + h / 2, `${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
+      k.add(this.add.text(bx + bw / 2, y + h / 2, `${Math.round(est)} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5));
       // etiket: küçük ızgara ikonu + "Düzen" (kurduğun düzenin tavanı)
       const ig = this.add.graphics(); k.add(ig);
       const lx = bx - 62 * D, s3 = 4 * D;
       for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) ig.fillStyle(0x5b6b9a, 1).fillRect(lx + c2 * (s3 + 1 * D), y + h / 2 - 6.5 * D + a * (s3 + 1 * D), s3, s3);
-      k.add(this.add.text(lx + 16 * D, y + h / 2, 'Düzen', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
-      if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0, 0.5));
+      k.add(this.add.text(lx + 16 * D, y + h / 2, 'Düzen', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
+      if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 0.5));
       y += h;
     }
     return y;
   }
   // kazanınca 3 istatistik hapı: ⏱ süre (rekor altın kenar), Mükemmel n, kazan + en yüksek basınç
   statPills(k, cx, y, R) {
-    const s = state.task || {}, h = 26 * D, fs = Math.round(13 * D) + 'px';
+    const s = state.task || {}, h = 26 * D, fs = Math.round(FS.s) + 'px';
     const pills = [];
     const mk = (parts, gold) => {
       const c = this.add.container(0, y); let x = 10 * D;
@@ -529,6 +529,7 @@ export class FlowPart {
   showResult() {
     if (state.result && state.result.daily) { this.dailyResult(); return; }
     if (this.resultBox) this.resultBox.destroy();
+    this.setGuide(null);   // el sonuç penceresinin yazılarının üstüne gelmesin
     const W = this.W, H = this.H, R = state.result;
     const k = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
@@ -566,19 +567,14 @@ export class FlowPart {
     if (good) { av = avatarBadge(this, -iw / 2 + 32 * D, y + t2.height / 2, 44 * D); inner.add(av); }   // küçük profil resmi (sade 3d)
     y += t2.height + 6 * D;
     if (good) {   // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
-      const tk = LEVELS[R.round].task, s = state.task || {};
-      const val = tk.type === 'perfect' ? `${Math.min(s.perfect || 0, tk.n)}/${tk.n}` : tk.type === 'money' ? `${Math.min(s.earned || 0, tk.n)}/${tk.n}`
-        : tk.type === 'cool' ? (R.starTask ? '✓' : '✗') : tk.type === 'pressure' ? `%${Math.round(s.maxP || 0)}` : `${s.repairs || 0}/${tk.n}`;
-      const sx = t2.width / 3, sy = y + 6 * D, isz = 18 * D;
-      const vt = this.add.text(0, sy, val, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: R.starTask ? '#7a4a05' : '#8a8fa0' }).setOrigin(0, 0.5);
-      const ic = taskIcon(this, tk.type, 0, sy, isz, !R.starTask), w = ic.iw + 4 * D + vt.width;
-      ic.x = sx - w / 2 + ic.iw / 2; vt.setX(sx - w / 2 + ic.iw + 4 * D);
-      inner.add([ic, vt]);
+      // görev yıldızının altında sadece küçük tik (alınmadıysa gri); değer zaten alttaki haplarda
+      const sx = t2.width / 3, sy = y + 6 * D;
+      inner.add(uiIcon(this, 'check', 20 * D, !R.starTask).setPosition(sx, sy));
       if (R.helpAuto) inner.add(noTimeBadge(this, 0, sy, 16 * D));   // süre yıldızı neden yok: Hepsini koy
       y += 20 * D;
     } else if (offerHelp) {   // Nuri portresi + "Yardım edeyim mi?"
       const pg = this.add.graphics(); this.drawOwner(pg, -iw * 0.3, y + 30 * D, 64 * D * 0.62); inner.add(pg);
-      const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
+      const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
       const bw2 = bt.width + 20 * D, bh2 = bt.height + 14 * D, bx = bt.x - 10 * D, byy = bt.y - bh2 / 2;
       const bb = this.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(bx, byy, bw2, bh2, 12 * D).fillTriangle(bx + 2, byy + bh2 * 0.4, bx + 2, byy + bh2 * 0.75, bx - 12 * D, byy + bh2 * 0.7);
       inner.add([bb, bt]); y += 72 * D;
@@ -607,7 +603,7 @@ export class FlowPart {
       y += bh + 10 * D;
       const sw = cw * 0.4, canAgain = good && R.bits !== 7;
       if (canAgain) {
-        card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Yıldız için', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.afterResult('again')));
+        card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Tekrar', BTN_BRASS, () => this.afterResult('again')));
         if (action !== 'map') card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
         y += bh * 0.8;
       } else if (action !== 'map') { card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += bh * 0.8; }
@@ -633,7 +629,7 @@ export class FlowPart {
       };
       const Lh = half(-1), Rh = half(1);
       Lh.setScale(0); Rh.setScale(0);
-      const m1 = this.add.text(hx, hy, '−1 ❤', { fontFamily: FONT, fontSize: Math.round(r * 1.0) + 'px', fontStyle: '700', color: '#e0564a', stroke: '#f6ecdb', strokeThickness: 4 * D }).setOrigin(0.5).setAlpha(0);
+      const m1: any = iconText(this, hx, hy, '−1 ❤', FS.l, '#e0564a', { stroke: '#f6ecdb', strokeThickness: 4 * D }).setAlpha(0);
       card.add([Lh, Rh, m1]);
       this.tweens.add({ targets: [Lh, Rh], scale: 1, duration: 160, delay: 250, ease: 'Back.out', onComplete: () => {
         buzz(40); beep(300, 0.12, 'triangle', 0.14); setTimeout(() => beep(180, 0.2, 'triangle', 0.14), 90);
@@ -713,10 +709,9 @@ export class FlowPart {
       px = c.x + dx * s * 0.42; py = c.y + dy * s * 0.42;
     }
     v.stalled = false;
-    const pop = this.add.text(px, py, `+${mult} ${RES[p.out].sym}`, {
-      fontFamily: FONT, fontSize: Math.round(s * 0.15) + 'px', fontStyle: '700', color: RES[p.out].color,
-      stroke: '#0b0f1c', strokeThickness: 3 * D,
-    }).setOrigin(0.5).setDepth(60);
+    const fz = Math.round(s * 0.15), pt = this.add.text(0, 0, `+${mult}`, { fontFamily: FONT, fontSize: fz + 'px', fontStyle: '700', color: RES[p.out].color, stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(1, 0.5);
+    const pi = iconImg(this, RES[p.out].sym, fz * 1.1).setOrigin(0, 0.5).setX(2 * D);   // çizilmiş ikon (önbellekli doku)
+    const pop = this.add.container(px, py, [pt, pi]).setDepth(60);
     this.tweens.add({ targets: pop, x: px + dx * s * 0.3, y: py + dy * s * 0.3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => pop.destroy() });
     this.tweens.add({ targets: v, scaleY: 0.93, scaleX: 1.04, duration: 60, yoyo: true });
     Music.note(v.type, i);

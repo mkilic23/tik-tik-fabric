@@ -45,11 +45,12 @@ export class WrenchPart {
     const done = this.add.graphics();
     done.fillStyle(0x2e8a52, 1).fillCircle(r * 0.7, -r * 0.7, r * 0.34);
     done.lineStyle(3 * D, 0xffffff, 1).beginPath().moveTo(r * 0.52, -r * 0.7).lineTo(r * 0.66, -r * 0.56).lineTo(r * 0.9, -r * 0.86).strokePath();
-    k.add([ring, icon, cnt, done]);
+    const sic = uiIcon(this, 'scrap', 16 * D).setPosition(r * 0.55 - 20 * D, -r * 0.78);   // fiyat rozetinin solunda çizilmiş 🔩
+    k.add([ring, icon, cnt, sic, done]);
     const hit = this.add.zone(0, 0, r * 2.2, r * 2.2).setInteractive();
     hit.on('pointerup', () => this.tapWrench());
     k.add(hit);
-    this.wrB = { k, ring, icon, cnt, done, r };
+    this.wrB = { k, ring, icon, cnt, done, r, sic };
     this.wrenchSel = false; this.wrenchUsed = false; this.wrMarks = [];
     this.updateWrench();
   }
@@ -61,7 +62,8 @@ export class WrenchPart {
     if (!run) { this.wrenchSel = false; this.clearWrMarks(); }
     const n = META.wrench || 0, key = [run, n, this.wrenchUsed, this.wrenchSel, this.wrenchHave()].join();
     if (key === b.key) return; b.key = key;
-    b.cnt.setText(this.wrenchUsed ? '' : n > 0 ? `x${n}` : `${WRENCH_COST} 🔩`);
+    b.cnt.setText(this.wrenchUsed ? '' : n > 0 ? `x${n}` : `${WRENCH_COST}`);
+    b.sic.setVisible(!this.wrenchUsed && n <= 0);
     b.cnt.x = n > 0 ? b.r * 0.8 : b.r * 0.55;
     b.done.setVisible(this.wrenchUsed);
     b.icon.setAlpha(this.wrenchUsed ? 0.4 : this.wrenchHave() ? 1 : 0.5);

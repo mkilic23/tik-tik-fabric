@@ -9,7 +9,10 @@ export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {})
   scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, color === '#ffffff' ? { stroke: UI.inkS, strokeThickness: 3 * D } : {}, o));
 
 // ===== çizilmiş ikonlar (s = boy). 3D koyu kontur, düz renk + 1 parlama =====
+// emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
+export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star' };
 export function icon(scene, name, s, grey = false) {
+  if (EMOJI[name]) name = EMOJI[name];
   const k = scene.add.container(0, 0), g = scene.add.graphics(), r = s / 2, ink = UI.ink, lw = Math.max(2, Math.min(3 * D, s * 0.09));
   k.add(g);
   const G = (c) => (grey ? 0x8a8fa0 : c);
@@ -81,7 +84,37 @@ export function icon(scene, name, s, grey = false) {
     g.fillStyle(G(0x4fc3f7), 1).fillPoints(pts, true);
     g.fillStyle(G(0x9be7ff), 1).fillTriangle(-r * 0.45, -r * 0.8, r * 0.45, -r * 0.8, 0, -r * 0.3).fillTriangle(-r * 0.9, -r * 0.3, 0, -r * 0.3, 0, r * 0.9);
     g.lineStyle(lw, ink, 1).strokePoints(pts, true);
-  } else {   // emoji / harf ikonları (💎 ✦ ...) aynı boy kuralıyla
+  } else if (name === 'clipboard') {   // 📋 sıralı sipariş
+    g.fillStyle(ink, 1).fillRoundedRect(-r * 0.72 - lw, -r * 0.82 - lw, r * 1.44 + lw * 2, r * 1.8 + lw * 2, r * 0.18);
+    g.fillStyle(G(0xc98a4a), 1).fillRoundedRect(-r * 0.72, -r * 0.82, r * 1.44, r * 1.8, r * 0.16);
+    g.fillStyle(0xfff6e4, 1).fillRect(-r * 0.54, -r * 0.6, r * 1.08, r * 1.42);
+    g.fillStyle(G(0x8a90a6), 1).fillRoundedRect(-r * 0.34, -r * 0.98, r * 0.68, r * 0.32, r * 0.1);
+    g.fillStyle(ink, 1); for (let i = 0; i < 3; i++) g.fillRect(-r * 0.36, -r * 0.34 + i * r * 0.38, r * 0.72, r * 0.1);
+  } else if (name === 'steam') {   // 💨 buhar bulutu
+    g.fillStyle(ink, 1).fillCircle(-r * 0.4, r * 0.1, r * 0.48).fillCircle(r * 0.2, -r * 0.15, r * 0.6).fillCircle(r * 0.55, r * 0.28, r * 0.42).fillRoundedRect(-r * 0.85, r * 0.05, r * 1.75, r * 0.6, r * 0.3);
+    g.fillStyle(G(0xdff4ff), 1).fillCircle(-r * 0.4, r * 0.1, r * 0.48 - lw).fillCircle(r * 0.2, -r * 0.15, r * 0.6 - lw).fillCircle(r * 0.55, r * 0.28, r * 0.42 - lw).fillRoundedRect(-r * 0.85 + lw, r * 0.05 + lw, r * 1.75 - lw * 2, r * 0.6 - lw * 2, r * 0.26);
+  } else if (name === 'flag') {    // 🏁 bitiş bayrağı
+    g.fillStyle(ink, 1).fillRect(-r * 0.72, -r * 0.9, r * 0.16, r * 1.9);
+    g.fillStyle(ink, 1).fillRect(-r * 0.6, -r * 0.86, r * 1.5, r * 1.0);
+    const q = r * 0.34; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.fillStyle((i + j) % 2 ? 0x1c1440 : 0xffffff, 1).fillRect(-r * 0.54 + i * q, -r * 0.8 + j * q * 1.3, q, q * 1.3);
+  } else if (name === 'sparkle') { // ✨ altın saat
+    const st4 = (cx, cy, R) => { const pts = []; for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? R * 0.32 : R; pts.push(V(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr)); } g.fillStyle(G(0xffd84a), 1).fillPoints(pts, true).lineStyle(lw * 0.8, 0x7a4a05, 1).strokePoints(pts, true); };
+    st4(-r * 0.15, r * 0.12, r * 0.85); st4(r * 0.62, -r * 0.58, r * 0.38);
+  } else if (name === 'flame') {   // 🔥 alev
+    const pts = [V(0, -r), V(r * 0.5, -r * 0.2), V(r * 0.7, r * 0.35), V(r * 0.4, r * 0.88), V(-r * 0.4, r * 0.88), V(-r * 0.7, r * 0.35), V(-r * 0.4, -r * 0.1), V(-r * 0.1, -r * 0.3)];
+    g.fillStyle(G(0xff7a2a), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true);
+    g.fillStyle(G(0xffd84a), 1).fillEllipse(0, r * 0.45, r * 0.6, r * 0.75);
+  } else if (name === 'bolt') {    // ⚡ şimşek
+    const pts = [V(r * 0.2, -r), V(-r * 0.6, r * 0.15), V(-r * 0.05, r * 0.15), V(-r * 0.25, r), V(r * 0.6, -r * 0.2), V(r * 0.05, -r * 0.2)];
+    g.fillStyle(G(0xffd84a), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true);
+  } else if (name === 'puzzle') {  // 🧩 parça
+    g.fillStyle(ink, 1).fillRoundedRect(-r * 0.75 - lw, -r * 0.55 - lw, r * 1.4 + lw * 2, r * 1.4 + lw * 2, r * 0.15).fillCircle(0, -r * 0.62, r * 0.3 + lw).fillCircle(r * 0.72, r * 0.15, r * 0.3 + lw);
+    g.fillStyle(G(0x5fd38a), 1).fillRoundedRect(-r * 0.75, -r * 0.55, r * 1.4, r * 1.4, r * 0.12).fillCircle(0, -r * 0.62, r * 0.3).fillCircle(r * 0.72, r * 0.15, r * 0.3);
+  } else if (name === 'gift') {    // 🎁 hediye
+    g.fillStyle(ink, 1).fillRoundedRect(-r * 0.8 - lw, -r * 0.35 - lw, r * 1.6 + lw * 2, r * 1.2 + lw * 2, r * 0.12);
+    g.fillStyle(G(0xe0564a), 1).fillRoundedRect(-r * 0.8, -r * 0.35, r * 1.6, r * 1.2, r * 0.1);
+    g.fillStyle(G(0xffd84a), 1).fillRect(-r * 0.14, -r * 0.35, r * 0.28, r * 1.2).fillEllipse(-r * 0.32, -r * 0.5, r * 0.56, r * 0.32).fillEllipse(r * 0.32, -r * 0.5, r * 0.56, r * 0.32);
+  } else {   // emoji / harf ikonları (✦ ...) aynı boy kuralıyla
     k.remove(g, true);
     k.add(scene.add.text(0, 0, name, { fontFamily: FONT, fontSize: Math.round(s * 0.86) + 'px', fontStyle: '700', color: name === '✦' ? '#e0a72a' : '#ffffff', stroke: name === '✦' ? '#7a4a05' : undefined, strokeThickness: name === '✦' ? 3 * D : 0 }).setOrigin(0.5).setAlpha(grey ? 0.45 : 1));
   }
@@ -114,7 +147,8 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
   const top = scene.add.graphics();
   top.fillStyle(c.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
   top.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10 * D, -h / 2 + 5 * D, w - 20 * D, h * 0.3, h * 0.15);
-  const t = txt(scene, 0, 0, label, h >= 60 * D ? FS.h : h >= 40 * D ? FS.l : FS.s).setOrigin(0.5);
+  const fsz = h >= 60 * D ? FS.h : h >= 40 * D ? FS.l : FS.s;
+  const t: any = hasEmoji(label) ? iconText(scene, 0, 0, label, fsz) : txt(scene, 0, 0, label, fsz).setOrigin(0.5);
   face.add([top, t]);
   k.add([g, face]); k.label = t; k.face = face;
   k.setKind = (kd) => {   // rengi sonradan değiştir (pasif gri ↔ canlı yeşil)
@@ -135,7 +169,7 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
 // ===== Hap: koyu zemin, tam yuvarlak, 32D; ikon 24D + sayı 18D =====
 export function pill(scene, x, y, ic, value, o: any = {}) {
   const k: any = scene.add.container(x, y), h = o.h || 32 * D, g = scene.add.graphics();
-  const t = txt(scene, 0, 0, String(value), o.size || FS.l).setOrigin(0, 0.5);
+  const t: any = hasEmoji(value) ? iconText(scene, 0, 0, value, o.size || FS.l).setOrigin(0) : txt(scene, 0, 0, String(value), o.size || FS.l).setOrigin(0, 0.5);
   // big: ikon hapın solundan 4D dışarı taşar (üst bar)
   const isz = ic ? (o.big ? h + 8 * D : h * 0.75) : 0, w = o.w || Math.max(h, (ic ? isz + 6 * D : 0) + t.width + h * 0.6);
   g.fillStyle(o.fill ?? UI.ink, o.alpha ?? 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
@@ -179,7 +213,7 @@ export function hideTip() { if (TIP && TIP.scene) TIP.destroy(); TIP = null; }
 export function tip(scene, x, y, text, depth = 600) {
   if (TIP && TIP.scene) TIP.destroy();
   const W = scene.scale.width;
-  const t = txt(scene, 0, 0, text, FS.s, UI.dark).setOrigin(0.5);
+  const t: any = hasEmoji(text) ? iconText(scene, 0, 0, text, FS.s, UI.dark) : txt(scene, 0, 0, text, FS.s, UI.dark).setOrigin(0.5);
   const w = t.width + 24 * D, h = 34 * D, up = y > 120 * D;   // yer varsa ikonun üstünde
   const bx = Phaser.Math.Clamp(x, w / 2 + 8 * D, W - w / 2 - 8 * D), by = up ? y - 22 * D - h / 2 : y + 22 * D + h / 2;
   const k = scene.add.container(bx, by).setDepth(depth), g = scene.add.graphics();
@@ -296,4 +330,37 @@ export function roundBtn(scene, x, y, d, ic, onTap) {
   k.on('pointerout', () => k.setScale(1));
   k.on('pointerup', () => { k.setScale(1); onTap(); });
   return k;
+}
+
+// emoji içeren yazı: bilinen emojiler çizilmiş ikon olur, gerisi yazı. setOrigin(x, y) ve width destekler
+const EMO_RE = new RegExp('(' + Object.keys(EMOJI).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')');
+export function hasEmoji(str) { return EMO_RE.test(String(str)); }
+export function iconText(scene, x, y, str, size = FS.l, color = '#ffffff', o: any = {}) {
+  const k: any = scene.add.container(x, y), parts = String(str).split(EMO_RE).filter(p => p !== '');
+  let cx = 0, h = size * 1.2;
+  const kids = [];
+  parts.forEach(p => {
+    if (EMOJI[p]) { const ic = icon(scene, p, size * 1.05); ic.x = cx + size * 0.55; kids.push(ic); cx += size * 1.1; }
+    else { const t = txt(scene, cx, 0, p, size, color, o).setOrigin(0, 0.5); kids.push(t); cx += t.width; }
+  });
+  k.add(kids); k.tw = cx;
+  k.setSize(cx, h);
+  let ox = 0.5;
+  const place = () => kids.forEach((c, i) => { c.x = c._x0 - cx * ox; });
+  kids.forEach(c => { c._x0 = c.x; });
+  k.setOrigin = (x2 = 0.5) => { ox = x2; place(); return k; };
+  k.setFontSize = () => k; k.setStroke = () => k; k.setColor = () => k;
+  place();
+  return k;
+}
+
+// sık çizilen ikonlar için önbellekli doku (üretim "+1 ⚡" uçuşları gibi): bir kez çizilir, sonra Image
+export function iconImg(scene, name, s) {
+  const key = 'ic_' + (EMOJI[name] || name) + '_' + Math.round(s);
+  if (!scene.textures.exists(key)) {
+    const S = Math.ceil(s * 1.3), c = icon(scene, name, s);
+    const rt = scene.make.renderTexture({ width: S, height: S }, false);
+    rt.draw(c, S / 2, S / 2); rt.saveTexture(key); c.destroy();
+  }
+  return scene.add.image(0, 0, key);
 }

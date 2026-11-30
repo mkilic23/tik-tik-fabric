@@ -5,7 +5,8 @@ import { LEVELS, RES_SYM } from '../data/levels';
 import { RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, makeButton, noTimeBadge } from '../draw';
 import { META, saveMeta, state } from '../state';
-import { D, FONT } from '../theme';
+import { D, FONT, FS } from '../theme';
+import { pill as uiPill } from '../ui';
 
 // "Az kaldı!" kartı için çizilmiş kronometre + yeşil "+15" + hedef çubuğu (şu an / hedef)
 function artWatch(scene, s, f, now, goal) {
@@ -23,7 +24,7 @@ function artWatch(scene, s, f, now, goal) {
   const bw = s * 1.9, bh = 14 * D, by = s * 0.36, b = scene.add.graphics();
   b.fillStyle(0x0b0f1c, 1).fillRoundedRect(-bw / 2, by, bw, bh, bh / 2);
   b.fillStyle(0xe0a72a, 1).fillRoundedRect(-bw / 2, by, Math.max(bh, bw * Math.min(1, f)), bh, bh / 2);
-  k.add([b, scene.add.text(0, by + bh / 2, `${now} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5)]);
+  k.add([b, scene.add.text(0, by + bh / 2, `${now} / ${goal}`, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5)]);
   return k;
 }
 
@@ -61,7 +62,7 @@ export class ContPart {
     const sym = ordStep ? RES_SYM[ordStep.res] : '✦';
     const can = META.scrap >= CONT_COST;
     const ex = this.add.container(0, 0);
-    if (!can) ex.add(this.add.text(0, -6 * D, `🔩 ${META.scrap}/${CONT_COST}`, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#8e97b8' }).setOrigin(0.5));
+    if (!can) ex.add(uiPill(this, 0, -6 * D, 'scrap', `${META.scrap}/${CONT_COST}`, { h: 28 * D, size: FS.s, alpha: 1 }));
     let api;
     const give = makeButton(this, 0, can ? 6 * D : 26 * D, 120 * D, 36 * D, 'Bırak', BTN_BRASS, () => { sfx.tap(); api.close(); });
     give.label.setFontSize(Math.round(16 * D));

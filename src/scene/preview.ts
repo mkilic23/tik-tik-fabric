@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { MACHINES } from '../data/machines';
 import { DEFAULT_ROT, RULES } from '../data/rules';
 import { META, TEST, saveMeta, state } from '../state';
-import { COLS, D, FONT, PAL } from '../theme';
+import { COLS, D, FONT, PAL, FS } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { sfx } from '../audio';
 
@@ -19,11 +19,11 @@ export class PreviewPart {
     const x = this.goBtn.x - bw / 2, y = this.goBtn.y - this.goBh / 2 - 4 * D - h;
     const k = this.add.container(x, y).setDepth(7);
     const bg = this.add.graphics(), fill = this.add.graphics(), mark = this.add.graphics();
-    const t = this.add.text(bw / 2, h / 2, '', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5);
+    const t = this.add.text(bw / 2, h / 2, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5);
     bg.fillStyle(0x0b0f1c, 0.85).fillRoundedRect(0, 0, bw, h, h / 2);
     const gx = bw / 1.3;   // hedef çizgisi: ölçek 0..%130
     mark.fillStyle(0xffffff, 1).fillRect(gx - 1 * D, -2 * D, 2 * D, h + 4 * D).fillTriangle(gx - 5 * D, -8 * D, gx + 5 * D, -8 * D, gx, -2 * D);
-    const star = this.add.text(-4 * D, h / 2, '✦', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#ffd84a', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(1, 0.5);
+    const star = this.add.text(-4 * D, h / 2, '✦', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ffd84a', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(1, 0.5);
     k.add([bg, fill, mark, t, star]);
     this.est = { k, fill, t, bw, h, gx, cur: 0, shown: -1, on: false };   // kurulumda tahmin çubuğu gösterilmez (yetişir mi gerilimi kalsın); tahmin sadece kaybetme teşhisinde
     k.setVisible(false);
@@ -137,7 +137,7 @@ export class PreviewPart {
         const b = Math.min(w, a + dl);
         g.lineBetween(x0 + a, y0, x0 + b, y0).lineBetween(x0 + a, y0 + w, x0 + b, y0 + w).lineBetween(x0, y0 + a, x0, y0 + b).lineBetween(x0 + w, y0 + a, x0 + w, y0 + b);
       }
-      k.add(this.add.text(x0 + 3 * D, y0 + w - 2 * D, '💡', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px' }).setOrigin(0, 1));
+      k.add(this.add.text(x0 + 3 * D, y0 + w - 2 * D, '💡', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 1));
     });
     if (!this.helpBtn) {
       const bw = 108 * D, bh = 22 * D;
@@ -207,7 +207,7 @@ export class PreviewPart {
   makeDragBadge(i, d) {
     const p = this.cellCenter(i), s = this.cell;
     const col = d < 0 ? PAL.bad : d > 0 ? PAL.good : 0x8a8fa0;
-    const t = this.add.text(0, 0, d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
+    const t = this.add.text(0, 0, d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
     const w = Math.max(28 * D, t.width + 12 * D), h = 20 * D;
     const bg = this.add.graphics().fillStyle(0x0b0f1c, 0.5).fillRoundedRect(-w / 2, -h / 2 + 2 * D, w, h, h / 2).fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
     return { bk: this.add.container(p.x, p.y - s * 0.3, [bg, t]), y: p.y - s * 0.3 };
@@ -317,7 +317,7 @@ export class BadgeIntroPart {
   }
   biBubble(text, ms = 0) {
     this.biClear('bub');
-    const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 56 * D - 40 * D } });
+    const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 56 * D - 40 * D } });
     const h = t.height + 18 * D; t.setY(9 * D);
     const c = this.add.container(0, 0, [t]);
     this.bi.bub = this.biFrame({ k: c, w: t.width }, h);
@@ -330,7 +330,7 @@ export class BadgeIntroPart {
     this.bi.leg = this.legendCard(true);
   }
   legendArt(scene, helpTag = false) {
-    const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(15 * D) + 'px';
+    const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(FS.s) + 'px';
     const rows: any[] = [['g', 'daha çok ✦'], ['gold', 'en iyi kare'], ['r', 'zarar'], ['f', 'ısınır']];
     let mw = 0;
     rows.forEach(([kind, word], n) => {
@@ -338,7 +338,7 @@ export class BadgeIntroPart {
       if (kind === 'g' || kind === 'r') {
         const w = 34 * D, h = 18 * D, col = kind === 'g' ? 0x5fd38a : 0xe0564a;
         g.fillStyle(col, 1).fillRoundedRect(0, y - h / 2, w, h, h / 2);
-        k.add(scene.add.text(w / 2, y, kind === 'g' ? '+12' : '−8', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
+        k.add(scene.add.text(w / 2, y, kind === 'g' ? '+12' : '−8', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
       } else if (kind === 'gold') {
         g.lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(7 * D, y - 10 * D, 20 * D, 20 * D, 4 * D);
       } else {
@@ -347,7 +347,7 @@ export class BadgeIntroPart {
       }
       const t = scene.add.text(44 * D, y, word, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: '#2a1a05' }).setOrigin(0, 0.5);
       k.add(t); mw = Math.max(mw, 44 * D + t.width);
-      if (helpTag && kind === 'gold') { const tg = scene.add.text(t.x + t.width + 6 * D, y + 1 * D, 'yardımda', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#8a8fa0' }).setOrigin(0, 0.5); k.add(tg); mw = Math.max(mw, tg.x + tg.width); }
+      if (helpTag && kind === 'gold') { const tg = scene.add.text(t.x + t.width + 6 * D, y + 1 * D, 'yardımda', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#8a8fa0' }).setOrigin(0, 0.5); k.add(tg); mw = Math.max(mw, tg.x + tg.width); }
     });
     return { k, w: mw, h: rows.length * rh };
   }

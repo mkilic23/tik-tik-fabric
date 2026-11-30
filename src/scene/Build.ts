@@ -238,7 +238,7 @@ export class Build extends Phaser.Scene {
       const s = Math.min(W * 0.26, 110 * D);
       g.fillStyle(0x9a7424, 1).fillCircle(0, 4 * D, s * 0.55); g.fillStyle(0xffd84a, 1).fillCircle(0, 0, s * 0.55);
       const st = this.add.star(0, -s * 0.05, 8, s * 0.42, s * 0.62, 0xffb020);
-      const sk = this.add.text(0, -s * 0.05, '☠', { fontFamily: FONT, fontSize: Math.round(s * 0.55) + 'px', color: '#2a1a05' }).setOrigin(0.5);
+      const sk = uiIcon(this, 'skull', s * 0.6).setPosition(0, -s * 0.05);
       const t1 = this.add.text(0, s * 0.65, 'ZOR LEVEL', { fontFamily: FONT, fontSize: Math.round(s * 0.36) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#8a1a14', strokeThickness: 8 * D }).setOrigin(0.5);
       k.add([st, g, sk, t1]);
       const dim = this.add.rectangle(0, 0, W, H, 0x5a0a10, 0.45).setOrigin(0).setDepth(389);
@@ -309,7 +309,8 @@ export class Build extends Phaser.Scene {
     const line = this.add.graphics();
     line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true);
     line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
-    this.pLabel = this.add.text(fx + fw / 2, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
+    this.pLabel = this.add.text(fx + fw / 2 + fs * 0.3, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
+    this.pFlame = uiIcon(this, 'flame', fs * 0.75).setPosition(fx + fw / 2 - fs * 0.3, fy + fh * 0.52).setVisible(false);   // 🔥 çizilmiş alev + sıcak makine sayısı
     this.pMark = this.add.graphics().setDepth(2);
     this.pLine = this.add.graphics().setDepth(2).setMask(fmask);
     this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D }).setOrigin(0.5).setDepth(3);
@@ -370,8 +371,8 @@ export class Build extends Phaser.Scene {
     const bx = pad + 18 * D, bw = mx - 8 * D - bx - 18 * D;
     this.bar = { x: bx, y: row2 - barH / 2, w: bw, h: barH };
     this.barG = this.add.graphics();
-    this.barIcon = uiTxt(this, pad + 12 * D, row2, '✦', 26 * D, '#ffd84a', { stroke: '#7a4a05', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(2);
-    this.add.text(bx + bw + 4 * D, row2, '🏁', { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px' }).setOrigin(0.5).setDepth(2);
+    this.barIcon = uiIcon(this, '✦', 28 * D).setPosition(pad + 12 * D, row2).setDepth(2); this.barSym = '✦';
+    uiIcon(this, 'flag', 20 * D).setPosition(bx + bw + 4 * D, row2).setDepth(2);
     this.sparkText = uiTxt(this, bx + bw / 2, row2, '', FS.l).setOrigin(0.5).setDepth(2);
     this.lastRes = {};
   }
@@ -408,7 +409,10 @@ export class Build extends Phaser.Scene {
     // çubuğun içinde sadece sayı; siparişte adım (1/3) + adımın ikonu solda
     const label = ordStep ? `${o.step + 1}/${LV.order.length}   ${Math.min(got, ordStep.n)} / ${ordStep.n}` : LV.order ? '✓' : `${r.spark} / ${goal}`;
     this.sparkText.setText(label);
-    if (this.barIcon) this.barIcon.setText(ordStep ? RES_SYM[ordStep.res] : '✦');
+    if (this.barIcon) {   // sipariş adımının çizilmiş ikonu (değişince yeniden çizilir)
+      const sym = ordStep ? RES_SYM[ordStep.res] : '✦';
+      if (this.barSym !== sym) { this.barSym = sym; const x = this.barIcon.x, y = this.barIcon.y; this.barIcon.destroy(); this.barIcon = uiIcon(this, sym, 28 * D).setPosition(x, y).setDepth(2); }
+    }
     this.energyText.setText(`⚡ ${r.energy}`);
     this.moneyText.setText(`💎 ${r.money}`);
     this.drawTimeRing();
@@ -452,8 +456,8 @@ export class Build extends Phaser.Scene {
     if (state.phase === 'run' && state.pTarget != null) {
       let hot = 0, all = 0;
       state.grid.forEach((t, i) => { if (!t) return; all++; if ((state.heat[i] || 0) >= RULES.needAt) hot++; });
-      this.pLabel.setText(hot ? `🔥${hot}` : '');
-    } else this.pLabel.setText('');
+      this.pLabel.setText(hot ? `${hot}` : ''); this.pFlame.setVisible(!!hot);
+    } else { this.pLabel.setText(''); this.pFlame.setVisible(false); }
     const pInt = Math.floor(state.pressure);
     // basınç düşerken yüzde yeşil yanar (tamirin işe yaradığı görünsün)
     const falling = state.phase === 'run' && state.pTarget != null && state.pTarget < state.pressure - 2;
@@ -752,7 +756,7 @@ export class Build extends Phaser.Scene {
     const ix = x + 12 * D, iy = y + w - 12 * D;
     top.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
     this.tileK.add(top);
-    this.tileK.add(this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0.5));
+    this.tileK.add(this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
   }
   tileInfo(t) {
     const T0 = TILES[t];
@@ -899,7 +903,7 @@ export class Build extends Phaser.Scene {
     const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0);
     const icon = taskIcon(this, t.type, 0, 0, 22 * D);
     icon.x = 41 * D + icon.iw / 2;
-    const txt = this.add.text(41 * D + icon.iw + 6 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: T.hud }).setOrigin(0, 0.5);
+    const txt = this.add.text(41 * D + icon.iw + 6 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: T.hud }).setOrigin(0, 0.5);
     const bar = this.add.graphics();
     k.add([bg, star, icon, txt, bar]);
     const hit = this.add.zone(0, -h / 2, 10, h).setOrigin(0).setInteractive();
@@ -958,7 +962,7 @@ export class Build extends Phaser.Scene {
     const c = this.tc; if (!c) return;
     if (this.taskBub) { this.taskBub.destroy(); this.taskBub = null; }
     const t = LEVELS[state.round].task;
-    const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 28 * D } }).setOrigin(0, 1);
+    const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 28 * D } }).setOrigin(0, 1);
     const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = c.k.x, by = c.k.y - c.h / 2 - 10 * D;
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.3).fillRoundedRect(0, -bh + 3 * D, bw, bh, 14 * D);

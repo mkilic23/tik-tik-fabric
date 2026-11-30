@@ -13,7 +13,7 @@ import { drawCosArt, drawPieces } from './cosui';
 import { drawWrench } from './wrench';
 import { C, D, FONT, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
 import { DialogPart } from './dialog';
-import { ICON, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
+import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
 import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 
@@ -44,7 +44,7 @@ export class Menu extends Phaser.Scene {
     state.menuTab = this.tab;
     this.drawPage();
     this.drawBar();
-    if (TEST) this.add.text(W / 2, 4 * D, 'TEST MODU · kayıt tutulmaz', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
+    if (TEST) this.add.text(W / 2, 4 * D, 'TEST MODU · kayıt tutulmaz', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
     this.scale.once('resize', () => this.scene.restart({ tab: this.tab }));
     // can bitince oyundan gelindiyse ya da can dolduruldaysa level penceresini aç
     const ro = this.reopen != null ? this.reopen : state.lifeAsk;
@@ -75,12 +75,12 @@ export class Menu extends Phaser.Scene {
   // canlar bitti: boş kalp + saat, tek satır geri sayım, doldur düğmesi
   noLivesAlert(n) {
     const can = META.scrap >= LIFE.refill;
-    const cd = this.add.text(0, 0, `⏱ ${fmtMs(lifeWait())}`, { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
-    const extra = can ? null : this.add.text(0, 0, `🔩 ${META.scrap}/${LIFE.refill}`, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: '#c9bde8' }).setOrigin(0.5);
+    const cd = this.add.text(0, 0, `⏱ ${fmtMs(lifeWait())}`, { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
+    const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${LIFE.refill}`, { h: 28 * D, size: FS.s, alpha: 1 });
     alertCard(this, {
       title: 'Canlar bitti', art: (sc, sz) => artNoLives(sc, sz), lineObj: cd, line: ' ',
       primary: `❤ Doldur · 🔩 ${LIFE.refill}`, style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
-      extra, extraH: extra ? 22 * D : 0,
+      extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => {
         if (!refillLives()) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
         [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80)); buzz([15, 30, 15]);
@@ -242,7 +242,7 @@ export class Menu extends Phaser.Scene {
         ev.forEach(([ic, tt], i) => {
           const ex = x0 + iw - 18 * D - i * 30 * D, ey = y + 18 * D, eg = this.add.graphics();
           eg.fillStyle(UI.ink, 0.85).fillCircle(ex, ey, 13 * D);
-          b.add([eg, uiTxt(this, ex, ey, ic, 16 * D, '#ffffff', { stroke: undefined, strokeThickness: 0 }).setOrigin(0.5)]);
+          b.add([eg, ic === '🐢' ? uiTxt(this, ex, ey, ic, 16 * D, '#ffffff', { stroke: undefined, strokeThickness: 0 }).setOrigin(0.5) : uiIcon(this, ic, 20 * D).setPosition(ex, ey)]);
           const z = this.add.zone(ex, ey, 28 * D, 28 * D).setInteractive(); b.add(z);
           z.on('pointerup', () => { const m = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, m.tx, m.ty - 12 * D, tt); });
         });
@@ -431,7 +431,7 @@ export class Menu extends Phaser.Scene {
 
     // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
     if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
-      const hand = this.add.text(this.heartPill.x, this.heartPill.y + 22 * D, '👆', { fontFamily: FONT, fontSize: Math.round(30 * D) + 'px' }).setOrigin(0.5, 0).setDepth(25);
+      const hand = this.add.text(this.heartPill.x, this.heartPill.y + 22 * D, '👆', { fontFamily: FONT, fontSize: Math.round(FS.h) + 'px' }).setOrigin(0.5, 0).setDepth(25);
       this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
 
@@ -551,9 +551,9 @@ export class Menu extends Phaser.Scene {
             tgc.fillStyle(UI.brassLo, 1).fillCircle(tx, ty + 3 * D, er).fillStyle(0xffe9a0, 1).fillCircle(tx, ty, er).lineStyle(3 * D, UI.brass, 1).strokeCircle(tx, ty, er);
             const tz = this.add.zone(tx, ty, er * 2, er * 2).setInteractive();
             tz.on('pointerup', () => { const m = tz.getWorldTransformMatrix(); uiTip(this, m.tx, m.ty - er, twistWord(L)); });
-            k.add([tgc, uiTxt(this, tx, ty, twi, 18 * D, UI.dark).setOrigin(0.5), tz]); ex += er * 2 + 8 * D;
+            k.add([tgc, uiIcon(this, twi, 24 * D).setPosition(tx, ty), tz]); ex += er * 2 + 8 * D;
           }
-          evs.forEach(e => { k.add(this.add.text(ex + er, y + er, e as string, { fontFamily: FONT, fontSize: Math.round(ew * 0.85) + 'px' }).setOrigin(0.5)); ex += er * 2 + 8 * D; });
+          evs.forEach(e => { k.add(uiIcon(this, e as string, ew).setPosition(ex + er, y + er)); ex += er * 2 + 8 * D; });
           y += er * 2 + 14 * D;
         }
         // kit: makine resimleri ve xN
@@ -627,11 +627,11 @@ export class Menu extends Phaser.Scene {
     } else if (key === 'cb') {
       const a = on ? [0x56b4e9, 0xe69f00] : [0x5fd38a, 0xe0564a];
       g.fillStyle(a[0], 1).fillRoundedRect(-w * 0.3, -7 * D, w * 0.22, 14 * D, 7 * D).fillStyle(a[1], 1).fillRoundedRect(w * 0.08, -7 * D, w * 0.22, 14 * D, 7 * D);
-      k.add([this.add.text(-w * 0.19, 0, 'İyi', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5), this.add.text(w * 0.19, 0, 'Kötü', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5)]);
+      k.add([this.add.text(-w * 0.19, 0, 'İyi', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5), this.add.text(w * 0.19, 0, 'Kötü', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5)]);
     } else {
       const pw = 46 * D, ph = h - 6 * D;
       g.lineStyle(2 * D, 0xc9bde8, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 5 * D);
-      const dot = this.add.text(on ? pw / 2 - 8 * D : -pw / 2 + 8 * D, 0, '❄', { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', color: '#8fb4ff' }).setOrigin(0.5);
+      const dot = this.add.text(on ? pw / 2 - 8 * D : -pw / 2 + 8 * D, 0, '❄', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: '#8fb4ff' }).setOrigin(0.5);
       k.add(dot);
       this.tweens.add({ targets: dot, x: on ? -pw / 2 + 8 * D : pw / 2 - 8 * D, duration: 500, delay: 300, ease: 'Sine.inOut' });
     }
@@ -708,7 +708,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.82', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.90', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
@@ -842,7 +842,7 @@ export class Menu extends Phaser.Scene {
       if (acc >= (on ? 12 * D : 10 * D)) { if (on && seg.length > 1) { bg.lineStyle(5 * D, 0xb8a888, 1).strokePoints(seg as any); } on = !on; acc = 0; seg = [p1]; }
     }
     // ---------- bölge tabelaları: yolun üstüne kapı gibi oturur ----------
-    const txt = (x, yy, str, size, color, extra: any = {}) => { const t = this.add.text(x, yy, str, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, extra)).setOrigin(0.5); tmp.add(t); return t; };
+    const txt = (x, yy, str, size, color, extra: any = {}) => { if (hasEmoji(str)) { const it: any = iconText(this, x, yy, str, size, color, extra); tmp.add(it); return it; } const t = this.add.text(x, yy, str, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, extra)).setOrigin(0.5); tmp.add(t); return t; };
     const rivets = (gg, x0, y0, w, h, c = 0xe8edf5) => { gg.fillStyle(c, 1); [[x0 + 7 * D, y0 + 7 * D], [x0 + w - 7 * D, y0 + 7 * D], [x0 + 7 * D, y0 + h - 7 * D], [x0 + w - 7 * D, y0 + h - 7 * D]].forEach(([a1, b1]) => gg.fillCircle(a1, b1, 2.6 * D)); };
     const sg2 = this.add.graphics(); tmp.add(sg2);
     items.forEach(it => {
@@ -963,8 +963,8 @@ export class Menu extends Phaser.Scene {
       node.add(this.add.text(0, 1 * D, `${n + 1}`, { fontFamily: FONT, fontSize: Math.round(r * 0.85) + 'px', fontStyle: '700', color: numCol, stroke: done ? '#2e8a52' : boss && !isCur ? '#6a1a14' : undefined, strokeThickness: done || (boss && !isCur) ? 3 * D : 0 }).setOrigin(0.5).setAlpha(!done && !isCur && !boss ? 0.6 : 1));
       if (boss) {
         g.fillStyle(0x6a1a14, 1).fillCircle(0, -r - 6 * D, 12 * D); g.fillStyle(0xe0564a, 1).fillCircle(0, -r - 8 * D, 12 * D); g.lineStyle(2 * D, 0xffffff, 1).strokeCircle(0, -r - 8 * D, 12 * D);
-        node.add(this.add.text(0, -r - 8 * D, '☠', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', color: '#ffffff' }).setOrigin(0.5));
-      } else if (!done && !isCur && !TEST) node.add(this.add.text(r * 0.72, -r * 0.72, '🔒', { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px' }).setOrigin(0.5));
+        node.add(uiIcon(this, 'skull', 18 * D).setPosition(0, -r - 8 * D));
+      } else if (!done && !isCur && !TEST) node.add(this.add.text(r * 0.72, -r * 0.72, '🔒', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
       k.add(node);
       if (isCur || done || TEST) {
         const hs = Math.max(64 * D, r * 2 + 16 * D);

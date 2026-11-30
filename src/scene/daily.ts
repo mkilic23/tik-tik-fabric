@@ -6,7 +6,7 @@ import { BTN_BRASS, BTN_GO, makeButton } from '../draw';
 import { META, newRun, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, D, FONT, FS, UI } from '../theme';
 import { RIB, panoFrame, panoX } from '../alert';
-import { ribbon as uiRibbon } from '../ui';
+import { iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { drawPieces } from './cosui';
 import { chestPreview, drawBigChest, drawCalBox, drawCalStrip } from './dailyui';
 
@@ -22,6 +22,7 @@ export class DailyPart {
 
   dailyResult() {
     if (this.resultBox) this.resultBox.destroy();
+    this.setGuide(null);
     const W = this.W, H = this.H, R = state.result, good = R.won && !R.boom;
     const k = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
@@ -31,9 +32,9 @@ export class DailyPart {
     const st = good ? R.stars : 0;
     const t2 = this.add.text(0, y, '★'.repeat(st) + '☆'.repeat(3 - st), { fontFamily: FONT, fontSize: Math.round(44 * D) + 'px', fontStyle: '700', color: good ? '#f2b234' : '#b8ab90', stroke: good ? '#7a4a05' : undefined, strokeThickness: good ? 4 * D : 0 }).setOrigin(0.5, 0);
     card.add(t2); y += t2.height + 2 * D;
-    if (!good) { const lt = this.add.text(0, y, R.boom ? 'Patladı!' : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#7a5a3a' }).setOrigin(0.5, 0); card.add(lt); y += lt.height + 4 * D; }
+    if (!good) { const lt: any = iconText(this, 0, y + FS.l * 0.6, R.boom ? 'Patladı!' : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`, FS.l, '#7a5a3a', { stroke: undefined, strokeThickness: 0 }); lt.height = FS.l * 1.2; card.add(lt); y += lt.height + 4 * D; }
     // kazanılan hurda (artış yoksa gri +0)
-    const sc = this.add.text(0, y + 4 * D, `🔩 +${R.dScrap}`, { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: R.dScrap > 0 ? '#3a2205' : '#9a9080' }).setOrigin(0.5, 0);
+    const sc: any = uiPill(this, 0, y + 4 * D + 17 * D, 'scrap', `+${R.dScrap}`, { h: 34 * D, size: FS.l, alpha: R.dScrap > 0 ? 1 : 0.5 }); sc.height = 34 * D;
     card.add(sc); y += sc.height + 14 * D;
     // 📅 takvim: günün ilk vardiyasında bugünün kutusu büyük (7. gün büyük sandık), sonra şerit
     let big = null, gotY = 0;
@@ -76,12 +77,12 @@ export class DailyPart {
     const showLabels = (d0) => labels.forEach((t, i) => {
       const per = labels.length > 3 ? 2 : labels.length, row = Math.floor(i / per), col = i % per, n = Math.min(per, labels.length - row * per);
       const x = (col - (n - 1) / 2) * 110 * D, yy = gotY + row * 20 * D;
-      const tx = this.add.text(x, yy, t, { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5).setAlpha(0).setScale(0.6);
+      const tx = this.add.text(x, yy, t, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5).setAlpha(0).setScale(0.6);
       card.add(tx);
       this.tweens.add({ targets: tx, alpha: 1, scale: 1, y: { from: yy + 14 * D, to: yy }, duration: 200, delay: d0 + i * 150, ease: 'Back.out' });
     });
     if (!R.chest) {
-      const fly = this.add.text(big.x, big.y - 6 * D, rewardIcon(CALENDAR[R.dDay - 1]), { fontFamily: FONT, fontSize: Math.round(26 * D) + 'px' }).setOrigin(0.5);
+      const fly = this.add.text(big.x, big.y - 6 * D, rewardIcon(CALENDAR[R.dDay - 1]), { fontFamily: FONT, fontSize: Math.round(FS.h) + 'px' }).setOrigin(0.5);
       card.add(fly);
       this.tweens.add({ targets: fly, y: big.y - 60 * D, alpha: { from: 1, to: 0 }, duration: 300, ease: 'Quad.out', onComplete: () => {
         fly.destroy();
@@ -103,7 +104,7 @@ export class DailyPart {
       [523, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'triangle', 0.2), i * 90)); buzz([15, 30, 15]);
     });
     labels.forEach((t, i) => this.time.delayedCall(300 + i * 150, () => {
-      const pop = this.add.text(big.x, big.y - 10 * D, t.split(' ')[0], { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px' }).setOrigin(0.5);
+      const pop = this.add.text(big.x, big.y - 10 * D, t.split(' ')[0], { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px' }).setOrigin(0.5);
       card.add(pop);
       this.tweens.add({ targets: pop, y: big.y - 70 * D, alpha: { from: 1, to: 0 }, duration: 260, ease: 'Quad.out', onComplete: () => pop.destroy() });
     }));
@@ -114,13 +115,13 @@ export class DailyPart {
       const gx = big.x + 92 * D, gy = big.y - 4 * D;
       const gauge = drawPieces(this, P.id, P.n - 1, 16 * D).setPosition(gx - 12 * D, gy); card.add(gauge);
       this.time.delayedCall(300 + labels.length * 150, () => {
-        const pc = this.add.text(big.x, big.y - 10 * D, '🧩', { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px' }).setOrigin(0.5); card.add(pc);
+        const pc = this.add.text(big.x, big.y - 10 * D, '🧩', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px' }).setOrigin(0.5); card.add(pc);
         this.tweens.add({ targets: pc, x: gauge.x, y: gauge.y, duration: 300, ease: 'Quad.inOut', onComplete: () => {
           pc.destroy();
           const g2 = drawPieces(this, P.id, P.n, 16 * D).setPosition(gauge.x, gauge.y); card.add(g2); gauge.destroy();
           if (P.unlocked) {
             g2.merge();
-            const ok = this.add.text(g2.x + 6 * D, g2.y - 30 * D, 'Açıldı!', { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2e8a52', strokeThickness: 5 * D }).setOrigin(0.5).setScale(0.4);
+            const ok = this.add.text(g2.x + 6 * D, g2.y - 30 * D, 'Açıldı!', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2e8a52', strokeThickness: 5 * D }).setOrigin(0.5).setScale(0.4);
             card.add(ok); this.tweens.add({ targets: ok, scale: 1, duration: 200, delay: 200, ease: 'Back.out' });
           }
         } });

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from './audio';
 import { drawGear, makeButton } from './draw';
 import { D, FONT, FS, UI } from './theme';
-import { button, creamBox, kindOf, ribbon, txt } from './ui';
+import { button, creamBox, hasEmoji, iconText, kindOf, ribbon, txt } from './ui';
 
 // ---------- ortak uyarı kartı: büyük çizilmiş görsel + tek kısa satır + tek büyük düğme ----------
 // Karta dokunmayan tık kapatmaz; kapatma X ya da geri tuşuyla. Tek seferlik açılış, sürekli tween yok.
@@ -52,7 +52,7 @@ export function alertCard(scene, o) {
   card.add([g, creamBox(scene, -iw / 2, iy, iw, inH)]);
   const artK = o.art ? o.art(scene, art) : null;
   if (artK) { artK.setPosition(0, iy + 14 * D + art / 2); card.add(artK); }
-  if (o.line) card.add(txt(scene, 0, iy + 14 * D + art + 10 * D + ln / 2, o.line, FS.l, UI.dark).setOrigin(0.5));
+  if (o.line) card.add(hasEmoji(o.line) ? iconText(scene, 0, iy + 14 * D + art + 10 * D + ln / 2, o.line, FS.l, UI.dark) : txt(scene, 0, iy + 14 * D + art + 10 * D + ln / 2, o.line, FS.l, UI.dark).setOrigin(0.5));
   if (o.lineObj) { o.lineObj.setPosition(0, iy + 14 * D + art + 10 * D + ln / 2); card.add(o.lineObj); }
   const rc = RIB[o.ribbon || 'normal'] || RIB.normal;
   card.add(ribbon(scene, 0, T, cw * 0.8, o.title, 56 * D, rc[0], rc[1], FS.h));

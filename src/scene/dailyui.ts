@@ -1,4 +1,5 @@
-import { D, FONT } from '../theme';
+import { D, FONT, FS } from '../theme';
+import { icon as uiIcon, iconText } from '../ui';
 import { CALENDAR, rewardIcon, rewardText } from '../data/rewards';
 
 // 📅 Günlük Vardiya çizimleri (Atölye kartı, vardiya penceresi, sonuç kartı ve oyun içi üst bar ortak kullanır)
@@ -88,8 +89,8 @@ export function drawCalBox(scene, x, y, w, h, icon, txt, st, chest = false) {
   const a = st === 'got' ? 0.45 : 1;
   if (chest) { const c = drawBigChest(scene, 0, h * 0.06, Math.min(w * 0.8, h * 0.95)); c.setAlpha(a); k.add(c); }
   else {
-    k.add(scene.add.text(0, -h * 0.13, icon, { fontFamily: FONT, fontSize: Math.round(Math.min(22 * D, h * 0.46)) + 'px' }).setOrigin(0.5).setAlpha(a));
-    if (txt) k.add(scene.add.text(0, h * 0.3, txt, { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: st === 'today' ? '#3a2205' : '#ffffff' }).setOrigin(0.5).setAlpha(a));
+    k.add(uiIcon(scene, icon, Math.min(24 * D, h * 0.46)).setPosition(0, -h * 0.13).setAlpha(a));
+    if (txt) k.add(scene.add.text(0, h * 0.3, txt, { fontFamily: FONT, fontSize: Math.round(Math.min(FS.s, h * 0.24)) + 'px', fontStyle: '700', color: st === 'today' ? '#3a2205' : '#ffffff' }).setOrigin(0.5).setAlpha(a));
   }
   if (st === 'got') { const c = scene.add.graphics(); c.lineStyle(2.5 * D, 0xffffff, 1).beginPath().moveTo(w / 2 - 12 * D, -h / 2 + 7 * D).lineTo(w / 2 - 8 * D, -h / 2 + 11 * D).lineTo(w / 2 - 3 * D, -h / 2 + 3 * D).strokePath(); k.add(c); }
   return k;
@@ -120,5 +121,5 @@ export function drawCalStrip(scene, cx, cy, info, bw = 40 * D, bh = 46 * D, gap 
 export function chestPreview(scene, x, y, fs = 12 * D) {
   const r = CALENDAR[6];
   const t = `🔩${r.scrap}  ❄ 💎  🧩`;
-  return scene.add.text(x, y, t, { fontFamily: FONT, fontSize: Math.round(fs) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#3a2205', strokeThickness: 3 * D }).setOrigin(0.5);
+  return iconText(scene, x, y, t, fs, '#ffffff', { stroke: '#3a2205', strokeThickness: 3 * D });
 }
