@@ -67,6 +67,7 @@ export class FlowPart {
   }
   guideSpec() {
     const n = state.round, k = state.kit || {};
+    if (this.bi) return state.phase === 'build' ? this.biGuide() : null;   // rozet tanıtımı
     if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
     const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {
@@ -233,6 +234,7 @@ export class FlowPart {
     if (this.pickMod) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     state.shopOpen = false;
     if (!state.grid.some(Boolean)) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
+    if (this.bi) { this.biClear('bub'); this.biClear('leg'); this.bi = null; }   // tanıtım balonları kapanır
     // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
     if (this.kitLeft() > 0 && !this.kitWarned) {
       this.kitWarned = true; sfx.bad();

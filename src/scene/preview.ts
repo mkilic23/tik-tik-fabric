@@ -2,12 +2,13 @@ import { LEVELS } from '../data/levels';
 import Phaser from 'phaser';
 import { MACHINES } from '../data/machines';
 import { DEFAULT_ROT, RULES } from '../data/rules';
-import { META, state } from '../state';
+import { META, TEST, saveMeta, state } from '../state';
 import { COLS, D, FONT } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { sfx } from '../audio';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
+export const BADGE_LV = 8;   // rozetlerin Nuri Usta ile tanıtıldığı level (L9, nefes leveli)
 export class PreviewPart {
   [key: string]: any;
 
@@ -24,7 +25,7 @@ export class PreviewPart {
     mark.fillStyle(0xffffff, 1).fillRect(gx - 1 * D, -2 * D, 2 * D, h + 4 * D).fillTriangle(gx - 5 * D, -8 * D, gx + 5 * D, -8 * D, gx, -2 * D);
     const star = this.add.text(-4 * D, h / 2, '✦', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: '#ffd84a', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(1, 0.5);
     k.add([bg, fill, mark, t, star]);
-    this.est = { k, fill, t, bw, h, gx, cur: 0, shown: -1, on: !L.order && state.round >= 4 };
+    this.est = { k, fill, t, bw, h, gx, cur: 0, shown: -1, on: false };   // kurulumda tahmin çubuğu gösterilmez (yetişir mi gerilimi kalsın); tahmin sadece kaybetme teşhisinde
     k.setVisible(false);
   }
   // düzenin tahmini ✦ sayısı (hedef birimiyle): teorik hız x süre x oynama verimi
@@ -138,9 +139,9 @@ export class PreviewPart {
       k.add(this.add.text(x0 + 3 * D, y0 + w - 2 * D, '💡', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px' }).setOrigin(0, 1));
     });
     if (!this.helpBtn) {
-      const e = this.est, bw = 108 * D, bh = 26 * D;
-      const rx = e ? e.k.x - 22 * D : this.goBtn.x - this.goBtn.width / 2 - 8 * D;
-      const y = e ? e.k.y + e.h / 2 : this.goBtn.y - this.goBh / 2 - 4 * D - bh / 2;
+      const bw = 108 * D, bh = 22 * D;
+      const rx = this.goBtn.x + bw / 2;   // Başlat'ın üstünde ortalı
+      const y = this.goBtn.y - this.goBh / 2 - 6 * D - bh / 2;
       this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, '💡 Hepsini koy', { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(28);
       this.helpBtn.add(noTimeBadge(this, bw / 2 - 4 * D, -bh / 2 + 2 * D, 16 * D));   // bedeli: süre yıldızı yok
     }
@@ -180,10 +181,9 @@ export class PreviewPart {
   }
 
   // ---------- sürüklerken gölge rozetler: sürükleme başında bir kez hesaplanır ----------
-  showDragBadges(type) {
-    this.hideDragBadges(true);
-    if (state.phase !== 'build') return;
-    const goal = RULES.goals[state.round], L = LEVELS[state.round];
+  // rozet adayları: her boş kare için o kareye koyunca tahmindeki ✦ farkı; gösterilecekler (en iyi 3 + gerçekten zarar verenler)
+  dragCands(type) {
+    const L = LEVELS[state.round];
     const k = (v) => v * L.time * RULES.playEff;
     const base = k(this.estimate().spark);
     const cand = [];
@@ -195,14 +195,22 @@ export class PreviewPart {
       state.grid[i] = null; state.rot[i] = null;
       cand.push({ i, d: Math.round(best - base), nb: this.sameNb(i, type) });
     }
-    if (!cand.length || type === 'fan') return;   // Fan ✦ katmaz: rozet yok
     // sadece en iyi 3 pozitif kare yeşil rozet alır (en iyisi altın çerçeveli); kırmızı sadece zarar verende
     const pos = cand.filter(c => c.d > 0).sort((a, b) => b.d - a.d).slice(0, 3);
     const top = pos.length ? pos[0].d : 0;
     const show = [...pos, ...cand.filter(c => c.d < 0 && -c.d > 0.2 * Math.max(top, 1))];
+    return { cand, show, top, best: pos.length ? pos[0].i : -1 };
+  }
+  showDragBadges(type) {
+    this.hideDragBadges(true);
+    if (state.phase !== 'build' || type === 'fan') return;   // Fan ✦ katmaz: rozet yok
+    if (state.round < BADGE_LV && !this.helpOn()) return;   // rozetler tanıtım levelinden itibaren
+    const { cand, show, top } = this.dragCands(type);
+    if (!cand.length) return;
     const k2 = this.add.container(0, 0).setDepth(32).setAlpha(0);
     const gold = this.add.graphics(); k2.add(gold);
     const s = this.cell, items = {};
+    let goldI = -1;
     show.forEach(c => {
       const p = this.cellCenter(c.i);
       const col = c.d < 0 ? 0xe0564a : 0x5fd38a;
@@ -213,13 +221,13 @@ export class PreviewPart {
       k2.add(bk);
       // aynı türden komşu kazanacaksa sağ alt köşede alevler (sadece rozetli karelerde)
       const fg = this.add.graphics(); this.drawFlames(fg, c.i, c.nb); k2.add(fg);
-      if (c.d > 0 && c.d === top) { const gap = Math.max(2, s * 0.04), cc = c.i % COLS, r = Math.floor(c.i / COLS); gold.lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(this.gx + cc * s + gap, this.gy + r * s + gap, s - gap * 2, s - gap * 2, s * 0.14); }
+      if (c.d > 0 && c.d === top && goldI < 0) { const gap = Math.max(2, s * 0.04); goldI = c.i; gold.setPosition(p.x, p.y).lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(-s / 2 + gap, -s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14); }
       items[c.i] = { bk, y: p.y - s * 0.3 };
     });
     this.tweens.add({ targets: k2, alpha: 1, duration: 100 });
     const hf = this.add.graphics(); k2.add(hf);   // parmağın altındaki karenin alevleri
     const nbOf = {}; cand.forEach(c => { nbOf[c.i] = c.nb; });
-    this.dragB = { k: k2, items, hover: -1, hf, nbOf };
+    this.dragB = { k: k2, items, hover: -1, hf, nbOf, gold, goldI };
   }
   // parmağın altındaki karede rozet 0.6 kare yukarı kayar (parmak kapatmasın)
   hoverDragBadge(i) {
@@ -246,3 +254,124 @@ export class PreviewPart {
 }
 // kullanılmayan içe aktarma uyarısı olmasın
 void Phaser; void DEFAULT_ROT;
+
+// ---------- rozet tanıtımı (Nuri Usta eşliğinde, BADGE_LV): Build sahnesine eklenir ----------
+export class BadgeIntroPart {
+  [key: string]: any;
+  badgeIntroOn() { return state.round === BADGE_LV && (!META.badgeSeen || TEST) && state.phase === 'build'; }
+  // levele girince: Nuri 1 Krank + 1 Pres koymuş olur (kitten, taşınabilir); balon + sürükleme eli
+  startBadgeIntro() {
+    if (this.bi || !this.badgeIntroOn()) return;
+    if (!state.grid.some(Boolean)) {
+      [[1, 'crank', 1], [7, 'press', 2]].forEach(([i, t, r]: any) => {
+        if (!this.free(i) || !(state.kit[t] > 0)) return;
+        state.grid[i] = t; state.rot[i] = r; state.kit[t]--; this.spawnCell(i, t, true);
+      });
+      this.refreshPhase();
+    }
+    this.bi = { step: 1, bub: null, leg: null };
+    this.biBubble('Makineyi tut, kareler sana yol gösterir.');
+  }
+  // üst bant: HUD'un altı ile ızgaranın üstü arası (ızgarayı örtmez)
+  biBand() {
+    const top = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 6 * D;
+    return { top, bottom: this.gy - 6 * D };
+  }
+  // Nuri portresi (56D) + yanında içerik (balon yazısı ya da lejant)
+  biFrame(content, h) {
+    const band = this.biBand(), pad = this.pad, ps = 56 * D;
+    const cy = Math.max(band.top + h / 2, Math.min((band.top + band.bottom) / 2, band.bottom - h / 2));
+    const k = this.add.container(0, 0).setDepth(125).setAlpha(0);
+    const g = this.add.graphics(); this.drawOwner(g, pad + ps * 0.5, cy - ps * 0.12, ps * 0.62); k.add(g);
+    const bx = pad + ps + 10 * D, bw = Math.min(this.W - bx - pad, Math.max(content.w + 24 * D, 0));
+    const bg = this.add.graphics();
+    bg.fillStyle(0x000000, 0.3).fillRoundedRect(bx, cy - h / 2 + 3 * D, bw, h, 14 * D);
+    bg.fillStyle(0xfff6e4, 1).fillRoundedRect(bx, cy - h / 2, bw, h, 14 * D).fillTriangle(bx + 2, cy - 7 * D, bx + 2, cy + 7 * D, bx - 10 * D, cy);
+    bg.lineStyle(2 * D, 0xe0b450, 1).strokeRoundedRect(bx, cy - h / 2, bw, h, 14 * D);
+    k.add(bg);
+    content.k.setPosition(bx + 12 * D, cy - h / 2); k.add(content.k);
+    this.tweens.add({ targets: k, alpha: 1, duration: 150 });
+    return k;
+  }
+  biClear(which) {
+    const o = this.bi && this.bi[which]; if (!o) return;
+    this.bi[which] = null;
+    this.tweens.add({ targets: o, alpha: 0, duration: 150, onComplete: () => o.destroy() });
+  }
+  biBubble(text, ms = 0) {
+    this.biClear('bub');
+    const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 56 * D - 40 * D } });
+    const h = t.height + 18 * D; t.setY(9 * D);
+    const c = this.add.container(0, 0, [t]);
+    this.bi.bub = this.biFrame({ k: c, w: t.width }, h);
+    if (ms) this.time.delayedCall(ms, () => { if (this.bi) { this.biClear('bub'); this.bi = null; } });
+  }
+  // resimli lejant: 4 satır, her satırda gerçek rozetin küçük kopyası + 1-2 kelime
+  biLegend() {
+    if (this.bi.leg) return;
+    this.biClear('bub');
+    this.bi.leg = this.legendCard(true);
+  }
+  legendArt(scene) {
+    const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(15 * D) + 'px';
+    const rows: any[] = [['g', 'daha çok ✦'], ['gold', 'en iyi kare'], ['r', 'zarar'], ['f', 'ısınır']];
+    let mw = 0;
+    rows.forEach(([kind, word], n) => {
+      const y = n * rh + rh / 2, g = scene.add.graphics(); k.add(g);
+      if (kind === 'g' || kind === 'r') {
+        const w = 34 * D, h = 18 * D, col = kind === 'g' ? 0x5fd38a : 0xe0564a;
+        g.fillStyle(col, 1).fillRoundedRect(0, y - h / 2, w, h, h / 2);
+        k.add(scene.add.text(w / 2, y, kind === 'g' ? '+12' : '−8', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5));
+      } else if (kind === 'gold') {
+        g.lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(7 * D, y - 10 * D, 20 * D, 20 * D, 4 * D);
+      } else {
+        const fx = 17 * D, fy = y + 3 * D, r = 6 * D;
+        g.fillStyle(0xff8a3c, 1).fillCircle(fx, fy, r).fillTriangle(fx - r, fy - 1, fx + r, fy - 1, fx, fy - r * 2.4).fillStyle(0xffd84a, 1).fillCircle(fx, fy + 1 * D, r * 0.5);
+      }
+      const t = scene.add.text(44 * D, y, word, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: '#2a1a05' }).setOrigin(0, 0.5);
+      k.add(t); mw = Math.max(mw, 44 * D + t.width);
+    });
+    return { k, w: mw, h: rows.length * rh };
+  }
+  legendCard(withNuri) {
+    const a = this.legendArt(this);
+    a.k.setY(6 * D);
+    return withNuri ? this.biFrame({ k: a.k, w: a.w }, a.h + 12 * D) : a;
+  }
+  // sürükleme başladı (Pres): lejant gelir, altın çerçeve bir kez büyüyüp küçülür
+  biDragStart(type) {
+    if (!this.bi || type === 'fan') return;
+    this.bi.step = 2;
+    this.biLegend();
+    const b = this.dragB;
+    if (b && b.goldI >= 0) this.tweens.add({ targets: b.gold, scale: 1.08, duration: 150, yoyo: true });
+  }
+  // bırakınca: altın kareyse "Usta işi!", başka kareyse "Olur. Altın kare daha iyiydi." (2 sn)
+  biDrop(i, placed, goldI) {
+    if (!this.bi || this.bi.step !== 2) return;
+    if (!placed) { this.bi.step = 1; return; }   // iptal: lejant kalır, el yeniden görünür
+    this.biClear('leg');
+    META.badgeSeen = true; saveMeta();
+    this.bi.step = 3;
+    const s = this.cell;
+    if (i === goldI) {
+      this.biBubble('Usta işi!', 2000);
+      const p = this.cellCenter(i), f = this.add.graphics().setDepth(26).fillStyle(0x5fd38a, 0.6).fillRoundedRect(p.x - s / 2 + 2 * D, p.y - s / 2 + 2 * D, s - 4 * D, s - 4 * D, s * 0.14);
+      this.tweens.add({ targets: f, alpha: 0, duration: 300, onComplete: () => f.destroy() });
+    } else {
+      this.biBubble('Olur. Altın kare daha iyiydi.', 2000);
+      if (goldI >= 0) {
+        const p = this.cellCenter(goldI), gap = Math.max(2, s * 0.04);
+        const f = this.add.graphics().setDepth(26).lineStyle(3 * D, 0xf2b234, 1).strokeRoundedRect(p.x - s / 2 + gap, p.y - s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14).setAlpha(0);
+        this.tweens.add({ targets: f, alpha: 1, duration: 200, yoyo: true, hold: 300, onComplete: () => f.destroy() });
+      }
+    }
+  }
+  // öğretici el: tepsideki Pres'ten altın kareye sürükleme
+  biGuide() {
+    if (!this.bi || this.bi.step !== 1 || this.drag || !(state.kit.press > 0)) return null;
+    const sl = this.slots.find(x => x.type === 'press'); if (!sl) return null;
+    const d = this.dragCands('press'); if (d.best < 0) return null;
+    return { key: 'bintro' + d.best, drag: [{ x: sl.x, y: sl.y }, this.cellCenter(d.best)], cells: [] };
+  }
+}

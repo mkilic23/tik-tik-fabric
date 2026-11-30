@@ -15,7 +15,7 @@ import { PlacementPart } from './placement';
 import { HeatPart } from './heat';
 import { DialogPart } from './dialog';
 import { MinigamePart } from './minigames';
-import { PreviewPart } from './preview';
+import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -57,7 +57,7 @@ export class Build extends Phaser.Scene {
     this.gcols = LV0.cols; this.grows = LV0.rows;
     const bnH = Math.min(84 * D, H * 0.11);
     // L5'ten sonra Başlat'ın üstündeki tahmin çubuğuna yer aç (ızgara biraz yukarı)
-    const estRoom = !LV0.order && state.round >= 4 ? 20 * D : 0;
+    const estRoom = state.help && state.help[state.round] ? 20 * D : 0;   // sadece yardım modunda "Hepsini koy" için yer
     const gridTop = topH + bnH + 14 * D, availH = H - gridTop - trayH - pad - estRoom;
     this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 100 * D));
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
@@ -117,7 +117,7 @@ export class Build extends Phaser.Scene {
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
     this.goBtn = makeButton(this, W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
-    this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null; this.helpBtn = null; this.helpK = null;
+    this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null; this.helpBtn = null; this.helpK = null; this.bi = null;
     this.makeEstBar();
 
     // ❄ Soğut: koşu sırasında Başlat'ın yerinde, güçlendirici düğmesi + fiyat rozeti
@@ -197,6 +197,7 @@ export class Build extends Phaser.Scene {
     if (state.retry) this.popWord('TEKRAR', '#ffffff', '#2e8a52', 700);
     else this.popWord(`LEVEL ${n}`, '#ffffff', '#2e8a52', 700);
     state.retry = false;
+    this.startBadgeIntro();
   }
 
   // menüden gelişte: mor perde ve logo, sonra daire açılır; patron levelinde ZOR LEVEL rozeti
@@ -507,6 +508,11 @@ export class Build extends Phaser.Scene {
     const navBtn = (label, fn) => { y += bh + gp; parts.push(makeButton(this, cx, y, bw, bh, label, BTN_BRASS, () => { sfx.tap(); close(); fn(); })); };
     if (run) navBtn('↻ Yeniden başla', () => this.restartAlert());
     navBtn('⌂ Ana menü', () => this.exitAlert());
+    // "?": sürükleme rozetlerinin lejantı (tanıtım levelinden sonra)
+    if (state.round >= BADGE_LV || META.badgeSeen) {
+      const qb = makeButton(this, cx + cw / 2 - 30 * D, y0 + 30 * D, 40 * D, 40 * D, '?', BTN_BRASS, () => { sfx.tap(); close(); this.legendAlert(); });
+      parts.push(qb);
+    }
     k.add(parts);
     this.setPanel = k; this.dialog = k;
   }
@@ -519,6 +525,15 @@ export class Build extends Phaser.Scene {
       title: 'Çıkılsın mı?', art: (sc, s) => artHeart(sc, s, loss ? 'broken' : 'full', !loss),
       line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Çık',
       onPrimary: (close) => { close(true); this.dialog = null; if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); },
+      onClose: () => { this.dialog = null; },
+    });
+    this.dialog = a.k;
+  }
+  legendAlert() {
+    const a = alertCard(this, {
+      title: 'Kareler', primary: 'Tamam',
+      art: (sc) => { const l = this.legendArt(sc), w = sc.add.container(0, 0); l.k.setPosition(-l.w / 2, -l.h / 2); w.add(l.k); w.setScale(Math.min(1, 96 * D / l.h)); return w; },
+      onPrimary: (close) => { close(); this.dialog = null; },
       onClose: () => { this.dialog = null; },
     });
     this.dialog = a.k;
@@ -886,6 +901,7 @@ export class Build extends Phaser.Scene {
     }
     sfx.pick();
     this.showDragBadges(type);
+    this.biDragStart(type);
     this.updateHighlight(p);
   }
 
@@ -949,6 +965,7 @@ export class Build extends Phaser.Scene {
     const { type, from, ghost } = this.drag;
     this.drag_rot = this.drag.rot; this.drag_heat = this.drag.heat; this.drag_mod = this.drag.mod || null;
     this.drag = null;
+    const goldI = this.dragB ? this.dragB.goldI : -1;
     this.hideDragBadges();
     this.tweens.killTweensOf(ghost);
     this.hl.clear();
@@ -967,6 +984,7 @@ export class Build extends Phaser.Scene {
       sfx.place();
       // L4: aynı türden komşu öğretimi (tek seferlik)
       if (state.round === 3 && !state.nbTaught && this.sameNb(i) > 0) { state.nbTaught = true; this.popWord('+%20', '#7fe3a5', '#1d5a35', 800, i); }
+      this.biDrop(i, true, goldI);
     } else if (from >= 0 && (i < 0 || inTray)) {
       // kaldırılan makine kite geri döner
       state.kit[type]++;
@@ -983,12 +1001,13 @@ export class Build extends Phaser.Scene {
       if (i >= 0) { this.cameras.main.shake(80, 0.004); sfx.bad(); }
       this.tweens.add({ targets: ghost, alpha: 0, scale: 0.5, duration: 150, onComplete: () => ghost.destroy() });
     }
+    if (this.bi && this.bi.step === 2) this.biDrop(i, false, goldI);
     this.refreshPhase();
   }
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }
