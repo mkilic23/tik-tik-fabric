@@ -1,6 +1,6 @@
 export const STORY = {
   intro: [
-    'Hoş geldin evlat! Ben Cemil Usta. Makineleri yerleştir, ısınınca soğut, kazanı patlatma!',
+    'Hoş geldin evlat! Ben Nuri Usta. Makineleri yerleştir, ısınınca soğut, kazanı patlatma!',
   ],
   win: [
     'Helal olsun! 30 levelin hepsi bitti, festival fenerleri senin sayende yanıyor!',
