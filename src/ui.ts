@@ -210,11 +210,11 @@ export function card(scene, x, y, w, h, ic, pillIcon, pillVal, o: any = {}) {
 // ===== İpucu balonu: tek satır krem balon, ok ucu ikonu gösterir, 1.5 sn =====
 let TIP = null;
 export function hideTip() { if (TIP && TIP.scene) TIP.destroy(); TIP = null; }
-export function tip(scene, x, y, text, depth = 600) {
+export function tip(scene, x, y, text, depth = 600, below = false) {
   if (TIP && TIP.scene) TIP.destroy();
   const W = scene.scale.width;
   const t: any = hasEmoji(text) ? iconText(scene, 0, 0, text, FS.s, UI.dark) : txt(scene, 0, 0, text, FS.s, UI.dark).setOrigin(0.5);
-  const w = t.width + 24 * D, h = 34 * D, up = y > 120 * D;   // yer varsa ikonun üstünde
+  const w = t.width + 24 * D, h = 34 * D, up = !below && y > 120 * D;   // yer varsa ikonun üstünde
   const bx = Phaser.Math.Clamp(x, w / 2 + 8 * D, W - w / 2 - 8 * D), by = up ? y - 22 * D - h / 2 : y + 22 * D + h / 2;
   const k = scene.add.container(bx, by).setDepth(depth), g = scene.add.graphics();
   g.fillStyle(UI.ink, 0.35).fillRoundedRect(-w / 2, -h / 2 + 3 * D, w, h, 12 * D);

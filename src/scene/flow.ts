@@ -1,6 +1,6 @@
 import { avatarBadge } from './profile';
 import { RIB, panoFrame, panoX } from '../alert';
-import { icon as uiIcon, iconImg, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
+import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
@@ -561,17 +561,41 @@ export class FlowPart {
     const L0 = -cw / 2, iw = cw - 32 * D, cTop = 44 * D;
     let y = cTop + 14 * D;
     const inner = this.add.container(0, 0); card.add(inner);
-    const t2 = this.add.text(0, y, big, { fontFamily: FONT, fontSize: Math.round(good ? 44 * D : 26 * D) + 'px', fontStyle: '700', color: good ? '#f2b234' : '#3a2205', stroke: good ? '#7a4a05' : undefined, strokeThickness: good ? 4 * D : 0 }).setOrigin(0.5, 0);
-    inner.add(t2);
+    let missed: any[] = [];
+    let t2: any;
+    if (good) {   // üç yıldız ayrı çizilir: ★1 hedef, ★2 süre, ★3 görev; kaçanın altında sebep rozeti (sade 6)
+      const ss = 46 * D, sp = 54 * D, on = [true, !!R.starTime, !!R.starTask];
+      t2 = { height: ss, width: sp * 3 };
+      on.forEach((o, j) => inner.add(uiIcon(this, o ? 'star' : 'starOff', ss).setPosition((j - 1) * sp, y + ss / 2)));
+      const by = y + ss + 18 * D;
+      const lt = levelTime(), tgt = Math.floor(lt * (1 - RULES.timeStar));
+      if (!on[1]) missed.push({ x: 0, ic: 'clock', tip: R.helpAuto ? '🧩 Hepsini koy' : state.contUsed ? `⏱ Devam et +${CONT_SECS} sn` : `⏱ ${R.took} sn → ${tgt} sn` });
+      if (!on[2]) {
+        const t = LEVELS[R.round].task, ts = state.task || {};
+        if (R.nearBoom) missed.push({ x: sp, ic: 'flame', red: true, tip: '🔥 Basınç 100\'e çıktı' });
+        else {
+          const m = { perfect: ['check', `✓ ${ts.perfect || 0} → ${t.n} Mükemmel`], money: ['gem', `💎 ${ts.earned || 0} → ${t.n}`], cool: ['cool', 'Bir makine kızdı'], pressure: ['pressure', `Basınç %${Math.round(ts.maxP || 0)} → %${t.n}`], maxRep: ['wrench', `🔧 ${ts.repairs || 0} tamir → ${t.n}`] }[t.type] || ['clipboard', taskText(t)];
+          missed.push({ x: sp, ic: m[0], tip: m[1] });
+        }
+      }
+      missed.forEach(b => {
+        const bg = this.add.graphics().fillStyle(b.red ? 0xe0564a : 0x1c1440, 1).fillCircle(b.x, by, 14 * D);
+        const ic = (b.ic === 'cool' || b.ic === 'pressure') ? taskIcon(this, b.ic, b.x, by, 16 * D) : uiIcon(this, b.ic, 18 * D).setPosition(b.x, by);
+        const z = this.add.zone(b.x, by - 30 * D, sp, 96 * D).setInteractive();
+        b.show = () => { const mtx = bg.getWorldTransformMatrix(); uiTip(this, mtx.tx + b.x, mtx.ty + by - 6 * D, b.tip, 700, true); };   // rozetin altında: yıldızları örtmesin
+        z.on('pointerup', b.show);
+        inner.add([bg, ic, z]);
+      });
+      if (missed.length && !META.winTipSeen) { META.winTipSeen = 1; saveMeta(); this.time.delayedCall(450, () => { if (this.resultBox === k) missed[0].show(); }); }
+    } else {
+      t2 = this.add.text(0, y, big, { fontFamily: FONT, fontSize: Math.round(26 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5, 0);
+      inner.add(t2);
+    }
     let av = null;
     if (good) { av = avatarBadge(this, -iw / 2 + 32 * D, y + t2.height / 2, 44 * D); inner.add(av); }   // küçük profil resmi (sade 3d)
     y += t2.height + 6 * D;
-    if (good) {   // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
-      // görev yıldızının altında sadece küçük tik (alınmadıysa gri); değer zaten alttaki haplarda
-      const sx = t2.width / 3, sy = y + 6 * D;
-      inner.add(uiIcon(this, 'check', 20 * D, !R.starTask).setPosition(sx, sy));
-      if (R.helpAuto) inner.add(noTimeBadge(this, 0, sy, 16 * D));   // süre yıldızı neden yok: Hepsini koy
-      y += 20 * D;
+    if (good) {
+      y += missed.length ? 36 * D : 8 * D;
     } else if (offerHelp) {   // Nuri portresi + "Yardım edeyim mi?"
       const pg = this.add.graphics(); this.drawOwner(pg, -iw * 0.3, y + 30 * D, 64 * D * 0.62); inner.add(pg);
       const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
@@ -604,6 +628,7 @@ export class FlowPart {
       const sw = cw * 0.4, canAgain = good && R.bits !== 7;
       if (canAgain) {
         card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Tekrar', BTN_BRASS, () => this.afterResult('again')));
+        if (missed.length) card.add(uiIcon(this, 'starOff', 22 * D).setPosition(-5 * D - 8 * D, y + 4 * D));   // kaçan yıldız: Tekrar biraz öne çıksın
         if (action !== 'map') card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
         y += bh * 0.8;
       } else if (action !== 'map') { card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += bh * 0.8; }
@@ -647,6 +672,7 @@ export class FlowPart {
   afterResult(action = 'next') {
     const R = state.result;
     if (this.resultBox) { this.resultBox.destroy(); this.resultBox = null; }
+    hideTip();
     this.boomed = false;
     const passed = R && R.won && !R.boom;
     if ((action === 'retry' || action === 'again') && !canPlay(state.round)) { restoreStart(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
