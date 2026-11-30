@@ -53,7 +53,7 @@ function buildDaily(base, flip, tw, h) {
   }
   L.base = base; L.boss = null; L.hard = false;
   // günün bükülmesi
-  if (tw === 'press' && L.kit.press + L.kit.mint >= L.kit.crank * 2) tw = 'gold';   // her Krank 2 makine besler: yer yoksa altın saat
+  if (tw === 'press' && (L.kit.press + L.kit.mint >= L.kit.crank * 2 || base === 13 || base === 17)) tw = 'gold';   // yer yoksa ya da ölçümde dağınık çıktıysa (L14, L18) altın saat   // her Krank 2 makine besler: yer yoksa altın saat
   L.twist = tw;
   if (tw === 'gold') L.gold = 18;
   if (tw === 'steam') L.steam = Math.max(1, L.steam || 0);
