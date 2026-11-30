@@ -102,12 +102,14 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
 export function pill(scene, x, y, ic, value, o: any = {}) {
   const k: any = scene.add.container(x, y), h = o.h || 32 * D, g = scene.add.graphics();
   const t = txt(scene, 0, 0, String(value), o.size || FS.l).setOrigin(0, 0.5);
-  const isz = ic ? h * 0.75 : 0, w = Math.max(h, (ic ? isz + 6 * D : 0) + t.width + h * 0.6);
+  // big: ikon hapın solundan 4D dışarı taşar (üst bar)
+  const isz = ic ? (o.big ? h + 8 * D : h * 0.75) : 0, w = o.w || Math.max(h, (ic ? isz + 6 * D : 0) + t.width + h * 0.6);
   g.fillStyle(o.fill ?? UI.ink, o.alpha ?? 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   k.add(g);
-  let x0 = -w / 2 + h * 0.3;
-  if (ic) { const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(x0 + isz / 2, 0); k.add(i); x0 += isz + 6 * D; }
-  t.setX(x0); k.add(t); k.w = w;
+  let x0 = o.big ? -w / 2 - 4 * D : -w / 2 + h * 0.3;
+  if (ic) { const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(x0 + isz / 2, 0); k.add(i); k.ic = i; x0 += isz + (o.big ? 2 * D : 6 * D); }
+  if (o.w && o.big) { t.setOrigin(0.5, 0.5); t.setX((x0 + w / 2) / 2); } else if (o.w && !ic) { t.setOrigin(0.5, 0.5); t.setX(0); } else t.setX(x0);
+  k.add(t); k.w = w; k.pw = w; k.t = t;   // pw: setPosition w alanını sıfırlar (Phaser Transform.w)
   return k;
 }
 
@@ -139,6 +141,7 @@ export function card(scene, x, y, w, h, ic, pillIcon, pillVal, o: any = {}) {
 
 // ===== İpucu balonu: tek satır krem balon, ok ucu ikonu gösterir, 1.5 sn =====
 let TIP = null;
+export function hideTip() { if (TIP && TIP.scene) TIP.destroy(); TIP = null; }
 export function tip(scene, x, y, text, depth = 600) {
   if (TIP && TIP.scene) TIP.destroy();
   const W = scene.scale.width;

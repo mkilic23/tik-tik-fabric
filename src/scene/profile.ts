@@ -1,0 +1,175 @@
+// ---------- 👤 Profil: kodla çizilmiş portreler, çerçeveler, isim (tasarim/sade-tasarim/03 §3d) ----------
+// Kayıt: META.profile = { avatar, frame, name }
+import Phaser from 'phaser';
+import { sfx } from '../audio';
+import { LEVELS, NLEV } from '../data/levels';
+import { BOSS } from '../data/rules';
+import { META, saveMeta } from '../state';
+import { D, FONT, FS, UI } from '../theme';
+import { DialogPart } from './dialog';
+import { card, creamBox, hideTip, icon, pano, pill, tip, txt } from '../ui';
+
+const owner = (g, x, y, s) => DialogPart.prototype.drawOwner.call(null, g, x, y, s);
+const totalStars = () => (META.stars || []).reduce((a, b) => a + (b || 0), 0);
+const passed = (n) => (META.stars[n] || 0) > 0;
+const allHard = () => LEVELS.slice(0, NLEV).every((L, i) => !(L.hard || BOSS[i]) || passed(i));
+// resimler: açılma koşulu ve kilitli hapı
+export const AVATARS = [
+  { id: 'nuri',    name: 'Nuri Usta',     ok: () => true },
+  { id: 'cirak',   name: 'Çırak',         ok: () => true },
+  { id: 'tamirci', name: 'Usta Tamirci',  ok: () => !!(META.eng && META.eng.tamirci), lock: '🔧', hint: "Ustalar'da aç" },
+  { id: 'tuccar',  name: 'Tüccar',        ok: () => !!(META.eng && META.eng.tuccar), lock: '💎', hint: "Ustalar'da aç" },
+  { id: 'auto',    name: 'Otomaton',      ok: () => passed(18), lock: 'Lv19', hint: 'Level 19\'u geç' },
+  { id: 'gear',    name: 'Dişli',         ok: () => totalStars() >= 30, lock: '★30', hint: '30 yıldız topla' },
+  { id: 'boiler',  name: 'Kazan',         ok: () => totalStars() >= 60, lock: '★60', hint: '60 yıldız topla' },
+  { id: 'cat',     name: 'Atölye kedisi', ok: () => passed(9), lock: 'Lv10', hint: 'Level 10\'u geç' },
+  { id: 'riza',    name: 'Paslı Rıza',    ok: () => passed(29), lock: 'Lv30', hint: 'Level 30\'u geç' },
+];
+export const FRAMES = [
+  { id: 'copper',   name: 'Bakır',    ok: () => true, c: [0xb8733a, 0x7a4520] },
+  { id: 'chrome',   name: 'Krom',     ok: () => totalStars() >= 20, lock: '★20', hint: '20 yıldız topla', c: [0xc9d2de, 0x7e8aa0] },
+  { id: 'gold',     name: 'Altın',    ok: () => totalStars() >= 45, lock: '★45', hint: '45 yıldız topla', c: [0xffd84a, 0xb88a12] },
+  { id: 'festival', name: 'Festival', ok: () => ((META.daily && META.daily.maxStreak) || 0) >= 7, lock: '🔥7', hint: '7 gün vardiya serisi', c: [0x6a3fa0, 0xffd84a] },
+  { id: 'hard',     name: 'Zor Usta', ok: () => allHard(), lock: '☠', hint: 'Bütün zor levelleri geç', c: [0xa8303a, 0x5a1a24] },
+];
+export function profile() {
+  META.profile = META.profile || {};
+  const p = META.profile; p.avatar = p.avatar || 'nuri'; p.frame = p.frame || 'copper'; p.name = p.name || 'Usta';
+  return p;
+}
+
+// portre (S kare içine): koyu zemin + yüz
+export function drawPortrait(scene, id, S, grey = false) {
+  const k = scene.add.container(0, 0), g = scene.add.graphics(), s = S * 0.62, y = S * 0.06;
+  k.add(g);
+  const bgc = { nuri: 0x5b3fa0, cirak: 0x3a6aa0, tamirci: 0x2e7a52, tuccar: 0x8a6a1a, auto: 0x46277a, gear: 0x2a5a6a, boiler: 0x7a3a2a, cat: 0x4a5a2a, riza: 0x6a2a2a }[id] || UI.panel;
+  g.fillStyle(grey ? 0x3a3a4a : bgc, 1).fillRect(-S / 2, -S / 2, S, S);
+  g.fillStyle(0xffffff, 0.08).fillCircle(0, -S * 0.1, S * 0.4);
+  const face = (skin = 0xf2c39b, shade = 0xd9a37c) => { g.fillStyle(shade, 1).fillCircle(0, y + s * 0.05, s * 0.46).fillStyle(skin, 1).fillCircle(0, y, s * 0.45); g.fillStyle(0xe99a86, 0.6).fillCircle(-s * 0.26, y + s * 0.1, s * 0.09).fillCircle(s * 0.26, y + s * 0.1, s * 0.09); };
+  const eyes = (c = 0x2a1d17) => g.fillStyle(c, 1).fillCircle(-s * 0.15, y - s * 0.02, s * 0.045).fillCircle(s * 0.15, y - s * 0.02, s * 0.045);
+  const body = (c) => g.fillStyle(c, 1).fillRoundedRect(-s * 0.6, y + s * 0.42, s * 1.2, s * 0.8, s * 0.3);
+  if (id === 'nuri') owner(g, 0, y, s);
+  else if (id === 'cirak') { body(0x3a6aa0); face(); eyes(); g.fillStyle(0xc0392b, 1).fillEllipse(0, y - s * 0.3, s * 0.95, s * 0.38).fillEllipse(-s * 0.2, y - s * 0.17, s * 0.7, s * 0.14); g.fillStyle(0xb5645a, 1).fillEllipse(0, y + s * 0.22, s * 0.18, s * 0.06); }
+  else if (id === 'tamirci') { body(0x2e8a52); face(); g.fillStyle(0xff8a3c, 1).fillEllipse(0, y - s * 0.32, s * 0.98, s * 0.4); g.fillStyle(0x2a2a34, 1).fillRect(-s * 0.42, y - s * 0.1, s * 0.84, s * 0.12); g.fillStyle(0x8fe0ff, 1).fillCircle(-s * 0.16, y - s * 0.04, s * 0.11).fillCircle(s * 0.16, y - s * 0.04, s * 0.11); g.fillStyle(0x5a4a42, 1).fillEllipse(0, y + s * 0.2, s * 0.4, s * 0.1); }
+  else if (id === 'tuccar') { body(0x8a6a1a); face(); eyes(); g.fillStyle(0x1c1440, 1).fillRect(-s * 0.3, y - s * 0.9, s * 0.6, s * 0.55).fillEllipse(0, y - s * 0.36, s * 1.0, s * 0.16); g.fillStyle(0xe0b450, 1).fillRect(-s * 0.3, y - s * 0.5, s * 0.6, s * 0.08); g.lineStyle(2 * D, 0xe0b450, 1).strokeCircle(s * 0.15, y - s * 0.02, s * 0.1); g.fillStyle(0x3a2a22, 1).fillEllipse(-s * 0.1, y + s * 0.16, s * 0.24, s * 0.06).fillEllipse(s * 0.1, y + s * 0.16, s * 0.24, s * 0.06); }
+  else if (id === 'auto') { g.fillStyle(0x6a4fb0, 1).fillRoundedRect(-s * 0.48, y - s * 0.42, s * 0.96, s * 0.9, s * 0.2); g.fillStyle(0x9274d6, 1).fillRoundedRect(-s * 0.42, y - s * 0.38, s * 0.84, s * 0.7, s * 0.16); g.fillStyle(0x1c1440, 1).fillRoundedRect(-s * 0.32, y - s * 0.16, s * 0.64, s * 0.26, s * 0.13); g.fillStyle(0x4fd6e0, 1).fillCircle(0, y - s * 0.03, s * 0.09); g.lineStyle(3 * D, 0xd8c8ff, 1).lineBetween(0, y - s * 0.42, 0, y - s * 0.62); g.fillStyle(0xffd84a, 1).fillCircle(0, y - s * 0.66, s * 0.07); }
+  else if (id === 'gear') { const pts = []; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, rr = i % 4 < 2 ? s * 0.55 : s * 0.46; pts.push(new Phaser.Math.Vector2(Math.cos(a) * rr, y + Math.sin(a) * rr)); } g.fillStyle(0x3f97a8, 1).fillPoints(pts, true); g.fillStyle(0x8fe0ea, 1).fillCircle(0, y, s * 0.38); eyes(); g.lineStyle(2.5 * D, 0x2a1d17, 1).beginPath().arc(0, y + s * 0.08, s * 0.14, 0.2, Math.PI - 0.2).strokePath(); }
+  else if (id === 'boiler') { g.fillStyle(0x5a6070, 1).fillRect(s * 0.05, y - s * 0.8, s * 0.2, s * 0.4); g.fillStyle(0x8a90a6, 1).fillRoundedRect(-s * 0.48, y - s * 0.42, s * 0.96, s * 0.95, s * 0.3); g.fillStyle(0xc9cfdc, 1).fillRoundedRect(-s * 0.4, y - s * 0.36, s * 0.8, s * 0.3, s * 0.12); eyes(); g.fillStyle(0xe0564a, 0.8).fillCircle(-s * 0.28, y + s * 0.12, s * 0.1).fillCircle(s * 0.28, y + s * 0.12, s * 0.1); g.lineStyle(2.5 * D, 0x2a1d17, 1).beginPath().arc(0, y + s * 0.1, s * 0.12, 0.2, Math.PI - 0.2).strokePath(); }
+  else if (id === 'cat') { g.fillStyle(0xe08a3c, 1).fillTriangle(-s * 0.45, y - s * 0.1, -s * 0.3, y - s * 0.55, -s * 0.1, y - s * 0.3).fillTriangle(s * 0.45, y - s * 0.1, s * 0.3, y - s * 0.55, s * 0.1, y - s * 0.3).fillCircle(0, y + s * 0.05, s * 0.44); g.fillStyle(0xfff2d8, 1).fillEllipse(0, y + s * 0.2, s * 0.5, s * 0.3); g.fillStyle(0x2a1d17, 1).fillEllipse(-s * 0.16, y - s * 0.02, s * 0.08, s * 0.12).fillEllipse(s * 0.16, y - s * 0.02, s * 0.08, s * 0.12).fillTriangle(-s * 0.05, y + s * 0.1, s * 0.05, y + s * 0.1, 0, y + s * 0.16); g.fillStyle(0xffc23d, 1).fillEllipse(0, y - s * 0.38, s * 0.86, s * 0.36).fillRect(-s * 0.55, y - s * 0.3, s * 1.1, s * 0.07); }
+  else if (id === 'riza') { body(0x8a3a22); face(0xe0b090, 0xc0906a); g.fillStyle(0x9a3a22, 1).fillEllipse(0, y - s * 0.3, s * 1.0, s * 0.42).fillEllipse(s * 0.2, y - s * 0.18, s * 0.7, s * 0.14); g.fillStyle(0x2a1d17, 1).fillRect(-s * 0.26, y - s * 0.14, s * 0.16, s * 0.04).fillRect(s * 0.1, y - s * 0.14, s * 0.16, s * 0.04); eyes(); g.fillStyle(0x8a4a2a, 1).fillEllipse(-s * 0.12, y + s * 0.17, s * 0.3, s * 0.1).fillEllipse(s * 0.12, y + s * 0.17, s * 0.3, s * 0.1); g.fillStyle(0xb06a3a, 0.7).fillCircle(s * 0.3, y - s * 0.25, s * 0.06).fillCircle(-s * 0.2, y + s * 0.3, s * 0.05); }
+  if (grey) { const m = scene.add.graphics(); m.fillStyle(0x2a2a38, 0.72).fillRect(-S / 2, -S / 2, S, S); k.add(m); }
+  // portre kare dışına taşmasın
+  const mk = scene.make.graphics({ add: false } as any); k.maskG = mk;
+  return k;
+}
+// çerçeveli profil resmi (S kare, köşe S*0.25); setPos ile maskeyi taşır
+export function avatarBadge(scene, x, y, S, avatar?, frame?) {
+  const p = profile(), a = avatar || p.avatar, f = FRAMES.find(F => F.id === (frame || p.frame)) || FRAMES[0];
+  const k: any = scene.add.container(x, y), r = S * 0.25, b = Math.max(3 * D, S * 0.07);
+  const g = scene.add.graphics();
+  g.fillStyle(UI.ink, 1).fillRoundedRect(-S / 2, -S / 2 + 3 * D, S, S, r);
+  g.fillStyle(f.c[1], 1).fillRoundedRect(-S / 2, -S / 2, S, S, r);
+  g.fillStyle(f.c[0], 1).fillRoundedRect(-S / 2, -S / 2, S, S - 2 * D, r);
+  k.add(g);
+  const por = drawPortrait(scene, a, S - b * 2);
+  k.add(por);
+  const mk = scene.make.graphics({ add: false } as any);
+  const sync = () => { const m = k.getWorldTransformMatrix(); mk.clear().fillStyle(0xffffff).fillRoundedRect(m.tx - (S / 2 - b) * m.scaleX, m.ty - (S / 2 - b) * m.scaleY, (S - b * 2) * m.scaleX, (S - b * 2) * m.scaleY, (r - b * 0.6) * m.scaleX); };
+  sync(); por.setMask(mk.createGeometryMask());
+  k.syncMask = sync;
+  if (f.id === 'festival') { const d = scene.add.graphics(); [0xff7ab8, 0x4fd6e0, 0x5fd38a, 0xffd84a].forEach((c, i) => d.fillStyle(c, 1).fillCircle((i % 2 ? 1 : -1) * (S / 2 - b / 2), (i < 2 ? -1 : 1) * (S / 2 - b / 2), b * 0.5)); k.add(d); }
+  if (f.id === 'hard') { const sk = icon(scene, 'skull', S * 0.2); sk.setPosition(0, -S / 2 + b / 2); k.add(sk); }
+  return k;
+}
+// kalem rozeti (düzenlenebilir)
+export function pencil(scene, x, y, s) {
+  const k = scene.add.container(x, y), g = scene.add.graphics();
+  g.fillStyle(UI.ink, 1).fillCircle(0, 0, s * 0.62).fillStyle(UI.alt, 1).fillCircle(0, 0, s * 0.5);
+  g.setAngle(0);
+  const p = scene.add.graphics(); p.fillStyle(0xffffff, 1).fillRect(-s * 0.08, -s * 0.32, s * 0.16, s * 0.46).fillTriangle(-s * 0.08, s * 0.14, s * 0.08, s * 0.14, 0, s * 0.3); p.fillStyle(UI.ink, 1).fillRect(-s * 0.08, -s * 0.32, s * 0.16, s * 0.08); p.setAngle(45);
+  k.add([g, p]);
+  return k;
+}
+
+// Profil penceresi (Pano). scene = Menu
+export function openProfile(scene, tab = 'avatar', draft?) {
+  const p = profile(), dr = draft || { avatar: p.avatar, frame: p.frame, name: p.name };
+  if (scene.popup) scene.popup.destroy();
+  const changed = dr.avatar !== p.avatar || dr.frame !== p.frame || dr.name !== p.name;
+  let nameBox = null;
+  const reopen = (t) => { removeInput(); hideTip(); openProfile(scene, t, dr); };
+  const P = pano(scene, {
+    title: 'Profil', w: Math.min(scene.W * 0.94, 380 * D), noAnim: !!draft,
+    onClose: () => { removeInput(); scene.popup = null; scene.scene.restart({ tab: scene.tab }); },
+    primary: { label: 'Kaydet', kind: changed ? 'go' : 'off', onTap: () => {
+      if (!changed) { sfx.bad(); return; }
+      Object.assign(p, dr); saveMeta(); removeInput(); sfx.pick(); scene.popup = null; scene.scene.restart({ tab: scene.tab });
+    } },
+    build: (b, y, pw) => {
+      const iw = pw - 32 * D, x0 = -iw / 2;
+      // kimlik satırı: büyük resim + isim kutusu + istatistik hapları
+      const av = avatarBadge(scene, x0 + 44 * D, y + 44 * D, 88 * D, dr.avatar, dr.frame); b.add(av);
+      const nx = x0 + 100 * D, nw = iw - 100 * D, nh = 40 * D;
+      b.add(creamBox(scene, nx, y + 4 * D, nw, nh));
+      const nt = txt(scene, nx + 12 * D, y + 4 * D + nh / 2, dr.name, FS.l, UI.dark).setOrigin(0, 0.5); b.add(nt);
+      const pe = pencil(scene, nx + nw - 18 * D, y + 4 * D + nh / 2, 24 * D); b.add(pe);
+      const nz = scene.add.zone(nx + nw / 2, y + 4 * D + nh / 2, nw, nh).setInteractive(); b.add(nz);
+      nameBox = { nt, nz };
+      nz.on('pointerup', () => editName(scene, nz, dr, (v) => { dr.name = v; reopen(tab); }));
+      const best = (META.unlocked || 0) + 1, streak = (META.daily && META.daily.maxStreak) || 0;
+      const sp = [pill(scene, 0, 0, 'star', totalStars(), { h: 30 * D, size: FS.s }), pill(scene, 0, 0, null, `Lv ${best}`, { h: 30 * D, size: FS.s }), pill(scene, 0, 0, null, `🔥 ${streak}`, { h: 30 * D, size: FS.s })];
+      let px = nx; sp.forEach(q => { q.setPosition(px + q.pw / 2, y + 68 * D); b.add(q); px += q.pw + 6 * D; });
+      y += 96 * D;
+      // sekmeler: Resim / Çerçeve
+      const tw = iw / 2 - 4 * D;
+      [['avatar', 'Resim'], ['frame', 'Çerçeve']].forEach(([id, lb], i) => {
+        const on = tab === id, x = x0 + i * (tw + 8 * D) + tw / 2, g = scene.add.graphics();
+        g.fillStyle(on ? UI.ribbonLo : UI.ink, 1).fillRoundedRect(x - tw / 2, y + 3 * D, tw, 40 * D, 20 * D);
+        g.fillStyle(on ? UI.ribbon : UI.ink, on ? 1 : 0.8).fillRoundedRect(x - tw / 2, y, tw, 40 * D, 20 * D);
+        b.add([g, txt(scene, x, y + 20 * D, lb, FS.l).setOrigin(0.5)]);
+        const z = scene.add.zone(x, y + 20 * D, tw, 40 * D).setInteractive(); b.add(z);
+        z.on('pointerup', () => { if (!on) { sfx.tap(); reopen(id); } });
+      });
+      y += 56 * D;
+      // ızgara: 3 sütun kare kartlar
+      const list = tab === 'avatar' ? AVATARS : FRAMES, cs = Math.min(88 * D, (iw - 24 * D) / 3), gap = (iw - cs * 3) / 2;
+      list.forEach((it: any, i) => {
+        const cx = x0 + (i % 3) * (cs + gap) + cs / 2, cy = y + Math.floor(i / 3) * (cs + 12 * D) + cs / 2, ok = it.ok();
+        const sel = tab === 'avatar' ? dr.avatar === it.id : dr.frame === it.id;
+        const pic = tab === 'avatar' ? avatarBadge(scene, 0, 0, cs * 0.66, it.id, 'copper') : avatarBadge(scene, 0, 0, cs * 0.66, dr.avatar, it.id);
+        const c = card(scene, cx, cy, cs, cs, pic, null, ok ? null : `🔒 ${it.lock}`, { sel, isz: cs * 0.66 });
+        b.add(c);
+        if (!ok) { const m = scene.add.graphics(); m.fillStyle(UI.ink, 0.55).fillRoundedRect(cx - cs * 0.33, cy - cs / 2 + (cs - 28 * D) * 0.48 - cs * 0.33, cs * 0.66, cs * 0.66, cs * 0.16); b.add(m); }
+        const z = scene.add.zone(cx, cy, cs, cs).setInteractive(); b.add(z);
+        z.on('pointerup', () => {
+          if (!ok) { const m = z.getWorldTransformMatrix(); sfx.bad(); tip(scene, m.tx, m.ty - cs / 2, it.hint); return; }
+          sfx.tap(); if (tab === 'avatar') dr.avatar = it.id; else dr.frame = it.id; reopen(tab);
+        });
+      });
+      y += Math.ceil(Math.max(AVATARS.length, FRAMES.length) / 3) * (cs + 12 * D) - 12 * D;   // iki sekmede pencere aynı boy kalsın
+      return y;
+    },
+  });
+  // maskeler pencere yerleştikten sonra
+  const syncAll = (o) => { if (o.syncMask) o.syncMask(); if (o.list) o.list.forEach(syncAll); };
+  syncAll(P);
+  if (!draft) scene.time.delayedCall(160, () => syncAll(P));
+  scene.popup = P;
+}
+
+// isim düzenleme: oyun tuvalinin üstüne gerçek bir <input> konur (en fazla 12 karakter)
+let INPUT = null;
+function removeInput() { const el = INPUT; INPUT = null; if (el && el.parentNode) el.remove(); }
+function editName(scene, zone, dr, done) {
+  removeInput();
+  const cv = scene.game.canvas.getBoundingClientRect(), m = zone.getWorldTransformMatrix(), sx = cv.width / scene.scale.width, sy = cv.height / scene.scale.height;
+  const el = document.createElement('input');
+  el.maxLength = 12; el.value = dr.name; el.setAttribute('aria-label', 'İsim');
+  Object.assign(el.style, { position: 'fixed', left: (cv.left + (m.tx - zone.width / 2) * sx) + 'px', top: (cv.top + (m.ty - zone.height / 2) * sy) + 'px', width: (zone.width * sx) + 'px', height: (zone.height * sy) + 'px', font: `700 ${Math.round(FS.l * sy)}px Fredoka, sans-serif`, color: '#3a2205', background: '#fffaf0', border: '3px solid #e0b450', borderRadius: '14px', padding: '0 12px', boxSizing: 'border-box', zIndex: '50', outline: 'none' });
+  document.body.appendChild(el); INPUT = el;
+  el.focus(); el.select();
+  let over = false;   // Enter + blur iki kez çağırmasın
+  const finish = () => { if (over) return; over = true; const v = el.value.trim().slice(0, 12); removeInput(); done(v || dr.name); };
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(); });
+  el.addEventListener('blur', finish);
+}

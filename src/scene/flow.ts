@@ -1,3 +1,4 @@
+import { avatarBadge } from './profile';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
@@ -556,7 +557,10 @@ export class FlowPart {
     let y = cTop + 14 * D;
     const inner = this.add.container(0, 0); card.add(inner);
     const t2 = this.add.text(0, y, big, { fontFamily: FONT, fontSize: Math.round(good ? 44 * D : 26 * D) + 'px', fontStyle: '700', color: good ? '#f2b234' : '#3a2205', stroke: good ? '#7a4a05' : undefined, strokeThickness: good ? 4 * D : 0 }).setOrigin(0.5, 0);
-    inner.add(t2); y += t2.height + 6 * D;
+    inner.add(t2);
+    let av = null;
+    if (good) { av = avatarBadge(this, -iw / 2 + 32 * D, y + t2.height / 2, 44 * D); inner.add(av); }   // küçük profil resmi (sade 3d)
+    y += t2.height + 6 * D;
     if (good) {   // 3. yıldızın altında görevin ikonu + değeri (başarısızsa gri)
       const tk = LEVELS[R.round].task, s = state.task || {};
       const val = tk.type === 'perfect' ? `${Math.min(s.perfect || 0, tk.n)}/${tk.n}` : tk.type === 'money' ? `${Math.min(s.earned || 0, tk.n)}/${tk.n}`
@@ -637,7 +641,7 @@ export class FlowPart {
         this.tweens.add({ targets: m1, alpha: 1, scale: { from: 1.5, to: 1 }, duration: 260, delay: 220 });
       } });
     }
-    card.setScale(0.85); this.tweens.add({ targets: card, scale: 1, duration: 160, ease: 'Back.out' });
+    card.setScale(0.85); this.tweens.add({ targets: card, scale: 1, duration: 160, ease: 'Back.out', onUpdate: () => av && av.syncMask(), onComplete: () => av && av.syncMask() });
     k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 150 });
     this.resultBox = k;
   }

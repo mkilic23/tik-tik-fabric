@@ -92,6 +92,7 @@ export function dailyFinish(META, stars, key = dayKey()) {
   let dot = false, day = 0, reward = null, got: any = [];
   if (d.last !== key) {
     d.streak = d.last === prevKey(key) ? (d.streak || 0) + 1 : 1;
+    d.maxStreak = Math.max(d.maxStreak || 0, d.streak);
     // 📅 takvim günü seriden ayrı: sadece oynanınca ilerler, gün kaçırınca sıfırlanmaz (GDD §14, FOMO yok)
     const c0 = calDay(d); d.cal = (c0 >= 7 ? 0 : c0) + 1;
     d.last = key; dot = true;

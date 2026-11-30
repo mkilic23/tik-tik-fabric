@@ -13,7 +13,8 @@ import { drawCosArt, drawPieces } from './cosui';
 import { drawWrench } from './wrench';
 import { C, D, FONT, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
 import { DialogPart } from './dialog';
-import { ICON, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
+import { ICON, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
+import { avatarBadge, openProfile, pencil } from './profile';
 import { alertCard, artClear, artNoLives, artScrap } from '../alert';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
@@ -94,6 +95,7 @@ export class Menu extends Phaser.Scene {
   }
 
   // ---------- alt çubuk ----------
+  // alt menü (sade 3c): seçili sekme 12D kalkık pirinç kutu, 48D ikon + etiket; diğerleri sadece 40D ikon (a0.85)
   drawBar() {
     const W = this.W, H = this.H, bh = this.barH, y0 = H - bh;
     const g = this.add.graphics().setDepth(200);
@@ -106,16 +108,16 @@ export class Menu extends Phaser.Scene {
       const cx = sw * (i + 0.5), on = i === sel;
       const ic = this.add.graphics().setDepth(202);
       if (on) {
-        // seçili sekme: yükseltilmiş pirinç kutu
-        const tw = sw * 1.08, th = bh * 1.15, tx = cx - tw / 2, ty = H - th;
-        g.fillStyle(PURPLE.tabDark, 1).fillRoundedRect(tx, ty + 4 * D, tw, th, { tl: 18 * D, tr: 18 * D, bl: 0, br: 0 });
-        g.fillStyle(PURPLE.tab, 1).fillRoundedRect(tx, ty, tw, th, { tl: 18 * D, tr: 18 * D, bl: 0, br: 0 });
-        g.fillStyle(0xffffff, 0.25).fillRoundedRect(tx + 8 * D, ty + 5 * D, tw - 16 * D, 6 * D, 3 * D);
-        this.drawTabIcon(ic, t.key, cx, ty + th * 0.4, th * 0.26, true);
-        this.add.text(cx, H - th * 0.17, t.label, { fontFamily: FONT, fontSize: Math.round(bh * 0.19) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5).setDepth(203);
+        const tw = sw - 4 * D, tx = cx - tw / 2, ty = y0 - 12 * D, th = bh + 12 * D, R = 18 * D;
+        g.fillStyle(UI.ink, 1).fillRoundedRect(tx - 3 * D, ty - 3 * D, tw + 6 * D, th + 3 * D, { tl: R + 3 * D, tr: R + 3 * D, bl: 0, br: 0 });
+        g.fillStyle(UI.brassLo, 1).fillRoundedRect(tx, ty, tw, th, { tl: R, tr: R, bl: 0, br: 0 });
+        g.fillStyle(UI.brass, 1).fillRoundedRect(tx, ty, tw, th - 4 * D, { tl: R, tr: R, bl: 0, br: 0 });
+        g.fillStyle(0xffffff, 0.3).fillRoundedRect(tx + 8 * D, ty + 5 * D, tw - 16 * D, 6 * D, 3 * D);
+        this.drawTabIcon(ic, t.key, cx, ty + 34 * D, 20 * D, true);
+        uiTxt(this, cx, ty + 68 * D, t.label, FS.s, UI.dark).setOrigin(0.5).setDepth(203);
       } else {
-        this.drawTabIcon(ic, t.key, cx, y0 + bh * 0.42, bh * 0.25, false);
-        this.add.text(cx, y0 + bh * 0.82, t.label, { fontFamily: FONT, fontSize: Math.round(bh * 0.15) + 'px', fontStyle: '700', color: '#b9a8e0' }).setOrigin(0.5).setDepth(203);
+        this.drawTabIcon(ic, t.key, cx, y0 + bh * 0.46, 17 * D, false);
+        ic.setAlpha(0.85);
       }
       const hit = this.add.rectangle(cx, y0 + bh / 2, sw, bh, 0, 0).setDepth(204).setInteractive();
       hit.on('pointerup', () => { if (t.key !== this.tab) { sfx.tap(); this.scene.restart({ tab: t.key }); } });
@@ -365,12 +367,13 @@ export class Menu extends Phaser.Scene {
     const n = this.curLevel(), L = LEVELS[n], A = AREAS[L.area];
     // gece gökyüzü ve atölye duvarı
     this.pageBg(A.sky, 0x2e2270);
-    // yerleşim alttan yukarı: alt bar ← 12D ← takvim şeridi ← 8D ← vardiya kartı ← 10D ← LEVEL ← 12D ← sahne (%85, yukarı yaslı)
-    const dH = Math.min(64 * D, H * 0.08), lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2;
-    const dcw = Math.min(W * 0.8, 340 * D), sbw = Math.min(40 * D, (dcw - 24 * D) / 7.3), sbh = sbw * 1.15;
-    const cardTop = H - this.barH - 12 * D - sbh - 8 * D - dH;
-    const bh2 = lh + 12 * D, by2 = cardTop - 10 * D - 14 * D - bh2 / 2, levelTop = by2 - bh2 / 2 - 8 * D, ly = by2 + 6 * D;
-    const SC = 0.85, oy = levelTop - 12 * D - H * 0.6 * SC, Y = (v) => oy + v * SC;
+    const barTop = this.topBar();
+    // yerleşim alttan yukarı: alt menü (seçili sekme 12D kalkık) ← 20D ← ana düğme 72D ← 18D ← sahne (üst bar ile düğme arasında ortalı)
+    const bh2 = 72 * D, lw = Math.min(W * 0.75, 320 * D), lx = W / 2;
+    const by2 = H - this.barH - 12 * D - 20 * D - bh2 / 2, levelTop = by2 - bh2 / 2 - 18 * D, ly = by2;
+    const top0 = H * 0.18 - 56 * D, sH = H * 0.6 - top0, avail = levelTop - barTop - 12 * D;
+    const SC = Math.min(1, avail / sH), sTop = barTop + 12 * D + Math.max(0, avail - sH * SC) * 0.3;
+    const oy = sTop - top0 * SC, Y = (v) => oy + v * SC;
     const wg = this.add.graphics();   // duvar ve zemin tam genişlikte, ölçeksiz (sahnenin altında)
     const sc = this.add.container(W * (1 - SC) / 2, oy).setScale(SC);
     const g = this.add.graphics(); sc.add(g);
@@ -403,146 +406,93 @@ export class Menu extends Phaser.Scene {
     for (let y = w0, r = 0; y < f0; y += 14 * D, r++) { wg.lineBetween(0, y, W, y); for (let x = (r % 2) * 17 * D; x < W; x += 34 * D) wg.lineBetween(x, y, x, Math.min(f0, y + 14 * D)); }
     wg.fillStyle(0x9a5428, 1).fillRect(0, f0, W, H - f0);
     wg.fillStyle(0xc0703a, 1).fillRect(0, f0, W, 8 * D);
-    // asılı fenerler (titrek ışık)
-    [0.14, 0.5, 0.86].forEach((fx, i) => {
-      const x = W * fx, y = wallTop - 4 * D + (i === 1 ? -10 * D : 0);
+    // tek asılı fener (statik, hale yok)
+    {
+      const x = W * 0.5, y = wallTop - 14 * D;
       g.lineStyle(2 * D, 0x9a7424, 1).lineBetween(x, y - 40 * D, x, y);
-      const glow = this.add.circle(x, y + 18 * D, 46 * D, A.glow, 0.18).setBlendMode('ADD'); sc.add(glow);
-      this.tweens.add({ targets: glow, alpha: { from: 0.12, to: 0.28 }, scale: { from: 0.92, to: 1.08 }, duration: 700 + i * 230, yoyo: true, repeat: -1 });
+      g.fillStyle(A.glow, 0.16).fillCircle(x, y + 18 * D, 40 * D);
       g.fillStyle(0x9a7424, 1).fillRect(x - 9 * D, y, 18 * D, 5 * D);
       g.fillStyle(A.glow, 1).fillRoundedRect(x - 8 * D, y + 5 * D, 16 * D, 24 * D, 5 * D);
       g.fillStyle(0xffffff, 0.5).fillRect(x - 3 * D, y + 9 * D, 3 * D, 14 * D);
       g.fillStyle(0x9a7424, 1).fillRect(x - 9 * D, y + 28 * D, 18 * D, 4 * D);
-    });
-    // Nuri Usta ve çalışan makineler
+    }
+    // Nuri Usta ve iki makine (statik)
     const s = Math.min(W * 0.24, H * 0.115);
     const og = this.add.graphics();
     drawOwner(og, W * 0.5, floorY - s * 1.25, s); sc.add(og);
-    this.tweens.add({ targets: og, y: -4 * D, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     const ms = Math.min(W * 0.2, 90 * D);
     // kısa ekranda (H < 760D) yandaki makineler gizlenir
     this.homeMachines = H / D < 760 ? [] : [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
-    const sparks = this.add.particles(0, 0, this.sparkTex(), { x: { min: 0, max: W }, y: f0, speedY: { min: -60 * D, max: -20 * D }, speedX: { min: -10 * D, max: 10 * D }, lifespan: 4000, scale: { start: 0.35 * D, end: 0 }, tint: [A.glow, 0xffffff], frequency: 280, blendMode: 'ADD' });
-    sparks.setDepth(5);
 
-    // üst çubuk: Nuri simgesi, yıldız, hurda, ayarlar
-    const tb = Math.min(58 * D, H * 0.075), ty = Math.max(14 * D, H * 0.02);
-    const tg = this.add.graphics().setDepth(20);
-    tg.fillStyle(0x1a1030, 1).fillRoundedRect(pad, ty + 3 * D, tb, tb, 14 * D);
-    tg.fillStyle(0x5b3fa0, 1).fillRoundedRect(pad, ty, tb, tb, 14 * D);
-    tg.lineStyle(3 * D, 0xb9a8e0, 1).strokeRoundedRect(pad, ty, tb, tb, 14 * D);
-    const av = this.add.graphics().setDepth(21);
-    drawOwner(av, pad + tb / 2, ty + tb * 0.5, tb * 0.62);
-    const am = this.make.graphics({ add: false } as any); am.fillStyle(0xffffff).fillRoundedRect(pad + 3 * D, ty + 3 * D, tb - 6 * D, tb - 6 * D, 11 * D);
-    av.setMask(am.createGeometryMask());
-    const pill = (x, w, icon, txt, col) => {
-      const ph = tb * 0.62, py = ty + tb / 2;
-      tg.fillStyle(0x1a1030, 1).fillRoundedRect(x, py - ph / 2 + 3 * D, w, ph, ph / 2);
-      tg.fillStyle(0xf6ecdb, 1).fillRoundedRect(x, py - ph / 2, w, ph, ph / 2);
-      tg.fillStyle(col, 1).fillCircle(x + ph / 2, py, ph * 0.56);
-      this.add.text(x + ph / 2, py, icon, { fontFamily: FONT, fontSize: Math.round(ph * 0.55) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(21);
-      return this.add.text(x + ph + (w - ph) / 2, py, txt, { fontFamily: FONT, fontSize: Math.round(ph * 0.5) + 'px', fontStyle: '700', color: '#3a2760' }).setOrigin(0.5).setDepth(21);
-    };
-    const gw = tb, gx = W - pad - gw;
-    const span = gx - (pad + tb) - 28 * D, wS = span * 0.3, wL = span * 0.42, wB = span * 0.28;
-    const x1 = pad + tb + 10 * D, x2 = x1 + wS + 4 * D, x3 = x2 + wL + 4 * D;
-    pill(x1, wS - 4 * D, '★', `${this.totalStars()}`, 0xe0a72a);
-    // can: kalp içinde sayı, yanında sonraki canın süresi (dolu ise "Dolu")
-    this.lifeTxt = pill(x2, wL - 4 * D, '', '', 0xf6ecdb);
-    this.lifeNum = this.add.text(x2 + tb * 0.31, ty + tb / 2, '', { fontFamily: FONT, fontSize: Math.round(tb * 0.3) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(22);
-    const hg = this.add.graphics().setDepth(21), hx = x2 + tb * 0.31, hy = ty + tb / 2, hr = tb * 0.17;
-    const heart = (c, r, dy) => { hg.fillStyle(c, 1).fillCircle(hx - r * 0.5, hy - r * 0.3 + dy, r * 0.56).fillCircle(hx + r * 0.5, hy - r * 0.3 + dy, r * 0.56).fillTriangle(hx - r * 1.03, hy - r * 0.12 + dy, hx + r * 1.03, hy - r * 0.12 + dy, hx, hy + r * 1.0 + dy); };
-    heart(0x8a2a22, hr * 1.55, 3 * D); heart(0xe0564a, hr * 1.55, 0);
-    hg.fillStyle(0xffffff, 0.35).fillCircle(hx - hr * 0.85, hy - hr * 0.75, hr * 0.28);
-    pill(x3, wB - 4 * D, '🔩', `${META.scrap}`, 0x6c7594);
-    this.updateLives();
-    // can tanıtımı: can harcanan ilk levele gelince el kalp göstergesini gösterir (bir kez)
-    if (n === LIFE.freeUntil && !META.lifeSeen && !TEST) {
-      const hand = this.add.text(x2 + wL * 0.45, ty + tb + 2 * D, '👆', { fontFamily: FONT, fontSize: Math.round(30 * D) + 'px' }).setOrigin(0.5, 0).setDepth(25);
+    // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
+    this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
+
+    // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
+    if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
+      const hand = this.add.text(this.heartPill.x, this.heartPill.y + 22 * D, '👆', { fontFamily: FONT, fontSize: Math.round(30 * D) + 'px' }).setOrigin(0.5, 0).setDepth(25);
       this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
-    tg.fillStyle(0x1a1030, 1).fillRoundedRect(gx, ty + 3 * D, gw, gw, 14 * D);
-    tg.fillStyle(0x5b3fa0, 1).fillRoundedRect(gx, ty, gw, gw, 14 * D);
-    this.drawGear(tg, gx + gw / 2, ty + gw / 2, gw * 0.3);
-    const gh = this.add.rectangle(gx + gw / 2, ty + gw / 2, gw, gw, 0, 0).setDepth(22).setInteractive();
-    gh.on('pointerup', () => this.openSettings());
 
-    // bölge çubuğu: bu bölgedeki yıldızlar
-    const by = ty + tb + 16 * D, bw = W - pad * 2, bH = Math.min(30 * D, H * 0.04);
-    const a0 = L.area * PER_AREA, got = META.stars.slice(a0, a0 + PER_AREA).reduce((x, y) => x + (y || 0), 0), max = PER_AREA * 3;
-    tg.fillStyle(0x1a1030, 1).fillRoundedRect(pad, by + 3 * D, bw, bH, bH / 2);
-    tg.fillStyle(0x3a2760, 1).fillRoundedRect(pad, by, bw, bH, bH / 2);
-    if (got) tg.fillStyle(0xe0a72a, 1).fillRoundedRect(pad, by, Math.max(bH, bw * got / max), bH, bH / 2);
-    tg.lineStyle(2.5 * D, 0xe0b450, 1).strokeRoundedRect(pad, by, bw, bH, bH / 2);
-    this.add.text(W / 2, by + bH / 2, `${A.name} · ★ ${got}/${max}`, { fontFamily: FONT, fontSize: Math.round(bH * 0.52) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#1a1030', strokeThickness: 3 * D }).setOrigin(0.5).setDepth(21);
-
-    // büyük LEVEL düğmesi
-    // altında 📅 Günlük Vardiya kartı ve seri noktaları için yer bırakılır
-    this.dailyCard(W / 2, cardTop + dH / 2, dH);
+    // ana düğme: birincil yeşil, iki satır (Level N / süre + hedef), nabız yok
     if (this.allDone()) {
-      const b = makeButton(this, lx, ly, lw, lh * 0.8, 'Hepsi bitti! ★', BTN_GO, () => this.play()); b.setDepth(30);
-      this.add.text(W / 2, ly - lh * 0.85, 'Festival fenerleri yanıyor! Yeni fabrikayla yıldızlarını artırabilirsin.', { fontFamily: FONT, fontSize: Math.round(lh * 0.2) + 'px', fontStyle: '700', color: '#ffe3a8', align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5).setDepth(30);
+      uiButton(this, lx, ly, lw, bh2, 'Hepsi bitti! ★', 'go', () => this.play()).setDepth(30);
     } else {
-      const boss = !!BOSS[n];
-      const bg2 = this.add.graphics().setDepth(30);
-      // süre ve hedef düğmenin içinde ikinci satır (Nuri'nin önünde yazı kalmasın)
-      bg2.fillStyle(0x1a1030, 0.9).fillRoundedRect(lx - lw / 2 - 8 * D, by2 - bh2 / 2 - 8 * D, lw + 16 * D, bh2 + 22 * D, lh * 0.42);
-      const btn = makeButton(this, lx, by2, lw, bh2, `LEVEL ${n + 1}`, { base: 0xe0564a, dark: 0x8a2a22, text: '#fff8ee' }, () => this.play());
-      btn.setDepth(31);
-      btn.label.setStroke('#5a1a14', 6 * D).setFontSize(Math.round(lh * 0.42)).setY(-bh2 * 0.12);
-      btn.add(this.add.text(0, bh2 * 0.27, `⏱ ${L.time} sn  ·  ${goalText(L)}`, { fontFamily: FONT, fontSize: Math.round(14 * D) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setAlpha(0.85));
-      this.tweens.add({ targets: btn, scale: { from: 1, to: 1.04 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      if (boss) {
-        const bb = this.add.graphics().setDepth(32);
-        const bx = lx, byy = ly + lh * 0.55, br = lh * 0.3;
-        bb.fillStyle(0x5b3fa0, 1).fillCircle(bx, byy, br * 1.15);
-        bb.fillStyle(0xe0564a, 1).fillCircle(bx, byy, br);
-        this.add.text(bx, byy, '☠', { fontFamily: FONT, fontSize: Math.round(br * 1.2) + 'px', color: '#ffffff' }).setOrigin(0.5).setDepth(33);
+      const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, 'go', () => this.play()).setDepth(31);
+      btn.label.setFontSize(Math.round(30 * D)).setY(-11 * D);
+      const sub = this.add.container(0, 18 * D).setAlpha(0.85), ci = uiIcon(this, 'clock', 16 * D);
+      const st = uiTxt(this, 0, 0, `${L.time} sn   ${goalText(L)}`, FS.s).setOrigin(0, 0.5), tw = 16 * D + 5 * D + st.width;
+      ci.setX(-tw / 2 + 8 * D); st.setX(-tw / 2 + 21 * D);
+      sub.add([ci, st]); btn.face.add(sub);
+      if (BOSS[n] || L.hard) {   // ☠ zor/boss: düğmenin sol üst köşesinde kırmızı rozet
+        const bb = this.add.graphics(), br = 18 * D, bx = -lw / 2 + 6 * D, byy = -bh2 / 2 + 4 * D;
+        bb.fillStyle(UI.ink, 1).fillCircle(bx, byy, br + 3 * D).fillStyle(UI.hard, 1).fillCircle(bx, byy, br);
+        const sk = uiIcon(this, 'skull', br * 1.3); sk.setPosition(bx, byy);
+        btn.face.add([bb, sk]);
       }
     }
   }
 
+  // ===================== ÜST BAR (sade 3a) =====================
+  // profil resmi + kalem rozeti, ★ / ❤ / 🔩 hapları (ikon 4D dışarı taşar), ⚙ 48D. Alt kenarın y'sini döndürür
+  topBar() {
+    const W = this.W, H = this.H, pad = this.pad, S = 56 * D, ty = Math.max(12 * D, H * 0.016), cy = ty + S / 2;
+    const av = avatarBadge(this, pad + S / 2, cy, S).setDepth(20);
+    av.syncMask();
+    pencil(this, pad + S - 3 * D, ty + S - 3 * D, 18 * D).setDepth(21);
+    const az = this.add.zone(pad + S / 2, cy, S + 10 * D, S + 10 * D).setInteractive().setDepth(22);
+    az.on('pointerup', () => { if (this.popup || this.alert) return; sfx.tap(); openProfile(this); });
+    const gd = 48 * D, gg = this.add.graphics(); drawGear(gg, 0, 0, gd * 0.3);
+    uiRoundBtn(this, W - pad - gd / 2, cy, gd, gg, () => { if (!this.popup) this.openSettings(); }).setDepth(20);
+    const gap = 14 * D, x0 = pad + S + gap, x1 = W - pad - gd - 10 * D, ph = 34 * D;
+    const ws = [0.28, 0.44, 0.28].map(f => (x1 - x0 - gap * 2) * f), o = { h: ph, big: true, size: Math.round(16 * D), alpha: 1 };
+    let x = x0;
+    const mk = (i, ic, v) => { const p = uiPill(this, x + ws[i] / 2, cy, ic, v, Object.assign({ w: ws[i] }, o)).setDepth(20); x += ws[i] + gap; return p; };
+    mk(0, 'star', this.totalStars());
+    const hp = mk(1, 'heart', '');
+    this.heartPill = hp; this.lifeTxt = hp.t;
+    this.lifeNum = uiTxt(this, hp.ic.x, 1 * D, '', 14 * D);
+    this.lifeNum.setOrigin(0.5); hp.add(this.lifeNum);
+    mk(2, 'scrap', META.scrap);
+    this.updateLives();
+    return ty + S;
+  }
+
   // ===================== 📅 GÜNLÜK VARDİYA =====================
-  // Atölye kartı: takvim yaprağı, başlık + gece yarısına kalan süre, durum rozeti; altında 7 seri noktası
-  dailyCard(cx, cy, h) {
-    const W = this.W, cw = Math.min(W * 0.8, 340 * D), x0 = cx - cw / 2, y0 = cy - h / 2, R = 18 * D;
-    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META);
-    const g = this.add.graphics().setDepth(30);
-    g.fillStyle(0x0b0f1c, 0.5).fillRoundedRect(x0, y0 + 4 * D, cw, h, R);
-    g.fillStyle(locked ? 0x4a4a58 : CYAN.deep, 1).fillRoundedRect(x0, y0, cw, h, R);
-    g.lineStyle(3 * D, locked ? 0x6a6a78 : CYAN.edge, 1).strokeRoundedRect(x0, y0, cw, h, R);
-    const cs = Math.min(40 * D, h * 0.66);
-    drawCalendar(this, x0 + 12 * D + cs * 0.45, cy, cs, new Date().getDate(), locked).setDepth(31);
-    const tx = x0 + 22 * D + cs;
-    this.add.text(tx, locked ? cy : cy - 9 * D, 'Günlük Vardiya', { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px', fontStyle: '700', color: locked ? '#b8b8c4' : '#ffffff' }).setOrigin(0, 0.5).setDepth(31);
-    this.dailyCd = null;
-    if (!locked) { this.dailyCd = this.add.text(tx, cy + 11 * D, '', { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#a8eef2' }).setOrigin(0, 0.5).setDepth(31); this.updateDailyCd(); }
-    const rx = x0 + cw - 12 * D;
-    if (locked) {   // kilitli: 🔒 ve "Lv 10" rozeti
-      this.add.text(rx - 44 * D, cy, '🔒', { fontFamily: FONT, fontSize: Math.round(20 * D) + 'px' }).setOrigin(0.5).setDepth(31);
-      const bw = 40 * D, bh = 22 * D, bg = this.add.graphics().setDepth(31);
-      bg.fillStyle(0x2a2a34, 1).fillRoundedRect(rx - bw, cy - bh / 2, bw, bh, bh / 2);
-      this.add.text(rx - bw / 2, cy, `Lv ${DAILY_UNLOCK}`, { fontFamily: FONT, fontSize: Math.round(12 * D) + 'px', fontStyle: '700', color: '#d0d0dc' }).setOrigin(0.5).setDepth(32);
-    } else if (info.played) {   // oynandı: bugünkü en iyi yıldızlar
-      for (let i = 0; i < 3; i++) this.add.text(rx - 12 * D - (2 - i) * 22 * D, cy, '★', { fontFamily: FONT, fontSize: Math.round(22 * D) + 'px', fontStyle: '700', color: i < info.best ? '#ffd84a' : '#3d6e72' }).setOrigin(0.5).setDepth(31);
-    } else {   // oynanmadı: kırmızı nokta + yeşil "Oyna ▶" hapı
-      const pw = 66 * D, ph = 28 * D, pg = this.add.graphics().setDepth(31);
-      pg.fillStyle(0x2e8a52, 1).fillRoundedRect(rx - pw, cy - ph / 2 + 3 * D, pw, ph, ph / 2);
-      pg.fillStyle(0x5fd38a, 1).fillRoundedRect(rx - pw, cy - ph / 2, pw, ph, ph / 2);
-      this.add.text(rx - pw / 2, cy, 'Oyna ▶', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#0d2a18' }).setOrigin(0.5).setDepth(32);
-      pg.fillStyle(0x8a1a14, 1).fillCircle(x0 + cw - 4 * D, y0 + 4 * D, 6 * D).fillStyle(0xe0564a, 1).fillCircle(x0 + cw - 4 * D, y0 + 4 * D, 5 * D);
-    }
-    if (!locked) {   // 📅 7 günlük takvim şeridi; dokununca büyük hali
-      const gap = 4 * D, bw = Math.min(40 * D, (cw - gap * 6) / 7.3), bh = bw * 1.15;
-      const strip = drawCalStrip(this, cx, y0 + h + 8 * D + bh / 2, info, bw, bh, gap).setDepth(31);
-      const sz = this.add.zone(cx, strip.y, strip.w, bh).setInteractive().setDepth(33);
-      sz.on('pointerup', () => { sfx.tap(); this.openCalendar(); });
-    }
-    const hit = this.add.zone(cx, cy, cw, h).setInteractive().setDepth(33);
-    hit.on('pointerup', () => {
-      if (locked) { sfx.bad(); this.tweens.add({ targets: g, x: 4 * D, duration: 50, yoyo: true, repeat: 2 }); return; }
+  // Atölye etkinlik ikonu (64D yuvarlak): takvim yaprağı + günün sayısı, altında geri sayım hapı, oynanmadıysa kırmızı nokta
+  dailyIcon(x, y) {
+    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META), d = 64 * D;
+    const cal = drawCalendar(this, 0, 0, d * 0.52, new Date().getDate(), locked);
+    uiRoundBtn(this, x, y, d, cal, () => {
+      if (locked) { sfx.bad(); uiTip(this, x, y + d / 2 + 26 * D, `Level ${DAILY_UNLOCK}'da açılır`); return; }
       sfx.tap(); this.openDaily();
-    });
+    }).setDepth(30);
+    this.dailyCd = null;
+    if (locked) uiPill(this, x, y + d / 2 + 10 * D, null, `🔒 Lv ${DAILY_UNLOCK}`, { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
+    else {
+      const p = uiPill(this, x, y + d / 2 + 10 * D, 'clock', '0:00', { h: 24 * D, size: FS.s, w: 74 * D, alpha: 1 }).setDepth(31);
+      this.dailyCd = p.t; this.updateDailyCd();
+      if (!info.played) { const g = this.add.graphics().setDepth(32); g.fillStyle(UI.ink, 1).fillCircle(x + d * 0.36, y - d * 0.36, 9 * D).fillStyle(0xe0564a, 1).fillCircle(x + d * 0.36, y - d * 0.36, 7 * D); }
+    }
   }
   // takvimin büyük hali: 4 + 3 kutu
   openCalendar() {
@@ -566,7 +516,7 @@ export class Menu extends Phaser.Scene {
   updateDailyCd() {
     if (!this.dailyCd || !this.dailyCd.scene) return;
     const m = Math.ceil(msToMidnight() / 60000);
-    this.dailyCd.setText(`⏱ ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+    this.dailyCd.setText(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
   }
   // vardiya penceresi: mini harita + olay rozeti, kit, ödül basamakları, can gitmez, Oyna
   openDaily() {
@@ -612,6 +562,14 @@ export class Menu extends Phaser.Scene {
       k.add([drawMachine(this, t, ks * 0.85).setPosition(x, ky), badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28, UI.ink)]);
     });
     y = ky + ks * 0.6 + 14 * D;
+    // 📅 7 günlük takvim şeridi (Atölye'den buraya taşındı); dokununca büyük hali
+    {
+      const gp = 4 * D, bw = Math.min(40 * D, (cw - 40 * D - gp * 6) / 7.3), bh = bw * 1.15;
+      const strip = drawCalStrip(this, cx, y + bh / 2, info, bw, bh, gp);
+      const sz = this.add.zone(cx, strip.y, strip.w, bh).setInteractive();
+      sz.on('pointerup', () => { sfx.tap(); this.openCalendar(); });
+      k.add([strip, sz]); y += bh + 16 * D;
+    }
     // ödül basamakları: ★1 🔩3 · ★2 🔩5 · ★3 🔩8 (alınanlar soluk)
     const sw = (cw - 40 * D) / 3;
     [1, 2, 3].forEach((n, i) => {
@@ -1346,9 +1304,13 @@ export class Menu extends Phaser.Scene {
     // toplam
     const th = Math.min(90 * D, H * 0.11);
     g.fillStyle(0xe0b450, 1).fillRoundedRect(pad, y, W - pad * 2, th, 20 * D);
-    this.add.text(W / 2, y + th * 0.36, `★ ${this.totalStars()} / ${NLEV * 3}`, { fontFamily: FONT, fontSize: Math.round(th * 0.34) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
+    // profil: resim + isim (sade 3d)
+    const AS = th - 20 * D, ax = pad + 10 * D + AS / 2, tx2 = (ax + AS / 2 + W - pad) / 2;
+    avatarBadge(this, ax, y + th / 2 - 2 * D, AS).syncMask();
+    uiTxt(this, tx2, y + th * 0.2, (META.profile && META.profile.name) || 'Usta', FS.s, UI.dark).setOrigin(0.5);
+    this.add.text(tx2, y + th * 0.52, `★ ${this.totalStars()} / ${NLEV * 3}`, { fontFamily: FONT, fontSize: Math.round(th * 0.3) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
     const passed = META.stars.filter(s => s > 0).length;
-    this.add.text(W / 2, y + th * 0.74, `${passed} level geçildi · ${META.scrap} 🔩 hurda`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '700', color: '#5a3a12' }).setOrigin(0.5);
+    this.add.text(tx2, y + th * 0.82, `${passed} level geçildi · ${META.scrap} 🔩 hurda`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '700', color: '#5a3a12' }).setOrigin(0.5);
     y += th + 18 * D;
     AREAS.forEach((A, a) => {
       const rh = Math.min(84 * D, H * 0.1);
