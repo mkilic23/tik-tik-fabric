@@ -7,8 +7,18 @@ import { LEVELS, NLEV } from './levels';
 export const DAILY = NLEV;                       // LEVELS[DAILY] = bugünün vardiyası (oynanırken kurulur)
 export const DAILY_UNLOCK = 10;                  // L10 (ilk patron) geçilince açılır
 const POOL = [10, 11, 12, 13, 14, 16, 17];       // L11-L18 (bulmaca ve Otomaton tanıtımı hariç)
-export const DAILY_SCRAP = [0, 3, 5, 8];         // ★ sayısına göre toplam hurda
-export const DAILY_CHEST = 10;                   // 7. gün sandığı
+// hurda ana ilerlemeyi desteklesin, önüne geçmesin: haftada en fazla 7x3 + 5 = 26 (bütün Atölye yükseltmeleri ~143)
+export const DAILY_SCRAP = [0, 1, 2, 3];         // ★ sayısına göre toplam hurda
+export const DAILY_CHEST = 5;                    // 7. gün sandığı
+// günün bükülmesi: tabana tek kural değişikliği (her gün tohumla biri). goal = hedef çarpanı (sabit, bot ölçümüne göre yuvarlak)
+export const TWISTS = {
+  gold:  { icon: '✨', name: 'Sık altın saat', goal: 1.06 },
+  steam: { icon: '💨', name: '1 buhar sızıntısı', goal: 0.96 },
+  tile:  { icon: '', name: 'Sabit kare', goal: 1 },
+  press: { icon: '+1', name: '+1 Pres, ısı +%10', goal: 1.08 },
+  rush:  { icon: '⏱', name: 'Süre ve hedef −%15', goal: 0.85 },
+};
+const TW_KEYS = Object.keys(TWISTS);
 const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
 export function dayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -19,6 +29,7 @@ export function msToMidnight(now = new Date()) { const t = new Date(now.getFullY
 function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 // bugünün levelini LEVELS[DAILY]'ye kurar
+export function twistIcon(L) { if (!L.twist) return ''; if (L.twist === 'tile') return ({ cool: '❄', hot: '🔥', main: '⚡' })[L.twistTile]; return TWISTS[L.twist].icon; }
 export function makeDaily(key = dayKey()) {
   if (LEVELS[DAILY] && LEVELS[DAILY].daily === key) return LEVELS[DAILY];
   const h = hash('vardiya' + key), base = POOL[h % POOL.length], flip = (h >>> 8) & 1;
@@ -30,6 +41,24 @@ export function makeDaily(key = dayKey()) {
     L.mask = m; L.tiles = t;
   }
   L.daily = key; L.base = base; L.boss = null; L.hard = false;
+  // günün bükülmesi
+  let tw = TW_KEYS[(h >>> 12) % TW_KEYS.length];
+  if (tw === 'press' && L.kit.press + L.kit.mint >= L.kit.crank * 2) tw = 'gold';   // her Krank 2 makine besler: yer yoksa altın saat
+  L.twist = tw;
+  if (tw === 'gold') L.gold = 18;
+  if (tw === 'steam') L.steam = Math.max(1, L.steam || 0);
+  if (tw === 'tile') {   // ortaya yakın, mevcut sabit karelere bitişik olmayan 1 kare
+    const types = ['cool', 'hot', 'main'], t = types[(h >>> 16) % 3];
+    const cx = (L.cols - 1) / 2, cy = (L.rows - 1) / 2, used = Object.keys(L.tiles || {}).map(Number);
+    const c = L.mask.map((b, i) => (b ? i : -1)).filter(i => i >= 0 && !used.some(u => Math.abs(u % 6 - i % 6) + Math.abs(Math.floor(u / 6) - Math.floor(i / 6)) <= 1))
+      .sort((a, b) => Math.hypot(a % 6 - cx, Math.floor(a / 6) - cy) - Math.hypot(b % 6 - cx, Math.floor(b / 6) - cy))[(h >>> 20) % 3];
+    if (c != null) { L.tiles = L.tiles || {}; L.tiles[c] = t; L.twistTile = t; } else L.twist = null;
+  }
+  if (tw === 'press') { L.kit.press += 1; L.heat = +(L.heat * 1.1).toFixed(3); }
+  if (tw === 'rush') L.time = Math.round(L.time * 0.85);
+  const gm = L.twist ? TWISTS[L.twist].goal : 1;
+  L.goal = Math.max(8, Math.round(L.goal * gm));
+  if (Array.isArray(L.order)) L.order = L.order.map(o => ({ res: o.res, n: Math.max(2, Math.round(o.n * gm)) }));
   LEVELS[DAILY] = L;
   return L;
 }
