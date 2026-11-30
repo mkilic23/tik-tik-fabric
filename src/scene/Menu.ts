@@ -5,7 +5,7 @@ import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
-import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon } from '../data/daily';
+import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { TILES } from '../data/machines';
 import { CYAN, drawCalendar, drawStreak } from './dailyui';
 import { C, D, FONT, THEMES, T } from '../theme';
@@ -604,33 +604,30 @@ export class Menu extends Phaser.Scene {
     let y = 0;   // içerik y0'a göre; sonda dikeyde ortalanır
     const rh = 56 * D, rw = cw * 0.84;
     const fs = Math.round(Math.min(cw * 0.05, 17 * D));
-    y = rh * 0.9 + 12 * D;
-    // mini harita (14D kareler): kapalı kareler koyu, sabit kareler kendi renginde
-    const q = 14 * D, gw = L.cols * q, gh = L.rows * q, mx = cx - gw / 2, my = y + 6 * D;
+    y = rh * 0.65 + 20 * D;   // başlık tabelasının altından 20D boşluk
+    // mini harita (20D kareler): kapalı kareler koyu, sabit kareler kendi renginde
+    const q = 20 * D, gw = L.cols * q, gh = L.rows * q, mx = cx - gw / 2, my = y + 6 * D;
     g.fillStyle(0x0b0f1c, 0.7).fillRoundedRect(mx - 6 * D, my - 6 * D, gw + 12 * D, gh + 12 * D, 8 * D);
     for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
       const i = r * 6 + c, x = mx + c * q, yy = my + r * q;
-      if (!L.mask[i]) { g.fillStyle(0x161024, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 2 * D); continue; }
+      if (!L.mask[i]) { g.fillStyle(0x161024, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 3 * D); continue; }
       const t = L.tiles && L.tiles[i];
-      g.fillStyle(t ? TILES[t].color : 0x3a4670, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 2 * D);
-    }
-    // olay rozeti: mini haritanın sağ üstünde
-    const ev = [L.order && '📋', L.race && '🏁', L.steam && '💨', L.gold && '✨'].filter(Boolean).join('');
-    // günün bükülmesi: haritanın sol üstünde altın çerçeveli tek ikon
-    const twi = twistIcon(L);
-    if (twi) {
-      const tt = this.add.text(mx - 6 * D, my - 6 * D, twi, { fontFamily: FONT, fontSize: Math.round(15 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
-      const r = Math.max(14 * D, tt.width / 2 + 7 * D), tgc = this.add.graphics();
-      tgc.fillStyle(0x9a7424, 1).fillCircle(tt.x, tt.y + 2 * D, r).fillStyle(0xffe9a0, 1).fillCircle(tt.x, tt.y, r).lineStyle(2.5 * D, 0xe0b450, 1).strokeCircle(tt.x, tt.y, r);
-      k.add([tgc, tt]);
-    }
-    if (ev) {
-      const et = this.add.text(mx + gw + 6 * D, my - 6 * D, ev, { fontFamily: FONT, fontSize: Math.round(16 * D) + 'px' }).setOrigin(0.5);
-      const eg = this.add.graphics(); eg.fillStyle(0xffffff, 1).fillRoundedRect(et.x - et.width / 2 - 6 * D, et.y - 13 * D, et.width + 12 * D, 26 * D, 13 * D);
-      eg.lineStyle(2 * D, CYAN.edge, 1).strokeRoundedRect(et.x - et.width / 2 - 6 * D, et.y - 13 * D, et.width + 12 * D, 26 * D, 13 * D);
-      k.add([eg, et]);
+      g.fillStyle(t ? TILES[t].color : 0x3a4670, 1).fillRoundedRect(x + 1 * D, yy + 1 * D, q - 2 * D, q - 2 * D, 3 * D);
     }
     y = my + gh + 18 * D;
+    // olaylar şeridi: solda günün bükülmesi (40D altın çerçeveli yuvarlak + tek kelime), sağında levelin olay ikonları
+    const twi = twistIcon(L), evs = [L.order && '📋', L.race && '🏁', L.steam && L.twist !== 'steam' && '💨', L.gold && L.twist !== 'gold' && '✨'].filter(Boolean);
+    const er = 20 * D, ew = 24 * D, gap2 = 10 * D, rowW = (twi ? er * 2 : 0) + (evs.length ? gap2 + evs.length * (ew + 6 * D) : 0);
+    let ex = cx - rowW / 2;
+    if (twi) {
+      const tx = ex + er, ty = y + er, tgc = this.add.graphics();
+      tgc.fillStyle(0x9a7424, 1).fillCircle(tx, ty + 3 * D, er).fillStyle(0xffe9a0, 1).fillCircle(tx, ty, er).lineStyle(3 * D, 0xe0b450, 1).strokeCircle(tx, ty, er);
+      const tt = this.add.text(tx, ty, twi, { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
+      const tn = this.add.text(tx, ty + er + 4 * D, twistWord(L), { fontFamily: FONT, fontSize: Math.round(11 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5, 0);
+      k.add([tgc, tt, tn]); ex += er * 2 + gap2;
+    }
+    evs.forEach(e => { k.add(this.add.text(ex + ew / 2, y + er, e as string, { fontFamily: FONT, fontSize: Math.round(ew * 0.85) + 'px' }).setOrigin(0.5)); ex += ew + 6 * D; });
+    y += er * 2 + (twi ? 30 * D : 8 * D);
     // kit: makine resimleri ve xN
     const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'].filter(t => L.kit[t]);
     const ks = Math.min((cw - 60 * D) / Math.max(4, kitKeys.length) * 0.8, 46 * D), ky = y + ks / 2;

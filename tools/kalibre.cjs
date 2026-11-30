@@ -4,7 +4,8 @@
 // Hedef sonsuz yapılır, ✦ sürenin %80'inde ve sonunda ölçülür. Çıktı: her satır bir JSON.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const modes = (process.argv[2] || 'saf,akilli').split(',');
-const levels = process.argv[3] ? process.argv[3].split(',').map(Number) : [...Array(30).keys()];
+// 'd10:press' = Günlük Vardiya, taban L11 + bükülme (LEVELS[30] olarak kurulur)
+const levels = process.argv[3] ? process.argv[3].split(',').map(x => (x[0] === 'd' ? x : Number(x))) : [...Array(30).keys()];
 const seeds = +(process.argv[4] || 3);
 (async () => {
   const b = await chromium.launch();
@@ -16,10 +17,11 @@ const seeds = +(process.argv[4] || 3);
   await p.goto('http://x/'); await p.waitForTimeout(2500);
   await p.evaluate(() => { const M = __g.META; M.seenIntro = true; M.tutorialDone = true; M.boilSeen = true; M.spreadSeen = true; M.infoSeen = { crank: 1, press: 1, mint: 1, fan: 1 }; M.goldSeen = true; M.taskSeen = { perfect: 1, money: 1, cool: 1, pressure: 1, maxRep: 1 }; });
   let first = true;
-  for (const n of levels) {
+  for (const n0 of levels) {
+    const tag = typeof n0 === 'string' ? n0 : null, n = tag ? 30 : n0;
     const agg = {};
     for (const mode of modes) for (let sd = 0; sd < seeds; sd++) {
-      await p.evaluate(([n, first]) => { __g.META.lives = 5; __g.META.infUntil = Date.now() + 1e9; __g.setupLevel(n); if (globalThis.NOFUSE) { const k = __g.state.kit; delete k.fuse; } __g.state.tutorialDone = true; __g.state.storyLines = []; if (first) __menu.scene.start('build'); else __scene.scene.restart(); }, [n, first]);
+      await p.evaluate(([n, first, tag]) => { __g.META.lives = 5; __g.META.infUntil = Date.now() + 1e9; if (tag) { const [b, t] = tag.slice(1).split(':'); const L = __g.dailyFor(+b, t === 'none' ? null : t); __g.RULES.goals[30] = L.goal; } __g.setupLevel(n); if (globalThis.NOFUSE) { const k = __g.state.kit; delete k.fuse; } __g.state.tutorialDone = true; __g.state.storyLines = []; if (first) __menu.scene.start('build'); else __scene.scene.restart(); }, [n, first, tag]);
       first = false;
       await p.waitForTimeout(700);
       const r = await p.evaluate(([n, mode, sd]) => {
@@ -80,7 +82,7 @@ const seeds = +(process.argv[4] || 3);
       a.s8.push(r.s8); a.s10.push(r.s10); a.boom += r.boom; a.est.push(r.est); a.maxP.push(r.maxP);
     }
     const med = x => { const y = [...x].sort((u, v) => u - v); return y[Math.floor((y.length - 1) / 2)]; };
-    const row = { L: n + 1 };
+    const row = { L: n + 1, tag, goal: await p.evaluate((n) => __g.RULES.goals[n], n) };
     for (const m in agg) { const a = agg[m]; row[m] = { s8: med(a.s8), s10: med(a.s10), min10: Math.min(...a.s10), boom: a.boom, est: med(a.est), maxP: med(a.maxP) }; }
     console.log(JSON.stringify(row));
   }

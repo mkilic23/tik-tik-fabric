@@ -7,8 +7,9 @@ import { LEVELS } from './data/levels';
 import { RULES } from './data/rules';
 import { Music } from './audio';
 
+import { dailyFor } from './data/daily';
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
-(window as any).__g = { state, META, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait };
+(window as any).__g = { state, META, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor };
 
 // ---------- başlat ----------
 function boot() {

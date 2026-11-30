@@ -30,9 +30,20 @@ function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(
 
 // bugünün levelini LEVELS[DAILY]'ye kurar
 export function twistIcon(L) { if (!L.twist) return ''; if (L.twist === 'tile') return ({ cool: '❄', hot: '🔥', main: '⚡' })[L.twistTile]; return TWISTS[L.twist].icon; }
+export function twistWord(L) { if (L.twist === 'tile') return ({ cool: 'Serin', hot: 'Sıcak', main: 'Ana hat' })[L.twistTile]; return ({ gold: 'Altın saat', steam: 'Buhar', press: '+1 Pres', rush: 'Acele' })[L.twist] || ''; }
 export function makeDaily(key = dayKey()) {
   if (LEVELS[DAILY] && LEVELS[DAILY].daily === key) return LEVELS[DAILY];
   const h = hash('vardiya' + key), base = POOL[h % POOL.length], flip = (h >>> 8) & 1;
+  let tw = TW_KEYS[(h >>> 12) % TW_KEYS.length];
+  const L = buildDaily(base, flip, tw, h);
+  L.daily = key;
+  LEVELS[DAILY] = L;
+  return L;
+}
+// kalibrasyon için: belli taban + bükülme (bot ölçümü)
+export function dailyFor(base, tw) { const L = buildDaily(base, 0, tw || null, 7 << 16); L.daily = 'kalibre'; LEVELS[DAILY] = L; return L; }
+export const DAILY_POOL = POOL;
+function buildDaily(base, flip, tw, h) {
   const B = LEVELS[base], L = JSON.parse(JSON.stringify(B));
   if (flip) {   // yatay ayna: kapalı kareler ve sabit kareler birlikte
     const m = new Array(36).fill(false), t = {};
@@ -40,9 +51,8 @@ export function makeDaily(key = dayKey()) {
     Object.keys(L.tiles || {}).forEach(k => { const i = +k; t[Math.floor(i / 6) * 6 + (L.cols - 1 - i % 6)] = L.tiles[k]; });
     L.mask = m; L.tiles = t;
   }
-  L.daily = key; L.base = base; L.boss = null; L.hard = false;
+  L.base = base; L.boss = null; L.hard = false;
   // günün bükülmesi
-  let tw = TW_KEYS[(h >>> 12) % TW_KEYS.length];
   if (tw === 'press' && L.kit.press + L.kit.mint >= L.kit.crank * 2) tw = 'gold';   // her Krank 2 makine besler: yer yoksa altın saat
   L.twist = tw;
   if (tw === 'gold') L.gold = 18;
@@ -59,7 +69,6 @@ export function makeDaily(key = dayKey()) {
   const gm = L.twist ? TWISTS[L.twist].goal : 1;
   L.goal = Math.max(8, Math.round(L.goal * gm));
   if (Array.isArray(L.order)) L.order = L.order.map(o => ({ res: o.res, n: Math.max(2, Math.round(o.n * gm)) }));
-  LEVELS[DAILY] = L;
   return L;
 }
 
