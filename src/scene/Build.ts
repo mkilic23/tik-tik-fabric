@@ -8,7 +8,7 @@ import { alertCard, artHeart, artRestart } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, drawTurtle, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
-import { C, COLS, D, FONT, PAL, ROWS, T, THEMES } from '../theme';
+import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
 import { PlacementPart } from './placement';
@@ -20,6 +20,8 @@ import { AutoPart } from './auto';
 import { FusePart } from './fuse';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
+import { drawHall } from './hallbg';
+import { icon as uiIcon, txt as uiTxt } from '../ui';
 import { ContPart } from './cont';
 import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel } from '../data/daily';
@@ -58,7 +60,7 @@ export class Build extends Phaser.Scene {
     const pad = 16 * D;
     this.pad = pad;
     const trayH = Math.min(H * 0.175, 140 * D);
-    const topH = Math.min(H * 0.18, 136 * D);
+    const topH = Math.min(H * 0.19, 146 * D);
     this.topH = topH;
     // ızgara: levelin şekline göre (en fazla 6x6); üstte bilgi kartına yer kalır, kareler çok büyümez
     const LV0 = LEVELS[state.round];
@@ -71,14 +73,10 @@ export class Build extends Phaser.Scene {
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
     this.gy = Math.round(gridTop + Math.max(0, availH - this.cell * this.grows));   // ızgara tepsinin hemen üstünde; boşluk üstte kalır
 
-    const bg = this.add.graphics();
-    const hard = LEVELS[state.round].hard, lt = state.theme === 'light';
-    const daily = LEVELS[state.round].daily;   // 📅 vardiya: gece vardiyası camgöbeği
-    const top = daily ? (lt ? 0xc8eef0 : CYAN.bgTop) : hard ? (lt ? 0xf0d0cc : 0x4a2030) : T.bgTop, bot = daily ? (lt ? 0xa8dde0 : CYAN.bgBot) : hard ? (lt ? 0xe0b0aa : 0x24101a) : T.bgBot;
-    this.bgTopC = top;
-    bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, W, H);
-    bg.lineStyle(1 * D, T.line, T.lineA);
-    for (let y = 0; y < H; y += 48 * D) bg.lineBetween(0, y, W, y);
+    // 🏭 açık tonlu fabrika salonu (bir kez RT'ye basılır); ızgara önde koyu ve net
+    const LVb = LEVELS[state.round];
+    const hall = drawHall(this, W, H, LVb.area, { hard: !!(LVb.hard || BOSS[state.round]), daily: !!LVb.daily, grid: { x: this.gx - 8 * D, y: this.gy - 8 * D, w: this.cell * this.gcols + 16 * D, h: this.cell * this.grows + 16 * D } });
+    this.bgTopC = hall.top;
 
     if (!this.textures.exists('spark')) {
       const t = this.make.graphics({ add: false } as any);
@@ -154,7 +152,7 @@ export class Build extends Phaser.Scene {
       const ring = this.add.graphics().setPosition(x, y).setDepth(4).setVisible(false);
       ring.lineStyle(3 * D, 0x5fd38a, 1).strokeCircle(0, 0, icon * 0.68);
       this.tweens.add({ targets: ring, scale: { from: 0.9, to: 1.12 }, alpha: { from: 1, to: 0.3 }, duration: 600, yoyo: true, repeat: -1 });
-      const cnt = badge(this, x + icon * 0.5, y - icon * 0.42, '', Math.min(W * 0.04, 16 * D)).setDepth(5);
+      const cnt = badge(this, x + icon * 0.5, y - icon * 0.42, '', Math.min(W * 0.04, 16 * D), UI.ink).setDepth(5);
       return { type, x, y, r: slotW / 2, vis, name, recipe, ring, cnt };
     });
 
@@ -290,16 +288,18 @@ export class Build extends Phaser.Scene {
       .map(([x, y]) => new Phaser.Math.Vector2(x, y));
   }
   buildHud() {
-    // üst çubuk: 3 hap (level, süre, 💎) + hedef çubuğu; sağda kazan (sadece dolum ve sayı)
-    const W = this.W, pad = this.pad, topH = this.topH;
+    // üst HUD (sade v2): [⚙] [Lv kalkanı]  ( SÜRE 92D )  [kazan]  /  [✦ hedef çubuğu ........ 🏁] [💎]
+    const W = this.W, pad = this.pad, topH = this.topH, LV = LEVELS[state.round];
     const fs = Math.round(Math.min(W * 0.042, 17 * D));
-    const fw = Math.min(W * 0.2, 84 * D), fh = topH * 0.72;
-    const fx = W - pad - fw, fy = topH * 0.2;
+    const tD = Math.min(92 * D, topH * 0.63), row1 = 8 * D + tD / 2;
+    // kazan (sağ): yükseklik sayaçla dengeli
+    const fh = tD, fw = Math.min(W * 0.2, fh * 0.92);
+    const fx = W - pad - fw, fy = row1 - fh / 2;
     this.fac = { x: fx, y: fy, w: fw, h: fh };
     const pts = this.factoryPts(fx, fy, fw, fh);
     const back = this.add.graphics();
     back.fillStyle(0x000000, 0.3).fillPoints(pts.map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
-    back.fillStyle(T.barBg, 1).fillPoints(pts, true);
+    back.fillStyle(UI.ink, 1).fillPoints(pts, true);
     this.facFill = this.add.graphics();
     const maskG = this.make.graphics({ add: false } as any);
     maskG.fillStyle(0xffffff, 1).fillPoints(pts, true);
@@ -310,11 +310,10 @@ export class Build extends Phaser.Scene {
     line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
     this.pMark = this.add.graphics().setDepth(2);
-    this.pLine = this.add.graphics().setDepth(2).setMask(fmask);   // hedef çizgisi kazanın içinde kalır
+    this.pLine = this.add.graphics().setDepth(2).setMask(fmask);
     this.pText = this.add.text(fx + fw / 2, fy + fh * 0.8, '', { fontFamily: FONT, fontSize: Math.round(fs * 1.05) + 'px', fontStyle: '700', color: '#f6ecdb', stroke: '#0b0f1c', strokeThickness: 5 * D }).setOrigin(0.5).setDepth(3);
     roundBg(this, this.pText, 0x0b0f1c, 0.7, 6 * D, 2 * D);
-    // basınç görevi: kazanın sol kenarında sınır yüksekliğinde küçük kırmızı çentik
-    const tk = LEVELS[state.round].task;
+    const tk = LV.task;
     if (tk.type === 'pressure') {
       const ny = this.facLevel(tk.n / 100);
       this.add.graphics().setDepth(3).fillStyle(0x0b0f1c, 0.8).fillTriangle(fx - 10 * D, ny - 6 * D, fx - 10 * D, ny + 6 * D, fx + 1 * D, ny)
@@ -322,82 +321,103 @@ export class Build extends Phaser.Scene {
     }
     this.chimney = { x: fx + fw * 0.145, y: fy };
 
-    const L = fx - 12 * D - pad;
-    const row1 = topH * 0.3, row2 = topH * 0.74, ph = Math.max(28 * D, fs * 1.7);
-    const pills = this.add.graphics();
-    const pill = (x, w) => {
-      pills.fillStyle(0x000000, 0.25).fillRoundedRect(x, row1 - ph / 2 + 3 * D, w, ph, ph / 2);
-      pills.fillStyle(T.barBg, 1).fillRoundedRect(x, row1 - ph / 2, w, ph, ph / 2);
-      pills.lineStyle(2 * D, T.barLine, 1).strokeRoundedRect(x, row1 - ph / 2, w, ph, ph / 2);
-    };
-    // ayarlar düğmesi (ana ekrandakiyle aynı çark): oyunu durdurur, ses/titreşim/müzik + Ana menü
-    const mb = this.add.container(pad + ph / 2, row1).setSize(ph, ph).setInteractive();
-    const mg = this.add.graphics(), rr = ph * 0.3;
-    mg.fillStyle(0x1a1030, 1).fillRoundedRect(-ph / 2, -ph / 2 + 3 * D, ph, ph, rr);
-    mg.fillStyle(0x5b3fa0, 1).fillRoundedRect(-ph / 2, -ph / 2, ph, ph, rr);
-    drawGear(mg, 0, 0, ph * 0.3);
+    // ⚙ ayarlar: 44D yuvarlak, sol üst
+    const gb = 44 * D, mb = this.add.container(pad + gb / 2, 8 * D + gb / 2).setSize(gb, gb).setInteractive();
+    const mg = this.add.graphics();
+    mg.fillStyle(UI.ink, 1).fillCircle(0, 3 * D, gb / 2).fillStyle(UI.panel, 1).fillCircle(0, 0, gb / 2);
+    mg.lineStyle(2 * D, UI.brass, 1).strokeCircle(0, 0, gb / 2);
+    drawGear(mg, 0, 0, gb * 0.28);
     mb.add(mg);
     mb.on('pointerdown', () => mb.setScale(0.92));
     mb.on('pointerout', () => mb.setScale(1));
     mb.on('pointerup', () => { mb.setScale(1); if (!this.dialog && !this.mg && !this.pickMod && !this.resultBox && !this.choice) this.openGameSettings(); });
     this.mapBtn = mb;
-    const x1 = pad + ph + 6 * D, rest = L - ph - 6 * D, gap = 6 * D;
-    const w1 = rest * 0.3, w2 = rest * 0.38, w3 = rest - w1 - w2 - gap * 2;
-    pill(x1, w1); pill(x1 + w1 + gap, w2); pill(x1 + w1 + w2 + gap * 2, w3);
-    const tx = (x, w, size, col) => this.add.text(x + w / 2, row1, '', { fontFamily: FONT, fontSize: size + 'px', fontStyle: '700', color: col }).setOrigin(0.5);
-    this.roundText = tx(x1, w1, Math.round(fs * 0.85), T.hud);
-    if (SET.easy) {   // 🐢 Kolay mod açık: Lv hapının sol üstünde rozet
-      const tg = this.add.graphics().setDepth(12); tg.fillStyle(0x0b0f1c, 0.85).fillCircle(x1 + 2 * D, row1 - 12 * D, 12 * D);
-      drawTurtle(tg, x1 + 2 * D, row1 - 12 * D, 18 * D);
+    // Lv kalkanı 56x64D: pirinç kenar, üstte küçük "Lv", altta sayı; zor levelde kırmızı + kafatası; vardiyada camgöbeği + gün
+    const hard = !!(BOSS[state.round] || LV.hard), daily = !!LV.daily;
+    const sw = 56 * D, sh = 64 * D, sx = pad + gb + 8 * D + sw / 2, sy = row1 + 4 * D;
+    const shield = (gg, c, dy = 0) => gg.fillStyle(c, 1).fillPoints([[-sw / 2, -sh / 2], [sw / 2, -sh / 2], [sw / 2, sh * 0.12], [0, sh / 2], [-sw / 2, sh * 0.12]].map(([x, y]) => new Phaser.Math.Vector2(sx + x, sy + y + dy)), true);
+    const sg = this.add.graphics();
+    shield(sg, UI.ink, 3 * D); shield(sg, UI.brass);
+    sg.fillStyle(hard ? UI.hard : daily ? UI.daily : UI.panel, 1).fillPoints([[-sw / 2 + 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, sh * 0.1], [0, sh / 2 - 5 * D], [-sw / 2 + 4 * D, sh * 0.1]].map(([x, y]) => new Phaser.Math.Vector2(sx + x, sy + y)), true);
+    if (hard) { const sk = uiIcon(this, 'skull', 16 * D); sk.setPosition(sx, sy - sh * 0.24); }
+    else uiTxt(this, sx, sy - sh * 0.24, daily ? dayLabel().split(' ')[1] : 'Lv', 12 * D).setOrigin(0.5);
+    this.roundText = uiTxt(this, sx, sy + 2 * D, daily ? dayLabel().split(' ')[0] : String(state.round + 1), 24 * D).setOrigin(0.5);
+    if (SET.easy) {   // 🐢 Kolay mod: kalkanın sol üstünde rozet
+      const tg = this.add.graphics().setDepth(12); tg.fillStyle(0x0b0f1c, 0.85).fillCircle(sx - sw / 2, sy - sh / 2, 12 * D);
+      drawTurtle(tg, sx - sw / 2, sy - sh / 2, 18 * D);
     }
-    if (LEVELS[state.round].daily) {   // 📅 Lv yerine takvim + tarih
-      const cs = Math.round(fs * 1.05);
-      this.add.existing(drawCalendar(this, x1 + 6 * D + cs * 0.45, row1, cs, null));
-      this.roundText.setX(x1 + w1 / 2 + cs * 0.45);
-    }
-    this.timeText = tx(x1 + w1 + gap, w2, Math.round(fs * 1.15), T.hud);
-    this.moneyText = tx(x1 + w1 + w2 + gap * 2, w3, Math.round(fs * 0.9), T.money);
+    // ⏱ süre sayacı: üst orta 92D daire, kalan süreye göre azalan renkli halka
+    const tcx = (sx + sw / 2 + fx) / 2;
+    this.tRing = { x: tcx, y: row1, r: tD / 2 };
+    const tb = this.add.graphics();
+    tb.fillStyle(0x000000, 0.3).fillCircle(tcx, row1 + 4 * D, tD / 2);
+    tb.fillStyle(UI.ink, 1).fillCircle(tcx, row1, tD / 2);
+    tb.fillStyle(0xffffff, 0.08).fillEllipse(tcx, row1 - tD * 0.22, tD * 0.6, tD * 0.22);
+    this.tArc = this.add.graphics();
+    this.timeText = uiTxt(this, tcx, row1 - 4 * D, '', 34 * D).setOrigin(0.5).setDepth(2);
+    const ci = uiIcon(this, 'clock', 16 * D); ci.setPosition(tcx, row1 + tD * 0.27).setDepth(2);
+    this.lastSec = null;
     this.energyText = this.add.text(0, 0, '').setVisible(false);
 
-    const barH = Math.max(20 * D, fs * 1.4);
-    this.bar = { x: pad, y: row2 - barH / 2, w: L, h: barH };
+    // hedef çubuğu (ikinci satır, tam genişlik) + 💎 hapı
+    const row2 = 8 * D + tD + 10 * D + 14 * D, barH = 28 * D;
+    this.moneyText = uiTxt(this, 0, row2, '', FS.l).setOrigin(0.5).setDepth(2);
+    const mw = 78 * D, mx = W - pad - mw;
+    const mp = this.add.graphics();
+    mp.fillStyle(UI.ink, 0.9).fillRoundedRect(mx, row2 - 16 * D, mw, 32 * D, 16 * D);
+    this.moneyText.setX(mx + mw / 2);
+    const bx = pad + 18 * D, bw = mx - 8 * D - bx - 18 * D;
+    this.bar = { x: bx, y: row2 - barH / 2, w: bw, h: barH };
     this.barG = this.add.graphics();
-    this.sparkText = this.add.text(pad + L / 2, row2, '', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#1a1405' }).setOrigin(0.5);
+    this.barIcon = uiTxt(this, pad + 12 * D, row2, '✦', 26 * D, '#ffd84a', { stroke: '#7a4a05', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(2);
+    this.add.text(bx + bw + 4 * D, row2, '🏁', { fontFamily: FONT, fontSize: Math.round(18 * D) + 'px' }).setOrigin(0.5).setDepth(2);
+    this.sparkText = uiTxt(this, bx + bw / 2, row2, '', FS.l).setOrigin(0.5).setDepth(2);
     this.lastRes = {};
   }
-
+  // ⏱ halka: >%50 yeşil, %20-50 sarı, <%20 kırmızı; kurulumda tam dolu
+  drawTimeRing() {
+    const R = this.tRing; if (!R) return;
+    const tot = levelTime(), f = state.phase === 'build' ? 1 : Phaser.Math.Clamp(state.time / tot, 0, 1);
+    const col = f > 0.5 ? UI.go : f > 0.2 ? UI.alt : UI.danger, g = this.tArc;
+    g.clear();
+    g.lineStyle(8 * D, 0x000000, 0.35).strokeCircle(R.x, R.y, R.r - 5 * D);
+    if (f > 0) g.lineStyle(8 * D, col, 1).beginPath().arc(R.x, R.y, R.r - 5 * D, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f, false).strokePath();
+  }
   updateHud(force) {
     const r = state.res, goal = RULES.goals[state.round];
-    if (LEVELS[state.round].daily) this.roundText.setText(dayLabel());
-    else this.roundText.setText(`${BOSS[state.round] || LEVELS[state.round].hard ? '☠ ' : ''}Lv ${state.round + 1}`)
-      .setColor(BOSS[state.round] || LEVELS[state.round].hard ? (state.theme === 'light' ? '#c0392b' : '#ff8a7c') : T.hud);
     const LV = LEVELS[state.round], o = state.phase === 'build' && LV.order ? { step: 0, base: 0 } : state.ord;   // kurulumda siparişin ilk adımı
     const ordStep = LV.order && o && o.step < LV.order.length ? LV.order[o.step] : null;
     const got = state.phase === 'build' ? 0 : this.orderGot();
     const b = this.bar, g = this.barG, f = ordStep ? Math.min(1, got / ordStep.n) : this.goalFrac();
     g.clear();
-    g.fillStyle(T.barBg, 1).fillRoundedRect(b.x, b.y, b.w, b.h, b.h / 2);
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(b.x, b.y + 3 * D, b.w, b.h, b.h / 2);
+    g.fillStyle(UI.ink, 1).fillRoundedRect(b.x, b.y, b.w, b.h, b.h / 2);
     if (f > 0) {
       g.fillStyle(f >= 1 ? 0x5fd38a : 0xe0a72a, 1).fillRoundedRect(b.x, b.y, Math.max(b.h, b.w * f), b.h, b.h / 2);
       g.fillStyle(0xffffff, 0.25).fillRoundedRect(b.x + b.h * 0.3, b.y + b.h * 0.15, Math.max(0, b.w * f - b.h * 0.6), b.h * 0.22, b.h * 0.1);
     }
-    g.lineStyle(2 * D, T.barLine, 1).strokeRoundedRect(b.x, b.y, b.w, b.h, b.h / 2);
-    // 🏁 Rıza'nın çubuğu: ana çubuğun altında ince kırmızı
+    g.lineStyle(2 * D, UI.brass, 1).strokeRoundedRect(b.x, b.y, b.w, b.h, b.h / 2);
+    // 🏁 Rıza'nın çubuğu: ana çubuğun hemen altında 6D kırmızı
     if (LV.race && state.rival != null) {
-      const rf = Math.min(1, state.rival / goal), ry = b.y + b.h + 3 * D, rh = 7 * D;
+      const rf = Math.min(1, state.rival / goal), ry = b.y + b.h + 3 * D, rh = 6 * D;
       g.fillStyle(T.barBg, 1).fillRoundedRect(b.x, ry, b.w, rh, rh / 2);
       if (rf > 0) g.fillStyle(0xe0564a, 1).fillRoundedRect(b.x, ry, Math.max(rh, b.w * rf), rh, rh / 2);
       g.fillStyle(0xffffff, 1).fillTriangle(b.x + b.w * rf, b.y + b.h - 1 * D, b.x + b.w * rf - 4 * D, ry + rh + 5 * D, b.x + b.w * rf + 4 * D, ry + rh + 5 * D);
     }
-    const label = ordStep ? `📋 ${o.step + 1}/${LV.order.length}: ${RES_SYM[ordStep.res]} ${Math.min(got, ordStep.n)} / ${ordStep.n}`
-      : LV.order ? `📋 Sipariş tamam ✓` : `✦ ${r.spark} / ${goal}`;
-    this.sparkText.setText((LV.race && state.rival != null ? '🏁 ' : '') + label).setColor(f > 0.45 ? '#1a1405' : T.barText);
+    // çubuğun içinde sadece sayı; siparişte adım (1/3) + adımın ikonu solda
+    const label = ordStep ? `${o.step + 1}/${LV.order.length}   ${Math.min(got, ordStep.n)} / ${ordStep.n}` : LV.order ? '✓' : `${r.spark} / ${goal}`;
+    this.sparkText.setText(label);
+    if (this.barIcon) this.barIcon.setText(ordStep ? RES_SYM[ordStep.res] : '✦');
     this.energyText.setText(`⚡ ${r.energy}`);
     this.moneyText.setText(`💎 ${r.money}`);
+    this.drawTimeRing();
     if (this.ventBtn) this.updateVent();
     if (this.wrB) this.updateWrench();
     const t = Math.ceil(state.time);
-    this.timeText.setText(`⏱ ${t}`).setColor(state.phase === 'run' && t <= 10 ? (state.theme === 'light' ? '#c0392b' : '#ff7a6b') : T.hud);
+    this.timeText.setText(String(state.phase === 'build' ? levelTime() : t));
+    // son 10 sn: sayı her saniyede bir kez 1.15→1 (tek seferlik)
+    if (state.phase === 'run' && t <= 10 && t !== this.lastSec && this.lastSec != null) { this.timeText.setScale(1.15); this.tweens.add({ targets: this.timeText, scale: 1, duration: 200 }); }
+    this.lastSec = t;
     // fabrika dolumu
     const fa = this.fac, pf = Math.min(1, state.pressure / 100), fg = this.facFill;
     fg.clear();
@@ -676,7 +696,7 @@ export class Build extends Phaser.Scene {
     g.clear();
     if (this.tileK) { this.tileK.destroy(); this.tileK = null; }
     const wx = this.gx - 8 * D, wy = this.gy - 8 * D, ww = s * this.gcols + 16 * D, wh = s * this.grows + 16 * D;
-    g.fillStyle(T.frame, 1).fillRoundedRect(wx - T.frameW * D, wy - T.frameW * D, ww + T.frameW * 2 * D, wh + T.frameW * 2 * D, 18 * D);
+    g.fillStyle(T.frame, 1).fillRoundedRect(wx - 6 * D, wy - 6 * D, ww + 12 * D, wh + 12 * D, 20 * D);   // bakır çerçeve 6D
     g.fillStyle(T.well, 1).fillRoundedRect(wx, wy, ww, wh, 15 * D);
     for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const x = this.gx + c * s + gap, y = this.gy + r * s + gap, w = s - gap * 2;

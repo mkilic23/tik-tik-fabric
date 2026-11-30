@@ -254,7 +254,7 @@ export class Menu extends Phaser.Scene {
             if (t === 'ring') m.lineStyle(ks * 0.14, 0x9a7424, 1).strokeCircle(0, 2 * D, ks * 0.3).lineStyle(ks * 0.12, 0xe0b450, 1).strokeCircle(0, 0, ks * 0.3);
             else { m.fillStyle(0x5a6680, 1).fillRoundedRect(-ks * 0.34, -ks * 0.22 + 3 * D, ks * 0.68, ks * 0.44, ks * 0.08); m.fillStyle(0x9fb0c8, 1).fillRoundedRect(-ks * 0.34, -ks * 0.22, ks * 0.68, ks * 0.44, ks * 0.08); }
           } else m = drawMachine(this, t, ks * 0.9).setPosition(x, yy);
-          b.add([m, uiPill(this, x + ks * 0.42, yy - ks * 0.38, null, 'x' + L.kit[t], { h: 22 * D, size: FS.s, fill: UI.danger, alpha: 1 })]);
+          b.add([m, uiPill(this, x + ks * 0.42, yy - ks * 0.38, null, 'x' + L.kit[t], { h: 22 * D, size: FS.s, fill: UI.ink, alpha: 1 })]);
           const z = this.add.zone(x, yy, ks, ks).setInteractive(); b.add(z);
           z.on('pointerup', () => { const mm = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, mm.tx, mm.ty - ks / 2, (MACHINES[t] && MACHINES[t].name) || (t === 'ring' ? 'Halka' : 'Plaka')); });
         });
@@ -609,7 +609,7 @@ export class Menu extends Phaser.Scene {
     const ks = Math.min((cw - 60 * D) / Math.max(4, kitKeys.length) * 0.8, 46 * D), ky = y + ks / 2;
     kitKeys.forEach((t, i) => {
       const x = cx + (i - (kitKeys.length - 1) / 2) * ks * 1.3;
-      k.add([drawMachine(this, t, ks * 0.85).setPosition(x, ky), badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28)]);
+      k.add([drawMachine(this, t, ks * 0.85).setPosition(x, ky), badge(this, x + ks * 0.42, ky - ks * 0.38, 'x' + L.kit[t], ks * 0.28, UI.ink)]);
     });
     y = ky + ks * 0.6 + 14 * D;
     // ödül basamakları: ★1 🔩3 · ★2 🔩5 · ★3 🔩8 (alınanlar soluk)
