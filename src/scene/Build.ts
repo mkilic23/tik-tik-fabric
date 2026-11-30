@@ -21,7 +21,7 @@ import { FusePart } from './fuse';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
 import { drawHall } from './hallbg';
-import { icon as uiIcon, txt as uiTxt } from '../ui';
+import { button as uiButton, icon as uiIcon, roundBtn as uiRoundBtn, txt as uiTxt } from '../ui';
 import { ContPart } from './cont';
 import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel } from '../data/daily';
@@ -43,7 +43,7 @@ export class Build extends Phaser.Scene {
       state.boostPick = null;
       saveRun();
     }
-    this.contH = null; this.contT = 0;
+    this.contH = null; this.contT = 0; this.ventPk = null;
     this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
@@ -107,10 +107,17 @@ export class Build extends Phaser.Scene {
     // alt tepsi
     const trayY = H - trayH;
     this.trayTop = trayY;
-    const tray = this.add.graphics();
-    tray.fillStyle(T.panel, 1).fillRect(0, trayY, W, trayH);
-    tray.fillStyle(T.panelHi, 1).fillRect(0, trayY, W, 2 * D);
+    // 🪵 tezgâh: bölgenin koyu tonu, üstte 6D pirinç şerit + 2D açık çizgi, çok hafif ahşap/metal doku
+    const tray = this.add.graphics(), LT = LEVELS[state.round];
+    const benchC = LT.daily ? 0x1f4a4a : (LT.hard || BOSS[state.round]) ? 0x4a1a24 : [0x5a3a28, 0x3a4a60, 0x4a3466][LT.area] || 0x5a3a28;
     tray.fillStyle(0x000000, 0.25).fillRect(0, trayY - 6 * D, W, 6 * D);
+    tray.fillStyle(benchC, 1).fillRect(0, trayY, W, trayH);
+    tray.lineStyle(1.5 * D, 0xffffff, 0.06);
+    if (LT.area === 1 && !LT.daily) for (let x = 0; x < W; x += 72 * D) { tray.strokeRect(x + 4 * D, trayY + 12 * D, 64 * D, trayH - 16 * D); }
+    else for (let y = trayY + 14 * D, i = 0; y < H; y += 9 * D, i++) tray.lineBetween(0, y + (i % 3) * D, W, y - (i % 2) * D);
+    tray.fillStyle(UI.brass, 1).fillRect(0, trayY, W, 6 * D);
+    tray.fillStyle(UI.brassLo, 1).fillRect(0, trayY + 4 * D, W, 2 * D);
+    tray.fillStyle(0xffffff, 0.25).fillRect(0, trayY + 6 * D, W, 2 * D);
 
     const rowH = Math.min(trayH * 0.3, 48 * D);
     this.slotTop = trayY + rowH + 6 * D;
@@ -123,20 +130,16 @@ export class Build extends Phaser.Scene {
     this.modRow = { x: pad, y: trayY + rowH / 2 + 4 * D, h: rowH * 0.72 };
     this.modChips = null;
     const bw = Math.min(W * 0.38, 170 * D), bh = rowH * 0.82;
-    this.goBtn = makeButton(this, SET.left ? pad + bw / 2 : W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', BTN_GO, () => this.startRound());
+    this.goBtn = uiButton(this, SET.left ? pad + bw / 2 : W - pad - bw / 2, trayY + rowH / 2 + 4 * D, bw, bh, '▶  Başlat', 'go', () => this.startRound());
     this.goBh = bh; this.dragB = null; this.bondG = null; this.est = null; this.helpBtn = null; this.helpK = null; this.bi = null;
     this.makeEstBar();
 
     // ❄ Soğut: koşu sırasında Başlat'ın yerinde, güçlendirici düğmesi + fiyat rozeti
-    const vb = bh * 1.25;
-    this.ventBtn = makeButton(this, SET.left ? pad + vb * 0.75 : W - pad - vb * 0.75, trayY + rowH / 2 + 4 * D, vb * 1.5, bh, '❄', { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.vent());
-    this.ventBtn.label.setFontSize(Math.round(bh * 0.6));
-    this.ventPrice = badge(this, vb * 0.62, -bh * 0.42, '', bh * 0.3, 0x2e8a52);
-    this.ventBtn.add(this.ventPrice); this.ventPx = vb * 0.62;
+    // ❄ ve 🔧: aynı boyda 56D yuvarlak Kart-düğme, sağ üstte sayı/fiyat hapı
+    const rb = 56 * D;
+    this.ventBtn = uiRoundBtn(this, SET.left ? pad + rb / 2 + 4 * D : W - pad - rb / 2 - 4 * D, trayY + rowH / 2 + 8 * D, rb, 'snow', () => this.vent());
     this.ventBtn.setDepth(6);
-    // 🔧 Anahtar: ❄'un solunda (solakta sağında), 0.85 boy, yuvarlak
-    const wr = bh * 0.85 * 0.62;
-    this.makeWrenchBtn(this.ventBtn.x + wrenchSide() * (vb * 0.75 + wr + 12 * D), this.ventBtn.y, wr);
+    this.makeWrenchBtn(this.ventBtn.x + wrenchSide() * (rb + 16 * D), this.ventBtn.y, rb / 2);
 
     // tepsi: sadece makine resmi ve kaç tane kaldığı (isim ve tarif basılı tutunca)
     const LK = LEVELS[state.round].kit, kitTypes = ORDER.filter(t => (LK[t] || 0) > 0 || (t === 'fan' && META.lv.place > 0) || state.grid.includes(t));
@@ -506,7 +509,7 @@ export class Build extends Phaser.Scene {
     this.updateVent();
     const build = state.phase === 'build';
     this.goBtn.setVisible(build);
-    this.goBtn.label.setText('▶  Başlat');
+
     const kit = state.kit || {};
     this.slots.forEach(s => {
       const k = kit[s.type] || 0, on = build && k > 0;
@@ -516,7 +519,7 @@ export class Build extends Phaser.Scene {
     if (build) {
       const n = state.grid.filter(Boolean).length, left = this.kitLeft();
       this.updateTaskChip();
-      this.goBtn.setAlpha(n ? 1 : 0.45);
+      this.goBtn.setKind(n ? 'go' : 'off');   // pasifken gri, yerleştirince canlı yeşil
     }
     this.drawModChips(build);
     if (build) {
@@ -941,7 +944,7 @@ export class Build extends Phaser.Scene {
     const key = `${w}|${mode}`;
     if (key !== c.key) {
       c.key = key;
-      c.bg.clear().fillStyle(state.theme === 'light' ? 0xf3d9bd : 0x141b44, 1).fillRoundedRect(0, -h / 2, w, h, h / 2);
+      c.bg.clear().fillStyle(UI.ink, 0.9).fillRoundedRect(0, -h / 2, w, h, h / 2);   // Hap bileşeniyle aynı
       c.star.clear().fillStyle(0x0b0f1c, 0.6).fillCircle(0, 0, 15 * D);
       drawTaskStar(c.star, 0, 0, 11 * D, mode);
       c.hit.setSize(w, h); if (c.hit.input) c.hit.input.hitArea.setSize(w, h);
@@ -973,7 +976,7 @@ export class Build extends Phaser.Scene {
   updateVent() {
     const run = state.phase === 'run', cost = this.ventCost();
     this.ventBtn.setVisible(run).setAlpha(state.res.money >= cost ? 1 : 0.5);
-    this.ventPrice.setText(cost ? `${cost}💎` : 'Bedava'); this.ventPrice.x = cost ? this.ventPx : this.ventPx - 14 * D;
+    const pk = cost ? `${cost}💎` : 'Bedava'; if (pk !== this.ventPk) { this.ventPk = pk; this.ventBtn.setPill(pk); }
   }
 
   // ---------- dokunma ----------

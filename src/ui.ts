@@ -83,6 +83,14 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
   const t = txt(scene, 0, 0, label, h >= 60 * D ? FS.h : FS.l).setOrigin(0.5);
   face.add([top, t]);
   k.add([g, face]); k.label = t; k.face = face;
+  k.setKind = (kd) => {   // rengi sonradan değiştir (pasif gri ↔ canlı yeşil)
+    const cc = typeof kd === 'string' ? BTN[kd] : kd;
+    if (k.kind === kd) return k; k.kind = kd;
+    g.clear().fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 8 * D, w, h, r).fillStyle(cc.dark, 1).fillRoundedRect(-w / 2, -h / 2 + 6 * D, w, h, r);
+    top.clear().fillStyle(cc.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r).fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10 * D, -h / 2 + 5 * D, w - 20 * D, h * 0.3, h * 0.15);
+    return k;
+  };
+  k.kind = kind;
   k.setSize(w, h + 6 * D).setInteractive();
   k.on('pointerdown', () => { face.y = 4 * D; });
   k.on('pointerout', () => { face.y = 0; });
@@ -225,5 +233,27 @@ export function timeBadge(scene, x, y, d, secs, ring = UI.alt) {
   k.add(g);
   const ic = icon(scene, 'clock', d * 0.3); ic.setPosition(0, -r * 0.42); k.add(ic);
   k.add(txt(scene, 0, r * 0.2, String(secs), d >= 80 * D ? FS.h : FS.l).setOrigin(0.5));
+  return k;
+}
+
+// yuvarlak Kart-düğme (56D): kart zemini, ortada çizilmiş ikon; sağ üstte hap (k.setPill)
+export function roundBtn(scene, x, y, d, ic, onTap) {
+  const k: any = scene.add.container(x, y), g = scene.add.graphics(), r = d / 2;
+  g.fillStyle(UI.ink, 1).fillCircle(0, 4 * D, r + 2 * D).fillCircle(0, 0, r + 2 * D);
+  g.fillStyle(UI.card, 1).fillCircle(0, 0, r);
+  g.fillStyle(UI.cardHi, 1).fillEllipse(0, -r * 0.62, r * 1.1, 6 * D);
+  const i = typeof ic === 'string' ? icon(scene, ic, d * 0.56) : ic;
+  k.add([g, i]); k.ic = i;
+  let p = null;
+  k.setPill = (val) => {
+    if (p) { p.destroy(); p = null; }
+    if (val == null || val === '') return k;
+    p = pill(scene, 0, -r * 0.78, null, val, { h: 22 * D, size: FS.s, fill: UI.ink, alpha: 1 });
+    p.x = r * 0.7; k.add(p); return k;
+  };
+  k.setSize(d, d).setInteractive();
+  k.on('pointerdown', () => k.setScale(0.94));
+  k.on('pointerout', () => k.setScale(1));
+  k.on('pointerup', () => { k.setScale(1); onTap(); });
   return k;
 }

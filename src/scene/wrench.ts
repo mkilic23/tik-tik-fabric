@@ -2,7 +2,8 @@ import { beep, buzz, sfx, SET } from '../audio';
 import { WRENCH_COST } from '../data/rewards';
 import { RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
-import { D, FONT } from '../theme';
+import { D, FONT, UI } from '../theme';
+import { icon as uiIcon } from '../ui';
 import { badge } from '../draw';
 
 // 🔧 çizilmiş İngiliz anahtarı (45° eğik): gövde 0xc9ced8, gölge 0x7e8798, ağızda küçük parlama. s = boy
@@ -36,8 +37,11 @@ export class WrenchPart {
   makeWrenchBtn(x, y, r) {
     const k = this.add.container(x, y).setDepth(6);
     const ring = this.add.graphics();
-    const icon = drawWrench(this, r * 1.5, true);
-    const cnt = badge(this, r * 0.8, -r * 0.75, '', r * 0.42, 0x2e8a52);
+    const bgc = this.add.graphics();   // ❄ ile aynı yuvarlak Kart-düğme
+    bgc.fillStyle(UI.ink, 1).fillCircle(0, 4 * D, r + 2 * D).fillCircle(0, 0, r + 2 * D).fillStyle(UI.card, 1).fillCircle(0, 0, r).fillStyle(UI.cardHi, 1).fillEllipse(0, -r * 0.62, r * 1.1, 6 * D);
+    const icon = uiIcon(this, 'wrench', r * 1.12);
+    const cnt = badge(this, r * 0.8, -r * 0.78, '', 14 * D, UI.ink);
+    k.add(bgc);
     const done = this.add.graphics();
     done.fillStyle(0x2e8a52, 1).fillCircle(r * 0.7, -r * 0.7, r * 0.34);
     done.lineStyle(3 * D, 0xffffff, 1).beginPath().moveTo(r * 0.52, -r * 0.7).lineTo(r * 0.66, -r * 0.56).lineTo(r * 0.9, -r * 0.86).strokePath();
