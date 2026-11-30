@@ -7,7 +7,8 @@ import { BTN_BRASS, BTN_GO, badge, drawCbEye, drawGear, drawMachine, drawTurtle,
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { TILES } from '../data/machines';
-import { CYAN, drawCalendar, drawCalStrip, chestPreview } from './dailyui';
+import { CYAN, drawBigChest, drawCalendar, drawCalStrip } from './dailyui';
+import { mapChest } from '../data/rewards';
 import { C, D, FONT, THEMES, T, applyPal } from '../theme';
 import { DialogPart } from './dialog';
 import { alertCard, artClear, artNoLives, artScrap } from '../alert';
@@ -1080,16 +1081,14 @@ export class Menu extends Phaser.Scene {
           t.setPosition(bx, it.y);
         }
       }
-      // her 5 levelde hurda sandığı (karşı tarafta, küçük)
+      // her 5 levelde harita sandığı (karşı tarafta, %70 boy): yanında içerik ikonu, alındıysa yeşil ✓
       if ((n + 1) % 5 === 0) {
-        const got = (META.stars[n] || 0) > 0, cw2 = 32 * D, ch2 = 24 * D, busy = isCur || !!BOSS[n] || (!done && [L.order, L.race, L.steam, L.gold].some(Boolean));
-        const rx = clampX(nx + (busy ? -sd : sd) * (r + 18 * D + cw2 / 2), cw2);
-        const cyy = it.y;
-        ov.fillStyle(0x000000, 0.35).fillRoundedRect(rx - cw2 / 2, cyy - ch2 / 2 + 3 * D, cw2, ch2, 5 * D);
-        ov.fillStyle(got ? 0x2e8a52 : 0x7a4520, 1).fillRoundedRect(rx - cw2 / 2, cyy - ch2 / 2, cw2, ch2, 5 * D);
-        ov.fillStyle(got ? 0x5fd38a : 0xb8733a, 1).fillRoundedRect(rx - cw2 / 2 + 2 * D, cyy - ch2 / 2 + 2 * D, cw2 - 4 * D, ch2 * 0.35, 3 * D);
-        ov.fillStyle(0xe0b450, 1).fillRect(rx - cw2 / 2, cyy - 1.5 * D, cw2, 3 * D);
-        txt(rx, cyy + ch2 / 2 + 9 * D, got ? '✓' : '+5 🔩', 11 * D, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
+        const got = (META.stars[n] || 0) > 0, cs = 36 * D, busy = isCur || !!BOSS[n] || (!done && [L.order, L.race, L.steam, L.gold].some(Boolean));
+        const rx = clampX(nx + (busy ? -sd : sd) * (r + 18 * D + cs / 2), cs + 26 * D);
+        const ch = drawBigChest(this, rx, it.y + 2 * D, cs); ch.setAlpha(got ? 0.55 : 1); tmp.add(ch);
+        const rw = mapChest(n);
+        const ico = got ? '✓' : rw.piece ? '🧩' : rw.scrap ? `🔩${rw.scrap}` : '❄⏱';
+        txt(rx, it.y + cs * 0.5 + 8 * D, ico, 11 * D, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
       }
       nodes.push(it);
     });

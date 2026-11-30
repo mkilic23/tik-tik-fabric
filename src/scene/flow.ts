@@ -7,6 +7,7 @@ import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, drawGear, makeButton, noTimeBadge, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
+import { giveReward, mapChest } from '../data/rewards';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class FlowPart {
@@ -343,8 +344,10 @@ export class FlowPart {
       R.bits = bits;
       META.bits[n] = bits; META.stars[n] = bitCount(bits);
       // hurda: ilk geçişte 2 (+5 patron, +5 her 5. level), her yeni yıldız +1
-      R.scrap = (first ? 2 + (BOSS[n] ? 5 : 0) + ((n + 1) % 5 === 0 ? 5 : 0) : 0) + R.newStars;
+      R.scrap = (first ? 2 + (BOSS[n] ? 5 : 0) : 0) + R.newStars;
       META.scrap += R.scrap;
+      // 🗺 harita sandığı (her 5 levelde, ilk geçişte): 🔩 5 / güçlendirici x2 / kozmetik parça sırayla
+      R.chestGot = first && (n + 1) % 5 === 0 ? giveReward(META, mapChest(n)) : null;
       // can geri verilir; patron leveli ilk geçişte 30 dk sınırsız can
       giveLifeBack();
       if (first && BOSS[n]) { META.infUntil = Date.now() + LIFE.bossInf; R.inf = true; }
@@ -533,6 +536,7 @@ export class FlowPart {
       if (R.bonus) extra.push(`+${R.bonus} 💎`);
       extra.push(`+${R.scrap} 🔩`);
       if (R.inf) extra.push('❤ ∞ 30 dk');
+      if (R.chestGot) extra.push('🎁 ' + R.chestGot.join(' '));
       sub = extra.join('   ') + '\n' + (R.nearBoom ? 'Basınç patladı: görev yıldızı kaçtı.' : R.last ? 'Festival fenerleri yanıyor!' : (BOSS[R.round + 1] ? `Sonraki: ☠ ${goalText(LEVELS[R.round + 1])}` : `Sonraki: Level ${n + 1} (${goalText(LEVELS[R.round + 1])})`));
       label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
     }
