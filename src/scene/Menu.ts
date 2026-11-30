@@ -7,7 +7,7 @@ import { BTN_BRASS, BTN_GO, badge, drawCbEye, drawGear, drawMachine, drawTurtle,
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { TILES } from '../data/machines';
-import { CYAN, drawCalendar, drawStreak } from './dailyui';
+import { CYAN, drawCalendar, drawCalStrip, chestPreview } from './dailyui';
 import { C, D, FONT, THEMES, T, applyPal } from '../theme';
 import { DialogPart } from './dialog';
 import { alertCard, artClear, artNoLives, artScrap } from '../alert';
@@ -529,7 +529,7 @@ export class Menu extends Phaser.Scene {
 
     // büyük LEVEL düğmesi
     // altında 📅 Günlük Vardiya kartı ve seri noktaları için yer bırakılır
-    const dH = Math.min(64 * D, H * 0.08), lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2, ly = H - this.barH - dH - 34 * D - lh * 0.72;
+    const dH = Math.min(64 * D, H * 0.08), lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2, ly = H - this.barH - dH - 64 * D - lh * 0.72;
     this.dailyCard(W / 2, ly + lh * 0.5 + 12 * D + dH / 2, dH);
     if (this.allDone()) {
       const b = makeButton(this, lx, ly, lw, lh * 0.8, 'Hepsi bitti! ★', BTN_GO, () => this.play()); b.setDepth(30);
@@ -585,11 +585,41 @@ export class Menu extends Phaser.Scene {
       this.add.text(rx - pw / 2, cy, 'Oyna ▶', { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#0d2a18' }).setOrigin(0.5).setDepth(32);
       pg.fillStyle(0x8a1a14, 1).fillCircle(x0 + cw - 4 * D, y0 + 4 * D, 6 * D).fillStyle(0xe0564a, 1).fillCircle(x0 + cw - 4 * D, y0 + 4 * D, 5 * D);
     }
-    if (!locked) drawStreak(this, cx, y0 + h + 15 * D, streakDots(info.streak), 4 * D, 6 * D).setDepth(31);
+    if (!locked) {   // 📅 7 günlük takvim şeridi; dokununca büyük hali
+      const gap = 4 * D, bw = Math.min(40 * D, (cw - gap * 6) / 7.3), bh = bw * 1.15;
+      const strip = drawCalStrip(this, cx, y0 + h + 8 * D + bh / 2, info, bw, bh, gap).setDepth(31);
+      // seri koptuysa (takvim 1. güne döndü) tek seferlik soldan sağa solma
+      const d = META.daily || {};
+      if (!info.streak && d.streak > 0 && d.resetSeen !== d.last) {
+        d.resetSeen = d.last; saveMeta();
+        strip.boxes.forEach((b, i) => { b.setAlpha(0.3); this.tweens.add({ targets: b, alpha: 1, duration: 200, delay: i * 30 }); });
+      }
+      const sz = this.add.zone(cx, strip.y, strip.w, bh).setInteractive().setDepth(33);
+      sz.on('pointerup', () => { sfx.tap(); this.openCalendar(); });
+    }
     const hit = this.add.zone(cx, cy, cw, h).setInteractive().setDepth(33);
     hit.on('pointerup', () => {
       if (locked) { sfx.bad(); this.tweens.add({ targets: g, x: 4 * D, duration: 50, yoyo: true, repeat: 2 }); return; }
       sfx.tap(); this.openDaily();
+    });
+  }
+  // takvimin büyük hali: 4 + 3 kutu
+  openCalendar() {
+    const info = dailyInfo(META);
+    alertCard(this, {
+      title: 'Vardiya takvimi', line: '7. gün 🎁  🔩5  ❄  💎  🧩', primary: 'Tamam', style: BTN_GO, onPrimary: (c) => c(),
+      art: (sc, s) => {
+        const k = sc.add.container(0, 0), bw = 44 * D, bh = s / 2 - 3 * D, gap = 6 * D;
+        const top = drawCalStrip(sc, 0, 0, info, bw, bh, gap), boxes = top.boxes;
+        boxes.forEach((b, i) => {
+          const row = i < 4 ? 0 : 1, col = row ? i - 4 : i, n = row ? 3 : 4, w = i === 6 ? bw * 1.3 : bw;
+          const rw = row ? bw * 2 + bw * 1.3 + gap * 2 : bw * 4 + gap * 3;
+          let x = -rw / 2; for (let j = 0; j < col; j++) x += bw + gap;
+          b.setPosition(x + w / 2, row ? bh / 2 + 3 * D : -bh / 2 - 3 * D);
+        });
+        k.add(top);
+        return k;
+      },
     });
   }
   updateDailyCd() {

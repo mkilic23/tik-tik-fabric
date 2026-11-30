@@ -3,13 +3,13 @@
 // Taban, 2. bölgenin ölçülmüş levellerinden biri (yeni makine tanıtmayanlar); ızgara tohuma göre aynalanabilir.
 // Can harcamaz, sınırsız denenir. Hurda: günün en iyi yıldızına göre, sadece artış kadar.
 import { LEVELS, NLEV } from './levels';
+import { CALENDAR, giveReward } from './rewards';
 
 export const DAILY = NLEV;                       // LEVELS[DAILY] = bugünün vardiyası (oynanırken kurulur)
 export const DAILY_UNLOCK = 10;                  // L10 (ilk patron) geçilince açılır
 const POOL = [10, 11, 12, 13, 14, 16, 17];       // L11-L18 (bulmaca ve Otomaton tanıtımı hariç)
 // hurda ana ilerlemeyi desteklesin, önüne geçmesin: haftada en fazla 7x3 + 5 = 26 (bütün Atölye yükseltmeleri ~143)
 export const DAILY_SCRAP = [0, 1, 2, 3];         // ★ sayısına göre toplam hurda
-export const DAILY_CHEST = 5;                    // 7. gün sandığı
 // günün bükülmesi: tabana tek kural değişikliği (her gün tohumla biri). goal = hedef çarpanı: 7 taban x 2 mod x 2 tohum bot ölçümünde bükülmesiz hâle göre üretim oranının medyanı (2026-11-30)
 export const TWISTS = {
   gold:  { icon: '✨', name: 'Sık altın saat', goal: 1.12 },
@@ -87,15 +87,16 @@ export function dailyFinish(META, stars, key = dayKey()) {
   const old = d.best || 0, nb = Math.max(old, stars);
   const scrap = DAILY_SCRAP[nb] - DAILY_SCRAP[old];
   d.best = nb; d.played = true;
-  let dot = false, chest = false;
+  META.scrap += scrap;
+  // 📅 günün ilk vardiyası: seri ilerler, takvimdeki o günün ödülü verilir (7. gün büyük sandık)
+  let dot = false, day = 0, reward = null, got = [];
   if (d.last !== key) {
     d.streak = d.last === prevKey(key) ? (d.streak || 0) + 1 : 1;
     d.last = key; dot = true;
-    if (d.streak % 7 === 0) chest = true;
+    day = streakDots(d.streak); reward = CALENDAR[day - 1];
+    got = giveReward(META, reward);
   }
-  const total = scrap + (chest ? DAILY_CHEST : 0);
-  META.scrap += total;
-  return { scrap, chest, dot, streak: d.streak, best: nb };
+  return { scrap, dot, day, reward, got, chest: day === 7, streak: d.streak, best: nb };
 }
 // noktalarda gösterilecek dolu sayısı (7'lik tur)
 export function streakDots(streak) { return streak <= 0 ? 0 : ((streak - 1) % 7) + 1; }
