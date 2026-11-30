@@ -595,7 +595,7 @@ export class FlowPart {
     if (good) { av = avatarBadge(this, -iw / 2 + 32 * D, y + t2.height / 2, 44 * D); inner.add(av); }   // küçük profil resmi (sade 3d)
     y += t2.height + 6 * D;
     if (good) {
-      y += missed.length ? 36 * D : 8 * D;
+      y += missed.length ? 60 * D : 8 * D;   // tip balonu krem kutunun içinde kalsın
     } else if (offerHelp) {   // Nuri portresi + "Yardım edeyim mi?"
       const pg = this.add.graphics(); this.drawOwner(pg, -iw * 0.3, y + 30 * D, 64 * D * 0.62); inner.add(pg);
       const bt = this.add.text(-iw * 0.08, y + 26 * D, 'Yardım edeyim mi?', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
@@ -628,7 +628,10 @@ export class FlowPart {
       const sw = cw * 0.4, canAgain = good && R.bits !== 7;
       if (canAgain) {
         card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Tekrar', BTN_BRASS, () => this.afterResult('again')));
-        if (missed.length) card.add(uiIcon(this, 'starOff', 22 * D).setPosition(-5 * D - 8 * D, y + 4 * D));   // kaçan yıldız: Tekrar biraz öne çıksın
+        if (missed.length) {   // koyu yuvarlak içinde açık konturlu yıldız, düğmenin sağ üst köşesinde
+          const bx = -5 * D - 9 * D, byy = y + 3 * D;
+          card.add([this.add.graphics().fillStyle(0x1c1440, 1).fillCircle(bx, byy, 11 * D), uiIcon(this, 'starLine', 15 * D).setPosition(bx, byy)]);
+        }   // kaçan yıldız: Tekrar biraz öne çıksın
         if (action !== 'map') card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
         y += bh * 0.8;
       } else if (action !== 'map') { card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += bh * 0.8; }

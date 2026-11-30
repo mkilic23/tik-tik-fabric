@@ -40,9 +40,10 @@ export function icon(scene, name, s, grey = false) {
     g.fillStyle(G(0xe0564a), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true);
     g.fillStyle(0xffffff, 0.6).fillEllipse(-r * 0.42, -r * 0.35, r * 0.3, r * 0.18);
     if (name === 'broken') g.lineStyle(lw * 1.2, ink, 1).beginPath().moveTo(0, -r * 0.5).lineTo(-r * 0.15, -r * 0.1).lineTo(r * 0.15, r * 0.2).lineTo(0, r * 0.75).strokePath();
-  } else if (name === 'star' || name === 'starOff') {
+  } else if (name === 'star' || name === 'starOff' || name === 'starLine') {
     const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; pts.push(V(Math.cos(a) * rr, Math.sin(a) * rr + r * 0.06)); }
     if (name === 'star') { g.fillStyle(0xffd84a, 1).fillPoints(pts, true).lineStyle(lw, 0x7a4a05, 1).strokePoints(pts, true); g.fillStyle(0xffffff, 0.55).fillEllipse(-r * 0.2, -r * 0.2, r * 0.3, r * 0.16); }
+    else if (name === 'starLine') g.lineStyle(lw, 0xd9d2f2, 1).strokePoints(pts, true);   // koyu zemin üstünde açık kontur
     else g.fillStyle(0x000000, 0.2).fillPoints(pts, true).lineStyle(lw, 0x8a7fb8, 1).strokePoints(pts, true);
   } else if (name === 'wrench') {
     g.setAngle(45);
