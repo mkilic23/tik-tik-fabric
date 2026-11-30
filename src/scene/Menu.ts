@@ -435,16 +435,12 @@ export class Menu extends Phaser.Scene {
       this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
 
-    // ana düğme: birincil yeşil, iki satır (Level N / süre + hedef), nabız yok
+    // ana düğme: birincil yeşil, tek satır 'Level N', nabız yok
     if (this.allDone()) {
       uiButton(this, lx, ly, lw, bh2, 'Hepsi bitti! ★', 'go', () => this.play()).setDepth(30);
     } else {
       const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, 'go', () => this.play()).setDepth(31);
-      btn.label.setFontSize(Math.round(30 * D)).setY(-11 * D);
-      const sub = this.add.container(0, 18 * D).setAlpha(0.85), ci = uiIcon(this, 'clock', 16 * D);
-      const st = uiTxt(this, 0, 0, `${L.time} sn   ${goalText(L)}`, FS.s).setOrigin(0, 0.5), tw = 16 * D + 5 * D + st.width;
-      ci.setX(-tw / 2 + 8 * D); st.setX(-tw / 2 + 21 * D);
-      sub.add([ci, st]); btn.face.add(sub);
+      btn.label.setFontSize(Math.round(34 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
       if (BOSS[n] || L.hard) {   // ☠ zor/boss: düğmenin sol üst köşesinde kırmızı rozet
         const bb = this.add.graphics(), br = 18 * D, bx = -lw / 2 + 6 * D, byy = -bh2 / 2 + 4 * D;
         bb.fillStyle(UI.ink, 1).fillCircle(bx, byy, br + 3 * D).fillStyle(UI.hard, 1).fillCircle(bx, byy, br);
@@ -708,7 +704,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.92', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.93', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
