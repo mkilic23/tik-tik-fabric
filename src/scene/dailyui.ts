@@ -1,6 +1,5 @@
 import { D, FONT } from '../theme';
 import { CALENDAR, rewardIcon, rewardText } from '../data/rewards';
-import { streakDots } from '../data/daily';
 
 // 📅 Günlük Vardiya çizimleri (Atölye kartı, vardiya penceresi, sonuç kartı ve oyun içi üst bar ortak kullanır)
 export const CYAN = { deep: 0x1f5a5a, edge: 0x4fd6e0, dark: 0x0f3434, bgTop: 0x173d45, bgBot: 0x0e2328 };
@@ -98,9 +97,9 @@ export function drawCalBox(scene, x, y, w, h, icon, txt, st, chest = false) {
 
 // takvim durumu: kaç gün alındı, bugünün kutusu hangisi (-1: bugün alındı)
 export function calState(info) {
-  const dots = streakDots(info.streak);
+  const dots = info.cal || 0;
   if (info.today) return { got: dots, today: -1 };
-  const got = dots === 7 ? 0 : dots;
+  const got = dots >= 7 ? 0 : dots;
   return { got, today: got };
 }
 // 7 kutuluk şerit (7. kutu 1.3 kat geniş, büyük sandık). bw x bh kutu, gap aralık

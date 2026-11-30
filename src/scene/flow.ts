@@ -7,7 +7,7 @@ import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, drawGear, makeButton, noTimeBadge, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, ROWS } from '../theme';
-import { giveReward, mapChest } from '../data/rewards';
+import { CONT_SECS, giveReward, mapChest } from '../data/rewards';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class FlowPart {
@@ -332,7 +332,7 @@ export class FlowPart {
       R.starTask = taskState(LEVELS[n].task, state.task).ok && !state.task.boomed;
       R.nearBoom = !!state.task.boomed;
       // hedefe varış süresi ve level rekoru
-      R.took = Math.max(1, Math.round(levelTime() - (state.goalHitT ?? state.time)));
+      R.took = Math.max(1, Math.round(levelTime() - (state.goalHitT ?? state.time) + (state.contUsed ? CONT_SECS : 0)));   // Devam et: +15 sn gerçek süreye eklenir
       META.best = META.best || {};
       R.record = META.best[n] != null && R.took < META.best[n];
       if (META.best[n] == null || R.took < META.best[n]) { META.best[n] = R.took; META.bestEasy = META.bestEasy || {}; META.bestEasy[n] = !!SET.easy; }

@@ -78,7 +78,7 @@ export function dailyInfo(META, key = dayKey()) {
   const best = d.key === key ? d.best || 0 : 0, played = d.key === key && !!d.played;
   // seri: son sayılan gün bugün ya da dün değilse kopmuştur
   const alive = d.last === key || d.last === prevKey(key);
-  return { best, played, streak: alive ? d.streak || 0 : 0, today: d.last === key };
+  return { best, played, streak: alive ? d.streak || 0 : 0, today: d.last === key, cal: calDay(d) };
 }
 // vardiya bitti: en iyi yıldız ve seri güncellenir; kazanılan hurda ve sandık döner
 export function dailyFinish(META, stars, key = dayKey()) {
@@ -92,11 +92,15 @@ export function dailyFinish(META, stars, key = dayKey()) {
   let dot = false, day = 0, reward = null, got: any = [];
   if (d.last !== key) {
     d.streak = d.last === prevKey(key) ? (d.streak || 0) + 1 : 1;
+    // 📅 takvim günü seriden ayrı: sadece oynanınca ilerler, gün kaçırınca sıfırlanmaz (GDD §14, FOMO yok)
+    const c0 = calDay(d); d.cal = (c0 >= 7 ? 0 : c0) + 1;
     d.last = key; dot = true;
-    day = streakDots(d.streak); reward = CALENDAR[day - 1];
+    day = d.cal; reward = CALENDAR[day - 1];
     got = giveReward(META, reward);
   }
   return { scrap, dot, day, reward, got, piece: got.piece || null, chest: day === 7, streak: d.streak, best: nb };
 }
+// takvimde alınmış gün sayısı (eski kayıtlarda seriden türetilir)
+export function calDay(d) { return d.cal != null ? d.cal : streakDots(d.streak || 0); }
 // noktalarda gösterilecek dolu sayısı (7'lik tur)
 export function streakDots(streak) { return streak <= 0 ? 0 : ((streak - 1) % 7) + 1; }

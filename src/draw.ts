@@ -6,7 +6,7 @@ import { C, D, FONT, PAL } from './theme';
 // 🎨 kozmetik görünümler: sadece palet + küçük detay, siluet aynı. SKIN.id oyuncunun taktığı (copper = varsayılan)
 export const SKIN = { id: 'copper' };
 const SKINS = {
-  chrome:   { dark: 0x7e8aa0, mid: 0x9aa6b8, base: 0xc9d2de, hi: 0xffffff, riv: [0x3a4152, 0x5a6378, 0x9aa6b8] },
+  chrome:   { dark: 0x5f6b82, mid: 0x8692a8, base: 0xb4c0d0, hi: 0xffffff, riv: [0x3a4152, 0x5a6378, 0x9aa6b8] },
   festival: { dark: 0x46277a, mid: 0x553088, base: 0x6a3fa0, hi: 0xffd84a, riv: [0x9a7424, 0xffd84a, 0xfff2b0] },
 };
 let RIV = null;
@@ -245,10 +245,16 @@ export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
   }
   // görünüm detayı: Krom ince dikey parlama şeridi, Festival altın şerit + 3 renkli nokta (sabit)
   if (skin === 'chrome') { const o = scene.add.graphics(); o.fillStyle(0xffffff, 0.6).fillRoundedRect(-s * 0.26, -s * 0.06, s * 0.045, s * 0.36, s * 0.02); parts.push(o); }
+  if (SK) {   // makinenin kendi renginde 4D taban bandı: tür bir bakışta okunur
+    const o = scene.add.graphics();
+    o.fillStyle(A.dark, 1).fillRoundedRect(-s * 0.3, s * 0.25 + 1 * D, s * 0.6, 4 * D, 2 * D);   // ısı çubuğunun üstünde kalsın
+    o.fillStyle(A.base, 1).fillRoundedRect(-s * 0.3, s * 0.25, s * 0.6, 4 * D, 2 * D);
+    parts.push(o);
+  }
   if (skin === 'festival') {
     const o = scene.add.graphics();
-    o.fillStyle(0xffd84a, 1).fillRect(-s * 0.2, s * 0.355, s * 0.4, s * 0.025);
-    [0xff7ab8, 0x4fd6e0, 0x5fd38a].forEach((c, i) => o.fillStyle(c, 1).fillCircle((i - 1) * s * 0.13, s * 0.3, s * 0.035));
+    o.fillStyle(0xffd84a, 1).fillRect(-s * 0.2, s * 0.215, s * 0.4, s * 0.02);
+    [0xff7ab8, 0x4fd6e0, 0x5fd38a].forEach((c, i) => o.fillStyle(c, 1).fillCircle((i - 1) * s * 0.13, s * 0.17, s * 0.035));
     parts.push(o);
   }
   RIV = null;

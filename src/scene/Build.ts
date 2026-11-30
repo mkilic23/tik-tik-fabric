@@ -41,6 +41,7 @@ export class Build extends Phaser.Scene {
       state.boostPick = null;
       saveRun();
     }
+    this.contH = null; this.contT = 0;
     this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
@@ -653,6 +654,7 @@ export class Build extends Phaser.Scene {
       if (ts.ok || ts.failed || state.keepGoing === false) { this.finishEarly(); return; }
       if (state.keepGoing == null && !this.mg) { this.askContinue(ts); return; }
     }
+    this.contSample(dt);
     if (state.time <= 0) { state.time = 0; if (this.canCont()) this.askCont(); else this.endRound(); }
   }
 

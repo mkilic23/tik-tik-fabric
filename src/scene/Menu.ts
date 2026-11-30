@@ -430,7 +430,15 @@ export class Menu extends Phaser.Scene {
     const n = this.curLevel(), L = LEVELS[n], A = AREAS[L.area];
     // gece gökyüzü ve atölye duvarı
     this.pageBg(A.sky, 0x2e2270);
-    const g = this.add.graphics();
+    // yerleşim alttan yukarı: alt bar ← 12D ← takvim şeridi ← 8D ← vardiya kartı ← 10D ← LEVEL ← 12D ← sahne (%85, yukarı yaslı)
+    const dH = Math.min(64 * D, H * 0.08), lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2;
+    const dcw = Math.min(W * 0.8, 340 * D), sbw = Math.min(40 * D, (dcw - 24 * D) / 7.3), sbh = sbw * 1.15;
+    const cardTop = H - this.barH - 12 * D - sbh - 8 * D - dH;
+    const bh2 = lh + 12 * D, by2 = cardTop - 10 * D - 14 * D - bh2 / 2, levelTop = by2 - bh2 / 2 - 8 * D, ly = by2 + 6 * D;
+    const SC = 0.85, oy = levelTop - 12 * D - H * 0.6 * SC, Y = (v) => oy + v * SC;
+    const wg = this.add.graphics();   // duvar ve zemin tam genişlikte, ölçeksiz (sahnenin altında)
+    const sc = this.add.container(W * (1 - SC) / 2, oy).setScale(SC);
+    const g = this.add.graphics(); sc.add(g);
     const wallTop = H * 0.18;
     // pencere: ay ve şehir silueti
     const wx = W * 0.12, ww = W * 0.76, wy = wallTop + H * 0.02, wh = H * 0.26;
@@ -439,8 +447,9 @@ export class Menu extends Phaser.Scene {
     skyM.fillStyle(0xffffff, 1).fillRoundedRect(wx, wy, ww, wh, { tl: ww / 2, tr: ww / 2, bl: 8 * D, br: 8 * D });
     const c1 = Phaser.Display.Color.ValueToColor(0x6a6ae0), c2 = Phaser.Display.Color.ValueToColor(0xffa070), nb = 16;
     for (let i = 0; i < nb; i++) { const c = Phaser.Display.Color.Interpolate.ColorWithColor(c1, c2, nb - 1, i); skyG.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), 1).fillRect(wx, wy + wh * i / nb, ww, wh / nb + 1); }
+    skyM.setScale(SC).setPosition(sc.x, sc.y);
     skyG.setMask(skyM.createGeometryMask());
-    this.children.moveBelow(skyG as any, g as any);   // gökyüzü binaların ve çerçevenin altında
+    sc.addAt(skyG, 0);   // gökyüzü binaların ve çerçevenin altında
     g.fillStyle(0xffe9a0, 0.35).fillCircle(wx + ww * 0.7, wy + wh * 0.52, ww * 0.11);
     g.fillStyle(0xfff2c4, 1).fillCircle(wx + ww * 0.7, wy + wh * 0.52, ww * 0.075);
     const rnd = new Phaser.Math.RandomDataGenerator(['tik']);
@@ -453,16 +462,17 @@ export class Menu extends Phaser.Scene {
     g.lineStyle(4 * D, 0x6e3518, 1).lineBetween(wx + ww / 2, wy, wx + ww / 2, wy + wh).lineBetween(wx, wy + wh * 0.55, wx + ww, wy + wh * 0.55);
     // tuğla duvar ve tezgâh
     const floorY = H * 0.6;
-    g.fillStyle(0x9a4a42, 1).fillRect(0, wy + wh + 6 * D, W, floorY - wy - wh - 6 * D);
-    g.lineStyle(1.5 * D, 0xb4605a, 1);
-    for (let y = wy + wh + 6 * D; y < floorY; y += 16 * D) { g.lineBetween(0, y, W, y); for (let x = ((y / (16 * D)) % 2) * 20 * D; x < W; x += 40 * D) g.lineBetween(x, y, x, y + 16 * D); }
-    g.fillStyle(0x9a5428, 1).fillRect(0, floorY, W, H - floorY);
-    g.fillStyle(0xc0703a, 1).fillRect(0, floorY, W, 8 * D);
+    const w0 = Y(wy + wh + 6 * D), f0 = Y(floorY);
+    wg.fillStyle(0x9a4a42, 1).fillRect(0, w0, W, f0 - w0);
+    wg.lineStyle(1.5 * D, 0xb4605a, 1);
+    for (let y = w0, r = 0; y < f0; y += 14 * D, r++) { wg.lineBetween(0, y, W, y); for (let x = (r % 2) * 17 * D; x < W; x += 34 * D) wg.lineBetween(x, y, x, Math.min(f0, y + 14 * D)); }
+    wg.fillStyle(0x9a5428, 1).fillRect(0, f0, W, H - f0);
+    wg.fillStyle(0xc0703a, 1).fillRect(0, f0, W, 8 * D);
     // asılı fenerler (titrek ışık)
     [0.14, 0.5, 0.86].forEach((fx, i) => {
       const x = W * fx, y = wallTop - 4 * D + (i === 1 ? -10 * D : 0);
       g.lineStyle(2 * D, 0x9a7424, 1).lineBetween(x, y - 40 * D, x, y);
-      const glow = this.add.circle(x, y + 18 * D, 46 * D, A.glow, 0.18).setBlendMode('ADD');
+      const glow = this.add.circle(x, y + 18 * D, 46 * D, A.glow, 0.18).setBlendMode('ADD'); sc.add(glow);
       this.tweens.add({ targets: glow, alpha: { from: 0.12, to: 0.28 }, scale: { from: 0.92, to: 1.08 }, duration: 700 + i * 230, yoyo: true, repeat: -1 });
       g.fillStyle(0x9a7424, 1).fillRect(x - 9 * D, y, 18 * D, 5 * D);
       g.fillStyle(A.glow, 1).fillRoundedRect(x - 8 * D, y + 5 * D, 16 * D, 24 * D, 5 * D);
@@ -472,11 +482,12 @@ export class Menu extends Phaser.Scene {
     // Nuri Usta ve çalışan makineler
     const s = Math.min(W * 0.24, H * 0.115);
     const og = this.add.graphics();
-    drawOwner(og, W * 0.5, floorY - s * 1.25, s);
+    drawOwner(og, W * 0.5, floorY - s * 1.25, s); sc.add(og);
     this.tweens.add({ targets: og, y: -4 * D, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     const ms = Math.min(W * 0.2, 90 * D);
-    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3));
-    const sparks = this.add.particles(0, 0, this.sparkTex(), { x: { min: 0, max: W }, y: floorY, speedY: { min: -60 * D, max: -20 * D }, speedX: { min: -10 * D, max: 10 * D }, lifespan: 4000, scale: { start: 0.35 * D, end: 0 }, tint: [A.glow, 0xffffff], frequency: 280, blendMode: 'ADD' });
+    // kısa ekranda (H < 760D) yandaki makineler gizlenir
+    this.homeMachines = H / D < 760 ? [] : [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
+    const sparks = this.add.particles(0, 0, this.sparkTex(), { x: { min: 0, max: W }, y: f0, speedY: { min: -60 * D, max: -20 * D }, speedX: { min: -10 * D, max: 10 * D }, lifespan: 4000, scale: { start: 0.35 * D, end: 0 }, tint: [A.glow, 0xffffff], frequency: 280, blendMode: 'ADD' });
     sparks.setDepth(5);
 
     // üst çubuk: Nuri simgesi, yıldız, hurda, ayarlar
@@ -532,8 +543,7 @@ export class Menu extends Phaser.Scene {
 
     // büyük LEVEL düğmesi
     // altında 📅 Günlük Vardiya kartı ve seri noktaları için yer bırakılır
-    const dH = Math.min(64 * D, H * 0.08), lw = Math.min(W * 0.66, 300 * D), lh = Math.min(84 * D, H * 0.1), lx = W / 2, ly = H - this.barH - dH - 64 * D - lh * 0.72;
-    this.dailyCard(W / 2, ly + lh * 0.5 + 12 * D + dH / 2, dH);
+    this.dailyCard(W / 2, cardTop + dH / 2, dH);
     if (this.allDone()) {
       const b = makeButton(this, lx, ly, lw, lh * 0.8, 'Hepsi bitti! ★', BTN_GO, () => this.play()); b.setDepth(30);
       this.add.text(W / 2, ly - lh * 0.85, 'Festival fenerleri yanıyor! Yeni fabrikayla yıldızlarını artırabilirsin.', { fontFamily: FONT, fontSize: Math.round(lh * 0.2) + 'px', fontStyle: '700', color: '#ffe3a8', align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5).setDepth(30);
@@ -541,7 +551,6 @@ export class Menu extends Phaser.Scene {
       const boss = !!BOSS[n];
       const bg2 = this.add.graphics().setDepth(30);
       // süre ve hedef düğmenin içinde ikinci satır (Nuri'nin önünde yazı kalmasın)
-      const bh2 = lh + 12 * D, by2 = ly - 6 * D;
       bg2.fillStyle(0x1a1030, 0.9).fillRoundedRect(lx - lw / 2 - 8 * D, by2 - bh2 / 2 - 8 * D, lw + 16 * D, bh2 + 22 * D, lh * 0.42);
       const btn = makeButton(this, lx, by2, lw, bh2, `LEVEL ${n + 1}`, { base: 0xe0564a, dark: 0x8a2a22, text: '#fff8ee' }, () => this.play());
       btn.setDepth(31);
@@ -591,12 +600,6 @@ export class Menu extends Phaser.Scene {
     if (!locked) {   // 📅 7 günlük takvim şeridi; dokununca büyük hali
       const gap = 4 * D, bw = Math.min(40 * D, (cw - gap * 6) / 7.3), bh = bw * 1.15;
       const strip = drawCalStrip(this, cx, y0 + h + 8 * D + bh / 2, info, bw, bh, gap).setDepth(31);
-      // seri koptuysa (takvim 1. güne döndü) tek seferlik soldan sağa solma
-      const d = META.daily || {};
-      if (!info.streak && d.streak > 0 && d.resetSeen !== d.last) {
-        d.resetSeen = d.last; saveMeta();
-        strip.boxes.forEach((b, i) => { b.setAlpha(0.3); this.tweens.add({ targets: b, alpha: 1, duration: 200, delay: i * 30 }); });
-      }
       const sz = this.add.zone(cx, strip.y, strip.w, bh).setInteractive().setDepth(33);
       sz.on('pointerup', () => { sfx.tap(); this.openCalendar(); });
     }
@@ -851,7 +854,7 @@ export class Menu extends Phaser.Scene {
       });
       dev.push(reset, test);
     }
-    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.81', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
+    const ver = this.add.text(cx, y0 + ch - 12 * D, 'v0.82', { fontFamily: FONT, fontSize: Math.round(cw * 0.035) + 'px', fontStyle: '500', color: '#9a8ac8' }).setOrigin(0.5, 1).setInteractive();
     ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.openSettings(); } });
     const close = makeButton(this, cx, y0 + AH + U * (this.devOpen ? 0.89 : 0.67), bw * 0.6, bh, 'Kapat', BTN_GO, () => { this.resetAsk = false; k.destroy(); this.popup = null; });
     k.add([dim, g, t, ...icons, nt, swg, l1, l2, sz, theme, ...dev, ver, close]);
@@ -1206,9 +1209,10 @@ export class Menu extends Phaser.Scene {
       A(drawCosArt(this, off.id, 78 * D).setPosition(pad + 60 * D, y + h / 2 + 8 * D));
       const tx = pad + 112 * D;
       txt(tx, y + h * 0.34, cs.name, 17 * D).setOrigin(0, 0.5);
-      const old = txt(tx, y + h * 0.66, `${cs.cost} 🔩`, 14 * D, '#a898c8').setOrigin(0, 0.5);
-      g.lineStyle(2 * D, 0xe0564a, 1).lineBetween(tx - 2 * D, y + h * 0.66, tx + old.width + 2 * D, y + h * 0.66);
-      btn(W - pad - 56 * D, y + h / 2, 92 * D, 44 * D, `${off.price} 🔩`, META.scrap >= off.price ? BTN_GO : BTN_OFF, () => this.buyCosAsk(off.id, off.price));
+      // fiyat: yeşil düğme (hurda yetmezse gri), eski fiyat düğmenin solunda küçük ve üstü çizili
+      const ob = btn(W - pad - 52 * D, y + h / 2, 88 * D, 44 * D, `${off.price} 🔩`, META.scrap >= off.price ? BTN_GO : BTN_OFF, () => this.buyCosAsk(off.id, off.price));
+      const old = txt(ob.x - 50 * D, y + h / 2, `${cs.cost} 🔩`, 12 * D, '#a898c8').setOrigin(1, 0.5);
+      g.lineStyle(2 * D, 0xe0564a, 1).lineBetween(old.x - old.width - 2 * D, y + h / 2, old.x + 2 * D, y + h / 2);
       y += h + 6 * D;
     }
 

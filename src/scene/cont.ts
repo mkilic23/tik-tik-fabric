@@ -30,16 +30,34 @@ function artWatch(scene, s, f, now, goal) {
 // Build sahnesinin parçası: süre bitip hedef tutmayınca, kaybetme kartından ÖNCE bir kez "Devam et +15 sn"
 export class ContPart {
   [k: string]: any;
+  // hedefe doğru ilerleme (sipariş levelinde o anki adım)
+  contNow() {
+    const L = LEVELS[state.round], o = state.ord, st = Array.isArray(L.order) && o ? L.order[o.step] : null;
+    return st ? { now: Math.min(this.orderGot(), st.n), tgt: st.n, st } : { now: state.res.spark, tgt: RULES.goals[state.round], st: null };
+  }
+  // son 5 sn'nin hızı için 0.5 sn'de bir örnek
+  contSample(dt) {
+    this.contT = (this.contT || 0) + dt;
+    if (this.contT < 0.5) return; this.contT = 0;
+    const h = this.contH = this.contH || [];
+    h.push({ t: state.time, v: this.contNow().now });
+    if (h.length > 11) h.shift();
+  }
+  // kart sadece alınabilirken ve gerçekten "az kaldığında": %70'e varıldıysa ya da son 5 sn'deki hızla 15 sn'de eksiğin %80'i kapanıyorsa
   canCont() {
     const L = LEVELS[state.round];
-    return !state.contUsed && !L.daily && !state.rivalWon && !this.goalMet() && state.phase === 'run';
+    if (state.contUsed || L.daily || state.rivalWon || this.goalMet() || state.phase !== 'run' || META.scrap < CONT_COST) return false;
+    const { now, tgt } = this.contNow(), miss = tgt - now;
+    if (now / tgt >= 0.7) return true;
+    const h = this.contH || [];
+    if (h.length < 2) return false;
+    const a = h[0], b = h[h.length - 1], dtS = a.t - b.t;
+    const rate = dtS > 0 ? Math.max(0, (b.v - a.v) / dtS) : 0;
+    return rate * CONT_SECS >= miss * 0.8;
   }
   askCont() {
     state.contUsed = true;
-    const L = LEVELS[state.round], o = state.ord;
-    const ordStep = Array.isArray(L.order) && o ? L.order[o.step] : null;
-    const goal = RULES.goals[state.round], now = ordStep ? Math.min(this.orderGot(), ordStep.n) : state.res.spark;
-    const tgt = ordStep ? ordStep.n : goal, miss = Math.max(1, tgt - now);
+    const { now, tgt, st: ordStep } = this.contNow(), miss = Math.max(1, tgt - now);
     const sym = ordStep ? RES_SYM[ordStep.res] : '✦';
     const can = META.scrap >= CONT_COST;
     const ex = this.add.container(0, 0);
@@ -58,6 +76,7 @@ export class ContPart {
       onPrimary: (close) => {
         if (META.scrap < CONT_COST) { sfx.bad(); return; }
         META.scrap -= CONT_COST; saveMeta();
+        state.pressure = Math.min(state.pressure, 80);   // parayla alınmış patlama olmasın: kazan en fazla %80'e iner (ısı aynı)
         this.contGo = true; close();
       },
       onClose: () => {
