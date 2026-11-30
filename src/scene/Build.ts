@@ -19,6 +19,7 @@ import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 import { AutoPart } from './auto';
 import { FusePart } from './fuse';
 import { DailyPart } from './daily';
+import { WrenchPart, wrenchSide } from './wrench';
 import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel } from '../data/daily';
 
@@ -133,6 +134,9 @@ export class Build extends Phaser.Scene {
     this.ventPrice = badge(this, vb * 0.62, -bh * 0.42, '', bh * 0.3, 0x2e8a52);
     this.ventBtn.add(this.ventPrice); this.ventPx = vb * 0.62;
     this.ventBtn.setDepth(6);
+    // 🔧 Anahtar: ❄'un solunda (solakta sağında), 0.85 boy, yuvarlak
+    const wr = bh * 0.85 * 0.62;
+    this.makeWrenchBtn(this.ventBtn.x + wrenchSide() * (vb * 0.75 + wr + 12 * D), this.ventBtn.y, wr);
 
     // tepsi: sadece makine resmi ve kaç tane kaldığı (isim ve tarif basılı tutunca)
     const LK = LEVELS[state.round].kit, kitTypes = ORDER.filter(t => (LK[t] || 0) > 0 || (t === 'fan' && META.lv.place > 0) || state.grid.includes(t));
@@ -389,6 +393,7 @@ export class Build extends Phaser.Scene {
     this.energyText.setText(`⚡ ${r.energy}`);
     this.moneyText.setText(`💎 ${r.money}`);
     if (this.ventBtn) this.updateVent();
+    if (this.wrB) this.updateWrench();
     const t = Math.ceil(state.time);
     this.timeText.setText(`⏱ ${t}`).setColor(state.phase === 'run' && t <= 10 ? (state.theme === 'light' ? '#c0392b' : '#ff7a6b') : T.hud);
     // fabrika dolumu
@@ -605,6 +610,7 @@ export class Build extends Phaser.Scene {
     this.drawLinks();
     this.drawAuto();
     this.drawFuse();
+    this.wrenchTick(dt);
     this.chimneySmoke(dt);
     this.tutT = (this.tutT || 0) + dt;
     if (this.tutT > 0.25) { this.tutT = 0; this.tutorial(); }
@@ -1038,6 +1044,7 @@ export class Build extends Phaser.Scene {
         sfx.tap();
         if (state.phase === 'run' && v.type === 'auto') this.showInfo('auto');   // Otomaton'un mini oyunu yok
         else if (state.phase === 'run') {
+          if (this.wrenchSel && this.useWrench(i)) return;
           if ((state.heat[i] || 0) >= RULES.tapAt) this.openMinigame(i);
           else if (!META.coldTipSeen) { META.coldTipSeen = true; saveMeta(); this.popWord('SOĞUK', '#bfe3ff', '#1f3b6e', 500); }
         }
@@ -1098,7 +1105,7 @@ export class Build extends Phaser.Scene {
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart, WrenchPart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }
