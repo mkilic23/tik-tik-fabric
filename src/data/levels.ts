@@ -108,6 +108,10 @@ LEVELS.forEach((L, i) => { Object.assign(L.kit, MODKIT[i] || {}); });
 export const AUTO_LV = 18;   // Otomaton tanıtım leveli (L19)
 const AUTOKIT = { 18: 1, 19: 1, 20: 1, 22: 1, 24: 1, 26: 1, 28: 1, 29: 1 };
 LEVELS.forEach((L, i) => { if (AUTOKIT[i]) L.kit.auto = AUTOKIT[i]; });
+// 🛡 Sigorta Kutusu: L21 tanıtım, L23 bükülme, L25+ karışık
+export const FUSE_LV = 20;
+const FUSEKIT = { 20: 1, 22: 1, 24: 1, 26: 1, 28: 1, 29: 1 };
+LEVELS.forEach((L, i) => { if (FUSEKIT[i]) L.kit.fuse = FUSEKIT[i]; });
 
 // ✨ Altın saat: her 'every' saniyede bir rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
 export const GOLD = { dur: 10, mult: 3 };
@@ -133,7 +137,7 @@ LEVELS.forEach((L, n) => {
   let slack = SLACK[cls];
   if (cls === 'N' && L.area > 0) slack = 3;
   if (cls === 'H' && L.area > 0 && !L.boss) slack = 1;
-  const k = L.kit, target = k.crank + k.press + k.mint + k.fan + (k.auto || 0) + slack + L.steam;
+  const k = L.kit, target = k.crank + k.press + k.mint + k.fan + (k.auto || 0) + (k.fuse || 0) + slack + L.steam;
   L.puzzle = cls === 'P';
   const m = L.mask.slice(), on = () => m.reduce((a, b, i) => (b ? [...a, i] : a), []);
   const nbs = (i) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { const c = i % 6 + dx, r = Math.floor(i / 6) + dy; return c >= 0 && c < 6 && r >= 0 && r < 6 ? r * 6 + c : -1; }).filter(j => j >= 0 && m[j]);
@@ -156,6 +160,9 @@ LEVELS.forEach((L, n) => {
 // ---------- Y4 sabit kareler: ❄ serin, 🔥 sıcak, ⚡ ana hat (levelde 0-2 tane) ----------
 // L12 ❄, L13 ⚡, L15 🔥 tanıtır; sonra karışık. Yerleri ızgara kırpıldıktan sonra sabit kuralla seçilir
 // (ortaya yakın kareler; iki kare yan yana değil). Buhar sızıntısı bu karelere konmaz.
+// ısı ayarı (bot ölçümü: tanıtım/nefes levelinde akıllı bot hiç patlamamalı, zor levelde en fazla 1/5)
+const HEAT_ADJ = { 14: 0.9, 26: 0.93 };
+LEVELS.forEach((L, n) => { if (HEAT_ADJ[n]) L.heat = +(L.heat * HEAT_ADJ[n]).toFixed(3); });
 const TILE_LV = { 11: ['cool'], 12: ['main'], 14: ['hot'], 17: ['cool'], 19: ['main'], 20: ['cool', 'hot'], 22: ['main'], 23: ['hot'], 24: ['main', 'cool'], 26: ['hot', 'cool'], 28: ['main'], 29: ['hot', 'main'] };
 LEVELS.forEach((L, n) => {
   L.tiles = {};
@@ -198,7 +205,7 @@ export function levelTags(L) {
 
 // kitin kısa yazısı: "2 Krank · 3 Pres · 1 Fan"
 export function kitText(L) {
-  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', ring: 'Halka', plate: 'Plaka' };
+  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', fuse: 'Sigorta', ring: 'Halka', plate: 'Plaka' };
   return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
 
@@ -234,7 +241,7 @@ export function taskState(t, s) {
 // hedefler kalibrasyon botuyla ölçüldü (tools/kalibre.cjs saf,akilli, 3 tohum): T/B ikisi de kazanır,
 // N'de saf zar zor ★1, akıllı ★2; H/P'de saf kaybeder, akıllı kazanır. Kit/ızgara değişirse yeniden ölç.
 // L11 ve L19 %7 artırıldı (saf bot sürenin %80'inde hedefe varıyordu). 2026-11-30: sabit kareler ve Otomaton sonrası 13 level yeniden ölçüldü.
-const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 65, 145, 169, 180, 105, 308, 307, 384, 177, 535, 171, 165, 229, 264, 167, 390, 355, 624, 285, 641];
+const GOALS = [30, 46, 45, 60, 77, 117, 180, 280, 175, 360, 65, 145, 169, 180, 105, 308, 307, 384, 177, 535, 175, 165, 243, 264, 195, 390, 364, 624, 274, 637];
 LEVELS.forEach((L, n) => {
   L.goal = GOALS[n] ?? Math.max(8, Math.round(L.rate * L.time * L.tight * KALIB));
   if (L.order) {

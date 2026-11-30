@@ -17,6 +17,7 @@ import { DialogPart } from './dialog';
 import { MinigamePart } from './minigames';
 import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 import { AutoPart } from './auto';
+import { FusePart } from './fuse';
 
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -86,7 +87,7 @@ export class Build extends Phaser.Scene {
     this.buildHud();
     this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
-    this.gridG = this.add.graphics(); this.tileK = null; this.autoG = null; this.tileHint = null;
+    this.gridG = this.add.graphics(); this.tileK = null; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1;
     this.hl = this.add.graphics().setDepth(5);
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
@@ -586,6 +587,7 @@ export class Build extends Phaser.Scene {
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
     this.drawAuto();
+    this.drawFuse();
     this.chimneySmoke(dt);
     this.tutT = (this.tutT || 0) + dt;
     if (this.tutT > 0.25) { this.tutT = 0; this.tutorial(); }
@@ -607,6 +609,7 @@ export class Build extends Phaser.Scene {
     if (!this.mg) Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure);
     this.tickHeat(dt);
     this.tickAuto(dt);
+    this.tickFuse(dt);
     this.tickJolt(dt);
     this.tickGold(dt);
     this.tickOrder();
@@ -832,7 +835,7 @@ export class Build extends Phaser.Scene {
       this.modChips.add([g, t, z]);
     });
   }
-  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0); }
+  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0) + (k.fuse || 0); }
   // makine bilgi kartı: her tür için sadece ilk seferde kendiliğinden çıkar (sonra basılı tutunca)
   showInfoOnce(type) {
     if (META.infoSeen[type]) return;
@@ -1077,7 +1080,7 @@ export class Build extends Phaser.Scene {
 }
 
 // parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart]) {
+for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart]) {
   for (const n of Object.getOwnPropertyNames(P.prototype)) {
     if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
   }

@@ -29,7 +29,7 @@ export class AutoPart {
   autoReach(v, i, on) {
     if (!v.setArm) return;
     const o = { f: v.armF };
-    this.tweens.add({ targets: o, f: on ? 1.3 : 1, duration: 150, onUpdate: () => v.setArm(this.rotOf(i), o.f) });
+    this.tweens.add({ targets: o, f: on ? 1.08 : 1, duration: 150, onUpdate: () => v.setArm(this.rotOf(i), o.f) });
   }
   // tamir sürerken: komşuya ince yeşil ışın + üstünde ilerleme halkası (her kare çizilir, tween yok)
   drawAuto() {

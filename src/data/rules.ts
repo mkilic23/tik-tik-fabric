@@ -10,7 +10,7 @@ export const RULES = {
   startPlaces: 3,                      // 1. levelde yerleştirme hakkı
   placesPerRound: 2,                   // her yeni levelde eklenen hak
   startMoney: 10,
-  heatRate: { crank: 0.045, press: 0.04, mint: 0.035, fan: 0.03, auto: 0 }, // saniyede ısınma (0-1)
+  heatRate: { crank: 0.045, press: 0.04, mint: 0.035, fan: 0.03, auto: 0, fuse: 0.035 }, // saniyede ısınma (0-1)
   idleHeat: 0.4,                       // çalışamayan makine bu oranda ısınır
   rivalPush: 0.02,                     // Mükemmel tamir Rıza'yı hedefin bu kadarı geri iter
   steamHeat: 1.8,                      // buhar sızıntısının yanındaki makineler bu kat hızlı ısınır
@@ -38,7 +38,8 @@ export const RULES = {
   rerollCost: 2,                       // dükkan yenileme (her yenilemede +1)
   tileCool: 0.6, tileHot: 1.4,         // ❄ serin kare: %40 yavaş ısınır; 🔥 sıcak kare: %40 hızlı ısınır
   tileMain: 1.5,                       // ⚡ ana hat: üstündeki Krank %50 fazla enerji verir
-  autoTime: 3,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
+  fuseCharge: 25, fuseTo: 70,          // Sigorta: çalışırken bu kadar saniyede dolar; patlamayı önleyince basınç %70'e iner
+  autoTime: 4.5,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
 };
 // her makine: kaç saniyede bir çalışır, ne harcar, ne üretir
 export const PROD = {
@@ -47,6 +48,7 @@ export const PROD = {
   mint:  { every: 2.5, cost: 'energy', out: 'money' },
   fan:   { every: 0,   cost: null,     out: null },
   auto:  { every: 0,   cost: null,     out: null },
+  fuse:  { every: 0,   cost: null,     out: null },
 };
 // dükkan teklifleri
 export const SHOP = {
@@ -56,7 +58,7 @@ export const SHOP = {
   ice:   { name: 'Buz Kalıbı',         cost: 6, color: 0x8fb4ff, desc: 'Tüm makineleri hemen tamamen soğutur.' },
 };
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // 0 yukarı, 1 sağ, 2 aşağı, 3 sol
-export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0, auto: 1 };
+export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0, auto: 1, fuse: 0 };
 // patron etkileri (her bölgenin 10. leveli)
 const BOSS_KIND = {
   heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %20 hızlı ısınır.', heat: 1.2,
@@ -74,7 +76,7 @@ export const GRADES = {
   good:    { label: 'İYİ',       color: '#ffe3a8', mult: 1.4, secs: 4 },
   bad:     { label: 'KÖTÜ',      color: '#ff8a7c', mult: 1,   secs: 0 },
 };
-export const MG_TEXT = { crank: 'Krank: bıçağı fırlat!', press: 'Pres: zamanla!', mint: 'Basıcı: kalıbı durdur!', fan: 'Fan: hızlandır!' };
+export const MG_TEXT = { crank: 'Krank: bıçağı fırlat!', press: 'Pres: zamanla!', mint: 'Basıcı: kalıbı durdur!', fan: 'Fan: hızlandır!', fuse: 'Sigorta: sırayı bas!' };
 export const RES = {
   spark:  { sym: '✦', color: '#ffd84a' },
   energy: { sym: '⚡', color: '#4fd6e0' },

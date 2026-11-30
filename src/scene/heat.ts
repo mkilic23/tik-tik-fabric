@@ -136,6 +136,10 @@ export class HeatPart {
   }
   tickBoiler(dt) {
     const target = this.pressureTarget(), p = state.pressure || 0;
+    if (state.fuseDrop > 0) {   // 🛡 sigorta attı: kazan 400 ms'de %70'e iner
+      state.pressure = p + (RULES.fuseTo - p) * Math.min(1, dt / state.fuseDrop);
+      state.fuseDrop = Math.max(0, state.fuseDrop - dt); state.pTarget = Math.min(100, target); return;
+    }
     state.pTarget = Math.min(100, target);
     const k = target > p ? RULES.boilUp : RULES.boilDown;
     state.pressure = Phaser.Math.Clamp(p + (target - p) * Math.min(1, k * dt), 0, 100);
@@ -150,6 +154,7 @@ export class HeatPart {
   tickPressure(dt) {
     if (!this.dialog) this.tickBoiler(this.mg ? dt * RULES.mgSlow : dt);
     if (state.task) state.task.maxP = Math.max(state.task.maxP, state.pressure);
+    if (state.pressure >= 100 && !this.dialog && (state.boomT ?? this.boomDelay()) >= this.boomDelay() - 0.001 && this.tryFuse()) return;   // 🛡 sigorta: geri sayım başlamadan
     if (state.pressure >= 100 && !this.dialog) {
       if (!state.pressureTaught) { state.pressureTaught = true; }
       state.boomT = (state.boomT ?? this.boomDelay()) - (this.mg ? dt * RULES.mgSlow : dt);

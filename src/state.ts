@@ -79,7 +79,7 @@ export function setupLevel(n) {
   state.heat = new Array(N).fill(0);       // makine ısıları (0-1)
   state.buf = new Array(N).fill(0);        // Krank'ta biriken enerji
   state.mod = new Array(N).fill(null);     // takılı modüller
-  state.kit = Object.assign({ crank: 0, press: 0, mint: 0, fan: 0, auto: 0 }, L.kit);
+  state.kit = Object.assign({ crank: 0, press: 0, mint: 0, fan: 0, auto: 0, fuse: 0 }, L.kit);
   state.kit.fan += META.lv.place;          // Fazla Tezgâh: her levelde +1 Fan
   state.eng = META.pick;
   state.res = { spark: 0, energy: 0, money: L.money + META.lv.money + (state.eng === 'tuccar' ? 5 : 0) + (TEST ? 10 : 0) };
