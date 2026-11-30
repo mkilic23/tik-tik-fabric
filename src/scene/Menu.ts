@@ -424,9 +424,9 @@ export class Menu extends Phaser.Scene {
     const s = Math.min(W * 0.24, H * 0.115);
     const og = drawCompanion(this, compId(), s).setPosition(W * 0.5, floorY); sc.add(og);
     companionTap(this, og);
-    const ms = Math.min(W * 0.2, 90 * D);
-    // kısa ekranda (H < 760D) yandaki makineler gizlenir
-    this.homeMachines = H / D < 760 ? [] : [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
+    // yandaki iki makine her ekranda görünür; kısa ekranda eşlikçiyle birlikte küçülür (kullanıcı isteği)
+    const ms = Math.min(W * 0.2, 90 * D, s * 0.95);
+    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
 
     // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
     this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
@@ -706,7 +706,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.96', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.97', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
