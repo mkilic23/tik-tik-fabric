@@ -63,7 +63,7 @@ export function drawPortrait(scene, id, S, grey = false) {
   return k;
 }
 // çerçeveli profil resmi (S kare, köşe S*0.25); setPos ile maskeyi taşır
-export function avatarBadge(scene, x, y, S, avatar?, frame?) {
+export function avatarBadge(scene, x, y, S, avatar?, frame?, grey = false) {
   const p = profile(), a = avatar || p.avatar, f = FRAMES.find(F => F.id === (frame || p.frame)) || FRAMES[0];
   const k: any = scene.add.container(x, y), r = S * 0.25, b = Math.max(3 * D, S * 0.07);
   const g = scene.add.graphics();
@@ -71,7 +71,7 @@ export function avatarBadge(scene, x, y, S, avatar?, frame?) {
   g.fillStyle(f.c[1], 1).fillRoundedRect(-S / 2, -S / 2, S, S, r);
   g.fillStyle(f.c[0], 1).fillRoundedRect(-S / 2, -S / 2, S, S - 2 * D, r);
   k.add(g);
-  const por = drawPortrait(scene, a, S - b * 2);
+  const por = drawPortrait(scene, a, S - b * 2, grey);
   k.add(por);
   const mk = scene.make.graphics({ add: false } as any);
   const sync = () => { const m = k.getWorldTransformMatrix(); mk.clear().fillStyle(0xffffff).fillRoundedRect(m.tx - (S / 2 - b) * m.scaleX, m.ty - (S / 2 - b) * m.scaleY, (S - b * 2) * m.scaleX, (S - b * 2) * m.scaleY, (r - b * 0.6) * m.scaleX); };
@@ -132,28 +132,32 @@ export function openProfile(scene, tab = 'avatar', draft?) {
       });
       y += 56 * D;
       // ızgara: 3 sütun kare kartlar
+      // kart: genişlik cs, portre cs*0.8 (kartın üst kısmında ortalı), altta hap için 22D+ boşluk
       const list = tab === 'avatar' ? AVATARS : FRAMES, cs = Math.min(88 * D, (iw - 24 * D) / 3), gap = (iw - cs * 3) / 2;
+      const ps = cs * 0.8, ch = ps + 40 * D;
       list.forEach((it: any, i) => {
-        const cx = x0 + (i % 3) * (cs + gap) + cs / 2, cy = y + Math.floor(i / 3) * (cs + 12 * D) + cs / 2, ok = it.ok();
+        const cx = x0 + (i % 3) * (cs + gap) + cs / 2, cy = y + Math.floor(i / 3) * (ch + 12 * D) + ch / 2, ok = it.ok();
         const sel = tab === 'avatar' ? dr.avatar === it.id : dr.frame === it.id;
-        const pic = tab === 'avatar' ? avatarBadge(scene, 0, 0, cs * 0.66, it.id, 'copper') : avatarBadge(scene, 0, 0, cs * 0.66, dr.avatar, it.id);
-        const c = card(scene, cx, cy, cs, cs, pic, null, ok ? null : `🔒 ${it.lock}`, { sel, isz: cs * 0.66 });
+        const pic = tab === 'avatar' ? avatarBadge(scene, 0, 0, ps, it.id, 'copper', !ok) : avatarBadge(scene, 0, 0, ps, dr.avatar, it.id, !ok);
+        const c = card(scene, cx, cy, cs, ch, pic, null, ok ? null : `🔒 ${it.lock}`, { sel, isz: ps });
+        pic.setPosition(0, -ch / 2 + 7 * D + ps / 2);
         b.add(c);
-        if (!ok) { const m = scene.add.graphics(); m.fillStyle(UI.ink, 0.55).fillRoundedRect(cx - cs * 0.33, cy - cs / 2 + (cs - 28 * D) * 0.48 - cs * 0.33, cs * 0.66, cs * 0.66, cs * 0.16); b.add(m); }
-        const z = scene.add.zone(cx, cy, cs, cs).setInteractive(); b.add(z);
+        const z = scene.add.zone(cx, cy, cs, ch).setInteractive(); b.add(z);
         z.on('pointerup', () => {
-          if (!ok) { const m = z.getWorldTransformMatrix(); sfx.bad(); tip(scene, m.tx, m.ty - cs / 2, it.hint); return; }
+          if (!ok) { const m = z.getWorldTransformMatrix(); sfx.bad(); tip(scene, m.tx, m.ty - ch / 2, it.hint); return; }
           sfx.tap(); if (tab === 'avatar') dr.avatar = it.id; else dr.frame = it.id; reopen(tab);
         });
       });
-      y += Math.ceil(Math.max(AVATARS.length, FRAMES.length) / 3) * (cs + 12 * D) - 12 * D;   // iki sekmede pencere aynı boy kalsın
+      y += Math.ceil(Math.max(AVATARS.length, FRAMES.length) / 3) * (ch + 12 * D) - 12 * D;   // iki sekmede pencere aynı boy kalsın
       return y;
     },
   });
   // maskeler pencere yerleştikten sonra
   const syncAll = (o) => { if (o.syncMask) o.syncMask(); if (o.list) o.list.forEach(syncAll); };
   syncAll(P);
-  if (!draft) scene.time.delayedCall(160, () => syncAll(P));
+  // pencere açılış animasyonu ve ölçek boyunca maskeler her karede resimle aynı yerde kalsın
+  const onPost = () => { if (!P.scene) { scene.events.off('postupdate', onPost); return; } syncAll(P); };
+  scene.events.on('postupdate', onPost);
   scene.popup = P;
 }
 

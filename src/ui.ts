@@ -213,9 +213,12 @@ export function pano(scene, o) {
     body.add([xg, xz]);
   }
   body.sendToBack(frame);
-  body.y = Math.max(40 * D, H * 0.47 - ph / 2);
+  // kısa ekranda pencere sığmazsa küçülür (üstte kurdele için 40D, altta 12D)
+  const fit = Math.min(1, (H - 52 * D) / (ph + 8 * D));
+  body.y = Math.max(40 * D, H * 0.47 - ph * fit / 2);
+  body.setScale(fit);
   k.add([dim, body]);
-  if (!o.noAnim) { body.setScale(0.9); scene.tweens.add({ targets: body, scale: 1, duration: 140, ease: 'Back.out' }); }
+  if (!o.noAnim) { body.setScale(fit * 0.9); scene.tweens.add({ targets: body, scale: fit, duration: 140, ease: 'Back.out' }); }
   function close() { if (k.scene) k.destroy(); }
   k.body = body; k.close = close; k.btn = btn; k.ph = ph;
   return k;
