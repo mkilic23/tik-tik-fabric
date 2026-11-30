@@ -706,7 +706,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.95', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.96', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;

@@ -56,7 +56,8 @@ export function drawHead(g, id, s, y, withBody = true) {
 // 💥 isli varyant (portre ve büyük gövde ortak; tasarim/eslikci-gorselleri.md §2): s = kafa ölçeği, (hx, hy) kafa merkezi
 export function sootOverlay(g, s, id, hx, hy, body = true) {
   g.fillStyle(0x8a8a96, 1);   // başın üstünde duman bulutu (portrede 1, büyük gövdede 2)
-  (body ? [[-0.32, -0.78], [0.34, -0.9]] : [[0.1, -0.62]]).forEach(([dx, dy]) => g.fillCircle(hx + dx * s, hy + dy * s, s * 0.09).fillCircle(hx + (dx + 0.1) * s, hy + (dy - 0.04) * s, s * 0.11).fillCircle(hx + (dx + 0.2) * s, hy + dy * s, s * 0.08));
+  const up = body ? 4 * D : 0;   // bulutlar başın hemen üstünde (duman karakterden çıksın)
+  (body ? [[-0.34, -0.64], [0.2, -0.68]] : [[0.1, -0.62]]).forEach(([dx, dy]) => g.fillCircle(hx + dx * s, hy + dy * s - up, s * 0.09).fillCircle(hx + (dx + 0.1) * s, hy + (dy - 0.04) * s - up, s * 0.11).fillCircle(hx + (dx + 0.2) * s, hy + dy * s - up, s * 0.08));
   if (id === 'auto') {   // Otomaton: göz ekranında x x, leke yok
     g.lineStyle(Math.max(2, s * 0.05), 0xff6a5a, 1);
     [-0.14, 0.14].forEach(dx => { const cx = hx + dx * s, cy = hy - 0.03 * s, r = s * 0.06; g.lineBetween(cx - r, cy - r, cx + r, cy + r).lineBetween(cx + r, cy - r, cx - r, cy + r); });
@@ -66,8 +67,6 @@ export function sootOverlay(g, s, id, hx, hy, body = true) {
   if (!body) { g.fillCircle(hx - 0.24 * s, hy + 0.06 * s, 0.14 * s).fillCircle(hx + 0.22 * s, hy - 0.12 * s, 0.11 * s); return; }   // portre boyunda: 2 büyük leke + 1 bulut
   g.fillCircle(hx - 0.28 * s, hy - 0.02 * s, 0.08 * s).fillCircle(hx + 0.24 * s, hy + 0.2 * s, 0.07 * s).fillCircle(hx + 0.06 * s, hy - 0.17 * s, 0.05 * s);
   if (body) g.fillCircle(hx + 0.2 * s, hy + 0.8 * s, 0.1 * s).fillCircle(hx - 0.25 * s, hy + 1.0 * s, 0.07 * s);
-  g.fillStyle(0x2a2420, 1);   // saç/kulak ucunda 2 kabarık tutam
-  [-0.3, 0.3].forEach(dx => g.fillTriangle(hx + (dx - 0.06) * s, hy - 0.44 * s, hx + (dx + 0.06) * s, hy - 0.44 * s, hx + dx * 1.25 * s, hy - 0.66 * s));
 }
 // portre (S kare içine): koyu zemin + yüz
 export function drawPortrait(scene, id, S, grey = false, soot = false) {
