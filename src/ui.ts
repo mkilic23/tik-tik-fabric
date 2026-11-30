@@ -1,0 +1,229 @@
+// ---------- sade tasarım sistemi v2: ortak bileşenler (Pano, Kurdele, Kart, Hap, Düğme, İpucu balonu) ve çizilmiş ikonlar ----------
+// Kural: yazı sadece başlık, düğme ve sayı; açıklamalar dokununca ipucu balonunda. 3 yazı boyutu (FS), 8D boşluk.
+import Phaser from 'phaser';
+import { sfx } from './audio';
+import { D, FONT, FS, UI } from './theme';
+
+const V = (x, y) => new Phaser.Math.Vector2(x, y);
+export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {}) =>
+  scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, color === '#ffffff' ? { stroke: UI.inkS, strokeThickness: 3 * D } : {}, o));
+
+// ===== çizilmiş ikonlar (s = boy). 3D koyu kontur, düz renk + 1 parlama =====
+export function icon(scene, name, s, grey = false) {
+  const k = scene.add.container(0, 0), g = scene.add.graphics(), r = s / 2, ink = UI.ink, lw = Math.max(2, Math.min(3 * D, s * 0.09));
+  k.add(g);
+  const G = (c) => (grey ? 0x8a8fa0 : c);
+  if (name === 'clock') {
+    g.fillStyle(G(0xc9ced8), 1).fillRoundedRect(-r * 0.22, -r * 1.02, r * 0.44, r * 0.3, r * 0.08).lineStyle(lw, ink, 1).strokeRoundedRect(-r * 0.22, -r * 1.02, r * 0.44, r * 0.3, r * 0.08);
+    g.fillStyle(0xffffff, 1).fillCircle(0, r * 0.08, r * 0.82).lineStyle(lw, ink, 1).strokeCircle(0, r * 0.08, r * 0.82);
+    g.lineStyle(lw, ink, 1).lineBetween(0, r * 0.08, 0, -r * 0.42).lineBetween(0, r * 0.08, r * 0.36, r * 0.2);
+    g.fillStyle(G(0xe0564a), 1).fillCircle(0, r * 0.08, r * 0.1);
+  } else if (name === 'snow') {
+    for (const [w, c] of [[s * 0.2, ink], [s * 0.11, G(0x8fe0ff)]] as any) {
+      g.lineStyle(w, c, 1);
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.lineBetween(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, -Math.cos(a) * r * 0.85, -Math.sin(a) * r * 0.85); }
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * r * 0.55, y = Math.sin(a) * r * 0.55; g.lineBetween(x, y, x + Math.cos(a + 0.8) * r * 0.25, y + Math.sin(a + 0.8) * r * 0.25).lineBetween(x, y, x + Math.cos(a - 0.8) * r * 0.25, y + Math.sin(a - 0.8) * r * 0.25); }
+    }
+    g.fillStyle(0xffffff, 1).fillCircle(0, 0, r * 0.14);
+  } else if (name === 'scrap') {   // 🔩 somun: altıgen + delik
+    const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(V(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9)); }
+    g.fillStyle(G(0x9aa6b8), 1).fillPoints(pts.map(p => V(p.x, p.y + r * 0.12)), true);
+    g.fillStyle(G(0xc9d2de), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true);
+    g.fillStyle(0xffffff, 0.7).fillEllipse(-r * 0.35, -r * 0.45, r * 0.4, r * 0.18);
+    g.fillStyle(G(0x5a6378), 1).fillCircle(0, 0, r * 0.34).lineStyle(lw, ink, 1).strokeCircle(0, 0, r * 0.34);
+  } else if (name === 'heart' || name === 'broken') {
+    const pts = [];
+    for (let a = 0; a <= 1.001; a += 0.05) { const t = Math.PI * 2 * a, x = 16 * Math.pow(Math.sin(t), 3), y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); pts.push(V(x * r / 17, y * r / 17 + r * 0.05)); }
+    g.fillStyle(G(0xe0564a), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true);
+    g.fillStyle(0xffffff, 0.6).fillEllipse(-r * 0.42, -r * 0.35, r * 0.3, r * 0.18);
+    if (name === 'broken') g.lineStyle(lw * 1.2, ink, 1).beginPath().moveTo(0, -r * 0.5).lineTo(-r * 0.15, -r * 0.1).lineTo(r * 0.15, r * 0.2).lineTo(0, r * 0.75).strokePath();
+  } else if (name === 'star' || name === 'starOff') {
+    const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; pts.push(V(Math.cos(a) * rr, Math.sin(a) * rr + r * 0.06)); }
+    if (name === 'star') { g.fillStyle(0xffd84a, 1).fillPoints(pts, true).lineStyle(lw, 0x7a4a05, 1).strokePoints(pts, true); g.fillStyle(0xffffff, 0.55).fillEllipse(-r * 0.2, -r * 0.2, r * 0.3, r * 0.16); }
+    else g.fillStyle(0x000000, 0.2).fillPoints(pts, true).lineStyle(lw, 0x8a7fb8, 1).strokePoints(pts, true);
+  } else if (name === 'wrench') {
+    g.setAngle(45);
+    const w = s * 0.2, L = s * 0.8, hr = s * 0.22;
+    for (const [c, e] of [[ink, lw], [G(0xc9ced8), 0]] as any) {
+      g.fillStyle(c, 1).fillRoundedRect(-w / 2 - e, -L / 2 + hr * 0.5 - e, w + e * 2, L - hr * 0.8 + e * 2, w / 2).fillCircle(0, -L / 2 + hr * 0.5, hr + e).fillCircle(0, L / 2 - hr * 0.3, w * 0.72 + e);
+    }
+    g.fillStyle(UI.panel, 1).fillRect(-hr * 0.3, -L / 2 - hr * 0.7, hr * 0.6, hr * 0.95);
+    g.fillStyle(0xffffff, 0.7).fillCircle(-hr * 0.5, -L / 2 + hr * 0.45, hr * 0.18);
+  } else if (name === 'check') {
+    g.fillStyle(G(0x4cc96b), 1).fillCircle(0, 0, r * 0.9).lineStyle(lw, ink, 1).strokeCircle(0, 0, r * 0.9);
+    g.lineStyle(s * 0.14, 0xffffff, 1).beginPath().moveTo(-r * 0.4, 0).lineTo(-r * 0.1, r * 0.32).lineTo(r * 0.45, -r * 0.35).strokePath();
+  } else if (name === 'skull') {
+    g.fillStyle(0xffffff, 1).fillCircle(0, -r * 0.12, r * 0.72).fillRoundedRect(-r * 0.42, r * 0.2, r * 0.84, r * 0.5, r * 0.12);
+    g.lineStyle(lw, ink, 1).strokeCircle(0, -r * 0.12, r * 0.72);
+    g.fillStyle(ink, 1).fillCircle(-r * 0.28, -r * 0.12, r * 0.18).fillCircle(r * 0.28, -r * 0.12, r * 0.18).fillTriangle(0, r * 0.05, -r * 0.08, r * 0.22, r * 0.08, r * 0.22);
+  } else {   // emoji / harf ikonları (💎 ✦ ...) aynı boy kuralıyla
+    k.remove(g, true);
+    k.add(scene.add.text(0, 0, name, { fontFamily: FONT, fontSize: Math.round(s * 0.86) + 'px', fontStyle: '700', color: name === '✦' ? '#e0a72a' : '#ffffff', stroke: name === '✦' ? '#7a4a05' : undefined, strokeThickness: name === '✦' ? 3 * D : 0 }).setOrigin(0.5).setAlpha(grey ? 0.45 : 1));
+  }
+  return k;
+}
+// güçlendirici / ödül anahtarından ikon adı
+export const ICON = { time: 'clock', cool: 'snow', cash: '💎', scrap: 'scrap', wrench: 'wrench', lives: 'heart', stars: 'star' };
+
+// ===== Düğme: birincil 64D / ikincil 48D; 30% parlama, alt 6D kalınlık, basınca 4D iner =====
+export const BTN = {
+  go: { base: UI.go, dark: UI.goLo },
+  alt: { base: UI.alt, dark: UI.altLo },
+  danger: { base: UI.danger, dark: UI.dangerLo },
+  off: { base: 0x5a5480, dark: 0x3a3460 },
+};
+export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () => {}) {
+  const c = typeof kind === 'string' ? BTN[kind] : kind;
+  const k: any = scene.add.container(x, y), face = scene.add.container(0, 0), g = scene.add.graphics(), r = Math.min(h / 2, 24 * D);
+  g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 8 * D, w, h, r);
+  g.fillStyle(c.dark, 1).fillRoundedRect(-w / 2, -h / 2 + 6 * D, w, h, r);
+  const top = scene.add.graphics();
+  top.fillStyle(c.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+  top.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10 * D, -h / 2 + 5 * D, w - 20 * D, h * 0.3, h * 0.15);
+  const t = txt(scene, 0, 0, label, h >= 60 * D ? FS.h : FS.l).setOrigin(0.5);
+  face.add([top, t]);
+  k.add([g, face]); k.label = t; k.face = face;
+  k.setSize(w, h + 6 * D).setInteractive();
+  k.on('pointerdown', () => { face.y = 4 * D; });
+  k.on('pointerout', () => { face.y = 0; });
+  k.on('pointerup', () => { face.y = 0; onTap(); });
+  return k;
+}
+
+// ===== Hap: koyu zemin, tam yuvarlak, 32D; ikon 24D + sayı 18D =====
+export function pill(scene, x, y, ic, value, o: any = {}) {
+  const k: any = scene.add.container(x, y), h = o.h || 32 * D, g = scene.add.graphics();
+  const t = txt(scene, 0, 0, String(value), o.size || FS.l).setOrigin(0, 0.5);
+  const isz = ic ? h * 0.75 : 0, w = Math.max(h, (ic ? isz + 6 * D : 0) + t.width + h * 0.6);
+  g.fillStyle(o.fill ?? UI.ink, o.alpha ?? 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  k.add(g);
+  let x0 = -w / 2 + h * 0.3;
+  if (ic) { const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(x0 + isz / 2, 0); k.add(i); x0 += isz + 6 * D; }
+  t.setX(x0); k.add(t); k.w = w;
+  return k;
+}
+
+// ===== Kurdele: sayfa içi bölüm başlığı (tam genişlik - 16D kenar, 44D, köşe 22D, pirinç) =====
+export function ribbon(scene, x, y, w, title, h = 44 * D, col = UI.ribbon, lo = UI.ribbonLo, size = FS.l) {
+  const k = scene.add.container(x, y), g = scene.add.graphics();
+  g.fillStyle(lo, 1).fillRoundedRect(-w / 2, -h / 2 + 4 * D, w, h, h / 2);
+  g.fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + h * 0.4, -h / 2 + 4 * D, w - h * 0.8, 6 * D, 3 * D);
+  k.add([g, txt(scene, 0, 0, title, size).setOrigin(0.5)]);
+  return k;
+}
+
+// ===== Kart: 96x112D (ya da verilen boy), köşe 16D, iç 0x5a4bb0, üstte 4D açık şerit; ortada ikon, altta hap =====
+export function card(scene, x, y, w, h, ic, pillIcon, pillVal, o: any = {}) {
+  const k: any = scene.add.container(x, y), g = scene.add.graphics();
+  g.fillStyle(UI.ink, 0.5).fillRoundedRect(-w / 2, -h / 2 + 4 * D, w, h, 16 * D);
+  g.fillStyle(o.sel ? UI.go : UI.card, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 16 * D);
+  if (o.sel) g.fillStyle(UI.card, 1).fillRoundedRect(-w / 2 + 4 * D, -h / 2 + 4 * D, w - 8 * D, h - 8 * D, 12 * D);
+  g.fillStyle(UI.cardHi, 1).fillRoundedRect(-w / 2 + 8 * D, -h / 2 + 6 * D, w - 16 * D, 4 * D, 2 * D);
+  k.add(g);
+  const isz = o.isz || Math.min(56 * D, w * 0.5), iy = -h / 2 + (h - 28 * D) * 0.48;
+  const i = typeof ic === 'string' ? icon(scene, ic, isz, o.locked) : ic;
+  i.setPosition(0, iy); k.add(i);
+  if (pillVal != null) { const p = pill(scene, 0, h / 2 - 18 * D, pillIcon, pillVal, { h: 26 * D, size: FS.s }); k.add(p); }
+  if (o.sel) { const c = icon(scene, 'check', 22 * D); c.setPosition(w / 2 - 6 * D, h / 2 - 6 * D); k.add(c); }
+  return k;
+}
+
+// ===== İpucu balonu: tek satır krem balon, ok ucu ikonu gösterir, 1.5 sn =====
+let TIP = null;
+export function tip(scene, x, y, text, depth = 600) {
+  if (TIP && TIP.scene) TIP.destroy();
+  const W = scene.scale.width;
+  const t = txt(scene, 0, 0, text, FS.s, UI.dark).setOrigin(0.5);
+  const w = t.width + 24 * D, h = 34 * D, up = y > 120 * D;   // yer varsa ikonun üstünde
+  const bx = Phaser.Math.Clamp(x, w / 2 + 8 * D, W - w / 2 - 8 * D), by = up ? y - 22 * D - h / 2 : y + 22 * D + h / 2;
+  const k = scene.add.container(bx, by).setDepth(depth), g = scene.add.graphics();
+  g.fillStyle(UI.ink, 0.35).fillRoundedRect(-w / 2, -h / 2 + 3 * D, w, h, 12 * D);
+  g.fillStyle(UI.cream, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 12 * D);
+  const ax = x - bx;
+  if (up) g.fillTriangle(ax - 8 * D, h / 2 - 1, ax + 8 * D, h / 2 - 1, ax, h / 2 + 9 * D);
+  else g.fillTriangle(ax - 8 * D, -h / 2 + 1, ax + 8 * D, -h / 2 + 1, ax, -h / 2 - 9 * D);
+  k.add([g, t]); k.setScale(0.9).setAlpha(0);
+  scene.tweens.add({ targets: k, scale: 1, alpha: 1, duration: 100 });
+  scene.time.delayedCall(1500, () => { if (k.scene) scene.tweens.add({ targets: k, alpha: 0, duration: 150, onComplete: () => k.destroy() }); });
+  TIP = k;
+  return k;
+}
+// bir nesneye dokununca ipucu (long = basılı tutunca)
+export function tipOn(scene, obj, w, h, text, onTap = null, long = false) {
+  const z = scene.add.zone(obj.x, obj.y, w, h).setInteractive();
+  let t0 = 0, done = false, tm = null;
+  const show = () => { done = true; const m = z.getWorldTransformMatrix(); tip(scene, m.tx, m.ty - h / 2, text); };
+  z.on('pointerdown', () => { t0 = Date.now(); done = false; if (long) tm = scene.time.delayedCall(450, show); });
+  z.on('pointerout', () => { if (tm) tm.remove(); });
+  z.on('pointerup', () => { if (tm) tm.remove(); if (done) return; if (onTap) onTap(); else { sfx.tap(); show(); } });
+  return z;
+}
+
+// ===== Pano: tüm pencereler. Üstte yarı taşan kurdele (56D, %80), sağ üstte 44D X, gövde köşe 24D + 4D pirinç çerçeve + perçin.
+// o.build(body, y) içeriği body kabına koyar ve alt y'yi döner; ardından ana düğme (o.primary) gelir. =====
+export function pano(scene, o) {
+  const W = scene.scale.width, H = scene.scale.height;
+  const k: any = scene.add.container(0, 0).setDepth(o.depth || 300);
+  const dim = scene.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive();
+  const pw = o.w || Math.min(W * 0.88, 360 * D);
+  const body = scene.add.container(W / 2, 0), frame = scene.add.graphics();
+  body.add(frame);
+  let y = 44 * D;
+  y = o.build(body, y, pw);
+  let btn = null;
+  if (o.primary) {
+    y += 16 * D;
+    const bh = 64 * D;
+    btn = button(scene, 0, y + bh / 2, pw * 0.7, bh, o.primary.label, o.primary.kind || 'go', o.primary.onTap);
+    body.add(btn); y += bh + 6 * D;
+    if (o.primary.badge) { const b = o.primary.badge; b.setPosition(-pw * 0.35 + 6 * D, y - bh - 6 * D + 4 * D); body.add(b); }
+  }
+  if (o.after) y = o.after(body, y + 8 * D, pw);
+  const ph = y + 24 * D, L = -pw / 2;
+  frame.fillStyle(0x000000, 0.35).fillRoundedRect(L, 8 * D, pw, ph, 24 * D);
+  frame.fillStyle(UI.brassLo, 1).fillRoundedRect(L, 0, pw, ph, 24 * D);
+  frame.fillStyle(UI.brass, 1).fillRoundedRect(L, 0, pw, ph - 3 * D, 24 * D);
+  frame.fillStyle(UI.panel, 1).fillRoundedRect(L + 4 * D, 4 * D, pw - 8 * D, ph - 8 * D, 20 * D);
+  [[L + 14 * D, 14 * D], [-L - 14 * D, 14 * D], [L + 14 * D, ph - 14 * D], [-L - 14 * D, ph - 14 * D]].forEach(([x, yy]) => frame.fillStyle(UI.brassLo, 1).fillCircle(x, yy + 1 * D, 4 * D).fillStyle(0xffe08a, 1).fillCircle(x, yy, 4 * D));
+  // kurdele
+  const rk = o.ribbonKind || 'normal', rc = rk === 'hard' ? [UI.hard, UI.hardLo] : rk === 'daily' ? [UI.daily, UI.dailyLo] : [UI.ribbon, UI.ribbonLo];
+  const rib = ribbon(scene, 0, 0, pw * 0.8, o.title, 56 * D, rc[0], rc[1], FS.h);
+  body.add(rib);
+  if (o.ribbonIcon) { const ri = icon(scene, o.ribbonIcon, 30 * D); ri.setPosition(-pw * 0.4 + 30 * D, 0); body.add(ri); }
+  // X
+  if (o.onClose !== false) {
+    const xx = -L - 10 * D, xy = 6 * D, xr = 22 * D, xg = scene.add.graphics();
+    xg.fillStyle(UI.dangerLo, 1).fillCircle(xx, xy + 3 * D, xr).fillStyle(UI.danger, 1).fillCircle(xx, xy, xr);
+    xg.lineStyle(3 * D, 0xffffff, 1).strokeCircle(xx, xy, xr);
+    xg.lineStyle(5 * D, 0xffffff, 1).lineBetween(xx - xr * 0.36, xy - xr * 0.36, xx + xr * 0.36, xy + xr * 0.36).lineBetween(xx + xr * 0.36, xy - xr * 0.36, xx - xr * 0.36, xy + xr * 0.36);
+    const xz = scene.add.zone(xx, xy, 52 * D, 52 * D).setInteractive();
+    xz.on('pointerup', () => { sfx.tap(); close(); if (o.onClose) o.onClose(); });
+    body.add([xg, xz]);
+  }
+  body.sendToBack(frame);
+  body.y = Math.max(40 * D, H * 0.47 - ph / 2);
+  k.add([dim, body]);
+  if (!o.noAnim) { body.setScale(0.9); scene.tweens.add({ targets: body, scale: 1, duration: 140, ease: 'Back.out' }); }
+  function close() { if (k.scene) k.destroy(); }
+  k.body = body; k.close = close; k.btn = btn; k.ph = ph;
+  return k;
+}
+// krem içerik kutusu (köşe 16D, 2D iç gölge)
+export function creamBox(scene, x, y, w, h) {
+  const g = scene.add.graphics();
+  g.fillStyle(UI.creamLo, 1).fillRoundedRect(x, y, w, h, 16 * D);
+  g.fillStyle(UI.cream, 1).fillRoundedRect(x, y + 2 * D, w, h - 2 * D, 16 * D);
+  return g;
+}
+// yuvarlak süre rozeti (oyundaki sayaçla aynı aile): halka + saat ikonu + sayı
+export function timeBadge(scene, x, y, d, secs, ring = UI.alt) {
+  const k = scene.add.container(x, y), g = scene.add.graphics(), r = d / 2;
+  g.fillStyle(UI.ink, 1).fillCircle(0, 2 * D, r + 2 * D);
+  g.fillStyle(ring, 1).fillCircle(0, 0, r);
+  g.fillStyle(UI.panel, 1).fillCircle(0, 0, r - 4 * D);
+  k.add(g);
+  const ic = icon(scene, 'clock', d * 0.3); ic.setPosition(0, -r * 0.42); k.add(ic);
+  k.add(txt(scene, 0, r * 0.2, String(secs), d >= 80 * D ? FS.h : FS.l).setOrigin(0.5));
+  return k;
+}

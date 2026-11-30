@@ -32,3 +32,12 @@ const PAL_CB = { good: 0x56b4e9, goodDark: 0x2a6f9a, goodLight: 0xa8dcf5, warn: 
 export const PAL: any = Object.assign({ cb: false }, PAL_STD);
 export function applyPal(cb) { Object.assign(PAL, cb ? PAL_CB : PAL_STD, { cb: !!cb }); }
 try { applyPal(!!JSON.parse(localStorage.getItem('tiktik-set') || '{}').cb); } catch (e) {}
+
+// ---------- 🎨 sade tasarım sistemi v2: renk rolleri ve yazı boyutları (tasarim/sade-tasarim/00) ----------
+export const UI = {
+  brand: 0x2b2160, panel: 0x3a2e86, cream: 0xf3ead8, creamLo: 0xd9ccb0,
+  ribbon: 0xd9a441, ribbonLo: 0x9a7424, hard: 0xa8303a, hardLo: 0x6a1a22, daily: 0x2aa6a6, dailyLo: 0x176a6a,
+  go: 0x4cc96b, goLo: 0x2e8a4a, alt: 0xffc23d, altLo: 0xb07a10, danger: 0xe0564a, dangerLo: 0x8a2a22,
+  ink: 0x1c1440, inkS: '#1c1440', dark: '#3a2205', card: 0x5a4bb0, cardHi: 0x7a6bd0, brass: 0xe0b450, brassLo: 0x9a7424,
+};
+export const FS = { h: 28 * D, l: 18 * D, s: 14 * D };
