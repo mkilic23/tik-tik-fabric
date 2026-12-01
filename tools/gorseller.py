@@ -46,11 +46,15 @@ def save(im, key):
 def mul(im, rgb):   # renk çarpımı (alfa korunur)
   r, g, b, a = im.split(); c = Image.new('RGB', im.size, rgb)
   return Image.merge('RGBA', (*ImageChops.multiply(Image.merge('RGB', (r, g, b)), c).split(), a))
-def chrome(im):   # gri + parlaklık/kontrast +%15 + soğuk mavi çarpım + %20 orijinal renk
-  a = im.getchannel('A'); g = ImageOps.grayscale(im.convert('RGB')).convert('RGB')
-  g = ImageEnhance.Contrast(ImageEnhance.Brightness(g).enhance(1.15)).enhance(1.15)
-  g = ImageChops.multiply(g, Image.new('RGB', im.size, (0xdf, 0xe8, 0xff)))
-  g = Image.blend(g, im.convert('RGB'), 0.2); g.putalpha(a); return g
+def chrome(im):   # gri + kontrast 1.35 + S-eğrisi (açıklar %20 açık, koyular %10 koyu) + soğuk 0xe6eeff + %35 orijinal; koyu kontur (L<40) korunur
+  a = im.getchannel('A'); rgb = im.convert('RGB'); L = ImageOps.grayscale(rgb)
+  g = ImageEnhance.Contrast(L.convert('RGB')).enhance(1.35)
+  curve = [min(255, int(v + (255 - v) * 0.2 * ((v - 128) / 127))) if v >= 128 else max(0, int(v * (1 - 0.1 * ((128 - v) / 128)))) for v in range(256)]
+  g = g.point(curve * 3)
+  g = ImageChops.multiply(g, Image.new('RGB', im.size, (0xe6, 0xee, 0xff)))
+  g = Image.blend(g, rgb, 0.35)
+  keep = L.point(lambda v: 255 if v < 40 else 0)   # kontur maskesi
+  g = Image.composite(rgb, g, keep); g.putalpha(a); return g
 def festival(im):   # orijinal + mor-altın 0x8a5ab8 çarpımı %25 + hafif sıcak parlaklık
   a = im.getchannel('A'); rgb = im.convert('RGB')
   m = ImageChops.multiply(rgb, Image.new('RGB', im.size, (0x8a, 0x5a, 0xb8)))
