@@ -58,8 +58,8 @@ export function drawProduct(sc, kind, s, o: any = {}) {
     g2.lineStyle(K, INK, 1).strokeRoundedRect(-s * 0.4, -s * 0.46, s * 0.8, s * 0.46, s * 0.04);
   } else if (kind.startsWith('cos:')) {   // görünüm: üstünde örnek makine olan karton kutu
     const id = kind.slice(4), big = !!o.big;
-    const bw = s * (big ? 0.9 : 0.8), bh = s * 0.34;
-    const art = drawCosArt(sc, id, s * (big ? 0.78 : 0.72)); art.setPosition(0, -bh - s * 0.28); k.add(art);
+    const bw = s * 0.9, bh = s * (big ? 0.34 : 0.3), as = s * (big ? 0.78 : 0.96);
+    const art = drawCosArt(sc, id, as); art.setPosition(0, -bh - as * (big ? 0.36 : 0.38)); k.add(art);
     const g2 = sc.add.graphics(); k.add(g2);
     g2.fillStyle(0xc89a5a, 1).fillRoundedRect(-bw / 2, -bh, bw, bh, s * 0.03);
     g2.fillStyle(0x9a6a3a, 1).fillRect(-bw / 2, -bh * 0.3, bw, bh * 0.3);
@@ -170,7 +170,7 @@ export function pageShelf(M) {
   // kat düzeni: 24D boşluk + levha 40 + ürün alanı (en az 98, ürüne göre) + tabla 18 + etiket 50 (≈230D)
   let y = top;
   const shelves: number[] = [];
-  const PH = (it, s) => it.locked ? s * 0.86 : it.kind.startsWith('cos:') ? s * 1.02 : s * 0.94;   // ürünün çizim boyu
+  const PH = (it, s) => it.locked ? s * 0.86 : it.kind.startsWith('cos:') ? s * (it.big ? 1.02 : 0.98) : s * 0.94;   // ürünün çizim boyu
   // bir kat: levha, ürünler (eşit sütun), tabla, etiketler
   const floor = (title, items, o: any = {}) => {
     const n = items.length, cw = iw / n;
