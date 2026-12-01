@@ -148,6 +148,7 @@ export class MinigamePart {
       [784, 988, 1318].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.2), k * 60));
       buzz([15, 30, 25]); this.cameras.main.shake(90, 0.005);
       this.sparks.explode(13, c.x, c.y);
+      if (v.scene) this.pulse(v, 1.14, 80);   // Mükemmel: daha güçlü vuruş (160 ms)
     } else if (grade === 'good') { beep(660, 0.1, 'triangle', 0.18); buzz(15); this.sparks.explode(5, c.x, c.y); }
     else { beep(200, 0.15, 'sawtooth', 0.1); buzz([10, 30, 10]); }
 

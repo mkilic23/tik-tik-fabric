@@ -302,7 +302,7 @@ export class Menu extends Phaser.Scene {
         const cs = 72 * D, gap = 12 * D;
         Object.keys(BOOST).forEach((key, i) => {
           const bo = BOOST[key], on = !!this.pick[key], cnt = META.boost[key] || 0;
-          const x = (i - 1) * (cs + gap), c = uiCard(this, x, y + (cs + 14 * D) / 2, cs, cs + 14 * D, ICON[key], cnt > 0 || on ? null : 'scrap', cnt > 0 || on ? `x${cnt}` : bo.cost, { sel: on, isz: 36 * D });
+          const x = (i - 1) * (cs + gap), bim = key === 'cash' ? null : assetImage(this, key === 'time' ? 'shop_time' : 'shop_cool', 56 * D), c = uiCard(this, x, y + (cs + 14 * D) / 2, cs, cs + 14 * D, bim ? this.add.container(0, 0, [bim]) : key === 'cash' ? 'gem' : ICON[key], cnt > 0 || on ? null : 'scrap', cnt > 0 || on ? `x${cnt}` : bo.cost, { sel: on, isz: 36 * D });
           b.add(c);
           const z = this.add.zone(x, c.y, cs, cs + 14 * D).setInteractive(); b.add(z);
           let tm = null, shown = false;
@@ -483,11 +483,12 @@ export class Menu extends Phaser.Scene {
   // ===================== ÜST BAR (sade 3a) =====================
   // profil resmi + kalem rozeti, ★ / ❤ / 🔩 hapları (ikon 4D dışarı taşar), ⚙ 48D. Alt kenarın y'sini döndürür
   topBar() {
-    // Tek satır üst bar (03-gorseller-ve-tek-satir §2): avatar 52 | ★ 68 | ❤ 92 | 🔩 78 | ⚙ 44, kenarlar 10D; dar ekranda aynı oranla küçülür
+    // Tek satır üst bar (03 §2 + düzeltme): avatar 48 | ★ | ❤ (+ içinde) | 🔩 | ⚙ 40. İkon 40D hapın sol başlığı: hapın sol kenarı ikon merkezinden başlar,
+    // ikonun sol yarısı dışarıda ama komşuya değmez (haplar arası 10D). Dar ekranda aynı oranla küçülür
     const W = this.W, f = Math.min(1, (W - 20 * D) / (370 * D)), U = (v) => v * D * f;
-    const S = U(52), ty = Math.max(12 * D, this.H * 0.016), cy = ty + U(26), x0 = 10 * D;
-    const sizes = [52, 68, 92, 78, 44], gaps = [U(10), U(10), U(10), U(6)];   // haplardan önce 10D: ikon 10D taşar
-    sizes[2] += (W - 20 * D - gaps.reduce((a, b) => a + b, 0)) / (D * f) - sizes.reduce((a, b) => a + b, 0);   // artan pay ❤ hapına
+    const S = U(48), ty = Math.max(12 * D, this.H * 0.016), cy = ty + U(26), x0 = 10 * D, IH = 20;   // IH: ikonun hap dışındaki yarısı
+    const sizes = [48, 48 + IH, 92 + IH, 52 + IH, 40], gaps = [U(6), U(10), U(10), U(4)];   // hap boyları + dışarıdaki ikon yarısı
+    sizes[2] += (W - 20 * D - gaps.reduce((a, b) => a + b, 0)) / (D * f) - sizes.reduce((a, b) => a + b, 0);   // artan/eksik pay ❤ hapına
     const xs: number[] = []; let xx = x0; sizes.forEach((sz, i) => { xs.push(xx + U(sz) / 2); xx += U(sz) + (gaps[i] || 0); });
     const fr = this.add.graphics().setDepth(19), ax = x0;
     fr.fillStyle(0x000000, 0.25).fillRoundedRect(ax - 2.5 * D, ty - 2.5 * D + 3 * D, S + 5 * D, S + 5 * D, U(14) + 2.5 * D);
@@ -500,7 +501,7 @@ export class Menu extends Phaser.Scene {
     const az = this.add.zone(ax + S / 2, cy, S + 8 * D, S + 8 * D).setInteractive().setDepth(22);
     az.on('pointerup', () => { if (this.popup || this.alert) return; sfx.tap(); openProfile(this); });
     // ⚙: kullanıcı görseli düğmenin kendisi (arkada daire yok); yoksa eski pirinç daire
-    const gd = U(44), gx = xs[4];
+    const gd = U(40), gx = xs[4];
     const gk: any = this.add.container(gx, cy).setDepth(20);
     const gim = assetImage(this, 'ic_settings', gd);
     if (gim) gk.add([this.add.graphics().fillStyle(0x000000, 0.28).fillEllipse(0, gd * 0.44, gd * 0.8, gd * 0.18), gim]);
@@ -513,8 +514,8 @@ export class Menu extends Phaser.Scene {
     gk.on('pointerdown', () => gk.setScale(0.92)); gk.on('pointerout', () => gk.setScale(1));
     gk.on('pointerup', () => { gk.setScale(1); if (!this.popup) this.openSettings(); });
     // haplar: ikon soldan 10D taşar → hap gövdesi ayrılan alanın sağına kayar
-    const po = { h: U(34), isz: U(44), over: U(10), fs: U(20), minFs: U(14) };
-    const mk = (i, ic, v, plus = null, fs = po.fs) => statPill(this, xs[i], cy, U(sizes[i]), ic, v, Object.assign({ plus }, po, { fs })).setDepth(20);
+    const po = { h: U(34), isz: U(40), over: U(IH), fs: U(20), minFs: U(12), plusIn: true, pr: U(9), padL: U(2), padR: U(8) };
+    const mk = (i, ic, v, plus = null, fs = po.fs) => statPill(this, xs[i] + U(IH) / 2, cy, U(sizes[i] - IH), ic, v, Object.assign({ plus }, po, { fs })).setDepth(20);
     mk(1, 'star', this.totalStars());
     const hp = mk(2, 'heart', '', () => {   // can doldurma Pano'su
       if (this.popup || this.alert) return; sfx.tap();
@@ -524,7 +525,9 @@ export class Menu extends Phaser.Scene {
     this.heartPill = hp; this.lifeTxt = hp.t;
     this.lifeNum = uiTxt(this, hp.ic.x, 1 * D, '', U(18), '#ffffff', { stroke: UI.inkS, strokeThickness: 4 * D });
     this.lifeNum.setOrigin(0.5); hp.add(this.lifeNum);
-    mk(3, 'scrap', META.scrap, () => { if (this.popup || this.alert) return; sfx.tap(); if (this.tab !== 'shop') this.scene.restart({ tab: 'shop' }); });
+    const sp = mk(3, 'scrap', META.scrap);   // + yok: dükkân alt menüde; hapa dokununca yine Dükkân açılır
+    const sz2 = this.add.zone(sp.x - U(IH) / 2, cy, U(sizes[3]), U(44)).setInteractive().setDepth(22);
+    sz2.on('pointerup', () => { if (this.popup || this.alert) return; sfx.tap(); if (this.tab !== 'shop') this.scene.restart({ tab: 'shop' }); });
     this.updateLives();
     return ty + S + 10 * D;
   }
@@ -758,7 +761,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v1.03', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v1.04', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;

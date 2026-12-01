@@ -106,10 +106,25 @@ export class PlacementPart {
 
   drawHeat(v, i) {
     const g = v.heatG; if (!g) return;
-    if (v.type === 'auto') { g.clear(); return; }   // Otomaton ısınmaz: çubuk yok
     const h = state.heat[i] || 0, s = this.cell;
-    if (v.img) { const f = Math.min(1, h); v.img.setTint(0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f)); }   // görsel: ısıyla kırmızımsı ton
-    const w = s * 0.6, bh = s * 0.075, x = -w / 2, y = s * 0.29;
+    // durum lambası (sol alt köşe, statik; sadece durum değişince yeniden çizilir): çalışıyor / boşta / bozuk-kızgın
+    const run = state.phase === 'run', st = !run ? 'off' : (v.svc === 'broken' || h >= 1) ? 'bad' : v.stalled ? 'off' : 'on';
+    const key = st + (PAL.cb ? 'c' : '');
+    if (v.lampSt !== key) {
+      v.lampSt = key;
+      if (!v.lampG) { v.lampG = this.add.graphics(); v.add(v.lampG); }
+      const L = v.lampG, cb = !!PAL.cb, r = (cb ? 7 : 5) * D, lx = -s * 0.5 + r + 6 * D, ly = s * 0.5 - r - 6 * D;
+      L.clear();
+      L.fillStyle(0x1c1440, 1).fillCircle(lx, ly, r + 3 * D).fillStyle(0xd9a441, 1).fillCircle(lx, ly, r + 1.5 * D);
+      L.fillStyle(st === 'on' ? PAL.good : st === 'bad' ? PAL.bad : 0x4a4458, 1).fillCircle(lx, ly, r);
+      if (st === 'on' && !cb) L.fillStyle(0xffffff, 0.9).fillCircle(lx - r * 0.35, ly - r * 0.35, r * 0.3);
+      if (cb && st === 'on') L.fillStyle(0xffffff, 1).fillTriangle(lx - r * 0.35, ly - r * 0.5, lx - r * 0.35, ly + r * 0.5, lx + r * 0.5, ly);
+      if (cb && st === 'bad') L.lineStyle(1.8 * D, 0xffffff, 1).lineBetween(lx - r * 0.4, ly - r * 0.4, lx + r * 0.4, ly + r * 0.4).lineBetween(lx - r * 0.4, ly + r * 0.4, lx + r * 0.4, ly - r * 0.4);
+    }
+    // görsel: enerjisizken soluk, değilse ısıyla kırmızımsı ton
+    if (v.img) { const f = Math.min(1, h); v.img.setTint(run && v.stalled === 'power' ? 0x8a86a0 : 0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f)); }
+    if (v.type === 'auto') { g.clear(); return; }   // Otomaton ısınmaz: çubuk yok   // görsel: ısıyla kırmızımsı ton
+    const w = s * 0.56, bh = s * 0.075, x = -w / 2 + 7 * D, y = s * 0.29;   // lambaya yer: çubuk biraz sağda
     g.clear();
     g.fillStyle(0x0b0f1c, 0.95).fillRoundedRect(x - 2 * D, y - 2 * D, w + 4 * D, bh + 4 * D, (bh + 4 * D) / 2);
     if (h > 0.01) {

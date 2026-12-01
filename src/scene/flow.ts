@@ -724,6 +724,11 @@ export class FlowPart {
     if (beat !== this.lastBeat) { this.lastBeat = beat; if (beat % 2 === 0 && !count) { beep(p > 85 ? 980 : 740, 0.08, 'square', 0.07); buzz(10); } }
   }
 
+  // tek seferlik ölçek vuruşu (tekrar eden tween yok); üst üste gelirse öncekini keser
+  pulse(v, sc, half) {
+    if (v.pulseTw) { v.pulseTw.stop(); v.setScale(1); }
+    v.pulseTw = this.tweens.add({ targets: v, scale: sc, duration: half, yoyo: true, ease: 'Quad.easeOut', onComplete: () => { v.pulseTw = null; v.setScale(1); } });
+  }
   // ---------- üretim ----------
   produce(i, v) {
     const p = PROD[v.type];
@@ -752,7 +757,7 @@ export class FlowPart {
     const pi = iconImg(this, RES[p.out].sym, fz * 1.1).setOrigin(0, 0.5).setX(2 * D);   // çizilmiş ikon (önbellekli doku)
     const pop = this.add.container(px, py, [pt, pi]).setDepth(60);
     this.tweens.add({ targets: pop, x: px + dx * s * 0.3, y: py + dy * s * 0.3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => pop.destroy() });
-    this.tweens.add({ targets: v, scaleY: 0.93, scaleX: 1.04, duration: 60, yoyo: true });
+    this.pulse(v, 1.08, 60);   // üretim vuruşu: tek seferlik 1→1.08→1 (120 ms)
     Music.note(v.type, i);
     return true;
   }

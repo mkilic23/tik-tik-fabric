@@ -190,7 +190,8 @@ export function shortNum(n) {
 // sığmazsa 16'ya (o.minFs) küçülür, yine sığmazsa kısaltılır, asla "…" ile kesilmez. + (20D) gövdenin sağ ucuna yarı biner (genişliğe dahil)
 export function statPill(scene, x, y, w, ic, value, o: any = {}) {
   const k: any = scene.add.container(x, y), h = o.h || 34 * D, r = h / 2, g = scene.add.graphics(), K = 2.5 * D, B = 3 * D;
-  const pr = o.plus ? 10 * D : 0, bR = w / 2 - pr;   // gövdenin sağ ucu (+ merkezi)
+  const pr = o.plus ? (o.pr || 10 * D) : 0, bR = o.plus && !o.plusIn ? w / 2 - pr : w / 2;   // gövdenin sağ ucu
+  const px = o.plusIn ? w / 2 - 4 * D - pr : bR;   // + merkezi (plusIn: hapın içinde sağda)
   const bw = bR + w / 2;
   g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2 - K, -h / 2 - K + 3 * D, bw + K * 2, h + K * 2, r + K);
   g.fillStyle(FRAME.dark, 1).fillRoundedRect(-w / 2 - K, -h / 2 - K, bw + K * 2, h + K * 2, r + K);
@@ -200,7 +201,7 @@ export function statPill(scene, x, y, w, ic, value, o: any = {}) {
   k.add(g);
   const isz = o.isz || 44 * D, over = o.over ?? 10 * D, ix = -w / 2 - over + isz / 2;
   const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(ix, 0); k.add(i); k.ic = i;
-  const right = o.plus ? bR - pr - 4 * D : bR - 10 * D, left = ix + isz / 2 - 2 * D, room = right - left;
+  const right = o.plus ? px - pr - 4 * D : bR - (o.padR ?? 10 * D), left = ix + isz / 2 + (o.padL ?? -2 * D), room = right - left;
   const fs0 = o.fs || 20 * D, minFs = o.minFs || 16 * D;
   const t: any = txt(scene, right, 1 * D, '', fs0, '#3a2205').setOrigin(1, 0.5); k.add(t);
   k.setVal = (v) => {
@@ -210,7 +211,7 @@ export function statPill(scene, x, y, w, ic, value, o: any = {}) {
   };
   k.setVal(value);
   if (o.plus) {   // yeşil + yarısı hapın sağ ucuna biner
-    const pg = scene.add.graphics(), px = bR;
+    const pg = scene.add.graphics();
     pg.fillStyle(FRAME.dark, 1).fillCircle(px, 0, pr + 2 * D).fillStyle(0x4cc96b, 1).fillCircle(px, 0, pr).fillStyle(0xffffff, 0.35).fillEllipse(px - 2 * D, -pr * 0.45, pr * 1.1, pr * 0.5);
     pg.fillStyle(0xffffff, 1).fillRoundedRect(px - pr * 0.55, -1.5 * D, pr * 1.1, 3 * D, 1.5 * D).fillRoundedRect(px - 1.5 * D, -pr * 0.55, 3 * D, pr * 1.1, 1.5 * D);
     const z = scene.add.zone(px, 0, 44 * D, 44 * D).setInteractive();

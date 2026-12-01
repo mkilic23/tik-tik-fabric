@@ -45,7 +45,7 @@ function boot() {
 Promise.race([
   document.fonts ? Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('500 20px Fredoka')]) : Promise.resolve(),
   new Promise(r => setTimeout(r, 1500)),
-]).catch(() => {}).then(preloadAssets).then(boot);
+]).catch(() => {}).then(() => preloadAssets(META.seenIntro ? 600 : 0)).then(boot);   // ilk açılışta görsel beklenmez
 
 // Telefona kurulunca çevrimdışı da açılsın (önizleme linkinde sessizce atlanır)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
