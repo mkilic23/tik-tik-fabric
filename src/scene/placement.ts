@@ -122,7 +122,7 @@ export class PlacementPart {
       if (cb && st === 'bad') L.lineStyle(1.8 * D, 0xffffff, 1).lineBetween(lx - r * 0.4, ly - r * 0.4, lx + r * 0.4, ly + r * 0.4).lineBetween(lx - r * 0.4, ly + r * 0.4, lx + r * 0.4, ly - r * 0.4);
     }
     // görsel: enerjisizken soluk, değilse ısıyla kırmızımsı ton
-    if (v.img) { const f = Math.min(1, h); v.img.setTint(run && v.stalled === 'power' ? 0x8a86a0 : 0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f)); }
+    if (v.img) { const f = Math.min(1, h); [v.img, v.part].forEach(o => o && o.setTint(run && v.stalled === 'power' ? 0x8a86a0 : 0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f))); }
     if (v.type === 'auto') { g.clear(); return; }   // Otomaton ısınmaz: çubuk yok   // görsel: ısıyla kırmızımsı ton
     const w = s * 0.56, bh = s * 0.075, x = -w / 2 + 7 * D, y = s * 0.29;   // lambaya yer: çubuk biraz sağda
     g.clear();

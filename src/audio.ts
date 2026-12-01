@@ -1,6 +1,6 @@
 // ---------- ses ve titreşim ----------
 // ayarlar: ses efektleri, müzik, titreşim, bildirim (cihazda saklanır)
-export const SET: any = { sfx: true, music: true, vib: true, notif: false };
+export const SET: any = { sfx: true, music: true, vib: true, notif: false, motion: true };   // motion false = Az hareket
 try { Object.assign(SET, JSON.parse(localStorage.getItem('tiktik-set') || '{}')); } catch (e) {}
 export function saveSet() { try { localStorage.setItem('tiktik-set', JSON.stringify(SET)); } catch (e) {} }
 export let audioCtx: any = null;

@@ -1,6 +1,7 @@
 import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
+import { animMachines, prepAnim } from './motion';
 import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
@@ -614,6 +615,7 @@ export class Build extends Phaser.Scene {
 
   update(_, dtMs) {
     const dt = dtMs / 1000;
+    animMachines(this, dtMs);   // görselli makinelerin hareketi (tek döngü)
     // türe özel hareket: çalışan makine hızlı, inşada yavaş, duran makine hareketsiz
     this.cells.forEach(v => {
       if (!v || !v.tick) return;
@@ -846,7 +848,10 @@ export class Build extends Phaser.Scene {
     const p = this.cellCenter(i);
     const v = drawMachine(this, type, this.cell * 0.78).setPosition(p.x, p.y).setDepth(10 + Math.floor(i / COLS));
     v.t = 0; v.cd = 0;
-    if (v.img) { v.img.setScale(v.img.scale * 0.88 / 0.78); v.img.setY(this.cell * 0.44 - v.img.displayHeight / 2); }   // görsel hücrenin %88'i, taban hücre altına yakın
+    if (v.img) {   // görsel hücrenin %88'i, taban hücre altına yakın
+      const k = 0.88 / 0.78; [v.img, v.part].forEach(o => { if (o) { o.setScale(o.scale * k); o.setY(this.cell * 0.44 - v.img.displayHeight / 2); } });
+      prepAnim(v, this.cell);
+    }
     v.heatG = this.add.graphics();
     v.add(v.heatG);
     if (v.setArm) v.setArm(this.rotOf(i));

@@ -24,8 +24,12 @@ PREFIX = [('portre_', 'por_'), ('govde_', 'body_'), ('cerceve_', 'frame_'), ('ar
 MTYPE = {'krank': 'crank', 'pres': 'press', 'basici': 'mint', 'fan': 'fan', 'otomaton': 'auto', 'sigorta': 'fuse'}
 SKIN = {'krom': 'chrome', 'festival': 'festival'}
 BIG = ('shop_shelf', 'shop_sign')   # 1024 px genişlik; arka_* de büyük kalır
+# parça görselleri (05 §B): gövde + hareketli parça aynı tuvalde → ikisi aynı kutuyla kırpılır ki üst üste tam otursun
+PARTS = {'fan_pervane': 'fan', 'pres_basi': 'press', 'krank_cark': 'crank', 'otomaton_kol': 'auto', 'basici_huni_elmas': 'mint'}
 def key_of(name):
   if name in MAP: return MAP[name]
+  if name.startswith('makine_') and name.endswith('_govde') and name[7:-6] in MTYPE: return f'm_{MTYPE[name[7:-6]]}_body'
+  if name.startswith('makine_') and name[7:] in PARTS: return f'm_{PARTS[name[7:]]}_part'
   if name.startswith('makine_'):
     parts = name[7:].rsplit('_', 1)
     if len(parts) == 2 and parts[0] in MTYPE and parts[1] in SKIN: return f'm_{MTYPE[parts[0]]}_{SKIN[parts[1]]}'
@@ -66,7 +70,16 @@ for src in names:
   key = key_of(src)
   if not key: print('eşlemesi yok:', src); continue
   im = Image.open(os.path.join(SRC, src + '.png')).convert('RGBA')
-  im = im.crop(im.getchannel('A').getbbox())   # şeffaf kenarı kırp (çizimde boyut = görselin kendisi)
+  if key.endswith('_body') or key.endswith('_part'):   # çiftin ortak kutusu (gövde ∪ parça)
+    other = key[:-5] + ('_part' if key.endswith('_body') else '_body')
+    pair = [n for n in names if key_of(n) == other]
+    box = im.getchannel('A').getbbox()
+    if pair:
+      b2 = Image.open(os.path.join(SRC, pair[0] + '.png')).getchannel('A').getbbox()
+      box = (min(box[0], b2[0]), min(box[1], b2[1]), max(box[2], b2[2]), max(box[3], b2[3]))
+    im = im.crop(box); W0, H0 = im.size; sq = max(W0, H0)   # kareye yerleştir (iki parça aynı ölçekle küçülsün)
+    c = Image.new('RGBA', (sq, sq)); c.paste(im, ((sq - W0) // 2, (sq - H0) // 2)); im = c
+  else: im = im.crop(im.getchannel('A').getbbox())   # şeffaf kenarı kırp (çizimde boyut = görselin kendisi)
   save(im, key); done.add(key)
 # gerçek Krom/Festival görseli gelene kadar makine PNG'lerinden otomatik varyant
 for src in names:

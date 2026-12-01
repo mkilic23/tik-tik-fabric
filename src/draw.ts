@@ -1,4 +1,5 @@
-import { assetImage } from './assets';
+import { assetImage, hasAsset } from './assets';
+import { saveSet } from './audio';
 import Phaser from 'phaser';
 import { BODY, MACHINES } from './data/machines';
 import { C, D, FONT, PAL } from './theme';
@@ -32,8 +33,12 @@ export function gauge(g, x, y, r, m) {
 // ---------- makine çizimi ----------
 // Her tür ayrı siluet ve renkte; k.tick(dt, hız) türe özel hareketi oynatır.
 export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
-  { const sk = skin && skin !== 'copper' && SKINS[skin] ? skin : '', im = (sk && assetImage(scene, `m_${type}_${sk}`, s)) || assetImage(scene, 'm_' + type, s);   // B7: m_<tip>_<skin> → m_<tip> → kod çizimi
-    if (im) { const c: any = scene.add.container(0, 0); if (withShadow) c.add(scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, s * 0.47, s * 0.8, s * 0.14)); im.setY(s * 0.5 - im.displayHeight / 2); c.add(im); c.img = im; c.tick = () => {}; c.type = type; c.armDir = 1; c.armF = 1; c.setArm = (d, f = 1) => { c.armDir = d; c.armF = f; }; c.setCharge = () => {}; return c; } }
+  { const sk = skin && skin !== 'copper' && SKINS[skin] ? skin : '';
+    // parça görselleri (gövde + hareketli parça, aynı tuvalde): sadece varsayılan görünümde
+    const parts = !sk && hasAsset(scene, `m_${type}_body`) && hasAsset(scene, `m_${type}_part`);
+    const im = parts ? assetImage(scene, `m_${type}_body`, s) : (sk && assetImage(scene, `m_${type}_${sk}`, s)) || assetImage(scene, 'm_' + type, s);
+    const part = parts ? assetImage(scene, `m_${type}_part`, s) : null;   // B7: m_<tip>_<skin> → m_<tip> → kod çizimi
+    if (im) { const c: any = scene.add.container(0, 0); if (withShadow) c.add(scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, s * 0.47, s * 0.8, s * 0.14)); im.setY(s * 0.5 - im.displayHeight / 2); c.add(im); c.img = im; if (part) { part.setY(im.y); c.add(part); c.part = part; } c.tick = () => {}; c.type = type; c.armDir = 1; c.armF = 1; c.setArm = (d, f = 1) => { c.armDir = d; c.armF = f; }; c.setCharge = () => {}; return c; } }
   const m = MACHINES[type], A = BODY[type], SK = SKINS[skin], B = SK || A;
   RIV = SK ? SK.riv : null;
   const k = scene.add.container(0, 0);
@@ -335,6 +340,10 @@ export function drawSetIcon(gr, key, r) {
     gr.fillCircle(0, -r * 0.08, r * 0.42).fillRect(-r * 0.42, -r * 0.08, r * 0.84, r * 0.4);
     gr.fillTriangle(-r * 0.62, r * 0.44, r * 0.62, r * 0.44, 0, r * 0.1).fillRoundedRect(-r * 0.62, r * 0.3, r * 1.24, r * 0.16, r * 0.08);
     gr.fillCircle(0, r * 0.6, r * 0.14).fillCircle(0, -r * 0.56, r * 0.1);
+  } else if (key === 'motion') {   // hareket: dişli + üstünde durdur işareti (kapalıyken üstü çizili = Az hareket)
+    for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; gr.fillCircle(Math.cos(an) * r * 0.5, Math.sin(an) * r * 0.5, r * 0.15); }
+    gr.fillCircle(0, 0, r * 0.52); gr.fillStyle(0x2e8a52, 1).fillCircle(0, 0, r * 0.32);
+    gr.fillStyle(0xffffff, 1).fillRect(-r * 0.16, -r * 0.18, r * 0.11, r * 0.36).fillRect(r * 0.05, -r * 0.18, r * 0.11, r * 0.36);
   } else if (key === 'dark') {    // ay
     gr.fillCircle(0, 0, r * 0.55); gr.fillStyle(0x5fd38a, 1).fillCircle(r * 0.28, -r * 0.2, r * 0.48);
   } else if (key === 'light') {   // güneş
@@ -347,9 +356,9 @@ export function drawSetIcon(gr, key, r) {
   }
 }
 // ses / titreşim / müzik anahtarları: yeşil açık, gri üstü çizili kapalı. Dokununca SET değişir, onChange çağrılır.
-export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib', 'music']) {
+export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib', 'music', 'motion']) {
   return keys.map((key, i) => {
-    const x = cx + (i - (keys.length - 1) / 2) * ib * 1.35, flag = key in SET || key === 'notif', on = flag ? !!SET[key] : true;
+    const x = cx + (i - (keys.length - 1) / 2) * ib * (keys.length > 3 ? 1.22 : 1.35), flag = key in SET || key === 'notif', on = flag ? !!SET[key] : true;
     const c = scene.add.container(x, iy).setSize(ib, ib).setInteractive();
     const bg = scene.add.graphics();
     bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D + 4 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);
@@ -360,7 +369,7 @@ export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib
     const tx = scene.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawSetIcon(tx, key, ib * 0.42);
     c.add([bg, tx]);
     if (!on) { const sl = scene.add.graphics(); sl.lineStyle(5 * D, 0xe0564a, 1).lineBetween(-ib * 0.3, ib * 0.28, ib * 0.3, -ib * 0.32); c.add(sl); }
-    c.on('pointerup', () => { if (flag) SET[key] = !SET[key]; onChange(key); });
+    c.on('pointerup', () => { if (flag) SET[key] = !SET[key]; if (key === 'motion') saveSet(); onChange(key); });
     return c;
   });
 }
