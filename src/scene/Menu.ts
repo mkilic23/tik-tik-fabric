@@ -17,7 +17,7 @@ import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, round
 import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
-import { pageShelf } from './shelf';
+import { pageShelf, upgImage } from './shelf';
 import { assetImage, hasAsset } from '../assets';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 
@@ -761,7 +761,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v1.04', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v1.05', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
@@ -1164,9 +1164,11 @@ export class Menu extends Phaser.Scene {
     const u = UPG[key], lv = META.lv[key];
     const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
     const fx = { money: [['gem', '+1']], place: [[drawMachine(this, 'fan', 26 * D), '+1']], shield: [['clock', '+2 sn']], offer: [['snow', '−2 💎']] }[key];
-    if (lv >= u.cost.length) { alertCard(this, { title: u.name, art: (sc2, s2) => uiIcon(sc2, UPI[key], s2 * 0.8), lineObj: uiPill(this, 0, 0, 'check', 'Tam', { h: 30 * D, size: FS.l, alpha: 1 }), line: ' ', primary: 'Tamam', style: 'go', onPrimary: (cl) => cl() }); return; }
-    this.buyAsk(u.name, (sc2, s2) => uiIcon(sc2, UPI[key], s2 * 0.8), fx, u.cost[lv], () => this.buyUpg(key));
+    if (lv >= u.cost.length) { alertCard(this, { title: u.name, art: (sc2, s2) => this.upgArt(sc2, key, s2, UPI), lineObj: uiPill(this, 0, 0, 'check', 'Tam', { h: 30 * D, size: FS.l, alpha: 1 }), line: ' ', primary: 'Tamam', style: 'go', onPrimary: (cl) => cl() }); return; }
+    this.buyAsk(u.name, (sc2, s2) => this.upgArt(sc2, key, s2, UPI), fx, u.cost[lv], () => this.buyUpg(key));
   }
+  // yükseltmenin Pano resmi: görsel (ortalı) ya da çizilmiş ikon
+  upgArt(sc, key, s, UPI) { const im = upgImage(sc, key, s * 0.95); if (im) { im.y = im.h / 2; return sc.add.container(0, 0, [im]); } return uiIcon(sc, UPI[key], s * 0.8); }
   // satın alma onayı: art = ürün resmi, satır = fiyat, düğme "Al"
   buyCosAsk(id, price) {
     const cs = COSMETICS[id];

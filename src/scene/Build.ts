@@ -1,5 +1,6 @@
 import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
+import { assetImage } from '../assets';
 import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
@@ -325,11 +326,15 @@ export class Build extends Phaser.Scene {
 
     // ⚙ ayarlar: 44D yuvarlak, sol üst
     const gb = 44 * D, mb = this.add.container(pad + gb / 2, 8 * D + gb / 2).setSize(gb, gb).setInteractive();
-    const mg = this.add.graphics();
-    mg.fillStyle(UI.ink, 1).fillCircle(0, 3 * D, gb / 2).fillStyle(UI.panel, 1).fillCircle(0, 0, gb / 2);
-    mg.lineStyle(2 * D, UI.brass, 1).strokeCircle(0, 0, gb / 2);
-    drawGear(mg, 0, 0, gb * 0.28);
-    mb.add(mg);
+    const gim = assetImage(this, 'ic_settings', gb);   // kullanıcının ⚙ görseli düğmenin kendisi
+    if (gim) mb.add([this.add.graphics().fillStyle(0x000000, 0.28).fillEllipse(0, gb * 0.44, gb * 0.8, gb * 0.18), gim]);
+    else {
+      const mg = this.add.graphics();
+      mg.fillStyle(UI.ink, 1).fillCircle(0, 3 * D, gb / 2).fillStyle(UI.panel, 1).fillCircle(0, 0, gb / 2);
+      mg.lineStyle(2 * D, UI.brass, 1).strokeCircle(0, 0, gb / 2);
+      drawGear(mg, 0, 0, gb * 0.28);
+      mb.add(mg);
+    }
     mb.on('pointerdown', () => mb.setScale(0.92));
     mb.on('pointerout', () => mb.setScale(1));
     mb.on('pointerup', () => { mb.setScale(1); if (!this.dialog && !this.mg && !this.pickMod && !this.resultBox && !this.choice) this.openGameSettings(); });

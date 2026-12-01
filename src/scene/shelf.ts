@@ -33,7 +33,11 @@ export function drawProduct(sc, kind, s, o: any = {}) {
       const bh = box.displayHeight;
       if (kind === 'pack') [['snow', -0.2, 0.92], ['clock', 0.2, 0.94], ['gem', 0, 1.02]].forEach(([n, fx, fy]: any) => { const i = uiIcon(sc, n, s * 0.32); i.setPosition(fx * s, -bh * fy); k.add(i); });
       else {
-        const id = kind.slice(4), as = s * (o.big ? 0.72 : 0.84), art = drawCosArt(sc, id, as);
+        const id = kind.slice(4);
+        const own = !o.big && (hasAsset(sc, 'shop_' + id) ? 'shop_' + id : COSMETICS[id] && COSMETICS[id].kind !== 'skin' ? null : '');
+        if (own) { box.destroy(); const im = img(own, s); k.add(im); return k; }   // ürünün kendi görseli (shop_confetti / shop_chrome ...)
+        if (own === null) { k.add(box); return k; }   // Konfeti: açık kutudan konfeti çıkan shop_cos görseli tek başına
+        const as = s * (o.big ? 0.72 : 0.84), art = drawCosArt(sc, id, as);
         if (o.big) { k.add(box); art.setPosition(0, -bh - as * 0.3); k.add(art); return k; }   // Bugün: kasanın üstünde vitrin
         k.add(box); art.setPosition(0, -bh * 0.66 - as * 0.32); k.add(art); return k;   // görünüm kutusundan çıkıyor
       }
@@ -85,8 +89,8 @@ export function drawProduct(sc, kind, s, o: any = {}) {
     g2.lineStyle(K, INK, 1).strokeRoundedRect(-bw / 2, -bh, bw, bh, s * 0.03);
   } else if (kind.startsWith('upg:')) {   // atölye yükseltmesi: ahşap kaide üstünde büyük ikon, kaidede seviye noktaları
     const key = kind.slice(4), UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
-    const bank = key === 'money' ? assetImage(sc, 'shop_bank', s * 0.72) : null;
-    if (bank) { bank.setY(-s * 0.22 - bank.displayHeight / 2); k.add(bank); }
+    const bank = upgImage(sc, key, s * 0.72);
+    if (bank) { bank.setY(-s * 0.22); k.add(bank); }
     else { const ic = uiIcon(sc, UPI[key] || 'plus', s * 0.56); ic.setPosition(0, -s * 0.24 - s * 0.3); k.add(ic); }
     const g2 = sc.add.graphics(); k.add(g2);
     g2.fillStyle(0xb07a46, 1).fillRoundedRect(-s * 0.34, -s * 0.24, s * 0.68, s * 0.24, s * 0.04);
@@ -95,6 +99,20 @@ export function drawProduct(sc, kind, s, o: any = {}) {
     const u = UPG[key], lv = (META.lv && META.lv[key]) || 0, max = u ? u.cost.length : 0, dr = Math.min(5 * D, s * 0.045);
     for (let j = 0; j < max; j++) { const dx = (j - (max - 1) / 2) * dr * 3; g2.fillStyle(INK, 1).fillCircle(dx, -s * 0.14, dr + 1.5 * D).fillStyle(j < lv ? 0xffcf4a : 0x5a4a3a, 1).fillCircle(dx, -s * 0.14, dr); }
   }
+  return k;
+}
+
+// yükseltme görseli (taban 0,0'da): kendi görseli varsa o, yoksa geçici eşleme (04 §3). Hiç görsel yoksa null
+const UPG_IMG = { money: ['shop_bank'], place: ['shop_bench', 'm_fan'], shield: ['shop_shield', 'm_fuse'], offer: ['shop_valve', 'shop_cool'] };
+export function upgImage(sc, key, s) {
+  const name = (UPG_IMG[key] || []).find(n => hasAsset(sc, n)); if (!name) return null;
+  const k: any = sc.add.container(0, 0), im = assetImage(sc, name, s); im.setY(-im.displayHeight / 2); k.add(im);
+  if (key === 'offer' && name === 'shop_cool') {   // Ucuz Vana: sağ üstte küçük koyu "%" rozeti
+    const r = s * 0.15, bx = im.displayWidth / 2 + r * 0.2, by = -im.displayHeight + r * 1.2, g = sc.add.graphics();
+    g.fillStyle(0xffcf4a, 1).fillCircle(bx, by, r + 2.5 * D).fillStyle(INK, 1).fillCircle(bx, by, r);
+    k.add([g, uiTxt(sc, bx, by + 1 * D, '%', r * 1.3).setOrigin(0.5)]);
+  }
+  k.h = im.displayHeight;
   return k;
 }
 

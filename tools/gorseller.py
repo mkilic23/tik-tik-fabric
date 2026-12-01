@@ -10,17 +10,65 @@ MAP = {
   'makine_krank': 'm_crank', 'makine_pres': 'm_press', 'makine_basici': 'm_mint', 'makine_fan': 'm_fan', 'makine_otomaton': 'm_auto', 'makine_sigorta': 'm_fuse',
   'urun_sogutucu': 'shop_cool', 'urun_sure': 'shop_time', 'urun_anahtar': 'shop_wrench', 'urun_kumbara': 'shop_bank', 'urun_kasa': 'shop_today', 'urun_gorunum': 'shop_cos',
   'raf_modul': 'shop_shelf', 'raf_levha': 'shop_sign',
+  # sıradaki görseller (tasarim/gemini-gorseller.md): geldiğinde otomatik takılır
+  'ikon_kivilcim': 'ic_sparkle', 'ikon_saat': 'ic_clock', 'ikon_buz': 'ic_snow', 'ikon_anahtar': 'ic_wrench', 'ikon_tik': 'ic_check',
+  'ikon_kafatasi': 'ic_skull', 'ikon_kirik_can': 'ic_broken', 'ikon_alev': 'ic_flame', 'ikon_simsek': 'ic_bolt', 'ikon_buhar': 'ic_steam',
+  'ikon_bayrak': 'ic_flag', 'ikon_pano': 'ic_clipboard', 'ikon_parca': 'ic_puzzle', 'ikon_hediye': 'ic_gift', 'ikon_kalkan': 'ic_shield',
+  'ikon_vana': 'ic_valve', 'ikon_tac': 'ic_crown', 'ikon_kilit': 'ic_lock', 'ikon_tamir': 'ic_repair',
+  'urun_konfeti': 'shop_confetti', 'urun_krom': 'shop_chrome', 'urun_festival': 'shop_festival', 'urun_tezgah': 'shop_bench', 'urun_sigorta': 'shop_shield', 'urun_vana': 'shop_valve',
+  'kare_soguk': 'tile_cool', 'kare_sicak': 'tile_hot', 'kare_ana': 'tile_main', 'kare_bos': 'tile_empty',
+  'hud_kazan': 'hud_boiler', 'hud_level': 'hud_level', 'hud_sayac': 'hud_timer',
 }
+# önek eşlemeleri: portre_nuri → por_nuri, makine_krank_krom → m_crank_chrome, arka_salon → bg_salon ...
+PREFIX = [('portre_', 'por_'), ('govde_', 'body_'), ('cerceve_', 'frame_'), ('arka_', 'bg_'), ('harita_dugum', 'node'), ('sandik_', 'chest_')]
+MTYPE = {'krank': 'crank', 'pres': 'press', 'basici': 'mint', 'fan': 'fan', 'otomaton': 'auto', 'sigorta': 'fuse'}
+SKIN = {'krom': 'chrome', 'festival': 'festival'}
+BIG = ('shop_shelf', 'shop_sign')   # 1024 px genişlik; arka_* de büyük kalır
+def key_of(name):
+  if name in MAP: return MAP[name]
+  if name.startswith('makine_'):
+    parts = name[7:].rsplit('_', 1)
+    if len(parts) == 2 and parts[0] in MTYPE and parts[1] in SKIN: return f'm_{MTYPE[parts[0]]}_{SKIN[parts[1]]}'
+  for a, b in PREFIX:
+    if name.startswith(a): return b + name[len(a):]
+  return None
+
 tot = 0
-for src, key in MAP.items():
-  p = os.path.join(SRC, src + '.png')
-  if not os.path.exists(p): print('yok:', p); continue
-  im = Image.open(p).convert('RGBA')
-  im = im.crop(im.getchannel('A').getbbox())   # şeffaf kenarı kırp (çizimde boyut = görselin kendisi)
-  mx = 1024 if key in ('shop_shelf', 'shop_sign') else 256
-  im.thumbnail((mx, mx), Image.LANCZOS)
+from PIL import ImageOps, ImageEnhance, ImageChops
+def save(im, key):
+  global tot
+  mx = 1024 if key in BIG or key.startswith('bg_') else 256
+  im = im.copy(); im.thumbnail((mx, mx), Image.LANCZOS)
   o = os.path.join(OUT, key + '.webp')
   im.save(o, 'WEBP', quality=85, method=6)
   n = os.path.getsize(o); tot += n
-  print(f'{key:12s} {im.size} {n//1024} KB')
+  print(f'{key:20s} {im.size} {n//1024} KB')
+def mul(im, rgb):   # renk çarpımı (alfa korunur)
+  r, g, b, a = im.split(); c = Image.new('RGB', im.size, rgb)
+  return Image.merge('RGBA', (*ImageChops.multiply(Image.merge('RGB', (r, g, b)), c).split(), a))
+def chrome(im):   # gri + parlaklık/kontrast +%15 + soğuk mavi çarpım + %20 orijinal renk
+  a = im.getchannel('A'); g = ImageOps.grayscale(im.convert('RGB')).convert('RGB')
+  g = ImageEnhance.Contrast(ImageEnhance.Brightness(g).enhance(1.15)).enhance(1.15)
+  g = ImageChops.multiply(g, Image.new('RGB', im.size, (0xdf, 0xe8, 0xff)))
+  g = Image.blend(g, im.convert('RGB'), 0.2); g.putalpha(a); return g
+def festival(im):   # orijinal + mor-altın 0x8a5ab8 çarpımı %25 + hafif sıcak parlaklık
+  a = im.getchannel('A'); rgb = im.convert('RGB')
+  m = ImageChops.multiply(rgb, Image.new('RGB', im.size, (0x8a, 0x5a, 0xb8)))
+  f = Image.blend(rgb, m, 0.25); f = ImageEnhance.Brightness(f).enhance(1.08)
+  f = ImageChops.multiply(f, Image.new('RGB', im.size, (255, 246, 230))); f.putalpha(a); return f
+done = set()
+names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png'))
+for src in names:
+  key = key_of(src)
+  if not key: print('eşlemesi yok:', src); continue
+  im = Image.open(os.path.join(SRC, src + '.png')).convert('RGBA')
+  im = im.crop(im.getchannel('A').getbbox())   # şeffaf kenarı kırp (çizimde boyut = görselin kendisi)
+  save(im, key); done.add(key)
+# gerçek Krom/Festival görseli gelene kadar makine PNG'lerinden otomatik varyant
+for src in names:
+  key = key_of(src)
+  if not key or not key.startswith('m_') or key.count('_') != 1: continue
+  im = Image.open(os.path.join(SRC, src + '.png')).convert('RGBA'); im = im.crop(im.getchannel('A').getbbox())
+  for sk, fn in (('chrome', chrome), ('festival', festival)):
+    if key + '_' + sk not in done: save(fn(im), key + '_' + sk)
 print('toplam', tot // 1024, 'KB')

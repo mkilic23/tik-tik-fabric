@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from './audio';
 import { drawGear, makeButton } from './draw';
+import { assetImage, hasAsset } from './assets';
 import { D, FONT, FS, UI } from './theme';
 import { button, creamBox, hasEmoji, iconText, kindOf, ribbon, txt } from './ui';
 
@@ -101,7 +102,23 @@ export function artHeart(scene, s, mode = 'full', check = false) {
     }
     return g;
   };
-  if (mode === 'broken') {
+  const HI = hasAsset(scene, 'ic_heart') ? scene.textures.get('asset_ic_heart').getSourceImage() : null;
+  const himg = (part = 0) => {   // kullanıcının kalp görseli; part -1/1 = sol/sağ yarı (kırık kalp)
+    const im = scene.add.image(0, 0, 'asset_ic_heart'), sc = (r * 2.3) / Math.max(HI.width, HI.height); im.setScale(sc);
+    if (part) im.setCrop(part < 0 ? 0 : HI.width / 2, 0, HI.width / 2, HI.height);
+    if (mode === 'empty') im.setTint(0x5a3a58).setAlpha(0.55);
+    return im;
+  };
+  if (HI && mode === 'broken') {
+    const a = himg(-1), b = himg(1);
+    a.x = -3 * D; b.x = 3 * D;
+    k.add([a, b]);
+    scene.time.delayedCall(200, () => {
+      scene.tweens.add({ targets: a, x: -7 * D, angle: -8, duration: 250, ease: 'Quad.out' });
+      scene.tweens.add({ targets: b, x: 7 * D, angle: 8, duration: 250, ease: 'Quad.out' });
+    });
+  } else if (HI) k.add(himg());
+  else if (mode === 'broken') {
     const a = half(-1), b = half(1);
     a.x = -3 * D; b.x = 3 * D;
     k.add([a, b]);
@@ -151,8 +168,8 @@ export function artClear(scene, s) {
 // 🔩 + eksik miktar
 export function artScrap(scene, s, missing) {
   const k = scene.add.container(0, 0), g = scene.add.graphics();
-  drawGear(g, -s * 0.12, 0, s * 0.3);
-  k.add(g);
+  const sim = assetImage(scene, 'ic_scrap', s * 0.62);
+  if (sim) { sim.setX(-s * 0.12); k.add(sim); } else { drawGear(g, -s * 0.12, 0, s * 0.3); k.add(g); }
   k.add(scene.add.text(s * 0.3, s * 0.18, `−${missing}`, { fontFamily: FONT, fontSize: Math.round(s * 0.32) + 'px', fontStyle: '700', color: '#e0564a', stroke: '#ffffff', strokeThickness: 4 * D }).setOrigin(0.5));
   return k;
 }
