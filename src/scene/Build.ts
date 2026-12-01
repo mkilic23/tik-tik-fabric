@@ -342,7 +342,7 @@ export class Build extends Phaser.Scene {
     shield(sg, UI.ink, 3 * D); shield(sg, UI.brass);
     sg.fillStyle(hard ? UI.hard : daily ? UI.daily : UI.panel, 1).fillPoints([[-sw / 2 + 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, sh * 0.1], [0, sh / 2 - 5 * D], [-sw / 2 + 4 * D, sh * 0.1]].map(([x, y]) => new Phaser.Math.Vector2(sx + x, sy + y)), true);
     if (hard) { const sk = uiIcon(this, 'skull', 16 * D); sk.setPosition(sx, sy - sh * 0.24); }
-    else uiTxt(this, sx, sy - sh * 0.24, daily ? dayLabel().split(' ')[1] : 'Lv', 12 * D).setOrigin(0.5);
+    else uiTxt(this, sx, sy - sh * 0.24, daily ? dayLabel().split(' ')[1] : 'Lv', FS.s).setOrigin(0.5);
     this.roundText = uiTxt(this, sx, sy + 2 * D, daily ? dayLabel().split(' ')[0] : String(state.round + 1), 24 * D).setOrigin(0.5);
     if (SET.easy) {   // 🐢 Kolay mod: kalkanın sol üstünde rozet
       const tg = this.add.graphics().setDepth(12); tg.fillStyle(0x0b0f1c, 0.85).fillCircle(sx - sw / 2, sy - sh / 2, 12 * D);

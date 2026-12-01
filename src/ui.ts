@@ -2,7 +2,7 @@
 // Kural: yazı sadece başlık, düğme ve sayı; açıklamalar dokununca ipucu balonunda. 3 yazı boyutu (FS), 8D boşluk.
 import Phaser from 'phaser';
 import { sfx } from './audio';
-import { D, FONT, FS, UI } from './theme';
+import { D, FONT, FRAME, FS, UI } from './theme';
 
 const V = (x, y) => new Phaser.Math.Vector2(x, y);
 export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {}) =>
@@ -126,44 +126,77 @@ export const ICON = { time: 'clock', cool: 'snow', cash: '💎', scrap: 'scrap',
 
 // ===== Düğme: birincil 64D / ikincil 48D; 30% parlama, alt 6D kalınlık, basınca 4D iner =====
 export const BTN = {
-  go: { base: UI.go, dark: UI.goLo },
-  alt: { base: UI.alt, dark: UI.altLo },
-  danger: { base: UI.danger, dark: UI.dangerLo },
-  off: { base: 0x5a5480, dark: 0x3a3460 },
+  go: { base: 0x5ad672, dark: 0x2e8a4a },
+  alt: { base: 0xffcf4a, dark: 0xc98a12 },
+  danger: { base: 0xf0645a, dark: 0xa8302a },
+  off: { base: 0x6a6490, dark: 0x3a3460 },
 };
 // eski düğme stillerini sade düğme türlerine çevir: birincil yeşil, ikincil sarı, tehlike kırmızı, pasif gri
 export function kindOf(st) {
   if (typeof st === 'string') return st;
   if (!st) return 'danger';
-  if (st.base === 0x5fd38a || st.base === UI.go) return 'go';
-  if (st.base === 0xe0564a || st.base === UI.danger) return 'danger';
+  if (st.base === 0x5fd38a || st.base === UI.go || st.base === BTN.go.base) return 'go';
+  if (st.base === 0xe0564a || st.base === UI.danger || st.base === BTN.danger.base) return 'danger';
   if (st.base === 0x3a4466 || st.base === 0x5a5480) return 'off';
   return 'alt';
 }
+// B2 çerçeveli parlak düğme: 6D gölge, 3D açık dış kenar, 2.5D koyu kontur, gövde + 8D alt dudak, üst parlama kapsülü
 export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () => {}) {
+  const k: any = scene.add.container(x, y), face = scene.add.container(0, 0), g = scene.add.graphics(), r = Math.min(h / 2, 26 * D);
+  const top = scene.add.graphics(), lip = 8 * D;
+  const paint = (cc) => {
+    const L = 3 * D, K = 2.5 * D;
+    g.clear();
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2 - L - K, -h / 2 - L - K + 6 * D, w + (L + K) * 2, h + (L + K) * 2, r + L + K);
+    g.fillStyle(FRAME.light, 1).fillRoundedRect(-w / 2 - L - K, -h / 2 - L - K, w + (L + K) * 2, h + (L + K) * 2, r + L + K);
+    g.fillStyle(FRAME.dark, 1).fillRoundedRect(-w / 2 - K, -h / 2 - K, w + K * 2, h + K * 2, r + K);
+    g.fillStyle(cc.dark, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    top.clear();
+    top.fillStyle(cc.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h - lip, Math.min(r, (h - lip) / 2));
+    top.fillStyle(0xffffff, 0.35).fillRoundedRect(-w / 2 + 6 * D, -h / 2 + 5 * D, w - 12 * D, (h - lip) * 0.4, (h - lip) * 0.2);
+  };
   const c = typeof kind === 'string' ? BTN[kind] : kind;
-  const k: any = scene.add.container(x, y), face = scene.add.container(0, 0), g = scene.add.graphics(), r = Math.min(h / 2, 24 * D);
-  g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 8 * D, w, h, r);
-  g.fillStyle(c.dark, 1).fillRoundedRect(-w / 2, -h / 2 + 6 * D, w, h, r);
-  const top = scene.add.graphics();
-  top.fillStyle(c.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
-  top.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10 * D, -h / 2 + 5 * D, w - 20 * D, h * 0.3, h * 0.15);
-  const fsz = h >= 60 * D ? FS.h : h >= 40 * D ? FS.l : FS.s;
-  const t: any = hasEmoji(label) ? iconText(scene, 0, 0, label, fsz) : txt(scene, 0, 0, label, fsz).setOrigin(0.5);
+  paint(c);
+  const fsz = h >= 60 * D ? 28 * D : h >= 40 * D ? 22 * D : FS.s;
+  const to = { stroke: UI.inkS, strokeThickness: 3.5 * D, shadow: { offsetX: 0, offsetY: 2 * D, color: '#1c1440', blur: 0, fill: true, stroke: true } };
+  const t: any = hasEmoji(label) ? iconText(scene, 0, -lip / 2, label, fsz, '#ffffff', to) : txt(scene, 0, -lip / 2, label, fsz, '#ffffff', to).setOrigin(0.5);
   face.add([top, t]);
   k.add([g, face]); k.label = t; k.face = face;
   k.setKind = (kd) => {   // rengi sonradan değiştir (pasif gri ↔ canlı yeşil)
-    const cc = typeof kd === 'string' ? BTN[kd] : kd;
     if (k.kind === kd) return k; k.kind = kd;
-    g.clear().fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 8 * D, w, h, r).fillStyle(cc.dark, 1).fillRoundedRect(-w / 2, -h / 2 + 6 * D, w, h, r);
-    top.clear().fillStyle(cc.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r).fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10 * D, -h / 2 + 5 * D, w - 20 * D, h * 0.3, h * 0.15);
+    paint(typeof kd === 'string' ? BTN[kd] : kd);
     return k;
   };
   k.kind = kind;
   k.setSize(w, h + 6 * D).setInteractive();
-  k.on('pointerdown', () => { face.y = 4 * D; });
+  k.on('pointerdown', () => { face.y = 4 * D; });   // gövde 4D iner, dudak incelir
   k.on('pointerout', () => { face.y = 0; });
   k.on('pointerup', () => { face.y = 0; onTap(); });
+  return k;
+}
+
+// B1 üst bar hapı: krem gövde, 3D pirinç iç kenar, 2.5D koyu dış kontur, üst yarıda parlama; 54D ikon soldan 14D taşar; sağda yeşil + (plus)
+export function statPill(scene, x, y, w, ic, value, o: any = {}) {
+  const k: any = scene.add.container(x, y), h = 40 * D, r = h / 2, g = scene.add.graphics(), K = 2.5 * D, B = 3 * D;
+  g.fillStyle(FRAME.dark, 1).fillRoundedRect(-w / 2 - K, -h / 2 - K, w + K * 2, h + K * 2, r + K);
+  g.fillStyle(FRAME.brassRim, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+  g.fillStyle(FRAME.cream, 1).fillRoundedRect(-w / 2 + B, -h / 2 + B, w - B * 2, h - B * 2, r - B);
+  g.fillStyle(0xffffff, 0.45).fillRoundedRect(-w / 2 + B + 8 * D, -h / 2 + B + 2 * D, w - B * 2 - 16 * D, (h - B * 2) * 0.38, (h - B * 2) * 0.19);
+  k.add(g);
+  const isz = 54 * D, ix = -w / 2 - 14 * D + isz / 2;
+  const sh = scene.add.graphics(); sh.fillStyle(0x000000, 0.3).fillEllipse(ix, isz * 0.42 + 3 * D, isz * 0.7, 10 * D); k.add(sh);
+  const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(ix, 0); k.add(i); k.ic = i;
+  const pr = 12 * D, right = w / 2 - (o.plus ? pr + 4 * D : 14 * D);
+  const t: any = txt(scene, right, 1 * D, String(value), 22 * D, '#3a2205').setOrigin(1, 0.5); k.add(t);
+  if (o.plus) {   // yeşil + yarısı hapın sağ ucuna biner
+    const pg = scene.add.graphics(), px = w / 2;
+    pg.fillStyle(FRAME.dark, 1).fillCircle(px, 0, pr + 2 * D).fillStyle(0x4cc96b, 1).fillCircle(px, 0, pr).fillStyle(0xffffff, 0.35).fillEllipse(px - 2 * D, -pr * 0.45, pr * 1.1, pr * 0.5);
+    pg.fillStyle(0xffffff, 1).fillRoundedRect(px - pr * 0.55, -1.75 * D, pr * 1.1, 3.5 * D, 1.5 * D).fillRoundedRect(px - 1.75 * D, -pr * 0.55, 3.5 * D, pr * 1.1, 1.5 * D);
+    const z = scene.add.zone(px, 0, 44 * D, 44 * D).setInteractive();
+    z.on('pointerup', () => o.plus());
+    k.add([pg, z]);
+  }
+  k.t = t; k.pw = w;
   return k;
 }
 
@@ -254,7 +287,7 @@ export function pano(scene, o) {
   let btn = null;
   if (o.primary) {
     y += 16 * D;
-    const bh = 64 * D;
+    const bh = 72 * D;
     btn = button(scene, 0, y + bh / 2, pw * 0.7, bh, o.primary.label, o.primary.kind || 'go', o.primary.onTap);
     body.add(btn); y += bh + 6 * D;
     if (o.primary.badge) { const b = o.primary.badge; b.setPosition(-pw * 0.35 + 6 * D, y - bh - 6 * D + 4 * D); body.add(b); }

@@ -310,11 +310,11 @@ export function roundBg(scene, t, color, alpha = 1, padX = 10 * D, padY = 4 * D)
 }
 
 // ---------- ayarlar: ortak çizimler (ana ekran ve oyun ekranı aynı görünsün) ----------
-export function drawGear(g, x, y, r) {
-  g.fillStyle(0xe0b450, 1);
+export function drawGear(g, x, y, r, col = 0xe0b450, hole = 0x5b3fa0) {
+  g.fillStyle(col, 1);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.fillCircle(x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05, r * 0.32); }
   g.fillCircle(x, y, r);
-  g.fillStyle(0x5b3fa0, 1).fillCircle(x, y, r * 0.45);
+  g.fillStyle(hole, 1).fillCircle(x, y, r * 0.45);
 }
 // düz beyaz ayar ikonları (ses, titreşim, müzik)
 export function drawSetIcon(gr, key, r) {

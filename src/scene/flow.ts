@@ -619,28 +619,28 @@ export class FlowPart {
       let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, y + 17 * D); px += p.pw + gp; card.add(p); });
       y += 34 * D + 14 * D;
     }
-    const bh = 52 * D;
+    const bh = 72 * D;   // B2: ana 72D, ikincil 56D
     const GOLD_BTN = { base: 0xf2c94c, dark: 0x9a7424, text: '#3a2205' };
     if (offerHelp) {
       card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, '💡 Yardım', GOLD_BTN, () => { state.help = state.help || {}; state.help[R.round] = true; state.helpVent = R.round; this.afterResult('retry'); }));
-      y += bh + 10 * D;
-      const sw = cw * 0.4;
-      card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Tekrar', BTN_GO, () => this.afterResult('retry')));
-      card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
-      y += bh * 0.8;
+      y += bh + 14 * D;
+      const sw = cw * 0.38;
+      card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, '↻ Tekrar', BTN_GO, () => this.afterResult('retry')));
+      card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
+      y += 56 * D;
     } else {
       card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, label, style, () => this.afterResult(action)));
-      y += bh + 10 * D;
-      const sw = cw * 0.4, canAgain = good && R.bits !== 7;
+      y += bh + 14 * D;
+      const sw = cw * 0.38, canAgain = good && R.bits !== 7;
       if (canAgain) {
-        card.add(makeButton(this, -sw / 2 - 5 * D, y + bh * 0.4, sw, bh * 0.8, '↻ Tekrar', BTN_BRASS, () => this.afterResult('again')));
+        card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, '↻ Tekrar', BTN_BRASS, () => this.afterResult('again')));
         if (missed.length) {   // koyu yuvarlak içinde açık konturlu yıldız, düğmenin sağ üst köşesinde
-          const bx = -5 * D - 9 * D, byy = y + 3 * D;
+          const bx = -9 * D - 9 * D, byy = y + 3 * D;
           card.add([this.add.graphics().fillStyle(0x1c1440, 1).fillCircle(bx, byy, 11 * D), uiIcon(this, 'starLine', 15 * D).setPosition(bx, byy)]);
         }   // kaçan yıldız: Tekrar biraz öne çıksın
-        if (action !== 'map') card.add(makeButton(this, sw / 2 + 5 * D, y + bh * 0.4, sw, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
-        y += bh * 0.8;
-      } else if (action !== 'map') { card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.5, bh * 0.8, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += bh * 0.8; }
+        if (action !== 'map') card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
+        y += 56 * D;
+      } else if (action !== 'map') { card.add(makeButton(this, 0, y + 28 * D, cw * 0.5, 56 * D, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += 56 * D; }
     }
     const ch = y + 24 * D;
     // çerçeve: Pano (pirinç kenar, mor gövde), krem içerik kutusu, kurdele rengi sonuca göre

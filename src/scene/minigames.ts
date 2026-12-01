@@ -54,7 +54,7 @@ export class MinigamePart {
     if (at >= 0) { const c = this.cellCenter(at); cx = Phaser.Math.Clamp(c.x, this.W * 0.2, this.W * 0.8); cy = c.y - this.cell * 0.62; size = Math.min(this.cell * 0.3, 24 * D); }
     if (this.popW) { this.popW.destroy(); this.popW = null; }
     // emoji varsa çizilmiş ikonla (cihazdan bağımsız); vurgu boyu en fazla 34D
-    size = Math.min(size, 34 * D);
+    size = Math.min(size, FS.pop);
     const t: any = hasEmoji(word) ? iconText(this, cx, cy, word, size, color, { stroke, strokeThickness: 6 * D }).setDepth(105).setScale(0.3) : this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color, stroke, strokeThickness: 6 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
     this.popW = t;
     this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });

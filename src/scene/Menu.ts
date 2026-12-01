@@ -11,9 +11,9 @@ import { CYAN, drawBigChest, drawCalendar, drawCalStrip } from './dailyui';
 import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, buyCos, cosState, dailyOffer, mapChest } from '../data/rewards';
 import { drawCosArt, drawPieces } from './cosui';
 import { drawWrench } from './wrench';
-import { C, D, FONT, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
+import { C, D, FONT, FRAME, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
 import { DialogPart } from './dialog';
-import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
+import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, statPill, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
 import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
@@ -80,7 +80,7 @@ export class Menu extends Phaser.Scene {
     const cd = this.add.text(0, 0, `⏱ ${fmtMs(lifeWait())}`, { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${LIFE.refill}`, { h: 28 * D, size: FS.s, alpha: 1 });
     alertCard(this, {
-      title: 'Canlar bitti', art: (sc, sz) => artNoLives(sc, sz), lineObj: cd, line: ' ',
+      title: META.lives > 0 ? 'Can doldur' : 'Canlar bitti', art: (sc, sz) => artNoLives(sc, sz), lineObj: cd, line: ' ',
       primary: `❤ Doldur · 🔩 ${LIFE.refill}`, style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
       extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => {
@@ -455,26 +455,45 @@ export class Menu extends Phaser.Scene {
   // ===================== ÜST BAR (sade 3a) =====================
   // profil resmi + kalem rozeti, ★ / ❤ / 🔩 hapları (ikon 4D dışarı taşar), ⚙ 48D. Alt kenarın y'sini döndürür
   topBar() {
-    const W = this.W, H = this.H, pad = this.pad, S = 56 * D, ty = Math.max(12 * D, H * 0.016), cy = ty + S / 2;
-    const av = avatarBadge(this, pad + S / 2, cy, S).setDepth(20);
+    // B1 (cerceveli-arayuz): 64D avatar (4D pirinç çerçeve + koyu kontur), krem hap ★ / ❤ / 🔩 (can ve hurdada yeşil +), 52D ⚙
+    const W = this.W, pad = this.pad, S = 64 * D, ty = Math.max(12 * D, this.H * 0.016), cy = ty + S / 2;
+    const fr = this.add.graphics().setDepth(19);
+    fr.fillStyle(FRAME.dark, 1).fillRoundedRect(pad - 2.5 * D, ty - 2.5 * D + 3 * D, S + 5 * D, S + 5 * D, 16.5 * D);
+    fr.fillStyle(FRAME.dark, 1).fillRoundedRect(pad - 2.5 * D, ty - 2.5 * D, S + 5 * D, S + 5 * D, 16.5 * D);
+    fr.fillStyle(FRAME.brass, 1).fillRoundedRect(pad, ty, S, S, 14 * D);
+    fr.fillStyle(0xffffff, 0.35).fillRoundedRect(pad + 6 * D, ty + 1.5 * D, S - 12 * D, 2 * D, 1 * D);
+    const av = avatarBadge(this, pad + S / 2, cy, S - 8 * D).setDepth(20);
     av.syncMask();
     pencil(this, pad + S - 3 * D, ty + S - 3 * D, 18 * D).setDepth(21);
     const az = this.add.zone(pad + S / 2, cy, S + 10 * D, S + 10 * D).setInteractive().setDepth(22);
     az.on('pointerup', () => { if (this.popup || this.alert) return; sfx.tap(); openProfile(this); });
-    const gd = 48 * D, gg = this.add.graphics(); drawGear(gg, 0, 0, gd * 0.3);
-    uiRoundBtn(this, W - pad - gd / 2, cy, gd, gg, () => { if (!this.popup) this.openSettings(); }).setDepth(20);
-    const gap = 14 * D, x0 = pad + S + gap, x1 = W - pad - gd - 10 * D, ph = 34 * D;
-    const ws = [0.28, 0.44, 0.28].map(f => (x1 - x0 - gap * 2) * f), o = { h: ph, big: true, size: Math.round(16 * D), alpha: 1 };
+    const gd = 52 * D, gx = W - pad - gd / 2;
+    const gk: any = this.add.container(gx, cy).setDepth(20), gg = this.add.graphics();
+    gg.fillStyle(0x000000, 0.3).fillCircle(0, 3 * D, gd / 2 + 2.5 * D).fillStyle(FRAME.dark, 1).fillCircle(0, 0, gd / 2 + 2.5 * D).fillStyle(FRAME.brass, 1).fillCircle(0, 0, gd / 2).fillStyle(0x2b2160, 1).fillCircle(0, 0, gd / 2 - 4 * D);
+    const gi = this.add.graphics(); drawGear(gi, 0, 0, gd * 0.22, 0xfff3dc, 0x2b2160);
+    gk.add([gg, gi]); gk.setSize(gd, gd).setInteractive();
+    gk.on('pointerdown', () => gk.setScale(0.94)); gk.on('pointerout', () => gk.setScale(1));
+    gk.on('pointerup', () => { gk.setScale(1); if (!this.popup) this.openSettings(); });
+    // 390D genişlikte avatar + 3 hap + ⚙ tek satıra sığmıyor (54D ikonlar ve "29:58"): avatar satırında isim, haplar ikinci satırda tam genişlik
+    const nm = (profile().name || '').trim();
+    uiTxt(this, pad + S + 14 * D, cy, nm && nm !== 'Usta' ? nm : 'Usta', FS.l).setOrigin(0, 0.5).setDepth(20);
+    const cy2 = ty + S + 22 * D + 20 * D;
+    const x0 = pad + 14 * D, x1 = W - pad - 12 * D, gap = 14 * D + 12 * D + 6 * D;
+    const ws = [0.28, 0.4, 0.32].map(f => (x1 - x0 - gap * 2) * f);
     let x = x0;
-    const mk = (i, ic, v) => { const p = uiPill(this, x + ws[i] / 2, cy, ic, v, Object.assign({ w: ws[i] }, o)).setDepth(20); x += ws[i] + gap; return p; };
+    const mk = (i, ic, v, plus = null) => { const p = statPill(this, x + ws[i] / 2, cy2, ws[i], ic, v, { plus }).setDepth(20); x += ws[i] + gap; return p; };
     mk(0, 'star', this.totalStars());
-    const hp = mk(1, 'heart', '');
+    const hp = mk(1, 'heart', '', () => {   // can doldurma Pano'su (ileride başka seçenekler de buraya)
+      if (this.popup || this.alert) return; sfx.tap();
+      if (META.lives >= LIFE.max || infLeft() > 0) { uiTip(this, hp.x, cy2 + 24 * D, 'Canlar dolu', 600, true); return; }
+      this.noLivesAlert(null);
+    });
     this.heartPill = hp; this.lifeTxt = hp.t;
-    this.lifeNum = uiTxt(this, hp.ic.x, 1 * D, '', 14 * D);
+    this.lifeNum = uiTxt(this, hp.ic.x, 2 * D, '', 18 * D, '#ffffff', { stroke: UI.inkS, strokeThickness: 4 * D });
     this.lifeNum.setOrigin(0.5); hp.add(this.lifeNum);
-    mk(2, 'scrap', META.scrap);
+    mk(2, 'scrap', META.scrap, () => { if (this.popup || this.alert) return; sfx.tap(); if (this.tab !== 'shop') this.scene.restart({ tab: 'shop' }); });
     this.updateLives();
-    return ty + S;
+    return cy2 + 22 * D;
   }
 
   // ===================== 📅 GÜNLÜK VARDİYA =====================
@@ -598,7 +617,7 @@ export class Menu extends Phaser.Scene {
     if (!this.lifeTxt || !this.lifeTxt.scene) return;
     const inf = infLeft(), w = lifeWait();
     this.lifeNum.setText(inf > 0 ? '∞' : String(META.lives));
-    this.lifeTxt.setText(TEST ? 'Test' : inf > 0 ? fmtMs(inf) : w > 0 ? fmtMs(w) : 'Dolu');
+    this.lifeTxt.setText(TEST ? 'Test' : inf > 0 ? `∞ ${fmtMs(inf)}` : w > 0 ? fmtMs(w) : 'DOLU');
     if (this.lifeCd && this.lifeCd.scene) {
       if (canPlay(this.lifeCdN)) { if (this.alert) this.alert.close(true); this.lifeCd = null; this.sel = this.lifeCdN; this.openLevel(); }
       else this.lifeCd.setText(`⏱ ${fmtMs(w)}`);
@@ -706,7 +725,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.97', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.98', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
@@ -868,7 +887,7 @@ export class Menu extends Phaser.Scene {
       txt(cx, y0 + cardH - 21 * D, A.name, 16 * D, '#ffffff', { stroke: '#2a2430', strokeThickness: 5 * D });
       const tagW = 96 * D;
       g.fillStyle(0x2a2430, 1).fillRoundedRect(cx - tagW / 2, y0 + cardH + 2 * D, tagW, 22 * D, 11 * D);
-      txt(cx, y0 + cardH + 13 * D, `Level ${it.a * PER_AREA + 1}-${(it.a + 1) * PER_AREA}`, 12 * D, '#ffe3a8');
+      txt(cx, y0 + cardH + 13 * D, `Level ${it.a * PER_AREA + 1}-${(it.a + 1) * PER_AREA}`, FS.s, '#ffe3a8');
       if (!open) { g.fillStyle(0x05070d, 0.6).fillRect(ix, iy, iw, ih); txt(cx, iy + ih / 2, '🔒', ih * 0.4, '#ffffff'); }
       else if (cur >= (it.a + 1) * PER_AREA || (META.stars[(it.a + 1) * PER_AREA - 1] || 0) > 0) {
         g.fillStyle(0x2e8a52, 1).fillCircle(x0 + cardW - 8 * D, y0 + 8 * D, 18 * D); g.fillStyle(0x5fd38a, 1).fillCircle(x0 + cardW - 8 * D, y0 + 6 * D, 18 * D);
@@ -912,14 +931,14 @@ export class Menu extends Phaser.Scene {
       } else if (BOSS[n]) {
         // sığmazsa iki satıra kırılır (düğümün üstüne binmesin, W*0.15-0.85 içinde kalsın)
         const room = sd > 0 ? Math.min(W - 16 * D, W * 0.85) - (nx + r + 12 * D) : (nx - r - 12 * D) - Math.max(16 * D, W * 0.15);
-        const t = txt(0, 0, '☠ ' + BOSS[n].name, 11 * D, '#ffd0c8', { align: 'center', wordWrap: { width: room - 16 * D } });
+        const t = txt(0, 0, '☠ ' + BOSS[n].name, FS.s, '#ffd0c8', { align: 'center', wordWrap: { width: room - 16 * D } });
         const bw = t.width + 16 * D, bh = t.height + 8 * D, bx = clampX(nx + sd * (r + 12 * D + bw / 2), bw);
         ov.fillStyle(0x1a1010, 0.9).fillRoundedRect(bx - bw / 2, it.y - bh / 2, bw, bh, 11 * D); ov.lineStyle(2 * D, 0xc0392b, 1).strokeRoundedRect(bx - bw / 2, it.y - bh / 2, bw, bh, 11 * D);
         t.setPosition(bx, it.y);
       } else if (!done) {
         const ic = [L.order && '📋', L.race && '🏁', L.steam && '💨', L.gold && '✨'].filter(Boolean).join(' ');
         if (ic) {
-          const t = txt(0, 0, ic, 12 * D, '#ffffff');
+          const t = txt(0, 0, ic, FS.s, '#ffffff');
           const bw = t.width + 14 * D, bx = clampX(nx + sd * (r + 12 * D + bw / 2), bw);
           ov.fillStyle(0x15121e, 0.9).fillRoundedRect(bx - bw / 2, it.y - 10 * D, bw, 20 * D, 10 * D);
           t.setPosition(bx, it.y);
@@ -932,7 +951,7 @@ export class Menu extends Phaser.Scene {
         const ch = drawBigChest(this, rx, it.y + 2 * D, cs); ch.setAlpha(got ? 0.55 : 1); tmp.add(ch);
         const rw = mapChest(n);
         const ico = got ? '✓' : rw.piece ? '🧩' : rw.scrap ? `🔩${rw.scrap}` : '❄⏱';
-        txt(rx, it.y + cs * 0.5 + 8 * D, ico, 11 * D, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
+        txt(rx, it.y + cs * 0.5 + 8 * D, ico, FS.s, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
       }
       nodes.push(it);
     });

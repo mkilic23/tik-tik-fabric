@@ -40,4 +40,6 @@ export const UI = {
   go: 0x4cc96b, goLo: 0x2e8a4a, alt: 0xffc23d, altLo: 0xb07a10, danger: 0xe0564a, dangerLo: 0x8a2a22,
   ink: 0x1c1440, inkS: '#1c1440', dark: '#3a2205', card: 0x5a4bb0, cardHi: 0x7a6bd0, brass: 0xe0b450, brassLo: 0x9a7424,
 };
-export const FS = { h: 28 * D, l: 18 * D, s: 14 * D };
+// çerçeveli arayüz (tasarim/cerceveli-arayuz/01-spec.md B5): yazılar büyüdü, hiçbir yazı 16D'den küçük değil
+export const FS = { h: 34 * D, l: 22 * D, s: 16 * D, pop: 40 * D };
+export const FRAME = { dark: 0x1c1440, light: 0xfff6e3, brass: 0xd9a441, brassLo: 0x9a7424, brassRim: 0xc98f3a, cream: 0xfff3dc };
