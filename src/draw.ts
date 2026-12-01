@@ -33,7 +33,7 @@ export function gauge(g, x, y, r, m) {
 // Her tür ayrı siluet ve renkte; k.tick(dt, hız) türe özel hareketi oynatır.
 export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
   { const im = (!skin || skin === 'copper' || !SKINS[skin]) ? assetImage(scene, 'm_' + type, s) : null;   // B7: makine PNG'si (varsayılan görünümde)
-    if (im) { const c: any = scene.add.container(0, 0); if (withShadow) c.add(scene.add.graphics().fillStyle(0x000000, 0.35).fillEllipse(0, s * 0.47, s * 0.9, s * 0.16)); c.add(im); c.tick = () => {}; c.type = type; c.armDir = 1; c.armF = 1; c.setArm = (d, f = 1) => { c.armDir = d; c.armF = f; }; c.setCharge = () => {}; return c; } }
+    if (im) { const c: any = scene.add.container(0, 0); if (withShadow) c.add(scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, s * 0.47, s * 0.8, s * 0.14)); im.setY(s * 0.5 - im.displayHeight / 2); c.add(im); c.img = im; c.tick = () => {}; c.type = type; c.armDir = 1; c.armF = 1; c.setArm = (d, f = 1) => { c.armDir = d; c.armF = f; }; c.setCharge = () => {}; return c; } }
   const m = MACHINES[type], A = BODY[type], SK = SKINS[skin], B = SK || A;
   RIV = SK ? SK.riv : null;
   const k = scene.add.container(0, 0);

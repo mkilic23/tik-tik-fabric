@@ -3,13 +3,15 @@
 const files = import.meta.glob('./assets/*.{png,webp}', { eager: true, import: 'default' }) as Record<string, string>;
 export const ASSET: Record<string, string> = {};
 Object.keys(files).forEach(p => { ASSET[p.replace(/^.*\//, '').replace(/\.(png|webp)$/, '')] = files[p]; });
-// oyun açılırken resimleri dokulara ekle (yüklenmeden önce çizilen yerde kod çizimi görünür)
+// oyun açılmadan önce resimleri çöz (en fazla 2 sn); sonra dokulara ekle → ilk sahne de görselli çizilir
+const IMG: Record<string, HTMLImageElement> = {};
+export function preloadAssets(): Promise<void> {
+  const all = Object.keys(ASSET).map(key => new Promise<void>(res => { const im = new Image(); im.onload = () => { IMG[key] = im; res(); }; im.onerror = () => res(); im.src = ASSET[key]; }));
+  return Promise.race([Promise.all(all).then(() => {}), new Promise<void>(r => setTimeout(r, 2000))]);
+}
 export function registerAssets(game) {
-  Object.keys(ASSET).forEach(key => {
-    const img = new Image();
-    img.onload = () => { if (!game.textures.exists('asset_' + key)) game.textures.addImage('asset_' + key, img); };
-    img.src = ASSET[key];
-  });
+  const add = () => Object.keys(IMG).forEach(key => { if (!game.textures.exists('asset_' + key)) game.textures.addImage('asset_' + key, IMG[key]); });
+  add(); game.events.once('ready', add);
 }
 export const hasAsset = (scene, key) => !!scene && !!scene.textures && scene.textures.exists('asset_' + key);
 // s kutusuna sığan resim (yoksa null)

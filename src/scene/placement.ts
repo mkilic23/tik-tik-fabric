@@ -108,6 +108,7 @@ export class PlacementPart {
     const g = v.heatG; if (!g) return;
     if (v.type === 'auto') { g.clear(); return; }   // Otomaton ısınmaz: çubuk yok
     const h = state.heat[i] || 0, s = this.cell;
+    if (v.img) { const f = Math.min(1, h); v.img.setTint(0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f)); }   // görsel: ısıyla kırmızımsı ton
     const w = s * 0.6, bh = s * 0.075, x = -w / 2, y = s * 0.29;
     g.clear();
     g.fillStyle(0x0b0f1c, 0.95).fillRoundedRect(x - 2 * D, y - 2 * D, w + 4 * D, bh + 4 * D, (bh + 4 * D) / 2);

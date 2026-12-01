@@ -18,6 +18,7 @@ import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
 import { pageShelf } from './shelf';
+import { assetImage, hasAsset } from '../assets';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
@@ -118,14 +119,16 @@ export class Menu extends Phaser.Scene {
         g.fillStyle(FRAME.brass, 1).fillRoundedRect(tx + 3 * D, ty + 3 * D, tw - 6 * D, th - 3 * D, { tl: R - 3 * D, tr: R - 3 * D, bl: 0, br: 0 });
         g.fillStyle(0xffd84a, 1).fillRoundedRect(tx + 6 * D, ty + 6 * D, tw - 12 * D, th - 10 * D, { tl: R - 6 * D, tr: R - 6 * D, bl: 4 * D, br: 4 * D });
         g.fillStyle(0xffffff, 0.4).fillRoundedRect(tx + 12 * D, ty + 9 * D, tw - 24 * D, 6 * D, 3 * D);
-        this.drawTabIcon(ic, t.key, cx, ty + 6 * D + 32 * D, 64 * D);
+        const isz = Math.min(64 * D, th - 42 * D); this.tabIcon(ic, t.key, cx, ty + 6 * D + isz / 2, isz);
         uiTxt(this, cx, ty + th - 16 * D, t.label, FS.s, UI.dark).setOrigin(0.5).setDepth(203);
-      } else this.drawTabIcon(ic, t.key, cx, y0 + bh * 0.5, 52 * D);
+      } else this.tabIcon(ic, t.key, cx, y0 + bh * 0.5, 52 * D);
       const hit = this.add.rectangle(cx, y0 + bh / 2, sw, bh, 0, 0).setDepth(204).setInteractive();
       hit.on('pointerup', () => { if (t.key !== this.tab) { sfx.tap(); this.scene.restart({ tab: t.key }); } });
     });
   }
 
+  // sekme ikonu: kullanıcı görseli (tab_<key>) varsa o, yoksa kod çizimi
+  tabIcon(g, key, x, y, s) { const im = assetImage(this, 'tab_' + key, s); if (im) { im.setPosition(x, y).setDepth(202); return; } this.drawTabIcon(g, key, x, y, s); }
   // renkli çerçeveli sekme ikonu (s kutu): koyu kontur, 2 ton, parlama noktası (görsel gelene kadar kod çizimi)
   drawTabIcon(g, key, x, y, s) {
     const r = s / 2, K = Math.max(2.5 * D, s * 0.05), ink = FRAME.dark, V = (px, py) => new Phaser.Math.Vector2(x + px * r, y + py * r);
@@ -480,47 +483,50 @@ export class Menu extends Phaser.Scene {
   // ===================== ÜST BAR (sade 3a) =====================
   // profil resmi + kalem rozeti, ★ / ❤ / 🔩 hapları (ikon 4D dışarı taşar), ⚙ 48D. Alt kenarın y'sini döndürür
   topBar() {
-    // B1 (cerceveli-arayuz): 64D avatar (4D pirinç çerçeve + koyu kontur), krem hap ★ / ❤ / 🔩 (can ve hurdada yeşil +), 52D ⚙
-    const W = this.W, pad = this.pad, S = 64 * D, ty = Math.max(12 * D, this.H * 0.016), cy = ty + S / 2;
-    const fr = this.add.graphics().setDepth(19);
-    fr.fillStyle(FRAME.dark, 1).fillRoundedRect(pad - 2.5 * D, ty - 2.5 * D + 3 * D, S + 5 * D, S + 5 * D, 16.5 * D);
-    fr.fillStyle(FRAME.dark, 1).fillRoundedRect(pad - 2.5 * D, ty - 2.5 * D, S + 5 * D, S + 5 * D, 16.5 * D);
-    fr.fillStyle(FRAME.brass, 1).fillRoundedRect(pad, ty, S, S, 14 * D);
-    fr.fillStyle(0xffffff, 0.35).fillRoundedRect(pad + 6 * D, ty + 1.5 * D, S - 12 * D, 2 * D, 1 * D);
-    const av = avatarBadge(this, pad + S / 2, cy, S - 8 * D).setDepth(20);
+    // Tek satır üst bar (03-gorseller-ve-tek-satir §2): avatar 52 | ★ 68 | ❤ 92 | 🔩 78 | ⚙ 44, kenarlar 10D; dar ekranda aynı oranla küçülür
+    const W = this.W, f = Math.min(1, (W - 20 * D) / (370 * D)), U = (v) => v * D * f;
+    const S = U(52), ty = Math.max(12 * D, this.H * 0.016), cy = ty + U(26), x0 = 10 * D;
+    const sizes = [52, 68, 92, 78, 44], gaps = [U(10), U(10), U(10), U(6)];   // haplardan önce 10D: ikon 10D taşar
+    sizes[2] += (W - 20 * D - gaps.reduce((a, b) => a + b, 0)) / (D * f) - sizes.reduce((a, b) => a + b, 0);   // artan pay ❤ hapına
+    const xs: number[] = []; let xx = x0; sizes.forEach((sz, i) => { xs.push(xx + U(sz) / 2); xx += U(sz) + (gaps[i] || 0); });
+    const fr = this.add.graphics().setDepth(19), ax = x0;
+    fr.fillStyle(0x000000, 0.25).fillRoundedRect(ax - 2.5 * D, ty - 2.5 * D + 3 * D, S + 5 * D, S + 5 * D, U(14) + 2.5 * D);
+    fr.fillStyle(FRAME.dark, 1).fillRoundedRect(ax - 2.5 * D, ty - 2.5 * D, S + 5 * D, S + 5 * D, U(14) + 2.5 * D);
+    fr.fillStyle(FRAME.brass, 1).fillRoundedRect(ax, ty, S, S, U(14));
+    fr.fillStyle(0xffffff, 0.35).fillRoundedRect(ax + 6 * D, ty + 1.5 * D, S - 12 * D, 2 * D, 1 * D);
+    const av = avatarBadge(this, ax + S / 2, cy, S - 7 * D).setDepth(20);
     av.syncMask();
-    pencil(this, pad + S - 3 * D, ty + S - 3 * D, 18 * D).setDepth(21);
-    const az = this.add.zone(pad + S / 2, cy, S + 10 * D, S + 10 * D).setInteractive().setDepth(22);
+    pencil(this, ax + S - 2 * D, ty + S - 2 * D, U(15)).setDepth(21);
+    const az = this.add.zone(ax + S / 2, cy, S + 8 * D, S + 8 * D).setInteractive().setDepth(22);
     az.on('pointerup', () => { if (this.popup || this.alert) return; sfx.tap(); openProfile(this); });
-    const gd = 52 * D, gx = W - pad - gd / 2;
-    const gk: any = this.add.container(gx, cy).setDepth(20), gg = this.add.graphics();
-    gg.fillStyle(0x000000, 0.3).fillCircle(0, 3 * D, gd / 2 + 2.5 * D).fillStyle(FRAME.dark, 1).fillCircle(0, 0, gd / 2 + 2.5 * D).fillStyle(FRAME.brass, 1).fillCircle(0, 0, gd / 2).fillStyle(0x2b2160, 1).fillCircle(0, 0, gd / 2 - 4 * D);
-    const gi = this.add.graphics(); drawGear(gi, 0, 0, gd * 0.22, 0xfff3dc, 0x2b2160);
-    gk.add([gg, gi]); gk.setSize(gd, gd).setInteractive();
-    gk.on('pointerdown', () => gk.setScale(0.94)); gk.on('pointerout', () => gk.setScale(1));
+    // ⚙: kullanıcı görseli düğmenin kendisi (arkada daire yok); yoksa eski pirinç daire
+    const gd = U(44), gx = xs[4];
+    const gk: any = this.add.container(gx, cy).setDepth(20);
+    const gim = assetImage(this, 'ic_settings', gd);
+    if (gim) gk.add([this.add.graphics().fillStyle(0x000000, 0.28).fillEllipse(0, gd * 0.44, gd * 0.8, gd * 0.18), gim]);
+    else {
+      const gg = this.add.graphics();
+      gg.fillStyle(0x000000, 0.3).fillCircle(0, 3 * D, gd / 2 + 2.5 * D).fillStyle(FRAME.dark, 1).fillCircle(0, 0, gd / 2 + 2.5 * D).fillStyle(FRAME.brass, 1).fillCircle(0, 0, gd / 2).fillStyle(0x2b2160, 1).fillCircle(0, 0, gd / 2 - 4 * D);
+      const gi = this.add.graphics(); drawGear(gi, 0, 0, gd * 0.22, 0xfff3dc, 0x2b2160); gk.add([gg, gi]);
+    }
+    gk.setSize(gd + 8 * D, gd + 8 * D).setInteractive();
+    gk.on('pointerdown', () => gk.setScale(0.92)); gk.on('pointerout', () => gk.setScale(1));
     gk.on('pointerup', () => { gk.setScale(1); if (!this.popup) this.openSettings(); });
-    // 390D genişlikte avatar + 3 hap + ⚙ tek satıra sığmıyor: 1. satır avatar, isim, ★ hapı, ⚙; 2. satır ❤ ve 🔩 hapları (space-between, kenardan 16D)
-    const sw0 = 92 * D, sx = gx - gd / 2 - 14 * D - sw0 / 2;
-    statPill(this, sx, cy, sw0, 'star', this.totalStars()).setDepth(20);
-    const nm0 = (profile().name || '').trim(), nmMax = sx - sw0 / 2 - 14 * D - 10 * D - (pad + S + 14 * D);
-    const nt = uiTxt(this, pad + S + 14 * D, cy, nm0 && nm0 !== 'Usta' ? nm0 : 'Usta', FS.l).setOrigin(0, 0.5).setDepth(20);
-    while (nt.width > nmMax && nt.text.length > 2) nt.setText(nt.text.slice(0, -2) + '…');
-    const cy2 = ty + S + 22 * D + 20 * D;
-    const x0 = 16 * D + 14 * D, x1 = W - 16 * D - 14 * D, minGap = 14 * D + 12 * D + 14 * D;
-    const ws = [0, 0.56, 0.44].map(f => (x1 - x0 - minGap) * f), gap = minGap;
-    let x = x0;
-    const mk = (i, ic, v, plus = null) => { const p = statPill(this, x + ws[i] / 2, cy2, ws[i], ic, v, { plus }).setDepth(20); x += ws[i] + gap; return p; };
-    const hp = mk(1, 'heart', '', () => {   // can doldurma Pano'su (ileride başka seçenekler de buraya)
+    // haplar: ikon soldan 10D taşar → hap gövdesi ayrılan alanın sağına kayar
+    const po = { h: U(34), isz: U(44), over: U(10), fs: U(20), minFs: U(14) };
+    const mk = (i, ic, v, plus = null, fs = po.fs) => statPill(this, xs[i], cy, U(sizes[i]), ic, v, Object.assign({ plus }, po, { fs })).setDepth(20);
+    mk(1, 'star', this.totalStars());
+    const hp = mk(2, 'heart', '', () => {   // can doldurma Pano'su
       if (this.popup || this.alert) return; sfx.tap();
-      if (META.lives >= LIFE.max || infLeft() > 0) { uiTip(this, hp.x, cy2 + 24 * D, 'Canlar dolu', 600, true); return; }
+      if (META.lives >= LIFE.max || infLeft() > 0) { uiTip(this, hp.x, cy + U(24), 'Canlar dolu', 600, true); return; }
       this.noLivesAlert(null);
-    });
+    }, U(18));
     this.heartPill = hp; this.lifeTxt = hp.t;
-    this.lifeNum = uiTxt(this, hp.ic.x, 2 * D, '', 18 * D, '#ffffff', { stroke: UI.inkS, strokeThickness: 4 * D });
+    this.lifeNum = uiTxt(this, hp.ic.x, 1 * D, '', U(18), '#ffffff', { stroke: UI.inkS, strokeThickness: 4 * D });
     this.lifeNum.setOrigin(0.5); hp.add(this.lifeNum);
-    mk(2, 'scrap', META.scrap, () => { if (this.popup || this.alert) return; sfx.tap(); if (this.tab !== 'shop') this.scene.restart({ tab: 'shop' }); });
+    mk(3, 'scrap', META.scrap, () => { if (this.popup || this.alert) return; sfx.tap(); if (this.tab !== 'shop') this.scene.restart({ tab: 'shop' }); });
     this.updateLives();
-    return cy2 + 22 * D;
+    return ty + S + 10 * D;
   }
 
   // ===================== 📅 GÜNLÜK VARDİYA =====================
@@ -644,7 +650,7 @@ export class Menu extends Phaser.Scene {
     if (!this.lifeTxt || !this.lifeTxt.scene) return;
     const inf = infLeft(), w = lifeWait();
     this.lifeNum.setText(inf > 0 ? '∞' : String(META.lives));
-    this.lifeTxt.setText(TEST ? 'Test' : inf > 0 ? `∞ ${fmtMs(inf)}` : w > 0 ? fmtMs(w) : 'DOLU');
+    this.heartPill.setVal(TEST ? 'Test' : inf > 0 ? `∞ ${fmtMs(inf)}` : w > 0 ? fmtMs(w) : 'DOLU');
     if (this.lifeCd && this.lifeCd.scene) {
       if (canPlay(this.lifeCdN)) { if (this.alert) this.alert.close(true); this.lifeCd = null; this.sel = this.lifeCdN; this.openLevel(); }
       else this.lifeCd.setText(`⏱ ${fmtMs(w)}`);
@@ -752,7 +758,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v1.02', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v1.03', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;

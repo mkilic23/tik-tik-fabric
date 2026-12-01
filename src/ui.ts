@@ -178,22 +178,41 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
 }
 
 // B1 üst bar hapı: krem gövde, 3D pirinç iç kenar, 2.5D koyu dış kontur, üst yarıda parlama; 54D ikon soldan 14D taşar; sağda yeşil + (plus)
+// sayı kısaltma (üst bar): 1000 → "1,0B", 12500 → "12B"
+export function shortNum(n) {
+  n = Math.floor(+n || 0);
+  if (n < 1000) return String(n);
+  if (n < 10000) return (Math.floor(n / 100) / 10).toFixed(1).replace('.', ',') + 'B';
+  if (n < 1e6) return Math.floor(n / 1000) + 'B';
+  return (Math.floor(n / 1e5) / 10).toFixed(1).replace('.', ',') + 'M';
+}
+// Üst bar hapı (03-gorseller-ve-tek-satir §2): 34D krem gövde, çift çerçeve; ikon 44D soldan 10D taşar; sayı sağa hizalı FS 20,
+// sığmazsa 16'ya (o.minFs) küçülür, yine sığmazsa kısaltılır, asla "…" ile kesilmez. + (20D) gövdenin sağ ucuna yarı biner (genişliğe dahil)
 export function statPill(scene, x, y, w, ic, value, o: any = {}) {
-  const k: any = scene.add.container(x, y), h = 40 * D, r = h / 2, g = scene.add.graphics(), K = 2.5 * D, B = 3 * D;
-  g.fillStyle(FRAME.dark, 1).fillRoundedRect(-w / 2 - K, -h / 2 - K, w + K * 2, h + K * 2, r + K);
-  g.fillStyle(FRAME.brassRim, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
-  g.fillStyle(FRAME.cream, 1).fillRoundedRect(-w / 2 + B, -h / 2 + B, w - B * 2, h - B * 2, r - B);
-  g.fillStyle(0xffffff, 0.45).fillRoundedRect(-w / 2 + B + 8 * D, -h / 2 + B + 2 * D, w - B * 2 - 16 * D, (h - B * 2) * 0.38, (h - B * 2) * 0.19);
+  const k: any = scene.add.container(x, y), h = o.h || 34 * D, r = h / 2, g = scene.add.graphics(), K = 2.5 * D, B = 3 * D;
+  const pr = o.plus ? 10 * D : 0, bR = w / 2 - pr;   // gövdenin sağ ucu (+ merkezi)
+  const bw = bR + w / 2;
+  g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2 - K, -h / 2 - K + 3 * D, bw + K * 2, h + K * 2, r + K);
+  g.fillStyle(FRAME.dark, 1).fillRoundedRect(-w / 2 - K, -h / 2 - K, bw + K * 2, h + K * 2, r + K);
+  g.fillStyle(FRAME.brassRim, 1).fillRoundedRect(-w / 2, -h / 2, bw, h, r);
+  g.fillStyle(FRAME.cream, 1).fillRoundedRect(-w / 2 + B, -h / 2 + B, bw - B * 2, h - B * 2, r - B);
+  g.fillStyle(0xffffff, 0.45).fillRoundedRect(-w / 2 + B + 8 * D, -h / 2 + B + 2 * D, bw - B * 2 - 16 * D, (h - B * 2) * 0.36, (h - B * 2) * 0.18);
   k.add(g);
-  const isz = 54 * D, ix = -w / 2 - 14 * D + isz / 2;
-  const sh = scene.add.graphics(); sh.fillStyle(0x000000, 0.3).fillEllipse(ix, isz * 0.42 + 3 * D, isz * 0.7, 10 * D); k.add(sh);
+  const isz = o.isz || 44 * D, over = o.over ?? 10 * D, ix = -w / 2 - over + isz / 2;
   const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(ix, 0); k.add(i); k.ic = i;
-  const pr = 12 * D, right = w / 2 - (o.plus ? 30 * D : 14 * D);   // + olan hapta yazı + başlamadan 6D önce biter
-  const t: any = txt(scene, right, 1 * D, String(value), 22 * D, '#3a2205').setOrigin(1, 0.5); k.add(t);
+  const right = o.plus ? bR - pr - 4 * D : bR - 10 * D, left = ix + isz / 2 - 2 * D, room = right - left;
+  const fs0 = o.fs || 20 * D, minFs = o.minFs || 16 * D;
+  const t: any = txt(scene, right, 1 * D, '', fs0, '#3a2205').setOrigin(1, 0.5); k.add(t);
+  k.setVal = (v) => {
+    const raw = String(v);
+    for (let f = fs0; f >= minFs - 0.1; f -= 1 * D) { t.setFontSize(Math.round(f)); t.setText(raw); if (t.width <= room) return; }
+    if (/^\d+$/.test(raw)) t.setText(shortNum(raw));
+  };
+  k.setVal(value);
   if (o.plus) {   // yeşil + yarısı hapın sağ ucuna biner
-    const pg = scene.add.graphics(), px = w / 2;
+    const pg = scene.add.graphics(), px = bR;
     pg.fillStyle(FRAME.dark, 1).fillCircle(px, 0, pr + 2 * D).fillStyle(0x4cc96b, 1).fillCircle(px, 0, pr).fillStyle(0xffffff, 0.35).fillEllipse(px - 2 * D, -pr * 0.45, pr * 1.1, pr * 0.5);
-    pg.fillStyle(0xffffff, 1).fillRoundedRect(px - pr * 0.55, -1.75 * D, pr * 1.1, 3.5 * D, 1.5 * D).fillRoundedRect(px - 1.75 * D, -pr * 0.55, 3.5 * D, pr * 1.1, 1.5 * D);
+    pg.fillStyle(0xffffff, 1).fillRoundedRect(px - pr * 0.55, -1.5 * D, pr * 1.1, 3 * D, 1.5 * D).fillRoundedRect(px - 1.5 * D, -pr * 0.55, 3 * D, pr * 1.1, 1.5 * D);
     const z = scene.add.zone(px, 0, 44 * D, 44 * D).setInteractive();
     z.on('pointerup', () => o.plus());
     k.add([pg, z]);

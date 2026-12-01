@@ -6,7 +6,7 @@ import { state, META, saveMeta, saveRun, PW, setupLevel, lifeTick, lifeWait } fr
 import { LEVELS } from './data/levels';
 import { RULES } from './data/rules';
 import { Music } from './audio';
-import { registerAssets } from './assets';
+import { preloadAssets, registerAssets } from './assets';
 
 import { dailyFor } from './data/daily';
 import { SET } from './audio';
@@ -45,7 +45,7 @@ function boot() {
 Promise.race([
   document.fonts ? Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('500 20px Fredoka')]) : Promise.resolve(),
   new Promise(r => setTimeout(r, 1500)),
-]).catch(() => {}).then(boot);
+]).catch(() => {}).then(preloadAssets).then(boot);
 
 // Telefona kurulunca çevrimdışı da açılsın (önizleme linkinde sessizce atlanır)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
