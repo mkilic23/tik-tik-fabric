@@ -107,12 +107,12 @@ export class Menu extends Phaser.Scene {
     g.fillStyle(0x2b2160, 1).fillRect(0, y0, W, bh);
     g.fillStyle(FRAME.brass, 1).fillRect(0, y0, W, 3 * D);
     const sel = TABS.findIndex(t => t.key === this.tab);
-    const sw = W / 5;
+    const m8 = 8 * D, sw = (W - m8 * 2) / 5;
     TABS.forEach((t, i) => {
-      const cx = sw * (i + 0.5), on = i === sel;
+      const cx = m8 + sw * (i + 0.5), on = i === sel;
       const ic = this.add.graphics().setDepth(202);
       if (on) {
-        const tw = sw - 2 * D, tx = cx - tw / 2, ty = y0 - 16 * D, th = bh + 16 * D, R = 18 * D, K = 2.5 * D;
+        const tw = sw - 6 * D, tx = cx - tw / 2, ty = y0 - 16 * D, th = bh + 16 * D, R = 18 * D, K = 2.5 * D;
         g.fillStyle(FRAME.dark, 1).fillRoundedRect(tx - K, ty - K, tw + K * 2, th + K, { tl: R + K, tr: R + K, bl: 0, br: 0 });
         g.fillStyle(FRAME.brassLo, 1).fillRoundedRect(tx, ty, tw, th, { tl: R, tr: R, bl: 0, br: 0 });
         g.fillStyle(FRAME.brass, 1).fillRoundedRect(tx + 3 * D, ty + 3 * D, tw - 6 * D, th - 3 * D, { tl: R - 3 * D, tr: R - 3 * D, bl: 0, br: 0 });
@@ -752,7 +752,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v1.00', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v1.01', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
@@ -1148,7 +1148,7 @@ export class Menu extends Phaser.Scene {
     const ps = fx.map(([ic, v]) => uiPill(this, 0, 0, ic, v, { h: 30 * D, size: FS.l, fill: UI.ink, alpha: 1 })), gp = 8 * D, tw = ps.reduce((a, p) => a + p.pw, 0) + gp * (ps.length - 1);
     let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, 0); px += p.pw + gp; row.add(p); });
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
-    alertCard(this, { title, art, lineObj: row, line: ' ', primary: `🔩 ${cost} Al`, style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
+    alertCard(this, { title, art, artS: 124 * D, lineObj: row, line: ' ', primary: `🔩 ${cost} Al`, style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => { if (!can) { sfx.bad(); return; } close(true); onBuy(); } });
   }
   upgAsk(key) {

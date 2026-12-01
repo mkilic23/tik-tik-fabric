@@ -3,7 +3,7 @@
 // fiziksel nesne, önlerinde iple asılı karton fiyat etiketi. Katlar FLOORS listesinden gelir (ileride "Paketler" en üste eklenebilir).
 import Phaser from 'phaser';
 import { BOOST, UPG } from '../data/progress';
-import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, cosState, dailyOffer } from '../data/rewards';
+import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, cosState, dailyOffer, SHOP_LOCK } from '../data/rewards';
 import { dayKey } from '../data/daily';
 import { META } from '../state';
 import { D, FRAME, FS, UI } from '../theme';
@@ -14,7 +14,7 @@ import { drawCosArt, drawPieces } from './cosui';
 const INK = FRAME.dark;
 const V = (x, y) => new Phaser.Math.Vector2(x, y);
 // ürünün kilidi (sadece görünüm; oynanışı etkilemez): Festival görünümü Festival bölgesinde açılır
-export const SHOP_LOCK = { festival: 20 };
+export { SHOP_LOCK };
 
 // ---------- ürün çizimleri: (0,0) = rafa değen alt orta; s = ürün kutusu ----------
 export function drawProduct(sc, kind, s, o: any = {}) {
@@ -152,54 +152,55 @@ export function pageShelf(M) {
   const W = M.W, H = M.H, pad = 10 * D;
   // zemin: açık tuğla duvar + hafif vinyet (statik)
   const bg = M.add.graphics();
-  bg.fillStyle(0xb8674c, 1).fillRect(0, 0, W, H);
+  bg.fillStyle(0x6e4638, 1).fillRect(0, 0, W, H);
   const bh = 22 * D, bw = 52 * D;
   for (let r = 0, yy = 0; yy < H; r++, yy += bh) {
     for (let xx = (r % 2 ? -bw / 2 : 0); xx < W; xx += bw) {
       const h = ((r * 7 + Math.round(xx / bw) * 13) % 5);
-      bg.fillStyle([0xc47258, 0xbd6a50, 0xc97a60, 0xb5634a, 0xc06e55][h], 1).fillRect(xx + 1.5 * D, yy + 1.5 * D, bw - 3 * D, bh - 3 * D);
+      bg.fillStyle([0x8a5a48, 0x845544, 0x8f604d, 0x805242, 0x875846][h], 1).fillRect(xx + 1.5 * D, yy + 1.5 * D, bw - 3 * D, bh - 3 * D);
     }
   }
-  for (let i = 0; i < 8; i++) { const a = 0.05; bg.fillStyle(0x1c1440, a).fillRect(0, 0, (8 - i) * 6 * D, H).fillRect(W - (8 - i) * 6 * D, 0, (8 - i) * 6 * D, H); }
+  for (let i = 0; i < 8; i++) { const a = 0.032, e = (8 - i) * 7 * D; bg.fillStyle(0x0c0820, a).fillRect(0, 0, e, H).fillRect(W - e, 0, e, H).fillRect(0, 0, W, e).fillRect(0, H - e, W, e); }
   const top = M.header('Dükkan'), bot = H - M.barH;
   const sc = M.add.container(0, 0), A = (o) => { sc.add(o); return o; };
   const ok = () => { const p = M.input.activePointer; return !((M.drag && M.drag.moved) || p.y < top || p.y > bot); };
   const tapZone = (x, y, w, h, fn) => { const z = A(M.add.zone(x, y, w, h).setInteractive()); z.on('pointerup', () => { if (ok()) fn(); }); return z; };
   const L = pad + 14 * D, R = W - pad - 14 * D, iw = R - L;
   const c = cosState(META);
-  const FH = 262 * D;   // kat yüksekliği: levha 50 + ürün alanı 140 + tabla 18 + etiket 54
-  let y = top + 4 * D;
+  // kat düzeni: 24D boşluk + levha 40 + ürün alanı (en az 98, ürüne göre) + tabla 18 + etiket 50 (≈230D)
+  let y = top;
   const shelves: number[] = [];
+  const PH = (it, s) => it.locked ? s * 0.86 : it.kind.startsWith('cos:') ? s * 1.02 : s * 0.94;   // ürünün çizim boyu
   // bir kat: levha, ürünler (eşit sütun), tabla, etiketler
   const floor = (title, items, o: any = {}) => {
-    const y0 = y, plateY = y0 + 26 * D, boardY = y0 + 50 * D + 140 * D, n = items.length, cw = iw / n;
+    const n = items.length, cw = iw / n;
+    const sz = items.map(it => it.big ? Math.min(iw * 0.62, 150 * D) * 1.3 : Math.min(cw * 1.18, 104 * D));
+    const lampH = o.lamp ? 44 * D : 0;
+    const PA = Math.max(98 * D, ...items.map((it, i) => PH(it, sz[i]) + 6 * D)) + lampH;
+    const plateY = y + 24 * D + 20 * D, boardY = plateY + 20 * D + PA;
     const cross = A(M.add.graphics()); cross.fillStyle(0x4c5466, 1).fillRect(L, plateY - 3 * D, iw, 6 * D).fillStyle(0x7a8496, 1).fillRect(L, plateY - 3 * D, iw, 3 * D);
-    if (o.lamp) {   // Bugün: tavandan inen lamba ve sarı ışık halkası (statik)
-      const lx = L + iw / 2, lg = A(M.add.graphics());
-      lg.fillStyle(0xffe9a0, 0.16).fillTriangle(lx - 26 * D, plateY + 30 * D, lx + 26 * D, plateY + 30 * D, lx + iw * 0.36, boardY);
-      lg.fillTriangle(lx - 26 * D, plateY + 30 * D, lx - iw * 0.36, boardY, lx + iw * 0.36, boardY);
-      lg.fillStyle(0xffe9a0, 0.28).fillEllipse(lx, boardY - 2 * D, iw * 0.66, 20 * D);
-    }
     A(plate(M, L + iw / 2, plateY, title));
-    if (o.lamp) {
-      const lx = L + iw / 2 + 110 * D, lg = A(M.add.graphics());
-      lg.lineStyle(2 * D, INK, 1).lineBetween(lx, y0 - 4 * D, lx, plateY + 14 * D);
-      lg.fillStyle(INK, 1).fillTriangle(lx - 18 * D, plateY + 30 * D, lx + 18 * D, plateY + 30 * D, lx, plateY + 10 * D);
-      lg.fillStyle(0x2f6a5a, 1).fillTriangle(lx - 15 * D, plateY + 28 * D, lx + 15 * D, plateY + 28 * D, lx, plateY + 13 * D);
-      lg.fillStyle(0xffe08a, 1).fillCircle(lx, plateY + 31 * D, 6 * D);
+    if (o.lamp) {   // Bugün: levhanın altından inen lamba, ışık konisi ürünün üstüne (statik)
+      const lx = L + iw / 2, ly = plateY + 20 * D + 30 * D, lg = A(M.add.graphics());
+      lg.fillStyle(0xffe9a0, 0.14).fillTriangle(lx - 14 * D, ly, lx + 14 * D, ly, lx + iw * 0.34, boardY).fillTriangle(lx - 14 * D, ly, lx - iw * 0.34, boardY, lx + iw * 0.34, boardY);
+      lg.fillStyle(0xffe9a0, 0.26).fillEllipse(lx, boardY - 2 * D, iw * 0.62, 20 * D);
+      lg.lineStyle(2 * D, INK, 1).lineBetween(lx, plateY + 20 * D, lx, ly - 16 * D);
+      lg.fillStyle(INK, 1).fillTriangle(lx - 20 * D, ly + 1 * D, lx + 20 * D, ly + 1 * D, lx, ly - 19 * D);
+      lg.fillStyle(0x2f6a5a, 1).fillTriangle(lx - 16.5 * D, ly - 1 * D, lx + 16.5 * D, ly - 1 * D, lx, ly - 16 * D);
+      lg.fillStyle(0xffe08a, 1).fillCircle(lx, ly + 2 * D, 6 * D);
     }
     items.forEach((it, i) => {
-      const x = L + cw * (i + 0.5), s = Math.min(cw * (it.big ? 0.62 : 0.84), it.big ? 150 * D : 108 * D);
+      const x = L + cw * (i + 0.5), s = sz[i];
       if (it.locked) A(tarp(M, s, it.locked).setPosition(x, boardY));
       else {
         A(drawProduct(M, it.kind, s, { big: it.big }).setPosition(x, boardY));
-        if (it.n) { const p = A(M.add.container(x + s * 0.36, boardY - s * 0.84)); const t = uiTxt(M, 0, 0, `x${it.n}`, FS.s).setOrigin(0.5); const gg = M.add.graphics(); gg.fillStyle(INK, 1).fillRoundedRect(-t.width / 2 - 8 * D, -13 * D, t.width + 16 * D, 26 * D, 13 * D); p.add([gg, t]); }
+        if (it.n) { const p = A(M.add.container(x + s * 0.34, boardY - s * 0.8)); const t = uiTxt(M, 0, 0, `x${it.n}`, FS.s).setOrigin(0.5); const gg = M.add.graphics(); gg.fillStyle(INK, 1).fillRoundedRect(-t.width / 2 - 8 * D, -13 * D, t.width + 16 * D, 26 * D, 13 * D); p.add([gg, t]); }
         if (it.pieces) A(drawPieces(M, it.kind.slice(4), it.pieces, 8 * D, false).setPosition(x - s * 0.4, boardY - s * 0.86));
-        if (it.badge) A(it.badge(x + s * 0.36, boardY - s * 0.84));
+        if (it.badge) A(it.badge(x + s * 0.32, boardY - s * 0.8));
       }
       shelves.push(0);
       it.tagX = x;
-      tapZone(x, boardY - 70 * D + 30 * D, cw - 4 * D, 200 * D, it.tap);
+      tapZone(x, boardY - PA / 2 + 30 * D, cw - 4 * D, PA + 60 * D, it.tap);
     });
     // tabla: üst yüz + ön yüz + alt gölge
     const bd = A(M.add.graphics());
@@ -209,7 +210,7 @@ export function pageShelf(M) {
     bd.fillStyle(0x7a5230, 1).fillRect(L - 6 * D, boardY + 6 * D, iw + 12 * D, 12 * D);
     bd.fillStyle(0xffffff, 0.18).fillRect(L - 6 * D, boardY, iw + 12 * D, 2 * D);
     items.forEach(it => { if (!it.locked) A(tag(M, it.tagX, boardY + 18 * D, it.price, it.tagO || {})); });
-    y += FH;
+    y = boardY + 68 * D;
   };
 
   // 0) (ileride) Paketler katı buraya, Bugün'ün üstüne eklenir
@@ -217,12 +218,13 @@ export function pageShelf(M) {
   const off = dailyOffer(META, dayKey());
   if (off) floor('Bugün', [{ kind: 'cos:' + off.id, big: true, price: off.price, tagO: { can: META.scrap >= off.price, old: COSMETICS[off.id].cost }, tap: () => { M.buyCosAsk(off.id, off.price); } }], { lamp: true });
   // 2) Güçlendirici
-  const B = (k, cost, n, name, fx) => ({ kind: k, n, price: cost, tagO: { can: META.scrap >= cost }, tap: () => M.buyAsk(name, (sc2, s2) => drawProduct(sc2, k, s2 * 0.9).setY(s2 * 0.45), fx, cost, () => M.buyItem(k, cost)) });
+  const B = (k, cost, n, name, fx) => ({ kind: k, n, price: cost, tagO: { can: META.scrap >= cost }, tap: () => M.buyAsk(name, (sc2, s2) => sc2.add.container(0, 0, [drawProduct(sc2, k, s2 * 0.97).setY(s2 * (k === 'pack' ? 0.3 : 0.48))]), fx, cost, () => M.buyItem(k, cost)) });
   floor('Güçlendirici', [
     B('cool', BOOST.cool.cost, META.boost.cool || 0, BOOST.cool.name, [['snow', '%25']]),
     B('time', BOOST.time.cost, META.boost.time || 0, BOOST.time.name, [['clock', '+15 sn']]),
     B('wrench', WRENCH_COST, META.wrench || 0, 'İngiliz anahtarı', [['wrench', 'x1']]),
-    Object.assign(B('pack', PACK_COST, 0, 'Paket', [['snow', '1'], ['clock', '1'], ['gem', '1']]), { badge: (bx, by) => { const k = M.add.container(bx, by), g = M.add.graphics(); g.fillStyle(INK, 1).fillCircle(0, 0, 15 * D).fillStyle(0xe8453c, 1).fillCircle(0, 0, 12.5 * D); k.add([g, uiTxt(M, 0, 0, '−1', FS.s).setOrigin(0.5)]); return k; } }),
+    Object.assign(B('pack', PACK_COST, 0, 'Paket', [['snow', '1'], ['clock', '1'], ['gem', '1']]), { badge: (bx, by) => { const k = M.add.container(bx, by), g = M.add.graphics(), burst = (r0, r1) => Array.from({ length: 20 }, (_, j) => { const a = j * Math.PI / 10 - Math.PI / 2, r = j % 2 ? r1 : r0; return V(Math.cos(a) * r, Math.sin(a) * r); });
+      g.fillStyle(INK, 1).fillPoints(burst(20 * D, 15 * D), true).fillStyle(0xffcf4a, 1).fillPoints(burst(17 * D, 12.5 * D), true); k.add([g, uiTxt(M, 0, 1 * D, '%', 20 * D, '#1c1440').setOrigin(0.5)]); return k; } }),
   ]);
   // 3) Görünüm
   floor('Görünüm', Object.keys(COSMETICS).map(id => {

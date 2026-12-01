@@ -81,9 +81,11 @@ export const WRENCH_COST = 4;          // 🔧 Anahtar: koşuda bir makineyi an�
 export const CONT_COST = 6;            // Devam et: süre bitince bir kez +15 sn (süre yıldızı gider)
 export const CONT_SECS = 15;
 export const PACK_COST = 8;            // güçlendirici paketi: her türden 1
+// dükkânda kilitli kozmetikler: açılacağı level indeksi (0'dan)
+export const SHOP_LOCK = { festival: 20 };
 // günün teklifi: tarihe göre açılmamış bir kozmetik %30 indirimli (geri sayım yok)
 export function dailyOffer(META, key) {
-  const c = cosState(META), ids = Object.keys(COSMETICS).filter(id => !c.own[id]);
+  const c = cosState(META), ids = Object.keys(COSMETICS).filter(id => !c.own[id] && !(SHOP_LOCK[id] && (META.unlocked || 0) < SHOP_LOCK[id]));
   if (!ids.length) return null;
   let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const id = ids[h % ids.length];

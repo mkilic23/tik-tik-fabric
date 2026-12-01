@@ -40,7 +40,7 @@ export function alertCard(scene, o) {
   const k = scene.add.container(0, 0).setDepth(o.depth || 450);
   const dim = scene.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive().setAlpha(0);
   scene.tweens.add({ targets: dim, alpha: 1, duration: 150 });
-  const cw = Math.min(W * 0.86, 340 * D), art = 96 * D, ln = o.lineH || (o.line ? 26 * D : 0), ex = o.extraH || 0;
+  const cw = Math.min(W * 0.86, 340 * D), art = o.artS || 96 * D, ln = o.lineH || (o.line ? 26 * D : 0), ex = o.extraH || 0;
   const inH = art + 24 * D + ln + 12 * D, bh = 64 * D;
   const ch = 44 * D + inH + 18 * D + bh + 6 * D + ex + 24 * D;
   const cx = W / 2, cy = H * 0.47, x0 = cx - cw / 2, y0 = cy - ch / 2;
