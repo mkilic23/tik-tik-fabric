@@ -597,7 +597,7 @@ export class FlowPart {
     if (good) { av = avatarBadge(this, -iw / 2 + 32 * D, y + t2.height / 2, 44 * D); inner.add(av); }   // küçük profil resmi (sade 3d)
     y += t2.height + 6 * D;
     if (good) {
-      y += missed.length ? 60 * D : 8 * D;   // tip balonu krem kutunun içinde kalsın
+      y += missed.length ? 24 * D : 4 * D;   // kutu içeriğe göre; tip balonu üstte katman olarak açılır
     } else if (offerHelp) {   // eşlikçi portresi + "{ad}, yardım edeyim mi?"
       const pg = compBadge(this, -iw * 0.3, y + 26 * D, 56 * D); inner.add(pg);
       const bt = this.add.text(-iw * 0.08, y + 26 * D, fillLine('{ad}, yardım edeyim mi?'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
@@ -612,6 +612,7 @@ export class FlowPart {
       y = this.diagCard(inner, 0, y) + 4 * D;
     }
     const cBot = y + 12 * D;
+    if (av) av.y = (cTop + cBot) / 2;   // portre krem kutuda dikey ortalı
     y = cBot + 14 * D;
     if (good) { this.statPills(card, 0, y + 13 * D, R); card.list.slice(-3).forEach((o: any) => { o.x -= 0; }); y += 26 * D + 12 * D; }
     if (pills.length) {   // ödüller: yan yana haplar (cümle yok)

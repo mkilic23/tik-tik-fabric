@@ -41,7 +41,7 @@ export class Menu extends Phaser.Scene {
   create() {
     const W = this.scale.width, H = this.scale.height;
     this.W = W; this.H = H; this.pad = 16 * D;
-    this.barH = Math.min(86 * D, H * 0.11);
+    this.barH = Math.min(84 * D, H * 0.11);
     this.page = null; this.popup = null; this.drag = null; this.mapView = null;
     state.menuTab = this.tab;
     this.drawPage();
@@ -98,57 +98,74 @@ export class Menu extends Phaser.Scene {
 
   // ---------- alt çubuk ----------
   // alt menü (sade 3c): seçili sekme 12D kalkık pirinç kutu, 48D ikon + etiket; diğerleri sadece 40D ikon (a0.85)
+  // B4 alt menü: 84D lacivert, üstte 3D pirinç çizgi; ikonlar 52D renkli ve çerçeveli; seçili sekme 16D kalkık sarı plaka, 64D ikon + etiket
   drawBar() {
     const W = this.W, H = this.H, bh = this.barH, y0 = H - bh;
     const g = this.add.graphics().setDepth(200);
     g.fillStyle(0x000000, 0.35).fillRect(0, y0 - 6 * D, W, 6 * D);
-    g.fillStyle(PURPLE.bar, 1).fillRect(0, y0, W, bh);
-    g.fillStyle(PURPLE.barHi, 1).fillRect(0, y0, W, 3 * D);
+    g.fillStyle(0x2b2160, 1).fillRect(0, y0, W, bh);
+    g.fillStyle(FRAME.brass, 1).fillRect(0, y0, W, 3 * D);
     const sel = TABS.findIndex(t => t.key === this.tab);
     const sw = W / 5;
     TABS.forEach((t, i) => {
       const cx = sw * (i + 0.5), on = i === sel;
       const ic = this.add.graphics().setDepth(202);
       if (on) {
-        const tw = sw - 4 * D, tx = cx - tw / 2, ty = y0 - 12 * D, th = bh + 12 * D, R = 18 * D;
-        g.fillStyle(UI.ink, 1).fillRoundedRect(tx - 3 * D, ty - 3 * D, tw + 6 * D, th + 3 * D, { tl: R + 3 * D, tr: R + 3 * D, bl: 0, br: 0 });
-        g.fillStyle(UI.brassLo, 1).fillRoundedRect(tx, ty, tw, th, { tl: R, tr: R, bl: 0, br: 0 });
-        g.fillStyle(UI.brass, 1).fillRoundedRect(tx, ty, tw, th - 4 * D, { tl: R, tr: R, bl: 0, br: 0 });
-        g.fillStyle(0xffffff, 0.3).fillRoundedRect(tx + 8 * D, ty + 5 * D, tw - 16 * D, 6 * D, 3 * D);
-        this.drawTabIcon(ic, t.key, cx, ty + 34 * D, 20 * D, true);
-        uiTxt(this, cx, ty + 68 * D, t.label, FS.s, UI.dark).setOrigin(0.5).setDepth(203);
-      } else {
-        this.drawTabIcon(ic, t.key, cx, y0 + bh * 0.46, 17 * D, false);
-        ic.setAlpha(0.85);
-      }
+        const tw = sw - 2 * D, tx = cx - tw / 2, ty = y0 - 16 * D, th = bh + 16 * D, R = 18 * D, K = 2.5 * D;
+        g.fillStyle(FRAME.dark, 1).fillRoundedRect(tx - K, ty - K, tw + K * 2, th + K, { tl: R + K, tr: R + K, bl: 0, br: 0 });
+        g.fillStyle(FRAME.brassLo, 1).fillRoundedRect(tx, ty, tw, th, { tl: R, tr: R, bl: 0, br: 0 });
+        g.fillStyle(FRAME.brass, 1).fillRoundedRect(tx + 3 * D, ty + 3 * D, tw - 6 * D, th - 3 * D, { tl: R - 3 * D, tr: R - 3 * D, bl: 0, br: 0 });
+        g.fillStyle(0xffd84a, 1).fillRoundedRect(tx + 6 * D, ty + 6 * D, tw - 12 * D, th - 10 * D, { tl: R - 6 * D, tr: R - 6 * D, bl: 4 * D, br: 4 * D });
+        g.fillStyle(0xffffff, 0.4).fillRoundedRect(tx + 12 * D, ty + 9 * D, tw - 24 * D, 6 * D, 3 * D);
+        this.drawTabIcon(ic, t.key, cx, ty + 6 * D + 32 * D, 64 * D);
+        uiTxt(this, cx, ty + th - 16 * D, t.label, FS.s, UI.dark).setOrigin(0.5).setDepth(203);
+      } else this.drawTabIcon(ic, t.key, cx, y0 + bh * 0.5, 52 * D);
       const hit = this.add.rectangle(cx, y0 + bh / 2, sw, bh, 0, 0).setDepth(204).setInteractive();
       hit.on('pointerup', () => { if (t.key !== this.tab) { sfx.tap(); this.scene.restart({ tab: t.key }); } });
     });
   }
 
-  drawTabIcon(g, key, x, y, r, on) {
-    const main = on ? 0x6e3518 : 0xe0b450, hi = on ? 0x9a4a22 : 0xffe3a8;
-    if (key === 'shop') {          // tente ve tezgâh
-      g.fillStyle(main, 1).fillRoundedRect(x - r, y - r * 0.2, r * 2, r * 1.1, r * 0.15);
-      for (let i = 0; i < 4; i++) g.fillStyle(i % 2 ? hi : main, 1).fillRect(x - r + i * r * 0.5, y - r * 0.85, r * 0.5, r * 0.55);
-      g.fillStyle(on ? 0xe0b450 : 0x4a2f9a, 1).fillRect(x - r * 0.3, y + r * 0.2, r * 0.6, r * 0.7);
-    } else if (key === 'eng') {    // anahtar
-      g.lineStyle(r * 0.38, main, 1).lineBetween(x - r * 0.7, y + r * 0.7, x + r * 0.3, y - r * 0.3);
-      g.fillStyle(main, 1).fillCircle(x + r * 0.45, y - r * 0.45, r * 0.5);
-      g.fillStyle(on ? 0xe0b450 : 0x4a2f9a, 1).fillRect(x + r * 0.35, y - r * 1.0, r * 0.3, r * 0.6);
-    } else if (key === 'home') {   // testere çatılı fabrika
-      g.fillStyle(main, 1).fillRect(x - r, y - r * 0.1, r * 2, r * 1.0);
-      g.fillTriangle(x - r, y - r * 0.1, x - r * 0.33, y - r * 0.1, x - r, y - r * 0.75);
-      g.fillTriangle(x - r * 0.33, y - r * 0.1, x + r * 0.33, y - r * 0.1, x - r * 0.33, y - r * 0.75);
-      g.fillTriangle(x + r * 0.33, y - r * 0.1, x + r, y - r * 0.1, x + r * 0.33, y - r * 0.75);
-      g.fillRect(x + r * 0.6, y - r * 1.05, r * 0.25, r * 0.6);
-      g.fillStyle(on ? 0xe0b450 : 0x4a2f9a, 1).fillRect(x - r * 0.2, y + r * 0.35, r * 0.4, r * 0.55);
-    } else if (key === 'map') {    // konum iğnesi
-      g.fillStyle(main, 1).fillCircle(x, y - r * 0.25, r * 0.65).fillTriangle(x - r * 0.6, y - r * 0.05, x + r * 0.6, y - r * 0.05, x, y + r * 0.95);
-      g.fillStyle(on ? 0xe0b450 : 0x4a2f9a, 1).fillCircle(x, y - r * 0.25, r * 0.28);
-    } else {                       // kürsü
-      g.fillStyle(main, 1).fillRect(x - r * 0.35, y - r * 0.6, r * 0.7, r * 1.5).fillRect(x - r, y - r * 0.1, r * 0.65, r * 1.0).fillRect(x + r * 0.35, y + r * 0.2, r * 0.65, r * 0.7);
-      g.fillStyle(on ? 0xe0b450 : 0x4a2f9a, 1).fillRect(x - r * 0.08, y - r * 0.4, r * 0.16, r * 0.5);
+  // renkli çerçeveli sekme ikonu (s kutu): koyu kontur, 2 ton, parlama noktası (görsel gelene kadar kod çizimi)
+  drawTabIcon(g, key, x, y, s) {
+    const r = s / 2, K = Math.max(2.5 * D, s * 0.05), ink = FRAME.dark, V = (px, py) => new Phaser.Math.Vector2(x + px * r, y + py * r);
+    const poly = (pts, c, hi?) => { const P = pts.map(([a, b]) => V(a, b)); g.fillStyle(c, 1).fillPoints(P, true); g.lineStyle(K, ink, 1).strokePoints(P, true); };
+    const rect = (x0, y0, w, h, c, rr = 0.08) => { g.fillStyle(c, 1).fillRoundedRect(x + x0 * r, y + y0 * r, w * r, h * r, rr * r); g.lineStyle(K, ink, 1).strokeRoundedRect(x + x0 * r, y + y0 * r, w * r, h * r, rr * r); };
+    const shine = (px, py, rr = 0.09) => g.fillStyle(0xffffff, 0.8).fillCircle(x + px * r, y + py * r, rr * r);
+    if (key === 'shop') {          // ahşap tezgâh + kırmızı-beyaz tente
+      rect(-0.78, -0.1, 1.56, 0.88, 0xb07a46); g.fillStyle(0x7a5230, 1).fillRect(x - 0.74 * r, y + 0.5 * r, 1.48 * r, 0.24 * r);
+      rect(-0.22, 0.12, 0.44, 0.66, 0xffd84a, 0.05);
+      for (let i = 0; i < 4; i++) g.fillStyle(i % 2 ? 0xfff3dc : 0xe0564a, 1).fillRect(x + (-0.9 + i * 0.45) * r, y - 0.72 * r, 0.45 * r, 0.5 * r);
+      for (let i = 0; i < 4; i++) g.fillStyle(i % 2 ? 0xfff3dc : 0xe0564a, 1).fillCircle(x + (-0.675 + i * 0.45) * r, y - 0.22 * r, 0.225 * r);
+      g.lineStyle(K, ink, 1).strokeRect(x - 0.9 * r, y - 0.72 * r, 1.8 * r, 0.5 * r);
+      shine(-0.6, -0.58);
+    } else if (key === 'eng') {    // çelik İngiliz anahtarı
+      g.lineStyle(0.42 * r + K * 2, ink, 1).lineBetween(x - 0.62 * r, y + 0.62 * r, x + 0.25 * r, y - 0.25 * r);
+      g.fillStyle(ink, 1).fillCircle(x + 0.42 * r, y - 0.42 * r, 0.52 * r + K).fillCircle(x - 0.62 * r, y + 0.62 * r, 0.21 * r + K);
+      g.lineStyle(0.42 * r, 0x9aa3b4, 1).lineBetween(x - 0.62 * r, y + 0.62 * r, x + 0.25 * r, y - 0.25 * r);
+      g.fillStyle(0xc9ced8, 1).fillCircle(x + 0.42 * r, y - 0.42 * r, 0.52 * r).fillCircle(x - 0.62 * r, y + 0.62 * r, 0.21 * r);
+      g.fillStyle(0x2b2160, 1).fillRect(x + 0.36 * r, y - 1.0 * r, 0.34 * r, 0.5 * r);
+      g.lineStyle(0.12 * r, 0xffffff, 0.6).lineBetween(x - 0.5 * r, y + 0.42 * r, x + 0.12 * r, y - 0.2 * r);
+      shine(0.22, -0.6);
+    } else if (key === 'home') {   // kırmızı tuğla testere çatılı fabrika + baca
+      rect(0.42, -0.95, 0.26, 0.6, 0x7e8798, 0.04);
+      poly([[-0.85, 0.8], [-0.85, -0.55], [-0.4, -0.15], [-0.4, -0.55], [0.05, -0.15], [0.05, -0.55], [0.85, -0.05], [0.85, 0.8]], 0xd8603a);
+      g.fillStyle(0x9a3a22, 1).fillRect(x - 0.8 * r, y + 0.45 * r, 1.6 * r, 0.3 * r);
+      rect(-0.62, 0.05, 0.36, 0.3, 0x8fe0ff, 0.04); rect(0.26, 0.05, 0.36, 0.3, 0x8fe0ff, 0.04);
+      rect(-0.16, 0.25, 0.32, 0.55, 0xffd84a, 0.04);
+      shine(-0.62, -0.3);
+    } else if (key === 'map') {    // kırmızı konum iğnesi + katlı harita
+      poly([[-0.9, 0.45], [-0.3, 0.25], [0.3, 0.45], [0.9, 0.25], [0.9, 0.85], [0.3, 1.0], [-0.3, 0.8], [-0.9, 1.0]], 0xf3e2c0);
+      g.fillStyle(0x5fd38a, 1).fillRect(x - 0.3 * r, y + 0.4 * r, 0.6 * r, 0.06 * r);
+      g.fillStyle(ink, 1).fillCircle(x, y - 0.3 * r, 0.58 * r + K).fillTriangle(x - 0.52 * r - K, y - 0.08 * r, x + 0.52 * r + K, y - 0.08 * r, x, y + 0.72 * r + K);
+      g.fillStyle(0xa8302a, 1).fillCircle(x, y - 0.3 * r, 0.58 * r).fillTriangle(x - 0.52 * r, y - 0.08 * r, x + 0.52 * r, y - 0.08 * r, x, y + 0.72 * r);
+      g.fillStyle(0xf0645a, 1).fillCircle(x - 0.06 * r, y - 0.34 * r, 0.5 * r);
+      g.fillStyle(0xfff3dc, 1).fillCircle(x, y - 0.3 * r, 0.22 * r);
+      shine(-0.3, -0.6);
+    } else {                       // kürsü: altın / gümüş / bronz + yıldız
+      rect(-0.3, -0.35, 0.6, 1.15, 0xffcf4a, 0.05); rect(-0.9, 0.05, 0.6, 0.75, 0xc9ced8, 0.05); rect(0.3, 0.25, 0.6, 0.55, 0xd88a4a, 0.05);
+      const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 0.14 : 0.32; st.push([Math.cos(a) * rr, -0.7 + Math.sin(a) * rr]); }
+      poly(st, 0xffd84a);
+      shine(-0.18, -0.2, 0.07);
     }
   }
 
@@ -373,8 +390,9 @@ export class Menu extends Phaser.Scene {
     this.pageBg(A.sky, 0x2e2270);
     const barTop = this.topBar();
     // yerleşim alttan yukarı: alt menü (seçili sekme 12D kalkık) ← 20D ← ana düğme 72D ← 18D ← sahne (üst bar ile düğme arasında ortalı)
-    const bh2 = 72 * D, lw = Math.min(W * 0.75, 320 * D), lx = W / 2;
-    const by2 = H - this.barH - 12 * D - 20 * D - bh2 / 2, levelTop = by2 - bh2 / 2 - 18 * D, ly = by2;
+    const bh2 = 92 * D, lw = W - 56 * D, lx = W / 2;   // B3: ekranın en büyük ögesi
+    const by2 = H - this.barH - 16 * D - 34 * D - bh2 / 2,   // seçili sekme plakası (16D) + zor rozeti (24D) için yer
+      levelTop = by2 - bh2 / 2 - 18 * D, ly = by2;
     const top0 = H * 0.18 - 56 * D, sH = H * 0.6 - top0, avail = levelTop - barTop - 12 * D;
     const SC = Math.min(1, avail / sH), sTop = barTop + 12 * D + Math.max(0, avail - sH * SC) * 0.3;
     const oy = sTop - top0 * SC, Y = (v) => oy + v * SC;
@@ -441,13 +459,19 @@ export class Menu extends Phaser.Scene {
     if (this.allDone()) {
       uiButton(this, lx, ly, lw, bh2, 'Hepsi bitti! ★', 'go', () => this.play()).setDepth(30);
     } else {
-      const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, 'go', () => this.play()).setDepth(31);
-      btn.label.setFontSize(Math.round(34 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
-      if (BOSS[n] || L.hard) {   // ☠ zor/boss: düğmenin sol üst köşesinde kırmızı rozet
-        const bb = this.add.graphics(), br = 18 * D, bx = -lw / 2 + 6 * D, byy = -bh2 / 2 + 4 * D;
-        bb.fillStyle(UI.ink, 1).fillCircle(bx, byy, br + 3 * D).fillStyle(UI.hard, 1).fillCircle(bx, byy, br);
-        const sk = uiIcon(this, 'skull', br * 1.3); sk.setPosition(bx, byy);
-        btn.face.add([bb, sk]);
+      const hard = !!(BOSS[n] || L.hard);   // zor/boss: kırmızı düğme + altında ortalı 40D altıgen rozet (kafatası / taç)
+      const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, hard ? 'danger' : 'go', () => this.play()).setDepth(31);
+      btn.label.setFontSize(Math.round(40 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
+      if (hard) {
+        const bb = this.add.graphics().setDepth(32), R = 20 * D, bx = lx, byy = by2 + bh2 / 2 + 4 * D;
+        const hex = (r) => { const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(new Phaser.Math.Vector2(bx + Math.cos(a) * r, byy + Math.sin(a) * r)); } return pts; };
+        bb.fillStyle(0x000000, 0.3).fillPoints(hex(R + 3 * D).map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
+        bb.fillStyle(FRAME.dark, 1).fillPoints(hex(R + 3 * D), true).fillStyle(FRAME.brass, 1).fillPoints(hex(R), true).fillStyle(UI.hard, 1).fillPoints(hex(R - 4 * D), true);
+        if (BOSS[n]) {   // taç
+          const c = 0xffd84a, w = R * 1.1, h = R * 0.7, x0 = bx - w / 2, y0 = byy - h * 0.35;
+          bb.fillStyle(c, 1).fillPoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+          bb.lineStyle(2 * D, FRAME.dark, 1).strokePoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+        } else { const sk = uiIcon(this, 'skull', R * 1.15).setDepth(33); sk.setPosition(bx, byy); }
       }
     }
   }
@@ -474,15 +498,17 @@ export class Menu extends Phaser.Scene {
     gk.add([gg, gi]); gk.setSize(gd, gd).setInteractive();
     gk.on('pointerdown', () => gk.setScale(0.94)); gk.on('pointerout', () => gk.setScale(1));
     gk.on('pointerup', () => { gk.setScale(1); if (!this.popup) this.openSettings(); });
-    // 390D genişlikte avatar + 3 hap + ⚙ tek satıra sığmıyor (54D ikonlar ve "29:58"): avatar satırında isim, haplar ikinci satırda tam genişlik
-    const nm = (profile().name || '').trim();
-    uiTxt(this, pad + S + 14 * D, cy, nm && nm !== 'Usta' ? nm : 'Usta', FS.l).setOrigin(0, 0.5).setDepth(20);
+    // 390D genişlikte avatar + 3 hap + ⚙ tek satıra sığmıyor: 1. satır avatar, isim, ★ hapı, ⚙; 2. satır ❤ ve 🔩 hapları (space-between, kenardan 16D)
+    const sw0 = 92 * D, sx = gx - gd / 2 - 14 * D - sw0 / 2;
+    statPill(this, sx, cy, sw0, 'star', this.totalStars()).setDepth(20);
+    const nm0 = (profile().name || '').trim(), nmMax = sx - sw0 / 2 - 14 * D - 10 * D - (pad + S + 14 * D);
+    const nt = uiTxt(this, pad + S + 14 * D, cy, nm0 && nm0 !== 'Usta' ? nm0 : 'Usta', FS.l).setOrigin(0, 0.5).setDepth(20);
+    while (nt.width > nmMax && nt.text.length > 2) nt.setText(nt.text.slice(0, -2) + '…');
     const cy2 = ty + S + 22 * D + 20 * D;
-    const x0 = pad + 14 * D, x1 = W - pad - 12 * D, gap = 14 * D + 12 * D + 6 * D;
-    const ws = [0.28, 0.4, 0.32].map(f => (x1 - x0 - gap * 2) * f);
+    const x0 = 16 * D + 14 * D, x1 = W - 16 * D - 14 * D, minGap = 14 * D + 12 * D + 14 * D;
+    const ws = [0, 0.56, 0.44].map(f => (x1 - x0 - minGap) * f), gap = minGap;
     let x = x0;
     const mk = (i, ic, v, plus = null) => { const p = statPill(this, x + ws[i] / 2, cy2, ws[i], ic, v, { plus }).setDepth(20); x += ws[i] + gap; return p; };
-    mk(0, 'star', this.totalStars());
     const hp = mk(1, 'heart', '', () => {   // can doldurma Pano'su (ileride başka seçenekler de buraya)
       if (this.popup || this.alert) return; sfx.tap();
       if (META.lives >= LIFE.max || infLeft() > 0) { uiTip(this, hp.x, cy2 + 24 * D, 'Canlar dolu', 600, true); return; }
@@ -725,7 +751,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.98', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v0.99', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;

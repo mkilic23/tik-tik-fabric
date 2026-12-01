@@ -186,7 +186,7 @@ export function statPill(scene, x, y, w, ic, value, o: any = {}) {
   const isz = 54 * D, ix = -w / 2 - 14 * D + isz / 2;
   const sh = scene.add.graphics(); sh.fillStyle(0x000000, 0.3).fillEllipse(ix, isz * 0.42 + 3 * D, isz * 0.7, 10 * D); k.add(sh);
   const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(ix, 0); k.add(i); k.ic = i;
-  const pr = 12 * D, right = w / 2 - (o.plus ? pr + 4 * D : 14 * D);
+  const pr = 12 * D, right = w / 2 - (o.plus ? 30 * D : 14 * D);   // + olan hapta yazı + başlamadan 6D önce biter
   const t: any = txt(scene, right, 1 * D, String(value), 22 * D, '#3a2205').setOrigin(1, 0.5); k.add(t);
   if (o.plus) {   // yeşil + yarısı hapın sağ ucuna biner
     const pg = scene.add.graphics(), px = w / 2;
