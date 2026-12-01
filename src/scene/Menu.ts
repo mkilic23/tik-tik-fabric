@@ -17,6 +17,7 @@ import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, round
 import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
+import { pageShelf } from './shelf';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
@@ -463,15 +464,15 @@ export class Menu extends Phaser.Scene {
       const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, hard ? 'danger' : 'go', () => this.play()).setDepth(31);
       btn.label.setFontSize(Math.round(40 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
       if (hard) {
-        const bb = this.add.graphics().setDepth(32), R = 20 * D, bx = lx, byy = by2 + bh2 / 2 + 4 * D;
+        const bb = this.add.graphics().setDepth(32), R = 26 * D, bx = lx, byy = by2 + bh2 / 2;   // 52D, alt kenara yarı yarıya biner
         const hex = (r) => { const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(new Phaser.Math.Vector2(bx + Math.cos(a) * r, byy + Math.sin(a) * r)); } return pts; };
         bb.fillStyle(0x000000, 0.3).fillPoints(hex(R + 3 * D).map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
         bb.fillStyle(FRAME.dark, 1).fillPoints(hex(R + 3 * D), true).fillStyle(FRAME.brass, 1).fillPoints(hex(R), true).fillStyle(UI.hard, 1).fillPoints(hex(R - 4 * D), true);
         if (BOSS[n]) {   // taç
-          const c = 0xffd84a, w = R * 1.1, h = R * 0.7, x0 = bx - w / 2, y0 = byy - h * 0.35;
+          const c = 0xffd84a, w = 30 * D, h = 20 * D, x0 = bx - w / 2, y0 = byy - h * 0.35;
           bb.fillStyle(c, 1).fillPoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
           bb.lineStyle(2 * D, FRAME.dark, 1).strokePoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-        } else { const sk = uiIcon(this, 'skull', R * 1.15).setDepth(33); sk.setPosition(bx, byy); }
+        } else { const sk = uiIcon(this, 'skull', 30 * D).setDepth(33); sk.setPosition(bx, byy); }
       }
     }
   }
@@ -751,7 +752,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v0.99', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, 'v1.00', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
@@ -1047,7 +1048,9 @@ export class Menu extends Phaser.Scene {
   }
 
   // ===================== DÜKKAN: hurda ile kalıcı yükseltmeler =====================
-  pageShop() {
+  pageShop() { pageShelf(this); }
+  lockTip(lv) { sfx.bad(); uiTip(this, this.W / 2, this.H * 0.4, `Level ${lv}'de açılır`); }
+  pageShopOld() {
     const W = this.W, H = this.H, pad = this.pad;
     this.pageBg(0x5a3fb0, 0x2e2270);
     const top = this.header('Dükkan'), bot = H - this.barH;
@@ -1145,7 +1148,7 @@ export class Menu extends Phaser.Scene {
     const ps = fx.map(([ic, v]) => uiPill(this, 0, 0, ic, v, { h: 30 * D, size: FS.l, fill: UI.ink, alpha: 1 })), gp = 8 * D, tw = ps.reduce((a, p) => a + p.pw, 0) + gp * (ps.length - 1);
     let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, 0); px += p.pw + gp; row.add(p); });
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
-    alertCard(this, { title, art, lineObj: row, line: ' ', primary: `Al · ${cost}`, style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
+    alertCard(this, { title, art, lineObj: row, line: ' ', primary: `🔩 ${cost} Al`, style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => { if (!can) { sfx.bad(); return; } close(true); onBuy(); } });
   }
   upgAsk(key) {

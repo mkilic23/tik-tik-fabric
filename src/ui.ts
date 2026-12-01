@@ -2,6 +2,7 @@
 // Kural: yazı sadece başlık, düğme ve sayı; açıklamalar dokununca ipucu balonunda. 3 yazı boyutu (FS), 8D boşluk.
 import Phaser from 'phaser';
 import { sfx } from './audio';
+import { assetImage } from './assets';
 import { D, FONT, FRAME, FS, UI } from './theme';
 
 const V = (x, y) => new Phaser.Math.Vector2(x, y);
@@ -12,6 +13,7 @@ export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {})
 // emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
 export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star' };
 export function icon(scene, name, s, grey = false) {
+  { const im = assetImage(scene, 'ic_' + (EMOJI[name] || name), s); if (im) { const c: any = scene.add.container(0, 0); if (grey) im.setTint(0x8a8fa0).setAlpha(0.6); c.add(im); return c; } }   // B7: PNG varsa
   if (EMOJI[name]) name = EMOJI[name];
   const k = scene.add.container(0, 0), g = scene.add.graphics(), r = s / 2, ink = UI.ink, lw = Math.max(2, Math.min(3 * D, s * 0.09));
   k.add(g);
@@ -128,7 +130,7 @@ export const ICON = { time: 'clock', cool: 'snow', cash: '💎', scrap: 'scrap',
 export const BTN = {
   go: { base: 0x5ad672, dark: 0x2e8a4a },
   alt: { base: 0xffcf4a, dark: 0xc98a12 },
-  danger: { base: 0xf0645a, dark: 0xa8302a },
+  danger: { base: 0xe8453c, dark: 0x9a2620 },
   off: { base: 0x6a6490, dark: 0x3a3460 },
 };
 // eski düğme stillerini sade düğme türlerine çevir: birincil yeşil, ikincil sarı, tehlike kırmızı, pasif gri
@@ -153,7 +155,7 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
     g.fillStyle(cc.dark, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
     top.clear();
     top.fillStyle(cc.base, 1).fillRoundedRect(-w / 2, -h / 2, w, h - lip, Math.min(r, (h - lip) / 2));
-    top.fillStyle(0xffffff, 0.35).fillRoundedRect(-w / 2 + 6 * D, -h / 2 + 5 * D, w - 12 * D, (h - lip) * 0.4, (h - lip) * 0.2);
+    top.fillStyle(0xffffff, 0.22).fillRoundedRect(-w / 2 + 6 * D, -h / 2 + 5 * D, w - 12 * D, (h - lip) * 0.4, (h - lip) * 0.2);
   };
   const c = typeof kind === 'string' ? BTN[kind] : kind;
   paint(c);

@@ -6,6 +6,7 @@ import { state, META, saveMeta, saveRun, PW, setupLevel, lifeTick, lifeWait } fr
 import { LEVELS } from './data/levels';
 import { RULES } from './data/rules';
 import { Music } from './audio';
+import { registerAssets } from './assets';
 
 import { dailyFor } from './data/daily';
 import { SET } from './audio';
@@ -27,6 +28,7 @@ function boot() {
     input: { activePointers: 1 },
     scene: [Menu, Build],
   });
+  registerAssets(game);   // src/assets görselleri (varsa)
   let t = null;
   window.addEventListener('resize', () => {
     clearTimeout(t);
