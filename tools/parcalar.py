@@ -45,18 +45,23 @@ cage = keep[lab] & cage
 inter = nd.binary_opening(inside & ~nd.binary_dilation(cage, iterations=3), iterations=1)
 body, _ = split(im, inter, 0.8)
 S = 4; N = im.size[0] * S; p = Image.new('RGBA', (N, N), (0, 0, 0, 0)); dr = ImageDraw.Draw(p); C = (cx * S, cy * S); r = rad * S
-dr.ellipse([C[0] - r, C[1] - r, C[0] + r, C[1] + r], fill=(104, 118, 162, 255))
-dr.ellipse([C[0] - r * .92, C[1] - r * .92, C[0] + r * .92, C[1] + r * .92], fill=(122, 138, 182, 255))
+# koyu disk üstünde açık mavi (0x8fb4ff) 5 kanat, 2D koyu kontur, her kanadın ön (dönüş yönündeki) kenarında beyaz parlama (alfa .5)
+dr.ellipse([C[0] - r, C[1] - r, C[0] + r, C[1] + r], fill=(28, 24, 64, 255))
+dr.ellipse([C[0] - r * .93, C[1] - r * .93, C[0] + r * .93, C[1] + r * .93], fill=(44, 46, 96, 255))
+OUTW = 36   # 2D kontur (makine ≈80D'de 512 px → ~9 px; 4x süper örnekleme)
+hl = Image.new('RGBA', (N, N), (0, 0, 0, 0)); dh = ImageDraw.Draw(hl)
 for k in range(5):
-  t0 = k * 2 * math.pi / 5; pts = []
+  t0 = k * 2 * math.pi / 5; pts = []; lead = []
   for i in range(41):
     u = i / 40; ang = t0 + u * 0.95; rr = r * (0.22 + 0.68 * math.sin(math.pi * min(1, u * 1.05)) ** 0.6) if 0 < u < 1 else r * 0.22
     pts.append((C[0] + rr * math.cos(ang), C[1] + rr * math.sin(ang)))
+    if 0.5 <= u <= 0.97: lead.append((C[0] + rr * 0.9 * math.cos(ang - 0.04), C[1] + rr * 0.9 * math.sin(ang - 0.04)))
   for i in range(21):
     u = 1 - i / 20; ang = t0 + u * 0.95 + 0.2; pts.append((C[0] + r * .2 * math.cos(ang), C[1] + r * .2 * math.sin(ang)))
-  dr.polygon(pts, fill=(14, 12, 40, 255))
-  dr.polygon([(C[0] + (x - C[0]) * .9, C[1] + (y - C[1]) * .9) for x, y in pts], fill=(40, 40, 88, 255))
-dr.ellipse([C[0] - r * .24, C[1] - r * .24, C[0] + r * .24, C[1] + r * .24], fill=(30, 30, 66, 255))
+  dr.polygon(pts, fill=(0x8f, 0xb4, 0xff, 255), outline=(28, 20, 64, 255), width=OUTW)
+  dh.line(lead, fill=(255, 255, 255, 128), width=22, joint='curve')
+p = Image.alpha_composite(p, hl); dr = ImageDraw.Draw(p)
+dr.ellipse([C[0] - r * .24, C[1] - r * .24, C[0] + r * .24, C[1] + r * .24], fill=(201, 151, 66, 255), outline=(28, 20, 64, 255), width=OUTW)
 part = np.array(p.resize(im.size, Image.LANCZOS))
 save('fan', body, part, 'pervane', cx, cy)
 
