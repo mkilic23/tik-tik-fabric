@@ -29,6 +29,7 @@ function boot() {
     scene: [Menu, Build],
   });
   registerAssets(game);   // src/assets görselleri (varsa)
+  (window as any).__g.game = game;
   let t = null;
   window.addEventListener('resize', () => {
     clearTimeout(t);

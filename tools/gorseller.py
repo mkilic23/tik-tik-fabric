@@ -25,7 +25,7 @@ MTYPE = {'krank': 'crank', 'pres': 'press', 'basici': 'mint', 'fan': 'fan', 'oto
 SKIN = {'krom': 'chrome', 'festival': 'festival'}
 BIG = ('shop_shelf', 'shop_sign')   # 1024 px genişlik; arka_* de büyük kalır
 # parça görselleri (05 §B): gövde + hareketli parça aynı tuvalde → ikisi aynı kutuyla kırpılır ki üst üste tam otursun
-PARTS = {'fan_pervane': 'fan', 'pres_basi': 'press', 'krank_cark': 'crank', 'otomaton_kol': 'auto', 'basici_huni_elmas': 'mint'}
+PARTS = {'fan_pervane': 'fan', 'pres_basi': 'press', 'krank_cark': 'crank', 'krank_kol': 'crank', 'otomaton_kol': 'auto', 'basici_huni_elmas': 'mint'}
 def key_of(name):
   if name in MAP: return MAP[name]
   if name.startswith('makine_') and name.endswith('_govde') and name[7:-6] in MTYPE: return f'm_{MTYPE[name[7:-6]]}_body'
@@ -81,6 +81,8 @@ for src in names:
     c = Image.new('RGBA', (sq, sq)); c.paste(im, ((sq - W0) // 2, (sq - H0) // 2)); im = c
   else: im = im.crop(im.getchannel('A').getbbox())   # şeffaf kenarı kırp (çizimde boyut = görselin kendisi)
   save(im, key); done.add(key)
+  if key.endswith('_body') or key.endswith('_part'):   # Krom/Festival parça varyantları: m_<tip>_body_chrome ...
+    for sk, fn in (('chrome', chrome), ('festival', festival)): save(fn(im), key + '_' + sk)
 # gerçek Krom/Festival görseli gelene kadar makine PNG'lerinden otomatik varyant
 for src in names:
   key = key_of(src)

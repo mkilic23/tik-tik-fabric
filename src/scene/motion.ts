@@ -24,16 +24,19 @@ function reset(v) {
 // tek kare: running = makine şu an çalışıyor mu, speed = gerçek üretim hızı çarpanı
 function step(v, dt, speed, heat, busy) {
   const A = ANIM[v.type], o = v.part || v.img, b = v.part ? v.partBase : v.base; if (!A || !o || !b) return;
-  const per = v.type === 'fan' ? A.period + (A.hotPeriod - A.period) * Math.min(1, heat) : busy && A.busyPeriod ? A.busyPeriod : A.period;
+  const per = v.type === 'fan' ? A.period + (A.hotPeriod - A.period) * Math.min(1, heat) : busy && A.busyPeriod ? A.busyPeriod : v.part && A.partPeriod ? A.partPeriod : A.period;
   v.animT = (v.animT + dt * speed / per) % 1000; v.animOn = true;
-  const u = v.animT % 1, kind = v.part ? A.part : A.kind, amp = v.part ? A.partAmp : busy && A.busyAmp ? A.busyAmp : A.amp;
+  const u = v.animT % 1, kind = v.part ? A.part : A.kind, amp = v.part ? (busy && A.partBusyAmp ? A.partBusyAmp : A.partAmp) : busy && A.busyAmp ? A.busyAmp : A.amp;
   if (kind === 'spin') o.setAngle((u * amp) % 360);
   else if (kind === 'press') { const d = u < 0.25 ? ease(u / 0.25) : 1 - ease((u - 0.25) / 0.75); o.setScale(b.sx * (1 + A.squash * d), b.sy * (1 - amp * d)); }
   else if (kind === 'ratchet') { const e = u < 0.3 ? ease(u / 0.3) : 1 - ease((u - 0.3) / 0.7); o.setAngle(-amp + 2 * amp * e); }
   else if (kind === 'tick') { const d = u < 0.2 ? Math.sin(Math.PI * u / 0.2) : 0; o.y = b.y + amp * D * d; o.setScale(b.sx, b.sy * (1 - A.squash * d)); }
   else if (kind === 'sway' || kind === 'swing') o.setAngle(amp * Math.sin(2 * Math.PI * u));
   else if (kind === 'slide') { const d = u < 0.25 ? ease(u / 0.25) : 1 - ease((u - 0.25) / 0.75); o.y = b.y + amp * v.cellS * d; }
-  else if (kind === 'drop') { o.y = b.y + amp * v.cellS * u; o.setAlpha(1 - u); }
+  else if (kind === 'drop') {   // elmas önce belirir, sonra huniye düşüp kaybolur
+    if (u < 0.3) { o.y = b.y; o.setAlpha(u / 0.3); }
+    else { const f = (u - 0.3) / 0.7; o.y = b.y + amp * v.cellS * f * f; o.setAlpha(f < 0.6 ? 1 : 1 - (f - 0.6) / 0.4); }
+  }
   else if (kind === 'glow') {
     if (!v.glow) {   // şarj tüpünün üstünde küçük pembe parıltı (tek nesne, makine başına)
       const g = v.scene.add.graphics(), r = v.cellS * 0.07, im = v.img;
