@@ -138,6 +138,7 @@ export const sfx = {
   boss:  () => play('patron', 0.6),
   need:  () => alertPlay('zil_uyari', 0.5),
   broken: () => alertPlay('bozuk', 0.65, 400),
+  shift: () => alertPlay('karo', 0.55, 300),   // Vardiya Karosu değişti
   jolt:  () => play('gevsek', 0.65),
   gold:  () => play('altin', 0.5),
   vent:  () => play('buhar', 0.45),

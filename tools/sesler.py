@@ -63,6 +63,7 @@ FX = {
     'bozuk': (0.60, [('impact-heavy-hard', 0, 0, 1), ('transform-deflate', 0.05, -4, 1.5)], ''),
     'gevsek': (0.50, [('mechanical-ratchet-heavy', 0, 0, 1), ('impact-light-hard', 0, -4, 0.8)], ''),
     'sigorta': (0.95, [('mechanical-switch-heavy', 0, 0, 0.8), ('digital-power-down', 0.06, -5, 1.1)], ''),
+    'karo': (0.40, [('appear-flip-quick', 0, 0, 0.9), ('mechanical-latch-heavy', 0.1, -1, 0.9)], ''),
     'siren': (0.60, [('time-alarm', 0, 0, 1)], ''),
     'patla': (2.4, [('boom-hit-strong', 0, 0, 1), ('cinematic-metal-big', 0.03, -5, 1), ('impact-heavy-hard', 0, -2, 0.8)], ''),
     'nabiz': (0.40, [('impact-deep-soft', 0, 0, 1.6)], ''),

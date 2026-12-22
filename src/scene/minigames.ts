@@ -46,6 +46,7 @@ export class MinigamePart {
     // emoji varsa çizilmiş ikonla (cihazdan bağımsız); vurgu boyu en fazla 34D
     size = Math.min(size, FS.pop);
     const t: any = hasEmoji(word) ? iconText(this, cx, cy, word, size, color, { stroke, strokeThickness: 6 * D }).setDepth(105).setScale(0.3) : this.add.text(cx, cy, word, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color, stroke, strokeThickness: 6 * D }).setOrigin(0.5).setDepth(105).setScale(0.3);
+    if (at >= 0) { const half = (t.tw || t.width) / 2, l = this.gx + half, r = this.gx + this.gcols * this.cell - half; t.x = l < r ? Phaser.Math.Clamp(this.cellCenter(at).x, l, r) : cx; }   // karenin ortasında, ızgaradan taşmadan
     this.popW = t;
     this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
     this.tweens.add({ targets: t, alpha: 0, y: cy - 14 * D, delay: ms - 200, duration: 200, onComplete: () => { t.destroy(); if (this.popW === t) this.popW = null; } });

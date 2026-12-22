@@ -23,7 +23,7 @@ import pack3 from './packs/pack-003.json';
 export { AREAS };
 
 const PACKS: any[] = [pack1, pack2, pack3];
-const TILE = { c: 'cool', h: 'hot', m: 'main' };
+const TILE = { c: 'cool', h: 'hot', m: 'main', s: 'hotcool', r: 'coolhot' };   // s, r: Vardiya Karosu, koşunun yarısında değişir
 
 // paketteki kayıttan oyunun kullandığı level nesnesi
 export function buildLevel(d): any {
@@ -31,7 +31,7 @@ export function buildLevel(d): any {
   d.grid.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') return; mask[r * 6 + c] = true; if (TILE[ch]) tiles[r * 6 + c] = TILE[ch]; }));
   return {
     ...d, kit: { crank: 0, press: 0, mint: 0, fan: 0, ...d.kit }, mask, tiles, cols: d.grid[0].length, rows: d.grid.length, puzzle: d.kind === 'P',
-    hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0,
+    hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0, flip: d.flip || 0.5,
   };
 }
 export const LEVELS: any[] = PACKS.flatMap(p => p.levels.map(buildLevel));
@@ -41,6 +41,7 @@ export const levelIndex = (id) => LEVELS.findIndex(L => L && L.id === id);
 export const AUTO_LV = levelIndex('p1-19');   // 🔧 Otomaton tanıtım leveli
 export const FUSE_LV = levelIndex('p1-21');   // 🛡 Sigorta Kutusu tanıtım leveli
 
+export const SHIFT_LV = levelIndex('p3-31');  // 🕐 Vardiya Karosu tanıtım leveli
 export const WALL_LV = levelIndex('p3-11');   // 🧱 Yalıtım Bölmesi tanıtım leveli
 
 // ✨ Altın saat: levelin 'gold' aralığında rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
@@ -59,7 +60,7 @@ export function levelTags(L) {
   if (L.race) t.push('🏁 Rıza yarışı');
   if (L.steam) t.push('💨 x' + L.steam);
   if (L.gold) t.push('✨ Altın saat');
-  const tl = { cool: '❄', hot: '🔥', main: '⚡' };
+  const tl = { cool: '❄', hot: '🔥', main: '⚡', hotcool: '🔥›❄', coolhot: '❄›🔥' };
   Object.values(L.tiles || {}).forEach((x: any) => t.push(tl[x]));
   return t.join('   ');
 }

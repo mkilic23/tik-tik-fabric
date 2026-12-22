@@ -23,7 +23,7 @@ const SONG = {
 const AREA = [
   { song: 'atolye', lead: 'marimba', up: 0 }, { song: 'sehir', lead: 'klarnet', up: 0 }, { song: 'festival', lead: 'akordeon', up: 2 },
   { song: 'liman', lead: 'akordeon', up: -2 }, { song: 'sehir', lead: 'marimba', up: -3 }, { song: 'atolye', lead: 'celesta', up: 2 },
-  { song: 'festival', lead: 'celesta', up: -2 },
+  { song: 'liman', lead: 'celesta', up: 3 },
 ];
 const HOME = { song: 'atolye', lead: 'klarnet', up: 0 };
 const LEADV = { marimba: 0.34, klarnet: 0.17, akordeon: 0.17, celesta: 0.26 };
