@@ -123,8 +123,8 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   if (demandRatio(d) > MAX_DEMAND[d.kind] + 0.005) return { why: 'enerji yetmez' };
   if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
   const hand = !!slot.grid, same = hand ? null : clash(d, before, later); if (same) return { why: 'tekrar ' + same };
-  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level bu elemeden muaf
-  const min = hand ? -1 : MIN_IMPORTANCE[d.kind];
+  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level muaf, bulmaca değil: bulmacada yerleşim hep önemli olmalı
+  const min = hand && d.kind !== 'P' ? -1 : MIN_IMPORTANCE[d.kind];
   const raw = { ...d, order: null, race: 0 }, imp = (m) => 1 - m.saf.s10 / m.akilli.s10;
   const both = (seeds, runs) => ({ saf: measureLevel(buildLevel(raw), 'saf', { boss, n, seeds, runs }), akilli: measureLevel(buildLevel(raw), 'akilli', { boss, n, seeds, runs }) });
   if (imp(both(4, 1)) < min - 0.06) return { why: 'yerleşim önemsiz' };
