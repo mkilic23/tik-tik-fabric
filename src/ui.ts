@@ -11,7 +11,7 @@ export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {})
 
 // ===== çizilmiş ikonlar (s = boy). 3D koyu kontur, düz renk + 1 parlama =====
 // emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
-export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause' };
+export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause', '👑': 'crown' };
 // görseli olmayan ikonun yerine geçen başka görsel (ör. kumbara)
 const ALIAS = { piggy: 'shop_bank', boom: 'fx_boom' };
 export function icon(scene, name, s, grey = false) {
@@ -104,12 +104,13 @@ export function icon(scene, name, s, grey = false) {
     const q = r * 0.34; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.fillStyle((i + j) % 2 ? 0x1c1440 : 0xffffff, 1).fillRect(-r * 0.54 + i * q, -r * 0.8 + j * q * 1.3, q, q * 1.3);
   } else if (name === 'pause') {   // sırasını bekliyor
     g.fillStyle(ink, 1).fillCircle(0, 0, r * 0.95).fillStyle(PAL.warn, 1).fillCircle(0, 0, r * 0.95 - lw).fillStyle(ink, 1).fillRect(-r * 0.38, -r * 0.45, r * 0.26, r * 0.9).fillRect(r * 0.12, -r * 0.45, r * 0.26, r * 0.9);
-  } else if (name === 'leaf') {    // sera rozeti: eğik yaprak ve dibinde küçük çiçek
-    const L = (k) => { const pts = []; for (let i = 0; i < 20; i++) { const t = i * Math.PI / 10, a = Math.cos(t) * (r * 0.92 + k), b = Math.sin(t) * (r * 0.46 + k); pts.push(V((a + b) * 0.707 + r * 0.12, (b - a) * 0.707 - r * 0.12)); } return pts; };
-    g.fillStyle(ink, 1).fillPoints(L(0), true).fillStyle(G(0x5ad672), 1).fillPoints(L(-lw), true).lineStyle(lw * 1.2, G(0x2e8a4a), 1).lineBetween(-r * 0.4, r * 0.4, r * 0.58, -r * 0.58);
-    const fx = -r * 0.45, fy = r * 0.5; g.fillStyle(ink, 1); for (let i = 0; i < 5; i++) g.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * r * 0.24, fy + Math.sin(i * 1.257 - 1.57) * r * 0.24, r * 0.2 + lw * 0.8);
-    g.fillStyle(G(0xff7aa8), 1); for (let i = 0; i < 5; i++) g.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * r * 0.24, fy + Math.sin(i * 1.257 - 1.57) * r * 0.24, r * 0.2);
-    g.fillStyle(G(0xffe066), 1).fillCircle(fx, fy, r * 0.15);
+  } else if (name === 'leaf') {    // sera rozeti: dolgun eğik yaprak, sağ üstünde çiçek, ince sap
+    const an = -0.61, ca = Math.cos(an), sa = Math.sin(an), cx = -r * 0.12, cy = r * 0.1, at = (u, v) => V(cx + u * ca - v * sa, cy + u * sa + v * ca);
+    const L = (k) => { const pts = []; for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12, c = Math.cos(t); pts.push(at(c * (r * 0.84 + k), Math.sin(t) * (r * 0.52 + k) * (1 - 0.22 * c))); } return pts; };
+    const s0 = at(-r * 0.7, 0), s1 = at(-r * 1.12, r * 0.05), m1 = at(r * 0.55, 0);
+    g.lineStyle(lw * 1.6, ink, 1).lineBetween(s0.x, s0.y, s1.x, s1.y).fillStyle(ink, 1).fillPoints(L(lw * 0.5), true).fillStyle(G(0x5ad672), 1).fillPoints(L(-lw * 0.5), true).lineStyle(lw, G(0x2e8a4a), 1).lineBetween(s0.x, s0.y, m1.x, m1.y);
+    const fx = r * 0.5, fy = -r * 0.5, pr = r * 0.2, pd = r * 0.23, petal = (R) => { for (let i = 0; i < 5; i++) g.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * pd, fy + Math.sin(i * 1.257 - 1.57) * pd, R); };
+    g.fillStyle(ink, 1); petal(pr + lw * 0.7); g.fillStyle(G(0xff7aa8), 1); petal(pr); g.fillStyle(G(0xffe066), 1).fillCircle(fx, fy, r * 0.15);
   } else if (name === 'sparkle') { // ✨ altın saat
     const st4 = (cx, cy, R) => { const pts = []; for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? R * 0.32 : R; pts.push(V(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr)); } g.fillStyle(G(0xffd84a), 1).fillPoints(pts, true).lineStyle(lw * 0.8, 0x7a4a05, 1).strokePoints(pts, true); };
     st4(-r * 0.15, r * 0.12, r * 0.85); st4(r * 0.62, -r * 0.58, r * 0.38);

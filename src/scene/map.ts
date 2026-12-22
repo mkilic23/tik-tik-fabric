@@ -298,23 +298,24 @@ function drawWindow(M, lo, hi) {
     }
     // sera: yolun iki yanında saksılar (yaprak elipsleri eğik: noktalarla çizilir)
     if (T2.plants) {
+      const q = D * 0.85, plate = items.find(it => it.type === 'level' && it.n === cur);   // OYNA plakasının arkasına saksı konmaz
       const oval = (x, yy, w, hh, an, c) => {
         const at = (k) => Array.from({ length: 14 }, (_, i) => { const t = i * Math.PI / 7, a = Math.cos(t) * (w / 2 + k), b = Math.sin(t) * (hh / 2 + k); return { x: x + a * Math.cos(an) - b * Math.sin(an), y: yy + a * Math.sin(an) + b * Math.cos(an) }; });
-        bg.fillStyle(0x1c1440, 1).fillPoints(at(2 * D) as any, true).fillStyle(c, 1).fillPoints(at(0) as any, true);
+        bg.fillStyle(0x1c1440, 0.85).fillPoints(at(2 * q) as any, true).fillStyle(c, 0.85).fillPoints(at(0) as any, true);
       };
-      for (let yy = sg.y0 - 150 * D; yy > sg.y1 + 60 * D; yy -= 300 * D) [W * 0.13, W * 0.87].filter(x => Math.abs(x - xAt(yy)) > lane + 17 * D).forEach(x => {
-        oval(x - 11 * D, yy - 22 * D, 14 * D, 30 * D, -0.6, 0x3f8a3a); oval(x + 11 * D, yy - 22 * D, 14 * D, 30 * D, 0.6, 0x3f8a3a); oval(x, yy - 27 * D, 14 * D, 30 * D, 0, 0x5aa84a);
-        const pot = (k) => [{ x: x - 17 * D - k, y: yy - 10 * D - k }, { x: x + 17 * D + k, y: yy - 10 * D - k }, { x: x + 12 * D + k, y: yy + 18 * D + k }, { x: x - 12 * D - k, y: yy + 18 * D + k }];
-        bg.fillStyle(0x1c1440, 1).fillPoints(pot(2 * D) as any, true).fillStyle(0xb8603a, 1).fillPoints(pot(0) as any, true);
-        bg.fillStyle(0x1c1440, 1).fillRoundedRect(x - 21 * D, yy - 14 * D, 42 * D, 10 * D, 3 * D).fillStyle(0x8a4428, 1).fillRoundedRect(x - 19 * D, yy - 12 * D, 38 * D, 6 * D, 2 * D);
-        const fx = x + 5 * D, fy = yy - 42 * D;
-        bg.fillStyle(0x1c1440, 1).fillCircle(fx, fy, 8 * D).fillStyle(0xff7aa8, 1); for (let i = 0; i < 5; i++) bg.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * 3.4 * D, fy + Math.sin(i * 1.257 - 1.57) * 3.4 * D, 2.8 * D);
-        bg.fillStyle(0xffe066, 1).fillCircle(fx, fy, 2 * D);
+      for (let yy = sg.y0 - 150 * D; yy > sg.y1 + 60 * D; yy -= 300 * D) [W * 0.13, W * 0.87].filter(x => Math.abs(x - xAt(yy)) > lane + 17 * D && !(plate && Math.abs(yy - plate.y) < 75 * D)).forEach(x => {
+        oval(x - 11 * q, yy - 22 * q, 14 * q, 30 * q, -0.6, 0x3f8a3a); oval(x + 11 * q, yy - 22 * q, 14 * q, 30 * q, 0.6, 0x3f8a3a); oval(x, yy - 27 * q, 14 * q, 30 * q, 0, 0x5aa84a);
+        const pot = (k) => [{ x: x - 17 * q - k, y: yy - 10 * q - k }, { x: x + 17 * q + k, y: yy - 10 * q - k }, { x: x + 12 * q + k, y: yy + 18 * q + k }, { x: x - 12 * q - k, y: yy + 18 * q + k }];
+        bg.fillStyle(0x1c1440, 0.85).fillPoints(pot(2 * q) as any, true).fillStyle(0xb8603a, 0.85).fillPoints(pot(0) as any, true);
+        bg.fillStyle(0x1c1440, 0.85).fillRoundedRect(x - 21 * q, yy - 14 * q, 42 * q, 10 * q, 3 * q).fillStyle(0x8a4428, 0.85).fillRoundedRect(x - 19 * q, yy - 12 * q, 38 * q, 6 * q, 2 * q);
+        const fx = x + 5 * q, fy = yy - 42 * q;
+        bg.fillStyle(0x1c1440, 0.85).fillCircle(fx, fy, 8 * q).fillStyle(0xff7aa8, 0.85); for (let i = 0; i < 5; i++) bg.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * 3.4 * q, fy + Math.sin(i * 1.257 - 1.57) * 3.4 * q, 2.8 * q);
+        bg.fillStyle(0xffe066, 0.85).fillCircle(fx, fy, 2 * q);
       });
     }
     // saat kulesi: duvar saatleri, akrep ve yelkovan 10:10'da sabit
-    if (T2.clocks) for (let yy = sg.y0 - 110 * D, i = 0; yy > sg.y1 + 60 * D; yy -= 340 * D, i++) {
-      const x = i % 2 ? W * 0.87 : W * 0.13; if (Math.abs(x - xAt(yy)) < lane + 24 * D) continue;
+    if (T2.clocks) for (let yy = sg.y0 - 110 * D, i = 0, plate = items.find(it => it.type === 'level' && it.n === cur); yy > sg.y1 + 60 * D; yy -= 340 * D, i++) {
+      const x = i % 2 ? W * 0.87 : W * 0.13; if (Math.abs(x - xAt(yy)) < lane + 24 * D || plate && Math.abs(yy - plate.y) < 60 * D) continue;
       bg.fillStyle(0x1c1440, 1).fillCircle(x, yy, 24 * D).fillStyle(0xd9a441, 1).fillCircle(x, yy, 22 * D).fillStyle(0xfff3dc, 1).fillCircle(x, yy, 17 * D).fillStyle(0x1c1440, 1);
       for (let q = 0; q < 12; q++) bg.fillCircle(x + Math.cos(q * Math.PI / 6) * 14 * D, yy + Math.sin(q * Math.PI / 6) * 14 * D, (q % 3 ? 0.9 : 1.6) * D);
       bg.lineStyle(2.6 * D, 0x1c1440, 1).lineBetween(x, yy, x - 7 * D, yy - 4 * D).lineStyle(2 * D, 0x1c1440, 1).lineBetween(x, yy, x + 10 * D, yy - 6 * D); bg.fillCircle(x, yy, 2 * D);
@@ -409,7 +410,7 @@ function drawWindow(M, lo, hi) {
     if (isCur) {
       ov.fillStyle(0xffd84a, 0.12).fillCircle(nx, it.y, r * 1.9); ov.fillStyle(0xffd84a, 0.25).fillCircle(nx, it.y, r * 1.5);
       // pin
-      const py = it.y - r - (BOSS[n] || L.hard ? 44 : 26) * D;
+      const py = it.y - r - (BOSS[n] || L.hard ? 58 : 26) * D;
       ov.fillStyle(0x8a2a22, 1).fillCircle(nx, py + 2 * D, 14 * D); ov.fillStyle(0xe0564a, 1).fillCircle(nx, py, 14 * D).fillTriangle(nx - 10 * D, py + 8 * D, nx + 10 * D, py + 8 * D, nx, py + 24 * D);
       ov.fillStyle(0xffffff, 1).fillCircle(nx, py, 6 * D);
       // haritadaki tek plaka
@@ -420,7 +421,7 @@ function drawWindow(M, lo, hi) {
       ov.fillStyle(0xffffff, 0.35).fillRoundedRect(px + 10 * D, it.y - ph / 2 + 4 * D, pw - 20 * D, 5 * D, 2.5 * D);
       rivets(ov, px, it.y - ph / 2, pw, ph, 0x9a7424);
       txt(px + pw / 2, it.y - ph * 0.13, 'OYNA ▶', ph * 0.32, '#3a2205');
-      txt(px + pw / 2, it.y + ph * 0.25, BOSS[n] ? '☠ ' + BOSS[n].name : `⏱ ${L.time} sn`, ph * (BOSS[n] ? 0.18 : 0.22), '#3a2205');
+      txt(px + pw / 2, it.y + ph * 0.25, BOSS[n] ? '👑 ' + BOSS[n].name : `⏱ ${L.time} sn`, ph * (BOSS[n] ? 0.18 : 0.22), '#3a2205');
       it.plate = { x: px + pw / 2, w: pw, h: ph };
     } else if (BOSS[n]) {
       // sığmazsa iki satıra kırılır (düğümün üstüne binmesin, W*0.15-0.85 içinde kalsın)

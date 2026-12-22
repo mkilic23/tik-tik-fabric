@@ -3,7 +3,8 @@ import { LCLASS, LEVELS } from '../data/levels';
 import { BOSS } from '../data/rules';
 import { dailyFor } from '../data/daily';
 import { helpIssues, kitIssues, playIssues } from './mantik';
-import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, easeTask, layoutWinRate, measureLevel, measurePar, parIssue, playRates, taskIssue } from './measure';
+import { MIN_IMPORTANCE, solvedIssue } from './uret';
+import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, easeTask, layoutWinRate, measureLevel, measurePar, parIssue, playRates, solutions, taskIssue } from './measure';
 
 export const COUNT = LCLASS.length;
 // sınıfın kuralına göre önerilen hedef: T/B saf botun ürettiğinin 0,69'u, N 0,96'sı, H/P akıllı botun 0,90'ı
@@ -32,6 +33,11 @@ export function job(key: string, { goals = false, help = false, par = false, tas
     const lay = out.help || L.help;
     out.helpWin = lay ? layoutWinRate(L, lay, { boss }) : 0;
     if (n >= 60 && lay) out.issues.push(...kitIssues(L), ...helpIssues(L, lay), ...playIssues(L, { boss, n }));   // oyuncu gözüyle saçmalık (mantik.ts)
+    if (n >= 60 && cls === 'P') {   // bulmaca: yerleşim önemli, çözüm dar ama bulunabilir
+      const raw = { ...L, order: null, race: 0 }, s10 = (mode) => measureLevel(raw, mode, { boss, n, seeds: 8, runs: 4 }).s10, imp = 1 - s10('saf') / s10('akilli'), { won, tries } = solutions(L, { boss, n });
+      if (imp < MIN_IMPORTANCE.P) out.issues.push(`yerleşim önemi ${imp.toFixed(2)}`);
+      if (solvedIssue(won)) out.issues.push(`${solvedIssue(won)} ${won}/${tries}`);
+    }
     if (out.helpWin < MIN_HELP) out.issues.push(`yardım düzeni ${out.helpWin}`);
   }
   if (goals) {

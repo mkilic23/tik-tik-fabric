@@ -77,6 +77,7 @@ export class FlowPart {
   guideSpec() {
     const n = state.round, k = state.kit || {};
     if (this.bi) return state.phase === 'build' ? this.biGuide() : null;   // rozet tanıtımı
+    if (this.tileHint && this.tileHint.ms) { this.tileHint.until = this.time.now + this.tileHint.ms; this.tileHint.ms = 0; }   // süre, el ilk göründüğünde başlar
     if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
     if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
     { const fg = this.fuseGuide() || this.wallGuide(); if (fg) return fg; }
@@ -250,7 +251,7 @@ export class FlowPart {
     if (!META.taskSeen[tt]) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
     const L = LEVELS[state.round];
     // başta tek kelime: patron, sipariş, yarış ya da BAŞLA
-    this.popWord(BOSS[state.round] ? '☠ ' + BOSS[state.round].name.toUpperCase() : L.order ? '📋 SIRALI' : L.race ? '🏁 YARIŞ!' : 'BAŞLA!', '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
+    this.popWord(BOSS[state.round] ? '☠ ' + BOSS[state.round].name.toLocaleUpperCase('tr') : L.order ? '📋 SIRALI' : L.race ? '🏁 YARIŞ!' : 'BAŞLA!', '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
     beep(392, 0.12, 'triangle', 0.2); setTimeout(() => beep(523, 0.12, 'triangle', 0.2), 110); setTimeout(() => beep(784, 0.2, 'triangle', 0.2), 220);
     buzz(30);
     this.refreshPhase();
@@ -305,7 +306,7 @@ export class FlowPart {
       R.chestGot = first && (n + 1) % 5 === 0 ? giveReward(META, mapChest(n)) : null;
       // can geri verilir; patron leveli ilk geçişte 30 dk sınırsız can
       giveLifeBack();
-      if (first && BOSS[n]) { META.infUntil = Date.now() + LIFE.bossInf; R.inf = true; }
+      if (first && BOSS[n]) { META.infUntil = Math.max(Date.now(), META.infUntil || 0) + LIFE.bossInf; R.inf = true; }
       // sıradaki level açılır
       if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, NLEV - 1);
       R.last = n === NLEV - 1;

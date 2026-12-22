@@ -36,6 +36,9 @@ export const TILES = {
   cool: { name: 'Serin', icon: '❄', color: 0x9fd8ff, title: '❄ Serin kare', body: 'Üstündeki makine %40 yavaş ısınır.' },
   hot:  { name: 'Sıcak', icon: '🔥', color: 0xff8a3c, title: '🔥 Sıcak kare', body: 'Üstündeki makine %40 hızlı ısınır.' },
   main: { name: 'Ana hat', icon: '⚡', color: 0x4fd6e0, title: '⚡ Ana hat', body: 'Üstündeki Krank %50 fazla enerji verir.' },
+  // Vardiya Karosu: koşunun ortasında (level flip) ilk hali ikinciye döner (sim/core.ts tileNow)
+  hotcool: { name: 'Vardiya', icon: '⏱', color: 0xff8a3c, title: '⏱ Vardiya karosu', body: 'Önce sıcak, sonra serin.', shift: ['hot', 'cool'] },
+  coolhot: { name: 'Vardiya', icon: '⏱', color: 0x9fd8ff, title: '⏱ Vardiya karosu', body: 'Önce serin, sonra sıcak.', shift: ['cool', 'hot'] },
 };
 
 // 🎞 Makine hareketi (05-hareketli-makineler.md): sadece çalışırken, tek update() döngüsünde transform hesaplanır (tween yok)

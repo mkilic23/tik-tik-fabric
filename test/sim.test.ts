@@ -67,3 +67,9 @@ test('bölmeye değen makine komşusundan ısı almaz, hız bonusu kalır; bölm
   assert.ok(b.st.heat[16] < a.st.heat[16], 'yalıtılan daha serin'); assert.equal(b.speedOf({ type: 'press' }, 16), a.speedOf({ type: 'press' }, 16));
   assert.equal(b.st.heat[22] || 0, 0);
 });
+test('Vardiya Karosu yarıda değişir: önce sıcak sonra serin (ya da tersi), kurulumda ortalama', () => {
+  const s = make(PAIR, { tiles: { 14: 'hotcool', 15: 'coolhot' }, time: 20 });
+  assert.equal(s.tileHeat(14), 1); s.start(); run(s, 5);
+  assert.deepEqual([s.tileHeat(14), s.tileHeat(15)], [RULES.tileHot, RULES.tileCool]); run(s, 6);
+  assert.deepEqual([s.tileHeat(14), s.tileHeat(15)], [RULES.tileCool, RULES.tileHot]);
+});
