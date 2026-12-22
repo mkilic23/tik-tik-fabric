@@ -23,28 +23,35 @@ function lead(buf: AudioBuffer) {
   return 0;
 }
 export const clips = () => Object.keys(CLIP);
-// oyun açılırken arka planda, tek tek çözülür (açılışı bekletmez)
+// ilk dokunuşlarda duyulacaklar önce, müziğin notaları en son
+const FIRST = ['dokun', 'al', 'koy', 'basla', 'olmaz', 'konus'];
+const order = (k: string) => FIRST.includes(k) ? 0 : /^(n|d|mk)_/.test(k) ? 2 : 1;
+const nameOf = (p: string) => p.replace(/^.*\//, '').replace('.mp3', '');
+export const LOADED = { all: false };   // müzik bütün notalar hazır olunca başlar (yarım akor duyulmasın)
+// oyun açılırken arka planda, tek tek çözülür (açılışı bekletmez, her dosyadan sonra oyuna nefes)
 export async function loadSounds() {
   const OC = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
   if (!OC) return;
   const dec = new OC(1, 1, 44100);
-  for (const p of Object.keys(files)) {
+  for (const p of Object.keys(files).sort((a, b) => order(nameOf(a)) - order(nameOf(b)))) {
     try {
       const raw = await bytes(files[p]);
       const buf = await new Promise<AudioBuffer>((ok, no) => { const r: any = dec.decodeAudioData(raw, ok, no); if (r && r.catch) r.catch(no); });
-      CLIP[p.replace(/^.*\//, '').replace('.mp3', '')] = { buf, from: lead(buf) };
+      CLIP[nameOf(p)] = { buf, from: lead(buf) };
     } catch (e) { /* bu ses çalmaz, oyun sürer */ }
+    await new Promise(r => setTimeout(r, 16));
   }
+  LOADED.all = true;
 }
 
 // ---------- çıkış: efekt ve müzik kanalı → sınırlayıcı → hoparlör ----------
-export const OUT: any = { ctx: null, sfx: null, music: null };
+export const OUT: any = { ctx: null, sfx: null, music: null, dip: null };
 export function wire(ctx) {
   const lim = ctx.createDynamicsCompressor();
   lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = 0.003; lim.release.value = 0.15;
   lim.connect(ctx.destination);
   OUT.ctx = ctx; OUT.sfx = ctx.createGain(); OUT.music = ctx.createGain();
-  OUT.sfx.connect(lim); OUT.music.connect(lim); OUT.music.gain.value = 0;
+  OUT.sfx.connect(lim); OUT.dip = ctx.createGain(); OUT.music.connect(OUT.dip).connect(lim); OUT.music.gain.value = 0;
 }
 export function audio() {
   if (!OUT.ctx) {
@@ -94,6 +101,13 @@ function play(name: string, vol = 0.6, rate = 1, vary = 0) {
   last[name] = ctx.currentTime;
   clip(name, vol, rate * (1 + (Math.random() * 2 - 1) * vary));
 }
+// bilgi taşıyan ses: müzik kısa süre yarıya iner, uyarı her zaman üstte duyulur
+function alertPlay(name: string, vol: number, ms = 250) {
+  play(name, vol);
+  const ctx = OUT.ctx; if (!SET.sfx || !ctx || !OUT.dip) return;
+  const g = OUT.dip.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.015); g.setTargetAtTime(1, t + ms / 1000, 0.08);
+}
 const semi = (n) => Math.pow(2, n / 12);
 export const sfx = {
   // arayüz ve kurulum
@@ -122,14 +136,14 @@ export const sfx = {
   // koşu
   start: () => play('basla', 0.55),
   boss:  () => play('patron', 0.6),
-  need:  () => play('zil_uyari', 0.3),
-  broken: () => play('bozuk', 0.6),
+  need:  () => alertPlay('zil_uyari', 0.5),
+  broken: () => alertPlay('bozuk', 0.65, 400),
   jolt:  () => play('gevsek', 0.65),
   gold:  () => play('altin', 0.5),
   vent:  () => play('buhar', 0.45),
-  fuse:  () => play('sigorta', 0.65),
+  fuse:  () => alertPlay('sigorta', 0.65, 500),
   pulse: (high) => play('nabiz', high ? 0.6 : 0.4, high ? 1.15 : 1),   // basınç yüksek: kalp atışı
-  count: () => play('sayac', 0.55),
+  count: () => alertPlay('sayac', 0.6, 350),
   lastSec: () => play('sontik', 0.25),                                 // son 5 saniye: hafif tık, baskın değil
   siren: () => play('siren', 0.4),
   boom:  () => play('patla', 0.95),

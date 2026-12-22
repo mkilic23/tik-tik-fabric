@@ -665,7 +665,7 @@ export class Build extends Phaser.Scene {
     this.tickProduction(dt);
     this.cells.forEach((v, i) => { if (v && PROD[v.type].out) v.setAlpha(v.svc === 'broken' ? 0.45 : this.waiting(v, i) ? 1 : (v.stalled === 'power' || v.stalled === 'blocked') ? 0.6 : 1); });
     this.cells.forEach(v => { if (v && v.type === 'fan') v.setAlpha(v.svc === 'broken' ? 0.45 : 1); });
-    Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure, !!this.mg);
+    Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure, !!this.mg, !!(this as any).motionLimited);
     this.tickRules(dt);
     if (state.phase !== 'run') return;
     this.mgUpdate(dt);

@@ -1,7 +1,7 @@
 // ---------- müzik: fabrika = enstrüman ----------
 // Hazır bir parça çalınmaz. Kısa enstrüman notaları telefonda, vuruş vuruş sıralanır; bu yüzden basınç yükselince
 // tempo takılmadan artar ve her üretim sesi bir sonraki 8'lik vuruşa, o anki akora oturur. Besteler bize ait.
-import { OUT, SET, clip, note } from './audio';
+import { LOADED, OUT, SET, clip, note } from './audio';
 
 const KEY = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = (s: string) => 12 * (+s.slice(-1) + 1) + KEY[s[0]] + (s[1] === 'b' ? -1 : s[1] === '#' ? 1 : 0);
@@ -32,7 +32,7 @@ const MODE = { menu: { bpm: 92, vol: 0.55 }, build: { bpm: 96, vol: 0.42 }, run:
 
 export const Music = {
   mode: null as null | 'menu' | 'build' | 'run', part: HOME, step: 0, next: 0, grid: [] as { t: number; ch: any }[],
-  pressure: 0, fans: 0, duck: false, used: {} as Record<string, number>, timer: null as any, lv: -1,
+  pressure: 0, fans: 0, duck: false, hot: false, lite: false, used: {} as Record<string, number>, timer: null as any, lv: -1,
 
   // sahne değişince: aynı mod ve bölge sürüyorsa müzik kesilmez. mode null = sus (sonuç ezgisi duyulsun)
   play(mode: null | 'menu' | 'build' | 'run', area = 0) {
@@ -40,13 +40,13 @@ export const Music = {
     if (mode === this.mode && part === this.part) return;
     if (mode && (mode === 'run' || part !== this.part || !this.mode)) { this.step = 0; }
     this.mode = mode; if (mode) this.part = part;
-    this.pressure = 0; this.fans = 0; this.duck = false; this.grid = []; this.used = {};
+    this.pressure = 0; this.fans = 0; this.duck = false; this.hot = false; this.grid = []; this.used = {};
     if (!this.timer) this.timer = setInterval(() => this.pump(), 50);
   },
   bpm() { return this.mode ? MODE[this.mode].bpm + (this.mode === 'run' ? Math.max(0, Math.min(100, this.pressure) - 50) * 0.5 : 0) : 100; },
   // önümüzdeki 0.2 sn'nin vuruşlarını sıraya koy
   pump() {
-    const ctx = OUT.ctx; if (!ctx || ctx.state !== 'running') return;
+    const ctx = OUT.ctx; if (!ctx || ctx.state !== 'running' || !LOADED.all) return;
     const lv = this.mode && SET.music ? MODE[this.mode].vol * (this.duck ? 0.55 : 1) : 0;
     if (lv !== this.lv) { this.lv = lv; OUT.music.gain.setTargetAtTime(lv, ctx.currentTime, lv ? 0.15 : 0.08); }
     if (!lv) return;
@@ -56,7 +56,9 @@ export const Music = {
   // tek bir 8'lik vuruş
   beat(t: number) {
     const S = SONG[this.part.song], n = this.step, i = n % 8, bar = Math.floor(n / 8) % 8, turn = Math.floor(n / 64), up = this.part.up;
-    const ch = CHORD[S.ch[bar]], run = this.mode === 'run', menu = this.mode === 'menu', hot = run && this.pressure >= 80;
+    const ch = CHORD[S.ch[bar]], run = this.mode === 'run', menu = this.mode === 'menu';
+    this.hot = run && this.pressure >= (this.hot ? 74 : 80);   // 80'de başlar, 74'ün altında durur: sınırda titremez
+    const hot = this.hot;
     const eighth = 60 / this.bpm() / 2, swing = i % 2 ? 0.1 * eighth : 0;   // hafif aksak: oyuncaksı
     const at = t + swing;
     this.grid.push({ t: at, ch }); if (this.grid.length > 12) this.grid.shift();
@@ -66,7 +68,7 @@ export const Music = {
     else if (i === 4) note('bas', ch.bass + (bar % 2 ? 0 : ch.bass > 45 ? -5 : 7) + up, 0.38, at);
     else if (run && i === 7) note('bas', ch.bass + up, 0.22, at);
     // pizzicato: zayıf vuruşlarda akor
-    if (this.mode === 'build' ? i === 2 : i === 2 || i === 6) ch.pizz.forEach((p, k) => note('pizz', p + up, 0.17, at + k * 0.008));
+    if (this.mode === 'build' ? i === 2 : i === 2 || i === 6) (this.lite ? ch.pizz.slice(1, 2) : ch.pizz).forEach((p, k) => note('pizz', p + up, 0.17, at + k * 0.008));
     // davul: kısık; saat gibi tıklayan ses yok
     if (run) { if (i === 0 || i === 4) clip('d_kik', 0.42, 1, at, 'music'); if (i === 2 || i === 6) clip('d_rim', 0.1, 1, at, 'music'); }
     if (run || menu) clip('d_marakas', i % 2 ? 0.07 : 0.11, 1, at, 'music');
@@ -94,6 +96,6 @@ export const Music = {
     else if (type === 'press') { clip('mk_pres', 0.26, 1, g.t, 'music'); note('marimba', 60 + pc + hi + up, 0.36, g.t); }
     else if (type === 'mint') { clip('mk_basici', 0.24, 1, g.t, 'music'); note('celesta', 72 + pc + hi + up, 0.4, g.t); }
   },
-  // koşu sırasında her karede
-  tick(fans: number, pressure: number, duck: boolean) { this.fans = fans; this.pressure = pressure; this.duck = duck; },
+  // koşu sırasında her karede; lite = telefon zorlanıyor (FPS koruması), daha az nota
+  tick(fans: number, pressure: number, duck: boolean, lite = false) { this.lite = lite; this.fans = fans; this.pressure = pressure; this.duck = duck; },
 };
