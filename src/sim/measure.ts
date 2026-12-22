@@ -115,6 +115,7 @@ export function measurePar(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) 
   return par;
 }
 export function parIssue(cls, r) { const { mode, band } = PAR[cls], x = r[mode].time; return x < band[0] || x > band[1] ? `${mode} ★süre ${x}` : null; }
+// Oran aynı düzende, aynı koşuda ölçülür: hedef tutmadıysa görev de sayılmaz (Headless.stars). Böylece hedefle çakışan görev yakalanır (eski L8).
 // ★3: akıllı bot görevi en az bu oranda tutturmalı, yoksa yıldız duvara döner. 💎 oranı Basıcı çalıştıran düzenle ölçülür, sınırı daha yüksek
 export const minTask = (task) => (task.type === 'money' ? 0.4 : 0.3);
 export const taskIssue = (L, r) => (r.akilli.task < minTask(L.task) ? `akıllı ★görev ${r.akilli.task}` : null);
