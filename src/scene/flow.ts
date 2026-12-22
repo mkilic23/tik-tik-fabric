@@ -3,7 +3,7 @@ import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
 import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
-import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
+import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, inPar, taskState, taskText, tookSecs } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
 import { VERSION } from '../version';
@@ -272,9 +272,9 @@ export class FlowPart {
     if (LEVELS[state.round].daily) {   // 📅 vardiya: ilerleme yok, sadece günün yıldızı, hurda ve seri
       const R = state.result;
       if (won) {
-        R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar;
+        R.starTime = inPar(LEVELS[state.round], tookSecs(levelTime(), state.goalHitT ?? state.time));
         R.starTask = taskState(LEVELS[state.round].task, state.task).ok && !state.task.boomed;
-        R.stars = starsFor(R.starTime ? levelTime() : 0, levelTime(), R.starTask);
+        R.stars = starsFor(R.starTime, R.starTask);
       }
       this.dailyEnd(won ? R.stars : 0);
     } else if (won) {
@@ -282,15 +282,15 @@ export class FlowPart {
       const R = state.result, n = state.round;
       // süre yıldızı hedefin tutulduğu ana göre (göreve devam etmek onu kaybettirmez)
       // "Hepsini koy" kullanıldıysa süre yıldızı yok (level en fazla 2 yıldız)
-      R.starTime = (state.goalHitT ?? state.time) / levelTime() >= RULES.timeStar && state.helpAuto !== n && !state.contUsed;   // Devam et: süre yıldızı gider
+      R.took = tookSecs(levelTime(), state.goalHitT ?? state.time) + (state.contUsed ? CONT_SECS : 0);   // hedefe varış süresi; Devam et: +15 sn gerçek süreye eklenir
+      R.starTime = inPar(LEVELS[n], R.took) && state.helpAuto !== n && !state.contUsed;   // Devam et: süre yıldızı gider
       R.starTask = taskState(LEVELS[n].task, state.task).ok && !state.task.boomed;
       R.nearBoom = !!state.task.boomed;
-      // hedefe varış süresi ve level rekoru
-      R.took = Math.max(1, Math.round(levelTime() - (state.goalHitT ?? state.time) + (state.contUsed ? CONT_SECS : 0)));   // Devam et: +15 sn gerçek süreye eklenir
+      // level rekoru
       META.best = META.best || {};
       R.record = META.best[n] != null && R.took < META.best[n];
       if (META.best[n] == null || R.took < META.best[n]) { META.best[n] = R.took; META.bestEasy = META.bestEasy || {}; META.bestEasy[n] = !!SET.easy; }
-      R.stars = starsFor(R.starTime ? levelTime() : 0, levelTime(), R.starTask);
+      R.stars = starsFor(R.starTime, R.starTask);
       // yıldızlar ayrı ayrı saklanır, denemeler arasında birleşir
       const old = starBits(n), first = old === 0;
       const bits = old | 1 | (R.starTime ? 2 : 0) | (R.starTask ? 4 : 0);
@@ -532,8 +532,7 @@ export class FlowPart {
       t2 = { height: ss, width: sp * 3 };
       on.forEach((o, j) => inner.add(uiIcon(this, o ? 'star' : 'starOff', ss).setPosition((j - 1) * sp, y + ss / 2)));
       const by = y + ss + 18 * D;
-      const lt = levelTime(), tgt = Math.floor(lt * (1 - RULES.timeStar));
-      if (!on[1]) missed.push({ x: 0, ic: 'clock', tip: R.helpAuto ? '🧩 Hepsini koy' : state.contUsed ? `⏱ Devam et +${CONT_SECS} sn` : `⏱ ${R.took} sn → ${tgt} sn` });
+      if (!on[1]) missed.push({ x: 0, ic: 'clock', tip: R.helpAuto ? '🧩 Hepsini koy' : state.contUsed ? `⏱ Devam et +${CONT_SECS} sn` : `⏱ ${R.took} sn → ${LEVELS[R.round].par} sn` });
       if (!on[2]) {
         const t = LEVELS[R.round].task, ts = state.task || {};
         if (R.nearBoom) missed.push({ x: sp, ic: 'flame', red: true, tip: '🔥 Basınç 100\'e çıktı' });

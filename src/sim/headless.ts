@@ -1,6 +1,6 @@
 // ---------- ekransız koşu: aynı kurallar, Phaser ve tarayıcı yok ----------
 // Kalibrasyon (tools/kalibre.mjs), level üretici ve testler kullanır. Oyuna girmez.
-import { STEAM_SPOTS, taskState } from '../data/levels';
+import { STEAM_SPOTS, inPar, taskState, tookSecs } from '../data/levels';
 import { RULES } from '../data/rules';
 import { COLS, ROWS, SimCore } from './core';
 
@@ -62,6 +62,6 @@ export class Headless extends SimCore {
   // ★1 hedef, ★2 süre, ★3 görev (boş = kaybetti)
   stars() {
     if (!this.won()) return { goal: false, time: false, task: false };
-    return { goal: true, time: this.st.goalHitT / this.L.time >= RULES.timeStar, task: taskState(this.L.task, this.st.task).ok && !this.st.task.boomed };
+    return { goal: true, time: inPar(this.L, tookSecs(this.L.time, this.st.goalHitT)), task: taskState(this.L.task, this.st.task).ok && !this.st.task.boomed };
   }
 }

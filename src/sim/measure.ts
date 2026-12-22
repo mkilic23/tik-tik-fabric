@@ -1,8 +1,9 @@
 // ---------- bir levelin bot ölçümü ----------
+import { tookSecs } from '../data/levels';
 import { Headless } from './headless';
 import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
 
-export type Mode = 'saf' | 'akilli';
+export type Mode = 'saf' | 'akilli' | 'gem';   // gem: akıllı, ama 💎 görevi için en az bir Basıcı'yı çalıştırır
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
 
 // Yerleşim hedefe ve süreye bağlı değildir: üretici hedefi ayarlarken aynı arama tekrarlanmasın diye saklanır
@@ -11,7 +12,7 @@ export function layoutFor(L, mode: Mode, seed, n = 0, boss = null) {
   const key = JSON.stringify([L.grid, L.kit, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
   let c = CACHE.get(key);
   if (!c) {
-    const sim = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES);
+    const sim: any = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES); sim.gem = mode === 'gem';
     const R = lcg(12345 + n * 101 + seed * 7 + (mode === 'saf' ? 0 : 5000));
     const lay = mode === 'saf' ? naiveLayout(sim, items, R) : smartLayout(sim, items, R);
     scoreLayout(sim, lay);
@@ -84,7 +85,7 @@ export const MIN_HELP = 0.8;   // yardım düzeni en az bu oranda kazandırmalı
 // levelin kendi hedefiyle kazanma oranları
 export function playRates(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) {
   const out: any = {};
-  for (const mode of ['saf', 'akilli'] as Mode[]) {
+  for (const mode of (L.task.type === 'money' ? ['saf', 'akilli', 'gem'] : ['saf', 'akilli']) as Mode[]) {
     const c = { win: 0, boom: 0, rival: 0, time: 0, task: 0 }, total = seeds * runs;
     for (let sd = 0; sd < seeds; sd++) {
       const { lay } = layoutFor(L, mode, sd, n, boss);
@@ -95,8 +96,25 @@ export function playRates(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) {
     }
     out[mode] = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, +(v / total).toFixed(2)]));
   }
+  if (out.gem) { out.akilli.task = out.gem.task; delete out.gem; }   // 💎 görevinin oranı ona göre kurulmuş düzenle ölçülür (kazanmak da şart)
   return out;
 }
+// ★2 süresi (par): botun 'rate' oranında yetiştiği tam saniye (playRates ile aynı koşular).
+// Neden iki farklı bot: öğretici ve nefes levelinde (T, B) yıldız rahat olsun, yeni oyuncu 3 yıldız alabilsin diye saf bot ölçü alınır;
+// N, H, P'de süre yıldızı ustalık ister, ölçü akıllı bottur. Kısa levelde 1 sn oranı çok oynatır, aralık o yüzden geniş.
+const EASY_PAR = { mode: 'saf', rate: 0.6, band: [0.4, 0.85] }, SKILL_PAR = { mode: 'akilli', rate: 0.4, band: [0.25, 0.65] };
+export const PAR = { T: EASY_PAR, B: EASY_PAR, N: SKILL_PAR, H: SKILL_PAR, P: SKILL_PAR };
+export function measurePar(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) {
+  const v = [], total = seeds * runs, { mode, rate } = PAR[L.kind];
+  for (let sd = 0; sd < seeds; sd++) {
+    const { lay } = layoutFor(L, mode as Mode, sd, n, boss);
+    for (let r = 0; r < runs; r++) { const o = playOnce(L, lay, { boss, goal: L.goal, seed: (sd + 1) * 7919 + n * 13 + r * 104729 + 1 }); if (o.stars.goal) v.push(tookSecs(L.time, o.left)); }
+  }
+  let par = L.time, best = 9;
+  for (const p of new Set(v)) { const d = Math.abs(v.filter(x => x <= p).length / total - rate); if (d < best) { best = d; par = p; } }
+  return par;
+}
+export function parIssue(cls, r) { const { mode, band } = PAR[cls], x = r[mode].time; return x < band[0] || x > band[1] ? `${mode} ★süre ${x}` : null; }
 // banttan çıkanlar (boş liste = uygun)
 export function bandIssues(cls, r) {
   const b = BANDS[cls], out = [];

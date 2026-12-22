@@ -9,6 +9,7 @@
 //   area   tema (data/areas.ts AREAS sırası; levelin sırasından gelen temayla aynı olmalı)
 //   grid   satırlar: '.' kare, '#' kapalı, c ❄ serin, h 🔥 sıcak, m ⚡ ana hat (en fazla 6x6)
 //   kit, time (sn), money (başlangıç 💎), heat (ısınma çarpanı), boom (patlama geri sayımı), goal (✦)
+//   par    ★2 süresi (sn): hedefe bu sürede varan yıldızı alır; botla ölçülür (npm run kalibre -- --par)
 //   task   ★3 görevi: perfect (en az n Mükemmel), money (en az n 💎), cool (hiçbiri kızmasın),
 //          pressure (basınç %n'i geçmesin), maxRep (en fazla n tamir)
 //   hard, boss ('heat' | 'jolt' | 'final'), idea (levelin fikri)
@@ -65,6 +66,10 @@ export function kitText(L) {
   const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', fuse: 'Sigorta', ring: 'Halka', plate: 'Plaka' };
   return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
+
+// ★2: hedefe kaç sn'de varıldı (ekranda görünen tam sayı) ve levelin par süresine yetti mi
+export const tookSecs = (total, left) => Math.max(1, Math.round(total - left));
+export const inPar = (L, took) => took <= L.par;
 
 // görevin yazısı
 export function taskText(t) {

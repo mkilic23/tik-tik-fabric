@@ -283,7 +283,7 @@ export class Menu extends Phaser.Scene {
         });
         y += ks + 16 * D;
         // 3) yıldız satırı: 3 yıldız, altında tek ikon; dokununca ipucu
-        const tips = ['Hedefi tut', `%${Math.round(RULES.timeStar * 100)} süre kalsın`, taskText(L.task)];
+        const tips = ['Hedefi tut', `⏱ ${L.par} sn içinde bitir`, taskText(L.task)];
         const under = ['✦', 'clock', null];
         const ss = 40 * D, sp3 = Math.min(96 * D, iw / 3);
         for (let i = 0; i < 3; i++) {
