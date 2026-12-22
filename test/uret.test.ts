@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LEVELS, NLEV, buildLevel } from '../src/data/levels';
+import { MAX_SAME, candidate, nearest, similarity } from '../src/sim/uret';
+
+const slot = { id: 'x', kind: 'N', area: 3, time: 60, cells: [17, 21], tiles: 'c', auto: 1, task: ['perfect'], idea: '' };
+test('aday üretimi tekrarlanabilir: aynı tohum aynı level', () => {
+  for (let s = 0; s < 20; s++) { const a = candidate(slot, s); assert.deepEqual(a, candidate(slot, s)); const L = buildLevel(a); assert.ok(L.rows <= 6 && L.cols <= 6); assert.equal(Object.values(L.tiles).length, 1); }
+});
+test('tekrar filtresi: ayna ve dönme aynı ızgara sayılır, farklı ızgara sayılmaz', () => {
+  const a = { ...candidate(slot, 1), grid: ['...#', '....', '##..'] }, ayna = { ...a, id: 'y', grid: a.grid.map(r => [...r].reverse().join('')) }, baska = { ...a, id: 'z', kit: { crank: 1, press: 9 }, grid: ['......', '......'] };
+  assert.equal(similarity(a, ayna), 1); assert.ok(similarity(a, baska) < 0.7); assert.equal(nearest(a, [ayna, baska]).id, 'y');
+});
+test('üretilen levellerin hiçbiri öncekilerin tekrarı değil', () => {
+  const bad = LEVELS.slice(0, NLEV).map((L, n) => ({ id: L.id, n, ...{ near: nearest(L, LEVELS.slice(0, n)) } })).filter(x => x.n >= 30 && x.near.v > MAX_SAME);
+  assert.deepEqual(bad.map(x => `${x.id} ~ ${x.near.id}`), []);
+});

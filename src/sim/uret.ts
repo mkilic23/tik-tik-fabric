@@ -3,12 +3,14 @@
 import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
 import { MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, playOnce, playRates } from './measure';
-import { rng } from './headless';
+import { idleCells } from './bot';
+import { Headless, rng } from './headless';
 
 export const MIN_IMPORTANCE = 0.18;   // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı)
 export const MIN_GAP = 0.2;           // N, H, P: akıllı ve saf botun kazanma oranı farkı en az bu kadar
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
 const SAME_GRID = 8;                 // aynı ızgara bu kadar level içinde bir daha gelmez
+export const MAX_IDLE = 2;            // yardım düzeninde en çok bu kadar üretici boşta kalabilir
 const TASK_RATE = [0.25, 0.95];       // ★3: akıllı bot görevi bu oranda tutturmalı (ne imkânsız ne bedava)
 const RATIO = { B: ['saf', 0.69], N: ['saf', 0.96], H: ['akilli', 0.9], P: ['akilli', 0.9] };
 const SLACK = { B: [4, 6], N: [3, 5], H: [2, 3], P: [1, 2] };   // kit yerleşince boş kalan kare
@@ -16,7 +18,7 @@ const SLACK = { B: [4, 6], N: [3, 5], H: [2, 3], P: [1, 2] };   // kit yerleşin
 // ızgara kütüphanesi (çevrilip aynalanarak kullanılır)
 const MASKS = [
   ['....', '....', '....', '....', '#..#'], ['#...#', '.....', '.....', '#...#'], ['..##', '....', '....', '....', '##..'],
-  ['.....', '.###.', '.....', '.....'], ['#..##', '#..##', '.....', '.....', '#..##'], ['...##', '...##', '......', '##....', '##....'],
+  ['.....', '.###.', '.....', '.....'], ['#..##', '#..##', '.....', '.....', '#..##'], ['...##', '...##', '.....', '##...', '##...'],
   ['..#..', '.....', '.....', '..#..', '#...#'], ['######', '......', '......', '......', '#....#'], ['.....', '.....', '..###', '.....', '.....'],
   ['#....#', '......', '..##..', '......', '#....#'], ['..##..', '......', '......', '..##..'], ['....', '.##.', '....', '.##.', '....'],
   ['#...#', '.....', '..#..', '.....', '#...#'], ['....##', '....##', '......', '##....'], ['.#.#.', '.....', '.....', '.....', '#.#.#'],
@@ -93,7 +95,7 @@ function setTask(d, type, boss) {
 }
 // bir adayı ayarla ve ölç; elenirse { why }, geçerse { level, stats }
 export function tryCandidate(slot, seed, prev = LEVELS) {
-  const d: any = candidate(slot, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null, n = seed;
+  const { n = seed, ...plan } = slot, d: any = candidate(plan, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null;   // n: level sırası, ölçüm tohumları kalibre ile aynı olsun
   const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items;
   if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
   const near = nearest(d, prev); if (near.v > MAX_SAME) return { why: 'tekrar ' + near.id };
@@ -131,6 +133,6 @@ export function tryCandidate(slot, seed, prev = LEVELS) {
   const gap = +(rates.akilli.win - rates.saf.win).toFixed(2);
   if (d.kind !== 'B' && gap < MIN_GAP) return { why: 'fark az' };
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
-  const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP) return { why: 'yardım' };
+  const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: 'yardım' };
   return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, near } };
 }

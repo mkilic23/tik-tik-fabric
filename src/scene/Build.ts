@@ -7,6 +7,7 @@ import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
+import { AREAS } from '../data/areas';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
@@ -114,7 +115,7 @@ export class Build extends Phaser.Scene {
     this.trayTop = trayY;
     // 🪵 tezgâh: bölgenin koyu tonu, üstte 6D pirinç şerit + 2D açık çizgi, çok hafif ahşap/metal doku
     const tray = this.add.graphics(), LT = LEVELS[state.round];
-    const benchC = LT.daily ? 0x1f4a4a : (LT.hard || BOSS[state.round]) ? 0x4a1a24 : [0x5a3a28, 0x3a4a60, 0x4a3466][LT.area] || 0x5a3a28;
+    const benchC = LT.daily ? 0x1f4a4a : (LT.hard || BOSS[state.round]) ? 0x4a1a24 : (AREAS[LT.area] || AREAS[0]).bench;
     tray.fillStyle(0x000000, 0.25).fillRect(0, trayY - 6 * D, W, 6 * D);
     tray.fillStyle(benchC, 1).fillRect(0, trayY, W, trayH);
     tray.lineStyle(1.5 * D, 0xffffff, 0.06);

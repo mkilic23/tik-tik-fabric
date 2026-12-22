@@ -24,7 +24,7 @@ if (!isMainThread) {
   const dir = mkdtempSync(join(tmpdir(), 'tiktik-uret-')), out = join(dir, 'uret.mjs');
   await build({ entryPoints: [fileURLToPath(new URL('../src/sim/uret.ts', import.meta.url))], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });
   const mod = pathToFileURL(out).href, { nearest, MAX_SAME } = await import(mod);
-  const S = plan.levels.filter(s => !only || only.includes(s.id)).map(slot => ({ slot, next: first, pass: [], why: {}, run: 0 }));
+  const S = plan.levels.map((s, i) => ({ ...s, n: prev.length + i })).filter(s => !only || only.includes(s.id)).map(slot => ({ slot, next: first, pass: [], why: {}, run: 0 }));
   // sıradaki iş: en az adayı olan satırdan; elle yapılmış ızgarada tohum sadece ısıyı değiştirir, 1 aday yeter
   const need = s => (s.slot.grid ? 1 : want), open = s => s.pass.length < need(s) && s.next < first + tries;
   const take = () => { const s = S.filter(open).sort((x, y) => x.run - y.run || x.pass.length - y.pass.length)[0]; if (!s) return null; s.run++; return { slot: s.slot, seed: s.next++ }; };
@@ -39,8 +39,11 @@ if (!isMainThread) {
   const levels = [], rows = [];
   for (const { id } of plan.levels) {
     const s = S.find(x => x.slot.id === id), keep = old.find(L => L.id === id), before = [...prev, ...levels];
+    // arkadan gelip yerinde kalacak levellere de bakılır: aday onları tekrar durumuna düşürmesin
+    const later = plan.levels.slice(plan.levels.findIndex(x => x.id === id) + 1).filter(x => !S.some(y => y.slot.id === x.id)).map(x => old.find(L => L.id === x.id)).filter(Boolean);
+    const clash = L => later.some((q, i) => nearest(q, [...before, L, ...later.slice(0, i)]).v > MAX_SAME);
     if (!s) { if (keep) levels.push(keep); continue; }
-    const c = s.pass.sort((x, y) => y.stats.importance - x.stats.importance || x.seed - y.seed).map(x => ({ ...x, near: nearest(x.level, before) })).find(x => x.near.v <= MAX_SAME);
+    const c = s.pass.sort((x, y) => y.stats.importance - x.stats.importance || x.seed - y.seed).map(x => ({ ...x, near: nearest(x.level, before) })).find(x => x.near.v <= MAX_SAME && !clash(x.level));
     const elenen = Object.entries(s.why).map(([k, v]) => `${k} ${v}`).join(', ') || '-';
     if (!c) { console.log(`${id}  ✗ aday yok (denenen ${s.next - first}; elenen: ${elenen}; geçen ${s.pass.length})`); if (keep) levels.push(keep); continue; }
     levels.push(c.level);

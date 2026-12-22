@@ -295,6 +295,7 @@ export class FlowPart {
       const old = starBits(n), first = old === 0;
       const bits = old | 1 | (R.starTime ? 2 : 0) | (R.starTask ? 4 : 0);
       R.newStars = bitCount(bits) - bitCount(old);
+      R.first = first;
       R.bits = bits;
       META.bits[n] = bits; META.stars[n] = bitCount(bits);
       // hurda: ilk geçişte 2 (+5 patron, +5 her 5. level), her yeni yıldız +1
@@ -317,7 +318,7 @@ export class FlowPart {
     } else this.countLoss();
     this.refreshPhase();
     if (state.result.daily) { this.dailyResult(); if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); } return; }
-    if (state.result.last && won) this.showDialog(STORY.win, () => this.showResult(), { who: 'nuri', guest: true });   // final hep Nuri'den
+    if (won && LEVELS[state.result.round].id === 'p1-30' && state.result.first) this.showDialog(STORY.win, () => this.showResult(), { who: 'nuri', guest: true });   // final hep Nuri'den
     else this.showResult();
     if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); }
     else { beep(220, 0.3, 'sawtooth', 0.15); setTimeout(() => beep(150, 0.4, 'sawtooth', 0.15), 200); buzz(120); }
@@ -658,7 +659,7 @@ export class FlowPart {
     // sonraki level: sıfırdan, Nuri Usta önce hikâyeyi anlatır
     setupLevel(R.round + 1);
     // Nuri Usta levelde en fazla 1 balon: bölüm başı > patron > levelin hikâyesi
-    const ch = state.round % RULES.roundsPer === 0 && STORY.chapter[LEVELS[state.round].area];
+    const ch = state.round > 0 && LEVELS[state.round].area !== LEVELS[state.round - 1].area && STORY.chapter[LEVELS[state.round].area];
     const one = (ch && ch[0]) || (BOSS[state.round] && BOSS[state.round].lines[0]) || (STORY.rounds[state.round] && STORY.rounds[state.round][0]);
     const rz = compId() === 'riza' && RIZA_LINES[state.round];   // Rıza eşlikçiyken tekrar oynanan levellerde kendi ağzından
     const lines = rz ? [rz] : one ? [one] : [];

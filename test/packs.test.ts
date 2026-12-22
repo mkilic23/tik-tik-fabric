@@ -1,14 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEVELS, NLEV, STEAM_SPOTS } from '../src/data/levels';
+import { areaOf } from '../src/data/areas';
 import { BOSS } from '../src/data/rules';
 import { BANDS, MIN_HELP, layoutWinRate } from '../src/sim/measure';
 import { KIT_TYPES, idleCells, kitItems } from '../src/sim/bot';
+import { MAX_IDLE } from '../src/sim/uret';
 import { Headless } from '../src/sim/headless';
 
 test('level kimlikleri tekildir, ilk paketin sırası değişmemiştir', () => {
   assert.equal(new Set(LEVELS.map(L => L.id)).size, NLEV);
   for (let n = 0; n < 30; n++) assert.equal(LEVELS[n].id, 'p1-' + String(n + 1).padStart(2, '0'));
+});
+test('temalar level sırasına uyar; 30. levelden sonra her 10. level zor, her 20. patron', () => {
+  LEVELS.slice(0, NLEV).forEach((L, n) => {
+    assert.equal(L.area, areaOf(n), L.id);
+    if (n < 30) return;
+    assert.equal(!!L.boss, (n + 1) % 20 === 0, L.id + ' patron'); if ((n + 1) % 10 === 0) assert.ok(L.hard, L.id + ' zor');
+  });
 });
 LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   assert.ok(BANDS[L.kind], 'tür'); assert.ok(L.rows <= 6 && L.cols <= 6); assert.ok(L.grid.every(r => r.length === L.cols && /^[.#chm]+$/.test(r)));
@@ -24,6 +33,6 @@ LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   assert.equal(new Set(L.help.map(x => x[0])).size, items.length); assert.ok(L.help.every(([i]) => s.free(i)));
   // hayalette gösterilen: boşa duran üretici çıkarılmış hali. O da kazandırmalı ve içinde boşa duran kalmamalı
   const idle = idleCells(s, L.help), shown = L.help.filter(x => !idle.includes(x[0]));
-  assert.ok(idle.length <= 2, 'yardım düzeninde boşa duran makine çok'); assert.equal(idleCells(s, shown).length, 0);
+  assert.ok(idle.length <= MAX_IDLE, 'yardım düzeninde boşa duran makine çok'); assert.equal(idleCells(s, shown).length, 0);
   if (idle.length) { const w = layoutWinRate(L, shown, { boss: BOSS[n] }); assert.ok(w >= MIN_HELP, `hayalet düzen kazanma ${w}`); }
 }));

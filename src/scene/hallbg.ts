@@ -2,15 +2,15 @@
 // Level başında bir kez çizilip RenderTexture'a basılır, hareket yok. Izgara önde en kontrastlı öğe kalır.
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
+import { AREAS } from '../data/areas';
 import { D } from '../theme';
 
-const WALL = [[0xc9a88a, 0xa8826a], [0xa8b8cc, 0x8698b0], [0xc0a8d8, 0x9c84bc]];
 const mix = (a, b, t) => { const A = Phaser.Display.Color.IntegerToColor(a), B = Phaser.Display.Color.IntegerToColor(b); return Phaser.Display.Color.GetColor(A.red + (B.red - A.red) * t, A.green + (B.green - A.green) * t, A.blue + (B.blue - A.blue) * t); };
 const darker = (c, t) => mix(c, 0x000000, t);
 
 // grid = { x, y, w, h }. Dönüş: { rt, top } (top = duvarın üst rengi)
 export function drawHall(scene, W, H, area, o: { hard?: boolean, daily?: boolean, grid: any }) {
-  const [top, bot] = o.daily ? [0x9cc8c8, 0x78a8a8] : WALL[area] || WALL[0];
+  const [top, bot] = o.daily ? [0x9cc8c8, 0x78a8a8] : (AREAS[area] || AREAS[0]).wall;
   const k = scene.add.container(0, 0), g = scene.add.graphics(); k.add(g);
   const floorY = H * 0.7;
   const im = assetImage(scene, `bg_hall_${area}`, 1);
