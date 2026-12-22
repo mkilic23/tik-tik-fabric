@@ -1,7 +1,7 @@
 // ---------- bir levelin bot ölçümü ----------
 import { tookSecs } from '../data/levels';
 import { Headless } from './headless';
-import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, playIce, scoreLayout, smartLayout } from './bot';
+import { KIT_TYPES, SLOW, idleCells, kitItems, lcg, naiveLayout, playHuman, playIce, scoreLayout, smartLayout } from './bot';
 
 export type Mode = 'saf' | 'akilli' | 'gem' | 'tam';   // tam: akıllı, ama boşta makine bırakmaz (yardım düzeni). gem: akıllı, ama 💎 görevi için en az bir Basıcı'yı çalıştırır
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
@@ -35,6 +35,12 @@ export function playOnce(L, lay, { boss = null, goal = 1e9, seed = 1 } = {}) {
 export const MAX_ICE = 0.2;
 export function iceRate(L, lay, { boss = null, runs = 24 } = {}) {
   let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); playIce(s); w += +s.stars().goal; }
+  return w / runs;
+}
+// yavaş oyuncunun (bot.ts SLOW) yardım düzeniyle kazanma oranı. İlk patronda (L10) duvar olmasın diye en az MIN_SLOW aranır
+export const MIN_SLOW = 0.6;
+export function slowRate(L, lay, { boss = null, runs = 48 } = {}) {
+  let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); playHuman(s, s.R, undefined, 0.1, SLOW); w += +s.stars().goal; }
   return w / runs;
 }
 // eski tarayıcı ölçümüyle aynı satır: hedefsiz koşu, ✦ sürenin %80'inde ve sonunda (ortanca)

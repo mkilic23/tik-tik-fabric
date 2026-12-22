@@ -54,7 +54,7 @@ export class Build extends Phaser.Scene {
       state.boostPick = null;
       saveRun();
     }
-    this.contH = null; this.contT = 0; this.ventPk = null;
+    this.contH = null; this.contT = 0; this.ventPk = null; this.ventBusy = false;
     this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
@@ -514,7 +514,8 @@ export class Build extends Phaser.Scene {
       return;
     }
     state.res.money -= cost;
-    this.ventAll(!this.freeVent());
+    const paid = !this.freeVent();
+    this.ventAll(paid); if (this.ventCost() > cost && paid) this.ventPulse();
     if (this.freeVent()) state.helpVent = -1;
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     sfx.vent(); buzz(30);
@@ -919,7 +920,8 @@ export class Build extends Phaser.Scene {
   }
   // yardım alınan levelde 1 bedava ❄
   freeVent() { return state.helpVent === state.round; }
-  ventCost() { if (this.freeVent()) return 0; return Math.max(1, this.ventPrice() - 2 * (META.lv.offer || 0)); }
+  // Ucuz Vana yalnız ilk ❄'ı ucuzlatır (sonrakilerde sadece ❄ ile geçme kapısını açıyordu)
+  ventCost() { if (this.freeVent()) return 0; return Math.max(1, this.ventPrice() - (state.ventN ? 0 : 2 * (META.lv.offer || 0))); }
   // tepsideki küçük hap: kurulumda hedef, koşuda yıldız görevi (ikon + sayı)
   // ---------- görev çipi (3. yıldız): [yıldız rozeti] [ikon] [değer] (+ basınçta mini çubuk) ----------
   makeTaskChip(x, y) {
@@ -1001,7 +1003,24 @@ export class Build extends Phaser.Scene {
   updateVent() {
     const run = state.phase === 'run', cost = this.ventCost();
     this.ventBtn.setVisible(run).setAlpha(state.res.money >= cost ? 1 : 0.5);
-    const pk = cost ? `${cost}💎` : 'Bedava'; if (pk !== this.ventPk) { this.ventPk = pk; this.ventBtn.setPill(pk); }
+    const up = cost > 0 && state.ventN > 0, pk = cost ? `${cost}💎` : 'Bedava', key = pk + up;
+    if (key !== this.ventPk && !this.ventBusy) { this.ventPk = key; this.ventUp = up; this.ventTxt = pk; this.ventBtn.setPill(pk, { up }); }
+  }
+  // fiyat arttı: ❄ efektinden sonra hap bir kez büyür ve parlar, rakam en büyük boydayken değişir (300 ms, döngü yok)
+  ventPulse() {
+    const id = this.ventSeq = (this.ventSeq || 0) + 1, b = this.ventBtn, live = () => id === this.ventSeq && b.scene && state.phase === 'run';
+    const end = () => { if (id === this.ventSeq) { this.ventBusy = false; this.ventPk = null; if (b.scene) this.updateVent(); } };
+    this.ventBusy = true;
+    this.time.delayedCall(300, () => {
+      if (!live()) return end();
+      b.setPill(this.ventTxt, { up: this.ventUp, flash: true });
+      this.tweens.add({ targets: b.pill, scale: 1.3, duration: 120, ease: 'Back.out', onComplete: () => {
+        if (!live()) return end();
+        this.ventTxt = `${this.ventCost()}💎`; this.ventUp = true;
+        b.setPill(this.ventTxt, { up: true, flash: true }); b.pill.setScale(1.3);
+        this.tweens.add({ targets: b.pill, scale: 1, duration: 180, onComplete: end });
+      } });
+    });
   }
 
   // ---------- dokunma ----------

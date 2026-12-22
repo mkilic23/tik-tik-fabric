@@ -2,7 +2,7 @@ export const UPG = {
   money:  { name: 'Kumbara',       desc: 'Her levele +1 💎 ile başlarsın',        cost: [8, 14, 20] },
   place:  { name: 'Fazla Tezgâh',  desc: 'Her levelde kite +1 Fan',       cost: [12, 24] },
   shield: { name: 'Sigorta',       desc: 'Patlama geri sayımı +2 saniye',    cost: [15] },
-  offer:  { name: 'Ucuz Vana',     desc: '❄ Soğut 2 💎 daha ucuz',               cost: [20] },
+  offer:  { name: 'Ucuz Vana',     desc: 'İlk ❄ 3 💎',               cost: [20] },
 };
 export const ENG = {
   cirak:   { name: 'Çırak',        cost: 0,  color: 0xcf7a3e, desc: 'Özel yeteneği yok. Herkes bir yerden başlar.' },

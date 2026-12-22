@@ -7,7 +7,7 @@ export const RULES = {
   startPlaces: 3,                      // 1. levelde yerleştirme hakkı
   placesPerRound: 2,                   // her yeni levelde eklenen hak
   startMoney: 10,
-  heatRate: { crank: 0.045, press: 0.04, mint: 0.035, fan: 0.03, auto: 0, fuse: 0.035, wall: 0 }, // saniyede ısınma (0-1)
+  heatRate: { crank: 0.045, press: 0.04, mint: 0.035, fan: 0.01, auto: 0, fuse: 0.035, wall: 0 }, // saniyede ısınma (0-1). Fan yavaş ısınır: bakımı, soğuttuğundan pahalı olmasın
   idleHeat: 0.4,                       // çalışamayan makine bu oranda ısınır
   rivalPush: 0.02,                     // Mükemmel tamir Rıza'yı hedefin bu kadarı geri iter
   steamHeat: 1.8,                      // buhar sızıntısının yanındaki makineler bu kat hızlı ısınır

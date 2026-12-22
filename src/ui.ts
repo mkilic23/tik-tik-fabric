@@ -236,13 +236,13 @@ export function statPill(scene, x, y, w, ic, value, o: any = {}) {
 // ===== Hap: koyu zemin, tam yuvarlak, 32D; ikon 24D + sayı 18D =====
 export function pill(scene, x, y, ic, value, o: any = {}) {
   const k: any = scene.add.container(x, y), h = o.h || 32 * D, g = scene.add.graphics();
-  const t: any = hasEmoji(value) ? iconText(scene, 0, 0, value, o.size || FS.l).setOrigin(0) : txt(scene, 0, 0, String(value), o.size || FS.l).setOrigin(0, 0.5);
+  const t: any = hasEmoji(value) ? iconText(scene, 0, 0, value, o.size || FS.l, o.color, o.color ? { strokeThickness: 0 } : {}).setOrigin(0) : txt(scene, 0, 0, String(value), o.size || FS.l, o.color).setOrigin(0, 0.5);
   // big: ikon hapın solundan 4D dışarı taşar (üst bar)
-  const isz = ic ? (o.big ? h + 8 * D : h * 0.75) : 0, w = o.w || Math.max(h, (ic ? isz + 6 * D : 0) + t.width + h * 0.6);
+  const isz = ic ? (o.isz || (o.big ? h + 8 * D : h * 0.75)) : 0, gapI = o.big ? 2 * D : o.isz ? 3 * D : 6 * D, w = o.w || Math.max(h, (ic ? isz + (o.big ? 6 * D : gapI) : 0) + t.width + h * 0.6);
   g.fillStyle(o.fill ?? UI.ink, o.alpha ?? 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   k.add(g);
   let x0 = o.big ? -w / 2 - 4 * D : -w / 2 + h * 0.3;
-  if (ic) { const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(x0 + isz / 2, 0); k.add(i); k.ic = i; x0 += isz + (o.big ? 2 * D : 6 * D); }
+  if (ic) { const i = typeof ic === 'string' ? icon(scene, ic, isz) : ic; i.setPosition(x0 + isz / 2, 0); k.add(i); k.ic = i; x0 += isz + gapI; }
   if (o.w && o.big) { t.setOrigin(0.5, 0.5); t.setX((x0 + w / 2) / 2); } else if (o.w && !ic) { t.setOrigin(0.5, 0.5); t.setX(0); } else t.setX(x0);
   k.add(t); k.w = w; k.pw = w; k.t = t;   // pw: setPosition w alanını sıfırlar (Phaser Transform.w)
   return k;
@@ -386,11 +386,14 @@ export function roundBtn(scene, x, y, d, ic, onTap) {
   const i = typeof ic === 'string' ? icon(scene, ic, d * 0.56) : ic;
   k.add([g, i]); k.ic = i;
   let p = null;
-  k.setPill = (val) => {
+  // o.up: fiyat arttı işareti (solda küçük ▲, sarı rakam); o.flash: zemin uyarı renginde
+  k.setPill = (val, o: any = {}) => {
     if (p) { p.destroy(); p = null; }
     if (val == null || val === '') return k;
-    p = pill(scene, 0, -r * 0.78, null, val, { h: 22 * D, size: FS.s, fill: UI.ink, alpha: 1 });
-    p.x = r * 0.7; k.add(p); return k;
+    const up = o.up ? scene.add.graphics().fillStyle(o.flash ? UI.ink : 0xffcf4a, 1).fillTriangle(-5 * D, 4 * D, 5 * D, 4 * D, 0, -5 * D) : null;
+    p = pill(scene, 0, -r * 0.78, up, val, { h: 22 * D, size: FS.s, fill: o.flash ? PAL.warn : UI.ink, alpha: 1, ...(o.up ? { isz: 10 * D, color: o.flash ? '#0b0f1c' : '#ffcf4a'} : {}) });
+    p.x = Math.min(r * 0.7, scene.scale.width - 4 * D - k.x - p.pw * (o.flash ? 1.3 : 1) / 2);   // ekran kenarından taşmasın
+    k.add(p); k.pill = p; return k;
   };
   k.setSize(d, d).setInteractive();
   k.on('pointerdown', () => k.setScale(0.94));
