@@ -1,6 +1,7 @@
 // ---------- 🏭 oyun ekranı arka planı: açık tonlu, sakin fabrika salonu (tasarim/sade-tasarim/02 §2a) ----------
 // Level başında bir kez çizilip RenderTexture'a basılır, hareket yok. Izgara önde en kontrastlı öğe kalır.
 import Phaser from 'phaser';
+import { assetImage } from '../assets';
 import { D } from '../theme';
 
 const WALL = [[0xc9a88a, 0xa8826a], [0xa8b8cc, 0x8698b0], [0xc0a8d8, 0x9c84bc]];
@@ -12,6 +13,31 @@ export function drawHall(scene, W, H, area, o: { hard?: boolean, daily?: boolean
   const [top, bot] = o.daily ? [0x9cc8c8, 0x78a8a8] : WALL[area] || WALL[0];
   const k = scene.add.container(0, 0), g = scene.add.graphics(); k.add(g);
   const floorY = H * 0.7;
+  const im = assetImage(scene, `bg_hall_${area}`, 1);
+  if (im) {   // Gemini salon görseli: ekranı kaplar; günlük vardiyada hafif camgöbeği
+    im.setPosition(W / 2, H / 2).setScale(Math.max(W / im.width, H / im.height)); if (o.daily) im.setTint(0xb8e4e4); k.add(im);
+  } else hallWall(g, W, H, area, o, top, bot, floorY);
+  // 6) ızgaranın arkasında yumuşak ışık + 12D aşağı kayık gölge (3 katman)
+  k.bringToTop(g);
+  const G = o.grid, gcx = G.x + G.w / 2, gcy = G.y + G.h / 2, R = Math.max(G.w, G.h) * 0.85;
+  for (let i = 8; i >= 1; i--) g.fillStyle(0xffffff, 0.015).fillCircle(gcx, gcy, R * i / 8);
+  for (let i = 3; i >= 1; i--) g.fillStyle(0x000000, 0.12).fillRoundedRect(G.x - i * 4 * D, G.y + 12 * D - i * 3 * D, G.w + i * 8 * D, G.h + i * 6 * D, 22 * D);
+  // zor level: bordo örtü
+  if (o.hard) g.fillStyle(0x7a1a2a, 0.25).fillRect(0, 0, W, H);
+  // 5) vinyet: kenarlardan içe koyulaşma
+  const vc = o.hard ? 0x5a0010 : 0x000000, vw = W * 0.22, vh = H * 0.16;
+  g.fillGradientStyle(vc, vc, vc, vc, 0.25, 0, 0.25, 0).fillRect(0, 0, vw, H);
+  g.fillGradientStyle(vc, vc, vc, vc, 0, 0.25, 0, 0.25).fillRect(W - vw, 0, vw, H);
+  g.fillGradientStyle(vc, vc, vc, vc, 0.25, 0.25, 0, 0).fillRect(0, 0, W, vh);
+  g.fillGradientStyle(vc, vc, vc, vc, 0, 0, 0.25, 0.25).fillRect(0, H - vh, W, vh);
+  const rt = scene.add.renderTexture(0, 0, Math.ceil(W), Math.ceil(H)).setOrigin(0, 0);
+  rt.draw(k, 0, 0);
+  k.destroy();
+  return { rt, top };
+}
+
+// görseli olmayan bölgenin kodla çizilen salonu
+function hallWall(g, W, H, area, o, top, bot, floorY) {
   // 1) duvar degradesi + bölge dokusu (çok düşük kontrast)
   g.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, W, floorY);
   const tex = darker(bot, 0.35);
@@ -50,20 +76,4 @@ export function drawHall(scene, W, H, area, o: { hard?: boolean, daily?: boolean
   g.lineStyle(1.5 * D, 0x000000, 0.1);
   for (let i = -2; i <= 2; i++) g.lineBetween(W / 2 + i * W * 0.12, floorY, W / 2 + i * W * 0.55, H);
   for (let i = 1; i < 4; i++) { const y = floorY + (H - floorY) * (i * i) / 16; g.lineBetween(0, y, W, y); }
-  // 6) ızgaranın arkasında yumuşak ışık + 12D aşağı kayık gölge (3 katman)
-  const G = o.grid, gcx = G.x + G.w / 2, gcy = G.y + G.h / 2, R = Math.max(G.w, G.h) * 0.85;
-  for (let i = 8; i >= 1; i--) g.fillStyle(0xffffff, 0.015).fillCircle(gcx, gcy, R * i / 8);
-  for (let i = 3; i >= 1; i--) g.fillStyle(0x000000, 0.12).fillRoundedRect(G.x - i * 4 * D, G.y + 12 * D - i * 3 * D, G.w + i * 8 * D, G.h + i * 6 * D, 22 * D);
-  // zor level: bordo örtü
-  if (o.hard) g.fillStyle(0x7a1a2a, 0.25).fillRect(0, 0, W, H);
-  // 5) vinyet: kenarlardan içe koyulaşma
-  const vc = o.hard ? 0x5a0010 : 0x000000, vw = W * 0.22, vh = H * 0.16;
-  g.fillGradientStyle(vc, vc, vc, vc, 0.25, 0, 0.25, 0).fillRect(0, 0, vw, H);
-  g.fillGradientStyle(vc, vc, vc, vc, 0, 0.25, 0, 0.25).fillRect(W - vw, 0, vw, H);
-  g.fillGradientStyle(vc, vc, vc, vc, 0.25, 0.25, 0, 0).fillRect(0, 0, W, vh);
-  g.fillGradientStyle(vc, vc, vc, vc, 0, 0, 0.25, 0.25).fillRect(0, H - vh, W, vh);
-  const rt = scene.add.renderTexture(0, 0, Math.ceil(W), Math.ceil(H)).setOrigin(0, 0);
-  rt.draw(k, 0, 0);
-  k.destroy();
-  return { rt, top };
 }

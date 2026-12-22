@@ -5,13 +5,14 @@ import { RIB, panoFrame, panoX } from '../alert';
 import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
+import { assetImage } from '../assets';
 import { VERSION } from '../version';
 import { levelLose, levelStart, levelWin } from '../analytics';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, drawGear, makeButton, noTimeBadge, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, drawGear, guideHandIcon, makeButton, noTimeBadge, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelRef, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, FS, ROWS, UI } from '../theme';
 import { CONT_SECS, giveReward, mapChest } from '../data/rewards';
@@ -178,7 +179,7 @@ export class FlowPart {
     this.tweens.add({ targets: f, alpha: { from: 1, to: 0.25 }, duration: 450, yoyo: true, repeat: -1 });
     this.guideFlash = f;
     const hs = Math.round(Math.min(this.W * 0.12, 48 * D));
-    const h = this.add.text(0, 0, '👆', { fontFamily: FONT, fontSize: hs + 'px' }).setOrigin(SET.left ? 0.65 : 0.35, 0.05).setFlipX(!!SET.left).setDepth(120);   // Solak: sol el
+    const h = guideHandIcon(this, 0, 0, hs, !!SET.left).setDepth(120);   // Solak: sol el
     this.guideHand = h;
     if (g.drag && g.drag[0] && g.drag[1]) {
       const [a, b] = g.drag;
@@ -405,6 +406,13 @@ export class FlowPart {
     this.add.graphics().setDepth(4).fillStyle(bgc, 1).fillRect(fa.x - 3 * D, fa.y - 3 * D, fa.w + 6 * D, roofY - fa.y + 3 * D)
       .lineStyle(2.5 * D, 0x8a90a6, 1).beginPath().moveTo(fa.x, roofY).lineTo(fa.x + fa.w * 0.25, roofY - 4 * D).lineTo(fa.x + fa.w * 0.5, roofY + 2 * D).lineTo(fa.x + fa.w * 0.75, roofY - 5 * D).lineTo(fa.x + fa.w, roofY).strokePath();
     this.tweens.add({ targets: roof, y: -fa.h * 2, x: roof.x - fa.w * 0.6, angle: -40, duration: 400, ease: 'Back.easeIn', onComplete: () => roof.destroy() });
+    // tek seferlik patlama bulutu (konfeti kozmetiğinde konfeti saçılması)
+    const bim = assetImage(this, META.cos && META.cos.boom === 'confetti' ? 'fx_confetti' : 'fx_boom', fa.w * 1.7);
+    if (bim) {
+      const bs = bim.scale; bim.setPosition(fa.x + fa.w / 2, roofY).setDepth(95).setScale(bs * 0.3);
+      this.tweens.add({ targets: bim, scale: bs, duration: 180, ease: 'Back.out' });
+      this.tweens.add({ targets: bim, alpha: 0, scale: bs * 1.15, delay: 420, duration: 300, onComplete: () => bim.destroy() });
+    }
     if (META.cos && META.cos.boom === 'confetti') {   // 🎉 Konfeti: vidalar yerine 18 renkli parça, dönerek düşer
       const cols = [0xff7ab8, 0x4fd6e0, 0xffd84a, 0x5fd38a];
       for (let k = 0; k < 18; k++) {

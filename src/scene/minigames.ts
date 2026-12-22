@@ -2,6 +2,7 @@ import { hasEmoji, icon as uiIcon, iconText } from '../ui';
 import Phaser from 'phaser';
 import { SET, beep, buzz, sfx } from '../audio';
 import { ALERT_SYM, MACHINES } from '../data/machines';
+import { assetImage } from '../assets';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
 import { GW, META, PW, saveMeta, state } from '../state';
 import { C, D, FONT, PAL, ROWS, FS } from '../theme';
@@ -193,12 +194,16 @@ export class MinigamePart {
     mg.wa = Math.PI / 2 - mg.zoneRel + Math.PI;               // hedef üstten başlar
     mg.base = Math.PI * 2 / 1.4; mg.phase = Phaser.Math.FloatBetween(0, 6);
     mg.thrown = false; mg.kt = 0; mg.hit = false;
+    mg.wheel = assetImage(this, 'mg_wheel', mg.R * 2.04); if (mg.wheel) mg.panel.addAt(mg.wheel.setPosition(mg.wx, mg.wy), mg.panel.getIndex(mg.gfx));
+    mg.bolt = assetImage(this, 'mg_bolt', mg.R * 0.95); if (mg.bolt) mg.panel.add(mg.bolt.setOrigin(0.5, 0.98).setPosition(mg.wx, mg.wy + mg.R * 1.75).setRotation(Math.PI));   // cıvatanın ucu (altta) = (0,0)
     mg.kStart = mg.wy + mg.R * 1.75;                           // bıçak ucu başlangıçta
     mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Yeşil alta gelince fırlat', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
     mg.panel.add(mg.hint);
   }
   drawKnife(g, tx, ty, a, R) {
     // a: uçtan sapa doğru yön
+    const bolt = this.mg && this.mg.bolt;
+    if (bolt) { bolt.setPosition(tx, ty).setRotation(a + Math.PI / 2); return; }
     const c = Math.cos(a), s = Math.sin(a), px = -s, py = c;
     const Lb = R * 0.62, Lh = R * 0.42, w = R * 0.13;
     const bx = tx + c * Lb, by = ty + s * Lb;
@@ -212,12 +217,15 @@ export class MinigamePart {
     if (!mg.hit) mg.wa += mg.dir * mg.base * (1 + 0.45 * Math.sin(mg.t * 3.2 + mg.phase)) * dt;
     const g = mg.gfx, R = mg.R, x = mg.wx, y = mg.wy;
     g.clear();
-    // çark
+    // çark: görsel varsa dönen ahşap hedef, yoksa kod çizimi
+    if (mg.wheel) mg.wheel.setPosition(x, y).setRotation(mg.wa);
+    else {
     g.fillStyle(C.brassDark, 1).fillCircle(x, y + 4 * D, R);
     g.fillStyle(C.brass, 1).fillCircle(x, y, R);
     g.fillStyle(0x10162a, 1).fillCircle(x, y, R * 0.8);
     for (let k = 0; k < 6; k++) { const a = mg.wa + k * Math.PI / 3; g.lineStyle(R * 0.08, C.copperDark, 1).lineBetween(x, y, x + Math.cos(a) * R * 0.78, y + Math.sin(a) * R * 0.78); }
     g.fillStyle(C.copper, 1).fillCircle(x, y, R * 0.18);
+    }
     // hedef (geniş koyu yeşil: iyi, dar açık yeşil: mükemmel)
     const z = mg.wa + mg.zoneRel;
     const arc = (half, col) => { g.lineStyle(R * 0.2, col, 1); g.beginPath(); g.arc(x, y, R * 0.9, z - half, z + half, false); g.strokePath(); };
@@ -280,6 +288,7 @@ export class MinigamePart {
     mg.mw = Math.min(100 * D, mg.pw * 0.28);
     mg.A = mg.pw * 0.28; mg.om = Math.PI * 2 / 1.4; mg.ph0 = Phaser.Math.FloatBetween(0, 6);
     mg.T = 1.2; mg.gv = 2 * (mg.floor - mg.dy0) / (mg.T * mg.T);
+    mg.mold = assetImage(this, 'mg_mold', mg.mw); if (mg.mold) { mg.mold.setDisplaySize(mg.mw, mg.mw * 0.56); mg.panel.addAt(mg.mold.setPosition(mg.cx, mg.floor + mg.mw * 0.23), mg.panel.getIndex(mg.gfx)); }
     mg.locked = false; mg.landed = false; mg.mx = mg.cx;
     mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Kalıp elmasın altına gelince dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
     mg.panel.add(mg.hint);
@@ -297,14 +306,17 @@ export class MinigamePart {
     const g = mg.gfx, r = 14 * D, my = mg.floor + r * 0.4;
     g.clear();
     // ray
-    g.fillStyle(0x0b0f1c, 1).fillRoundedRect(mg.cx - mg.A - mg.mw / 2, my + r * 0.9, mg.A * 2 + mg.mw, 8 * D, 4 * D);
+    g.fillStyle(0x0b0f1c, 1).fillRoundedRect(mg.cx - mg.A - mg.mw / 2, mg.mold ? my + mg.mw * 0.45 : my + r * 0.9, mg.A * 2 + mg.mw, 8 * D, 4 * D);
     // düşüş çizgisi
     g.fillStyle(0xffffff, 0.08).fillRect(mg.fx - 1 * D, mg.dy0, 2 * D, mg.floor - mg.dy0);
-    // kalıp
+    // kalıp: görsel varsa pirinç kalıp, üstünde yeşil bölgeler
     const x0 = mg.mx - mg.mw / 2;
+    if (mg.mold) mg.mold.setPosition(mg.mx, my + mg.mw * 0.17).setTint(mg.locked ? 0xffffff : 0xe6dccb);
+    else {
     g.fillStyle(C.copperDark, 1).fillRoundedRect(x0, my - r * 0.9 + 3 * D, mg.mw, r * 1.8, 8 * D);
     g.fillStyle(mg.locked ? C.copperHi : C.copper, 1).fillRoundedRect(x0, my - r * 0.9, mg.mw, r * 1.8, 8 * D);
     g.fillStyle(0x10162a, 1).fillRoundedRect(mg.mx - mg.mw * 0.3, my - r * 0.6, mg.mw * 0.6, r * 1.1, 5 * D);
+    }
     g.fillStyle(PAL.goodDark, 1).fillRect(mg.mx - mg.mw * 0.28 * GW(), my - r * 0.75, mg.mw * 0.56 * GW(), 4 * D);
     g.fillStyle(PAL.goodLight, 1).fillRect(mg.mx - mg.mw * 0.09 * PW(), my - r * 0.75, mg.mw * 0.18 * PW(), 4 * D);
     // elmas

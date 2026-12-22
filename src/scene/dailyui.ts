@@ -1,3 +1,4 @@
+import { assetImage, hasAsset } from '../assets';
 import { D, FONT, FS } from '../theme';
 import { icon as uiIcon, iconText } from '../ui';
 import { CALENDAR, rewardIcon, rewardText } from '../data/rewards';
@@ -8,12 +9,14 @@ export const CYAN = { deep: 0x1f5a5a, edge: 0x4fd6e0, dark: 0x0f3434, bgTop: 0x1
 // takvim yaprağı: krem yaprak, üstte kırmızı şerit, ortada günün sayısı
 export function drawCalendar(scene, x, y, s, day, grey = false) {
   const k = scene.add.container(x, y), g = scene.add.graphics();
-  const w = s * 0.86, h = s, r = s * 0.14;
+  const w = s * 0.86, h = s, r = s * 0.14, im = assetImage(scene, 'ic_calendar', s * 1.12);
+  if (im) { if (grey) im.setTint(0x9a9aa8); k.add(im); }   // boş yapraklı takvim görseli, gün sayısı üstüne
+  else {
   g.fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h / 2 + 3 * D, w, h, r);
   g.fillStyle(grey ? 0xb8b8c4 : 0xfff4e0, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
   g.fillStyle(grey ? 0x7a7a88 : 0xe0564a, 1).fillRoundedRect(-w / 2, -h / 2, w, h * 0.3, { tl: r, tr: r, bl: 0, br: 0 });
   g.fillStyle(grey ? 0x55555f : 0x3a2205, 1).fillCircle(-w * 0.25, -h / 2 + 1 * D, s * 0.05).fillCircle(w * 0.25, -h / 2 + 1 * D, s * 0.05);
-  k.add(g);
+  k.add(g); }
   if (day != null) k.add(scene.add.text(0, h * 0.14, String(day), { fontFamily: FONT, fontSize: Math.round(s * 0.46) + 'px', fontStyle: '700', color: grey ? '#55555f' : '#3a2205' }).setOrigin(0.5));
   return k;
 }
@@ -21,13 +24,15 @@ export function drawCalendar(scene, x, y, s, day, grey = false) {
 // hurda sandığı (kapak ayrı: açılma animasyonu için)
 export function drawChest(scene, x, y, s, grey = false) {
   const k = scene.add.container(x, y);
+  const im = assetImage(scene, 'chest_closed', s * 1.15);
+  if (im) { if (grey) im.setTint(0x7a7488); k.add(im); return k; }
   const body = scene.add.graphics(), lid = scene.add.graphics();
   const w = s, h = s * 0.62;
   body.fillStyle(grey ? 0x55505f : 0x7a4a1a, 1).fillRoundedRect(-w / 2, -h * 0.15, w, h * 0.65, s * 0.1);
   body.fillStyle(grey ? 0x8a8494 : 0xe0b450, 1).fillRect(-w * 0.08, -h * 0.15, w * 0.16, h * 0.65);
   lid.fillStyle(grey ? 0x6a6474 : 0x9a5a22, 1).fillRoundedRect(-w / 2, -h * 0.5, w, h * 0.38, { tl: s * 0.2, tr: s * 0.2, bl: 0, br: 0 });
   lid.fillStyle(grey ? 0x8a8494 : 0xe0b450, 1).fillRect(-w * 0.08, -h * 0.5, w * 0.16, h * 0.38);
-  k.add([body, lid]); (k as any).lid = lid;
+  k.add([body, lid]);
   return k;
 }
 
@@ -51,10 +56,16 @@ export function drawStreak(scene, cx, y, filled, ds = 8 * D, gap = 6 * D) {
 
 // ---------- büyük sandık: bakır kenarlı ahşap, kubbe kapak, pirinç kilit, kapakta dişli amblemi ----------
 // s = genişlik. k.lid (kapak) ve k.glow (ışık yelpazesi, gizli) açılış animasyonu için
-export function drawBigChest(scene, x, y, s) {
+export function drawBigChest(scene, x, y, s, img = 'chest_big') {
   const k = scene.add.container(x, y), w = s, h = s * 0.58, lh = s * 0.34;
   const glow = scene.add.graphics().setVisible(false);
   for (let i = -3; i <= 3; i++) { const a = -Math.PI / 2 + i * 0.28; glow.fillStyle(0xffe066, 0.35).fillTriangle(0, -h * 0.1, Math.cos(a - 0.09) * s, -h * 0.1 + Math.sin(a - 0.09) * s, Math.cos(a + 0.09) * s, -h * 0.1 + Math.sin(a + 0.09) * s); }
+  const im = assetImage(scene, img, s * 1.1);
+  if (im) {   // görsel sandık: k.open() açık hâline geçer
+    im.setY(h * 0.12); k.add([glow, im]);
+    Object.assign(k, { glow, h, open: () => { if (hasAsset(scene, img + '_open')) { const sc = im.scale; im.setTexture('asset_' + img + '_open').setScale(sc * 1.12); scene.tweens.add({ targets: im, scale: sc, duration: 180, ease: 'Back.out' }); } } });
+    return k;
+  }
   const body = scene.add.graphics();
   body.fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h * 0.1 + 4 * D, w, h, s * 0.08);
   body.fillStyle(0x7a4520, 1).fillRoundedRect(-w / 2, -h * 0.1, w, h, s * 0.08);

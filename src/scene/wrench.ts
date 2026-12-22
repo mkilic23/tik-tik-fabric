@@ -5,6 +5,7 @@ import { META, saveMeta, state } from '../state';
 import { D, FONT, UI } from '../theme';
 import { icon as uiIcon } from '../ui';
 import { badge } from '../draw';
+import { assetImage } from '../assets';
 
 // 🔧 çizilmiş İngiliz anahtarı (45° eğik): gövde 0xc9ced8, gölge 0x7e8798, ağızda küçük parlama. s = boy
 export function drawWrench(scene, s, rim = false) {
@@ -16,6 +17,7 @@ export function drawWrench(scene, s, rim = false) {
     b.fillStyle(0x2a3456, 1).fillCircle(0, 0, s * 0.54);
     k.add(b);
   }
+  const im = assetImage(scene, 'ic_wrench', s * (rim ? 0.86 : 1)); if (im) { k.add(im); return k; }
   const g = scene.add.graphics(), L = s * 0.78, w = s * 0.16, hr = s * 0.2;
   const part = (col, dy) => {
     g.fillStyle(col, 1).fillRoundedRect(-w / 2, -L / 2 + hr * 0.6 + dy, w, L - hr * 1.2, w / 2);

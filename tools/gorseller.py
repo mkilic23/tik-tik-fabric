@@ -17,16 +17,30 @@ MAP = {
   'ikon_vana': 'ic_valve', 'ikon_tac': 'ic_crown', 'ikon_kilit': 'ic_lock', 'ikon_tamir': 'ic_repair',
   'urun_konfeti': 'shop_confetti', 'urun_krom': 'shop_chrome', 'urun_festival': 'shop_festival', 'urun_tezgah': 'shop_bench', 'urun_sigorta': 'shop_shield', 'urun_vana': 'shop_valve',
   'kare_soguk': 'tile_cool', 'kare_sicak': 'tile_hot', 'kare_ana': 'tile_main', 'kare_bos': 'tile_empty',
+  'ikon_takvim': 'ic_calendar', 'ikon_kalem': 'ic_pencil', 'ikon_termometre': 'ic_thermo', 'ikon_kazan_gosterge': 'ic_gauge', 'ikon_enerjiyok': 'ic_unplug',
+  'el_rehber': 'ic_hand', 'patlama': 'fx_boom', 'konfeti_efekt': 'fx_confetti', 'urun_branda': 'shop_tarp', 'etiket_fiyat': 'shop_tag',
+  'mg_cark': 'mg_wheel', 'mg_bicak': 'mg_bolt', 'mg_kalip': 'mg_mold', 'mg_dugmeler': 'mg_buttons',
+  'ayar_ses': 'set_sound', 'ayar_muzik': 'set_music', 'ayar_titresim': 'set_vib', 'ayar_bildirim': 'set_bell', 'ayar_kolay': 'set_easy', 'ayar_renkkoru': 'set_cb', 'ayar_solak': 'set_left',
   'hud_kazan': 'hud_boiler', 'hud_level': 'hud_level', 'hud_sayac': 'hud_timer',
 }
 # önek eşlemeleri: portre_nuri → por_nuri, makine_krank_krom → m_crank_chrome, arka_salon → bg_salon ...
 PREFIX = [('portre_', 'por_'), ('govde_', 'body_'), ('cerceve_', 'frame_'), ('arka_', 'bg_'), ('harita_dugum', 'node'), ('sandik_', 'chest_')]
 MTYPE = {'krank': 'crank', 'pres': 'press', 'basici': 'mint', 'fan': 'fan', 'otomaton': 'auto', 'sigorta': 'fuse'}
 SKIN = {'krom': 'chrome', 'festival': 'festival'}
+SMALL = {v for v in MAP.values() if v[:3] in ('ic_', 'set')} - {'ic_star', 'ic_heart', 'ic_scrap', 'ic_gem', 'ic_settings', 'ic_broken', 'ic_hand'}   # küçük çizilen ikonlar 192 px
 BIG = ('shop_shelf', 'shop_sign')   # 1024 px genişlik; arka_* de büyük kalır
 # parça görselleri (05 §B): gövde + hareketli parça aynı tuvalde → ikisi aynı kutuyla kırpılır ki üst üste tam otursun
 PARTS = {'fan_pervane': 'fan', 'pres_basi': 'press', 'krank_cark': 'crank', 'krank_kol': 'crank', 'otomaton_kol': 'auto', 'basici_huni_elmas': 'mint'}
+# Türkçe dosya adı → oyundaki kimlik
+IDS = {'por_otomaton': 'por_auto', 'por_disli': 'por_gear', 'por_kazan': 'por_boiler', 'por_kedi': 'por_cat',
+  'body_otomaton': 'body_auto', 'body_disli': 'body_gear', 'body_kazan': 'body_boiler', 'body_kedi': 'body_cat',
+  'frame_bakir': 'frame_copper', 'frame_krom': 'frame_chrome', 'frame_altin': 'frame_gold', 'frame_zor': 'frame_hard',
+  'chest_kapali': 'chest_closed', 'chest_acik': 'chest_open', 'chest_buyuk': 'chest_big',
+  'bg_atolye_ev': 'bg_home', 'bg_salon_atolye': 'bg_hall_0', 'bg_salon_sehir': 'bg_hall_1', 'bg_salon_festival': 'bg_hall_2', 'bg_dukkan': 'bg_shop',
+  'node_kilitli': 'node_locked'}
 def key_of(name):
+  k = key_of0(name); return IDS.get(k, k)
+def key_of0(name):
   if name in MAP: return MAP[name]
   if name.startswith('makine_') and name.endswith('_govde') and name[7:-6] in MTYPE: return f'm_{MTYPE[name[7:-6]]}_body'
   if name.startswith('makine_') and name[7:] in PARTS: return f'm_{PARTS[name[7:]]}_part'
@@ -41,7 +55,7 @@ tot = 0
 from PIL import ImageOps, ImageEnhance, ImageChops
 def save(im, key):
   global tot
-  mx = 1024 if key in BIG or key.startswith('bg_') else 256
+  mx = 1024 if key in BIG else 1280 if key.startswith('bg_') else 512 if key.startswith('body_') else 320 if key.startswith('por_') else 192 if key in SMALL else 256
   im = im.copy(); im.thumbnail((mx, mx), Image.LANCZOS)
   o = os.path.join(OUT, key + '.webp')
   im.save(o, 'WEBP', quality=85, method=6)
@@ -81,6 +95,11 @@ for src in names:
     c = Image.new('RGBA', (sq, sq)); c.paste(im, ((sq - W0) // 2, (sq - H0) // 2)); im = c
   else: im = im.crop(im.getchannel('A').getbbox())   # şeffaf kenarı kırp (çizimde boyut = görselin kendisi)
   save(im, key); done.add(key)
+  if key == 'hud_level':   # zor (kırmızı) ve günlük (camgöbeği) kalkan: mavi yüz renk çevirmeyle, pirinç kenar aynı
+    for nm, hue, sat in (('hard', 0, 1.25), ('daily', 128, 1.0)):
+      h, s, v = im.convert('RGB').convert('HSV').split(); m = h.point(lambda x: 255 if 135 <= x <= 185 else 0)
+      r = Image.merge('HSV', (h.point(lambda x: hue), s.point(lambda x: min(255, int(x * sat))), v)).convert('RGB')
+      o = Image.composite(r, im.convert('RGB'), m); o.putalpha(im.getchannel('A')); save(o, key + '_' + nm)
   if key.endswith('_body') or key.endswith('_part'):   # Krom/Festival parça varyantları: m_<tip>_body_chrome ...
     for sk, fn in (('chrome', chrome), ('festival', festival)): save(fn(im), key + '_' + sk)
 # gerçek Krom/Festival görseli gelene kadar makine PNG'lerinden otomatik varyant

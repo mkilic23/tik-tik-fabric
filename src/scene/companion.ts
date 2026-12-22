@@ -4,7 +4,8 @@ import { COMP, comp, compId, fillLine } from '../data/companion';
 import { META, saveMeta } from '../state';
 import { D, FONT, FS, UI } from '../theme';
 import { creamBox, pano, txt } from '../ui';
-import { avatarBadge, drawHead, sootOverlay } from './profile';
+import { avatarBadge, drawHead, porSoot, sootOverlay } from './profile';
+import { assetImage } from '../assets';
 import { DialogPart } from './dialog';
 
 // maskeli portre her karede dünya konumuna eşitlenir (kart büyüme tween'i, kayma); nesne yok olunca dinleyici kalkar
@@ -131,14 +132,23 @@ function drawBody(g, id, s, ox, oy, soot) {
 export function drawCompanion(scene, id, S, soot = false) {
   const key = `comp_${id}_${Math.round(S)}_${soot ? 1 : 0}`;
   const w = Math.ceil(S * 2.4), h = Math.ceil(S * 2.6), ox = w / 2, oy = h - 2;
-  if (!scene.textures.exists(key)) {
+  const src: any = scene.textures.exists(key) ? null : assetImage(scene, (soot ? 'por_' : 'body_') + id, S);
+  if (src) {   // Gemini görseli. Atölye'de belden kesik gövde: kesik kenarın 8D'si tezgâhın arkasında (dokuya girmez); isli halde alt kenarı yuvarlak portre
+    const cut = soot ? 0 : 8 * D, k = Math.min(1.95 * S / src.height, 1.85 * S / src.width);
+    src.setScale(k).setPosition(ox, oy + cut - src.displayHeight / 2);
+    const rt = scene.make.renderTexture({ width: w, height: h }, false);
+    rt.draw(src);
+    if (soot) { const g = scene.make.graphics({ add: false } as any); porSoot(g, id, S * 0.95, ox, src.y - src.displayHeight * 0.1, true); rt.draw(g); g.destroy(); }
+    if (!soot) rt.erase(scene.make.graphics({ add: false } as any).fillStyle(0xffffff, 1).fillRect(0, oy, w, h - oy + 1));
+    rt.saveTexture(key); src.destroy();
+  } else if (!scene.textures.exists(key)) {
     const g = scene.make.graphics({ add: false } as any);
     drawBody(g, id, S, 0, 0, soot);   // ayak noktası (0,0); kafa çizimleri x=0'a göre
     const rt = scene.make.renderTexture({ width: w, height: h }, false);
     rt.draw(g, ox, oy); rt.saveTexture(key); g.destroy();
   }
   const im: any = scene.add.image(0, 0, key).setOrigin(0.5, oy / h);
-  im.topH = S * 1.8;   // ayaktan kafa üstüne (balon buraya)
+  im.topH = S * 1.85;   // ayaktan kafa üstüne (balon buraya)
   return im;
 }
 // dokununca kazanma ünlemi 1.5 sn kısa balonda; tek seferlik küçük pop (0.95 → 1)
