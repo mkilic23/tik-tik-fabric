@@ -1,7 +1,7 @@
 import { assetImage, hasAsset } from './assets';
 import { saveSet } from './audio';
 import Phaser from 'phaser';
-import { BODY, MACHINES } from './data/machines';
+import { ANIM, BODY, MACHINES } from './data/machines';
 import { C, D, FONT, PAL } from './theme';
 import { button as uiButton, kindOf } from './ui';
 
@@ -35,10 +35,12 @@ export function gauge(g, x, y, r, m) {
 export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
   { const sk = skin && skin !== 'copper' && SKINS[skin] ? skin : '';
     // parça görselleri (gövde + hareketli parça, aynı tuvalde): sadece varsayılan görünümde
-    const parts = !sk && hasAsset(scene, `m_${type}_body`) && hasAsset(scene, `m_${type}_part`);
-    const im = parts ? assetImage(scene, `m_${type}_body`, s) : (sk && assetImage(scene, `m_${type}_${sk}`, s)) || assetImage(scene, 'm_' + type, s);
-    const part = parts ? assetImage(scene, `m_${type}_part`, s) : null;   // B7: m_<tip>_<skin> → m_<tip> → kod çizimi
-    if (im) { const c: any = scene.add.container(0, 0); if (withShadow) c.add(scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, s * 0.47, s * 0.8, s * 0.14)); im.setY(s * 0.5 - im.displayHeight / 2); c.add(im); c.img = im; if (part) { part.setY(im.y); c.add(part); c.part = part; } c.tick = () => {}; c.type = type; c.armDir = 1; c.armF = 1; c.setArm = (d, f = 1) => { c.armDir = d; c.armF = f; }; c.setCharge = () => {}; return c; } }
+    // parça görselleri (gövde + hareketli parça, aynı tuvalde): görünüm varsa m_<tip>_body_<skin>, yoksa varsayılan
+    const sfx = sk && hasAsset(scene, `m_${type}_body_${sk}`) && hasAsset(scene, `m_${type}_part_${sk}`) ? '_' + sk : '';
+    const parts = (!sk || sfx) && hasAsset(scene, `m_${type}_body`) && hasAsset(scene, `m_${type}_part`);
+    const im = parts ? assetImage(scene, `m_${type}_body${sfx}`, s) : (sk && assetImage(scene, `m_${type}_${sk}`, s)) || assetImage(scene, 'm_' + type, s);
+    const part = parts ? assetImage(scene, `m_${type}_part${sfx}`, s) : null;   // B7: m_<tip>_<skin> → m_<tip> → kod çizimi
+    if (im) { const c: any = scene.add.container(0, 0); if (withShadow) c.add(scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, s * 0.47, s * 0.8, s * 0.14)); im.setY(s * 0.5 - im.displayHeight / 2); c.add(im); c.img = im; if (part) { part.setY(im.y); if (ANIM[type] && ANIM[type].partBehind) c.addAt(part, c.list.indexOf(im)); else c.add(part); c.part = part; } c.tick = () => {}; c.type = type; c.armDir = 1; c.armF = 1; c.setArm = (d, f = 1) => { c.armDir = d; c.armF = f; }; c.setCharge = () => {}; return c; } }
   const m = MACHINES[type], A = BODY[type], SK = SKINS[skin], B = SK || A;
   RIV = SK ? SK.riv : null;
   const k = scene.add.container(0, 0);

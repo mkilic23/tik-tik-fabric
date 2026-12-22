@@ -38,11 +38,12 @@ export const TILES = {
 // 🎞 Makine hareketi (05-hareketli-makineler.md): sadece çalışırken, tek update() döngüsünde transform hesaplanır (tween yok)
 // kind: hareket türü; pivotX/Y: görselde dönme/ezilme noktası (0-1); amp: genlik (derece ya da oran); period: 1 döngü (sn, hız 1'de)
 // part*: parça görselleri (m_<tip>_body + m_<tip>_part) geldiğinde yalnız parçanın hareketi
+// Parçalar tools/parcalar.py ile tek görselden ayrıldı; partPX/PY = parcalar.py'nin yazdığı pivot. partBehind: parça gövdenin arkasında (fan pervanesi kafesin arkası)
 export const ANIM = {
-  fan:   { kind: 'spin',    pivotX: 0.5, pivotY: 0.5,  amp: 360, period: 0.6, hotPeriod: 0.4, part: 'spin', partPX: 0.5, partPY: 0.5, partAmp: 360 },
-  press: { kind: 'press',   pivotX: 0.5, pivotY: 1.0,  amp: 0.10, squash: 0.04, period: 0.8, part: 'slide', partPX: 0.5, partPY: 0.5, partAmp: 0.12 },
-  crank: { kind: 'ratchet', pivotX: 0.5, pivotY: 0.45, amp: 7, period: 0.5, part: 'spin', partPX: 0.5, partPY: 0.45, partAmp: 360 },
-  mint:  { kind: 'tick',    pivotX: 0.5, pivotY: 1.0,  amp: 2, squash: 0.05, period: 0.7, part: 'drop', partPX: 0.5, partPY: 0.5, partAmp: 0.2 },
-  auto:  { kind: 'sway',    pivotX: 0.5, pivotY: 1.0,  amp: 4, busyAmp: 8, period: 1.6, busyPeriod: 0.6, part: 'swing', partPX: 0.62, partPY: 0.42, partAmp: 15 },
+  fan:   { kind: 'spin',    pivotX: 0.5, pivotY: 0.5,  amp: 360, period: 0.6, hotPeriod: 0.4, part: 'spin', partPX: 0.549, partPY: 0.492, partAmp: 360, partBehind: true },
+  press: { kind: 'press',   pivotX: 0.5, pivotY: 1.0,  amp: 0.10, squash: 0.04, period: 0.8, part: 'slide', partPX: 0.512, partPY: 0.176, partAmp: 0.10 },
+  crank: { kind: 'ratchet', pivotX: 0.5, pivotY: 0.45, amp: 7, period: 0.5, part: 'spin', partPX: 0.522, partPY: 0.489, partAmp: 360, partPeriod: 1.1 },
+  mint:  { kind: 'tick',    pivotX: 0.5, pivotY: 1.0,  amp: 2, squash: 0.05, period: 0.7, part: 'drop', partPX: 0.529, partPY: 0.054, partAmp: 0.09, partPeriod: 0.9 },
+  auto:  { kind: 'sway',    pivotX: 0.5, pivotY: 1.0,  amp: 4, busyAmp: 8, period: 1.6, busyPeriod: 0.6, part: 'swing', partPX: 0.342, partPY: 0.166, partAmp: 6, partBusyAmp: 12 },
   fuse:  { kind: 'glow',    pivotX: 0.5, pivotY: 0.5,  amp: 0.6, period: 1.2, glowX: 0.82, glowY: 0.55 },
 };
