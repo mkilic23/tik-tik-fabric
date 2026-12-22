@@ -51,7 +51,7 @@ function buildDaily(base, flip, tw, h) {
     Object.keys(L.tiles || {}).forEach(k => { const i = +k; t[Math.floor(i / 6) * 6 + (L.cols - 1 - i % 6)] = L.tiles[k]; });
     L.mask = m; L.tiles = t;
   }
-  L.base = base; L.boss = null; L.hard = false;
+  L.id = 'gunluk'; L.base = base; L.boss = null; L.hard = false;
   // günün bükülmesi
   if (tw === 'press' && (L.kit.press + L.kit.mint >= L.kit.crank * 2 || base === 13 || base === 17)) tw = 'gold';   // yer yoksa ya da ölçümde dağınık çıktıysa (L14, L18) altın saat   // her Krank 2 makine besler: yer yoksa altın saat
   L.twist = tw;
