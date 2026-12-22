@@ -1,11 +1,16 @@
 // ---------- botlar: yerleşim (saf / akıllı) ve insana benzer oynayış ----------
 // Yerleşim = [kare, makine, yön] listesi. sim: SimCore (sahne ya da Headless); ızgarası deneme için kullanılır.
 
+import { RULES } from '../data/rules';
+
+export const KIT_TYPES = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'];
 // küçük üreteç: aynı tohum aynı yerleşimi verir
 export function lcg(seed) { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
 
 const isProd = (t) => t === 'press' || t === 'mint';
 export function applyLayout(sim, lay) { sim.st.grid.fill(null); sim.st.rot.fill(null); lay.forEach(([i, t, r]) => { sim.st.grid[i] = t; sim.st.rot[i] = r; }); }
+// düzende hiç çalışmayacak üreticiler: enerjisiz ya da çıkışı kapalı
+export function idleCells(sim, lay) { applyLayout(sim, lay); return lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).map(x => x[0]); }
 export function freeCells(sim) { const f = []; for (let i = 0; i < sim.st.grid.length; i++) if (sim.free(i)) f.push(i); return f; }
 function randomLayout(items, free, R) {
   const used = new Set();
@@ -19,18 +24,23 @@ function mutate(lay, free, R) {
   if (o >= 0) { const tmp = nx[o][0]; nx[o][0] = nx[k][0]; nx[k][0] = tmp; } else nx[k][0] = i;
   return nx;
 }
-// düzenin puanı: tahmini ✦ hızı, biraz 💎 ve Fan altındaki makineler.
+// düzenin puanı: tahmini ✦ hızı, biraz 💎, Fan altındaki makineler, Otomaton'un hedefi ve Sigorta'nın yeri.
 // Sıralı siparişte ✦ ve 💎 adımları sırayla biter: puan, bütün siparişin ne kadar çabuk bittiği (hız cinsinden).
 export function scoreLayout(sim, lay) {
   applyLayout(sim, lay);
-  const e = sim.estimate(), o = sim.lvl().order; let cool = 0;
-  lay.forEach(([i, t]) => { if (t !== 'fan' && sim.cooled(i)) cool++; });
+  const e = sim.estimate(), o = sim.lvl().order; let side = 0;
+  const hot = (i, t) => RULES.heatRate[t] * (1 + RULES.nbHeat * sim.sameNb(i)) * sim.tileHeat(i) * (sim.cooled(i) ? RULES.fanCool : 1);
+  lay.forEach(([i, t]) => {
+    if (t !== 'fan' && sim.cooled(i)) side += 0.01;
+    if (t === 'auto') { const j = sim.autoTarget(i); if (j >= 0) side += 0.02 + hot(j, sim.st.grid[j]) * 0.5; }   // kolu en çok ısınan komşuya baksın
+    if (t === 'fuse') side -= hot(i, t) * 0.2;                                                                    // serin köşede dursun
+  });
   if (Array.isArray(o)) {
     let all = 0, secs = 0;
     o.forEach(x => { all += x.n; secs += x.n / ((x.res === 'money' ? e.money : e.spark) + 0.01); });
-    return all / secs + cool * 0.01;
+    return all / secs + side;
   }
-  return e.spark + e.money * 0.3 + cool * 0.01;
+  return e.spark + e.money * 0.3 + side;
 }
 // akıllı: puanı en yükseğe çıkaran tepe tırmanma
 export function smartLayout(sim, items, R, reps = 10, iters = 1500) {
@@ -42,6 +52,16 @@ export function smartLayout(sim, items, R, reps = 10, iters = 1500) {
     if (cs > bs) { bs = cs; best = cur; }
   }
   return best;
+}
+// hazır düzene tek tek makine ekler: puanı en çok artıran boş kare ve yön (yer yoksa eklenmez)
+export function addMachines(sim, lay, extra) {
+  let cur = lay;
+  for (const t of extra) {
+    applyLayout(sim, cur); let best = null, bs = -Infinity;
+    for (const i of freeCells(sim)) for (let r = 0; r < 4; r++) { const nx = [...cur, [i, t, r]], s = scoreLayout(sim, nx); if (s > bs) { bs = s; best = nx; } }
+    if (best) cur = best;
+  }
+  return cur;
 }
 // saf: rastgele ama çalışan yerleşim (her üretici enerjili, çıkışı açık)
 export function naiveLayout(sim, items, R) {
