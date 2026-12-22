@@ -6,7 +6,7 @@
 // Paketteki bir level:
 //   id     kalıcı kimlik (kayıt ve istatistik bununla tutulur)
 //   kind   T öğretici, B nefes, N normal, H zor/patron, P bulmaca (bandı sim/measure.ts BANDS)
-//   area   AREAS sırası (tema)
+//   area   tema (data/areas.ts AREAS sırası; levelin sırasından gelen temayla aynı olmalı)
 //   grid   satırlar: '.' kare, '#' kapalı, c ❄ serin, h 🔥 sıcak, m ⚡ ana hat (en fazla 6x6)
 //   kit, time (sn), money (başlangıç 💎), heat (ısınma çarpanı), boom (patlama geri sayımı), goal (✦)
 //   task   ★3 görevi: perfect (en az n Mükemmel), money (en az n 💎), cool (hiçbiri kızmasın),
@@ -15,15 +15,12 @@
 //   order  📋 sıralı sipariş adımları   race  🏁 Rıza hedefe sürenin bu kadarında varır
 //   help   💡 yardım düzeni [kare, makine, yön] (npm run kalibre -- --yardim)
 //   gold   ✨ altın saat aralığı (sn)     steam 💨 sızıntı sayısı
+import { AREAS } from './areas';
 import pack1 from './packs/pack-001.json';
+import pack2 from './packs/pack-002.json';
+export { AREAS };
 
-const PACKS: any[] = [pack1];
-export const AREAS = [
-  { name: "Nuri Usta'nın Atölyesi", short: 'Atölye',  sky: 0x5a4cc0, glow: 0xffb070 },
-  { name: 'Şehir Siparişi',         short: 'Şehir',   sky: 0x2f78c0, glow: 0x9fe8f0 },
-  { name: 'Fenerler Festivali',     short: 'Festival', sky: 0x8a3aa8, glow: 0xffe066 },
-];
-export const PER_AREA = 10;
+const PACKS: any[] = [pack1, pack2];
 const TILE = { c: 'cool', h: 'hot', m: 'main' };
 
 // paketteki kayıttan oyunun kullandığı level nesnesi

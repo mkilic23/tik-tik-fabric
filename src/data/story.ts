@@ -3,7 +3,7 @@ export const STORY = {
     'Hoş geldin, {ad}! Ben {ben}. Makineleri yerleştir, ısınınca soğut, kazanı patlatma!',
   ],
   win: [
-    'Helal olsun, {ad}! 30 levelin hepsi bitti, festival fenerleri senin sayende yanıyor!',
+    'Helal olsun, {ad}! Festival fenerleri senin sayende yanıyor! Ama dur, limandan bir haber var...',
   ],
   again: [
     'Yeni fabrika, {ad}! Makineler sıfırdan, bakalım bu sefer kaç yıldız toplayacaksın. Hadi bakalım!',
@@ -27,8 +27,10 @@ export const STORY = {
   },
   chapter: [
     null,
-    ['{win} Bölüm 2: Şehir Siparişi, {ad}! Burada makineler daha çabuk ısınır.'],
-    ['{win} Son bölüm: Fenerler Festivali, {ad}! Her şey daha hızlı.'],
+    ['{win} Şehir Siparişi başlıyor, {ad}! Burada makineler daha çabuk ısınır.'],
+    ['{win} Bölüm 2: Fenerler Festivali, {ad}! Her şey daha hızlı.'],
+    ['{win} Liman Deposu bizi bekliyor, {ad}! Gemi kalkmadan yetişelim.'],
+    ['{win} Bölüm 3: Döküm Ocağı, {ad}! Burası cayır cayır.'],
   ],
   boom: ['Eyvah!'],
 };

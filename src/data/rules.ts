@@ -1,12 +1,10 @@
-import { AREAS, LEVELS, PER_AREA } from './levels';
+import { LEVELS } from './levels';
 
 // ---------- oyun kuralları (denge için tek yer) ----------
 export const RULES = {
   roundTime: 60,                       // varsayılan; her levelin süresi LEVELS içinde
   goals: LEVELS.map(l => l.goal),      // level hedefleri (✦), bkz. data/levels.ts
-  roundsPer: PER_AREA,                 // bölge başına level
   timeStar: 0.2,                       // ★2: hedef tutunca sürenin en az %20'si kalmış olmalı (★1 hedef, ★3 level görevi)
-  chapters: AREAS,                     // bölge zorluğu: ısınma çarpanı ve patlama geri sayımı
   startPlaces: 3,                      // 1. levelde yerleştirme hakkı
   placesPerRound: 2,                   // her yeni levelde eklenen hak
   startMoney: 10,
@@ -60,7 +58,7 @@ export const SHOP = {
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // 0 yukarı, 1 sağ, 2 aşağı, 3 sol
 export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0, auto: 1, fuse: 0 };
 // patron etkileri (her bölgenin 10. leveli)
-const BOSS_KIND = {
+export const BOSS_KIND = {
   heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %20 hızlı ısınır.', heat: 1.2,
         lines: ['Sıcak hava dalgası! Makineler %40 hızlı ısınacak.'] },
   jolt: { name: 'Gevşek Vidalar', desc: 'Her 10 saniyede bir makine aniden ısınır.', jolt: 10, joltAmt: 0.35,

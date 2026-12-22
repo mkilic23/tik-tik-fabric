@@ -2,7 +2,8 @@
 import { LCLASS, LEVELS } from '../data/levels';
 import { BOSS } from '../data/rules';
 import { dailyFor } from '../data/daily';
-import { MIN_HELP, bandIssues, bestLayout, layoutWinRate, measureLevel, playRates } from './measure';
+import { MIN_TIME_STAR } from './uret';
+import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutWinRate, measureLevel, playRates } from './measure';
 
 export const COUNT = LCLASS.length;
 // sınıfın kuralına göre önerilen hedef: T/B saf botun ürettiğinin 0,69'u, N 0,96'sı, H/P akıllı botun 0,90'ı
@@ -16,6 +17,9 @@ export function job(key: string, { goals = false, help = false, seeds = 8, runs 
   const n = daily ? +b : +key, L = daily ? dailyFor(n, tw === 'none' ? null : tw) : LEVELS[n], boss = daily ? null : BOSS[n], cls = LCLASS[n];
   const rates = playRates(L, { boss, n, seeds, runs });
   const out: any = { key, id: daily ? key : L.id, level: n + 1, cls, goal: L.goal, order: !!L.order, rates, issues: bandIssues(cls, rates) };
+  // üretilen levellerde (31+) yerleşim önemli olmalı; elle ayarlanmış ilk 30'da aranmaz
+  if (!daily && n >= 30 && !'TB'.includes(cls) && rates.akilli.win - rates.saf.win < MIN_GAP) out.issues.push(`bot farkı ${(rates.akilli.win - rates.saf.win).toFixed(2)}`);
+  if (!daily && n >= 30 && rates.akilli.time < MIN_TIME_STAR) out.issues.push(`akıllı ★süre ${rates.akilli.time}`);
   if (!daily) {
     if (help) out.help = bestLayout(L, { boss, n });
     const lay = out.help || L.help;
