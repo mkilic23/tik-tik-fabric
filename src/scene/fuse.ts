@@ -15,20 +15,13 @@ const BTN = [
 ];
 export class FusePart {
   [key: string]: any;
-  fuseReady() { return state.grid.map((t, i) => (t === 'fuse' && (state.fuseC?.[i] || 0) >= 1 && (state.heat[i] || 0) < 1 ? i : -1)).filter(i => i >= 0); }
-  tickFuse(dt) {
-    state.fuseC = state.fuseC || {};
-    this.cells.forEach((v, i) => {
-      if (!v || v.type !== 'fuse') return;
-      const was = state.fuseC[i] || 0;
-      if (state.phase === 'run' && v.svc !== 'broken' && !this.dialog) state.fuseC[i] = Math.min(1, was + dt * this.speedOf(v, i) / RULES.fuseCharge);
-      if (was < 1 && state.fuseC[i] >= 1 && !META.fuseReadySeen) {   // ilk dolunca: "Hazır!" + el kalkanı gösterir
-        META.fuseReadySeen = true; saveMeta();
-        this.popWord('Hazır!', '#ffb3d6', '#6e1f45', 800, i);
-        const sp = this.shieldPos();
-        this.tileHint = { until: this.time.now + 1500, g: { key: 'shield', tap: { x: sp.x + 4 * D, y: sp.y + 8 * D }, angle: 35 } };
-      }
-    });
+  // ilk dolunca: "Hazır!" + el kalkanı gösterir
+  fxFuseReady(i) {
+    if (META.fuseReadySeen) return;
+    META.fuseReadySeen = true; saveMeta();
+    this.popWord('Hazır!', '#ffb3d6', '#6e1f45', 800, i);
+    const sp = this.shieldPos();
+    this.tileHint = { until: this.time.now + 1500, g: { key: 'shield', tap: { x: sp.x + 4 * D, y: sp.y + 8 * D }, angle: 35 } };
   }
   // her karede: tüpler ve kazandaki kalkan
   drawFuse() {
@@ -54,15 +47,10 @@ export class FusePart {
     if (!half) g.fillStyle(0xffd84a, 1).fillPoints([{ x: s * 0.06, y: -h * 0.7 }, { x: -s * 0.14, y: h * 0.05 }, { x: 0, y: h * 0.05 }, { x: -s * 0.06, y: h * 0.7 }, { x: s * 0.14, y: -h * 0.05 }, { x: 0, y: -h * 0.05 }] as any, true);
     return g;
   }
-  // kazan %100: hazır sigorta varsa geri sayım başlamadan atar; true dönerse patlama önlendi
-  tryFuse() {
-    const list = this.fuseReady(); if (!list.length) return false;
-    const i = list[0];
-    state.fuseC[i] = 0; state.fuseUsed = state.fuseUsed || {}; state.fuseUsed[i] = true;
-    state.boomT = this.boomDelay(); this.lastCount = null;
+  fxFuse(i) {
+    this.lastCount = null;
     if (this.tileHint && this.tileHint.g.key === 'shield') this.tileHint = null;
     this.fuseScene(i);
-    return true;
   }
   // ~900 ms tek seferlik sahne: flaş, kalkan çatlar, şimşek kutudan kazana, fişek fırlar, su %70'e iner, "SİGORTA!"
   fuseScene(i) {
@@ -88,9 +76,6 @@ export class FusePart {
       const f = this.add.rectangle(c.x, c.y - this.cell * 0.2, 6 * D, 9 * D, 0xffb3d6).setStrokeStyle(1.5 * D, 0x6e1f45).setDepth(62);
       this.tweens.add({ targets: f, x: c.x + sd * this.cell * 0.4, y: c.y - this.cell * 0.6, angle: sd * 120, duration: 220, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: f, y: c.y + this.cell * 0.3, alpha: 0, duration: 300, ease: 'Quad.in', onComplete: () => f.destroy() }) });
     });
-    // kazan suyu %70'e
-    state.fuseDrop = 0.4; state.fuseHold = RULES.fuseHold;   // 400 ms'de %70'e iner, sonra 4 sn yükselmez
-    state.heat = state.heat.map(h => h * (1 - RULES.fuseCool));   // ısı da %30 düşer, hedef basınç gerçekten iner
     this.fuseWave();
     this.popWord('SİGORTA!', '#ffb3d6', '#6e1f45', 800);
   }

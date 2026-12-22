@@ -1,0 +1,42 @@
+// Hedef kalibrasyonu ve denge kontrolü. Oyunun kural çekirdeğini (src/sim) tarayıcısız, paralel koşar.
+//   npm run kalibre                      bütün leveller: botların kazanma ve patlama oranları, banttan çıkanlar
+//   npm run kalibre -- 6,9,d10:press     seçili leveller (0'dan) ya da Günlük Vardiya (taban:bükülme)
+//   npm run kalibre -- --hedef           ayrıca hedefsiz ölçüm (✦) ve önerilen hedef
+//   npm run kalibre -- --kontrol         bandından çıkan level varsa hata koduyla biter (CI)
+//   --tohum 8 --kosu 6                   yerleşim ve koşu sayısı
+import { build } from 'esbuild';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+
+if (!isMainThread) {
+  const { job } = await import(workerData.mod);
+  parentPort.on('message', k => parentPort.postMessage(job(k, workerData.opt)));
+} else {
+  const a = process.argv.slice(2), num = (f, d) => (a.includes(f) ? +a[a.indexOf(f) + 1] : d);
+  const opt = { goals: a.includes('--hedef'), seeds: num('--tohum', 8), runs: num('--kosu', 6) }, check = a.includes('--kontrol');
+  // bilinen ve kabul edilen istisnalar: sıralı siparişte saf bot da rahat kazanıyor
+  const KNOWN = ['p1-11', 'p1-19'];
+  const dir = mkdtempSync(join(tmpdir(), 'tiktik-kalibre-')), file = join(dir, 'kalibre.mjs');
+  await build({ entryPoints: [fileURLToPath(new URL('../src/sim/kalibre.ts', import.meta.url))], outfile: file, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });
+  const mod = pathToFileURL(file).href, { COUNT } = await import(mod);
+  const list = a[0] && !a[0].startsWith('--') ? a[0].split(',') : [...Array(COUNT).keys()].map(String), queue = [...list], res = {};
+  await Promise.all(Array.from({ length: Math.min(availableParallelism(), list.length) }, () => new Promise((ok, no) => {
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { mod, opt } });
+    const next = () => { if (queue.length) w.postMessage(queue.shift()); else { w.terminate(); ok(); } };
+    w.on('message', r => { res[r.key] = r; next(); }); w.on('error', no); next();
+  })));
+  rmSync(dir, { recursive: true, force: true });
+  let bad = 0;
+  const pc = x => `%${Math.round(x * 100)}`;
+  for (const k of list) {
+    const r = res[k], known = KNOWN.includes(r.id), f = x => `kazanma ${pc(x.win)} ★süre ${pc(x.time)} ★görev ${pc(x.task)} patlama ${pc(x.boom)}`;
+    if (r.issues.length && !known) bad++;
+    console.log(`${r.id.padEnd(10)} L${String(r.level).padEnd(4)} ${r.cls} hedef ${String(r.goal).padEnd(4)} | saf ${f(r.rates.saf)} | akıllı ${f(r.rates.akilli)}`
+      + (opt.goals ? ` | ✦ saf ${r.m.saf.s10} akıllı ${r.m.akilli.s10} öneri ${r.suggest ?? '-'}` : '') + (r.issues.length ? `  ${known ? '(bilinen)' : '✗'} ${r.issues.join('; ')}` : ''));
+  }
+  console.log(bad ? `${bad} level bandının dışında` : 'Bütün leveller bandında');
+  if (check && bad) process.exit(1);
+}

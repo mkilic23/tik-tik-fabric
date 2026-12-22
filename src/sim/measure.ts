@@ -1,0 +1,67 @@
+// ---------- bir levelin bot ölçümü ----------
+import { Headless, KIT_TYPES } from './headless';
+import { kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
+
+export type Mode = 'saf' | 'akilli';
+const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
+
+export function layoutFor(L, mode: Mode, seed, n = 0, boss = null) {
+  const sim = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES);
+  const R = lcg(12345 + n * 101 + seed * 7 + (mode === 'saf' ? 0 : 5000));
+  const lay = mode === 'saf' ? naiveLayout(sim, items, R) : smartLayout(sim, items, R);
+  scoreLayout(sim, lay);
+  return { lay, est: sim.estimate().spark };
+}
+// tek koşu; goal verilmezse süre bitene kadar üretir
+export function playOnce(L, lay, { boss = null, goal = 1e9, seed = 1 } = {}) {
+  const sim = new Headless(L, { boss, goal, seed });
+  sim.place(lay); sim.start();
+  let s8 = null;
+  playHuman(sim, sim.R, (s) => { if (s8 == null && L.time - s.st.time >= 0.8 * L.time) s8 = s.st.res.spark; });
+  const st = sim.st;
+  return { s8: s8 ?? st.res.spark, s10: st.res.spark, boom: sim.boom, maxP: st.task.maxP, stars: sim.stars(), left: st.goalHitT, rival: !!st.rivalWon };
+}
+// eski tarayıcı ölçümüyle aynı satır: hedefsiz koşu, ✦ sürenin %80'inde ve sonunda (ortanca)
+export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, runs = 1 } = {}) {
+  const s8 = [], s10 = [], est = [], maxP = []; let boom = 0;
+  for (let sd = 0; sd < seeds; sd++) {
+    const { lay, est: e } = layoutFor(L, mode, sd, n, boss); est.push(e);
+    for (let r = 0; r < runs; r++) { const o = playOnce(L, lay, { boss, seed: (sd + 1) * 7919 + n * 13 + r * 104729 }); s8.push(o.s8); s10.push(o.s10); maxP.push(o.maxP); boom += +o.boom; }
+  }
+  return { s8: median(s8), s10: median(s10), min10: Math.min(...s10), boom, runs: s10.length, est: +median(est).toFixed(2), maxP: Math.round(median(maxP)) };
+}
+
+// ---------- zorluk bandı: level sınıfına göre botlar ne yapmalı ----------
+// T öğretici, B nefes: iki bot da kazanır. N normal: saf bot ucu ucuna, akıllı bot rahat kazanır.
+// H zor/patron, P bulmaca: saf bot kaybeder, akıllı bot kazanır. Akıllı bot en fazla 1/5 patlar.
+export const BANDS = {
+  T: { saf: [0.9, 1], akilli: [0.9, 1] },
+  B: { saf: [0.9, 1], akilli: [0.9, 1] },
+  N: { saf: [0.15, 0.95], akilli: [0.85, 1] },
+  H: { saf: [0, 0.3], akilli: [0.7, 1] },
+  P: { saf: [0, 0.3], akilli: [0.7, 1] },
+};
+export const MAX_BOOM = 0.2;
+// levelin kendi hedefiyle kazanma oranları
+export function playRates(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) {
+  const out: any = {};
+  for (const mode of ['saf', 'akilli'] as Mode[]) {
+    const c = { win: 0, boom: 0, rival: 0, time: 0, task: 0 }, total = seeds * runs;
+    for (let sd = 0; sd < seeds; sd++) {
+      const { lay } = layoutFor(L, mode, sd, n, boss);
+      for (let r = 0; r < runs; r++) {
+        const o = playOnce(L, lay, { boss, goal: L.goal, seed: (sd + 1) * 7919 + n * 13 + r * 104729 + 1 });
+        c.win += +o.stars.goal; c.time += +o.stars.time; c.task += +o.stars.task; c.boom += +o.boom; c.rival += +o.rival;
+      }
+    }
+    out[mode] = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, +(v / total).toFixed(2)]));
+  }
+  return out;
+}
+// banttan çıkanlar (boş liste = uygun)
+export function bandIssues(cls, r) {
+  const b = BANDS[cls], out = [];
+  for (const m of ['saf', 'akilli']) if (r[m].win < b[m][0] || r[m].win > b[m][1]) out.push(`${m} kazanma ${r[m].win} (olması gereken ${b[m][0]}-${b[m][1]})`);
+  if (r.akilli.boom > MAX_BOOM) out.push(`akıllı patlama ${r.akilli.boom}`);
+  return out;
+}

@@ -1,0 +1,24 @@
+// ---------- kalibrasyonun bir işi (tools/kalibre.mjs bunu iş parçacıklarında çağırır) ----------
+import { LCLASS, LEVELS } from '../data/levels';
+import { BOSS } from '../data/rules';
+import { dailyFor } from '../data/daily';
+import { bandIssues, measureLevel, playRates } from './measure';
+
+export const COUNT = LCLASS.length;
+// sınıfın kuralına göre önerilen hedef: T/B saf botun ürettiğinin 0,69'u, N 0,96'sı, H/P akıllı botun 0,90'ı
+// (bu oranlar elle ayarlanmış ilk 30 levelden ölçüldü). Sıralı siparişte öneri yok.
+const RATIO = { T: ['saf', 0.69], B: ['saf', 0.69], N: ['saf', 0.96], H: ['akilli', 0.9], P: ['akilli', 0.9] };
+export function suggestGoal(cls, m) { const [mode, k] = RATIO[cls]; return Math.round(m[mode as string].s10 * (k as number)); }
+
+// key: level sırası (0'dan) ya da 'd10:press' = Günlük Vardiya, taban L11 + bükülme ('none' = bükülmesiz)
+export function job(key: string, { goals = false, seeds = 8, runs = 6 } = {}) {
+  const daily = key[0] === 'd', [b, tw] = key.slice(1).split(':');
+  const n = daily ? +b : +key, L = daily ? dailyFor(n, tw === 'none' ? null : tw) : LEVELS[n], boss = daily ? null : BOSS[n], cls = LCLASS[n];
+  const rates = playRates(L, { boss, n, seeds, runs });
+  const out: any = { key, id: daily ? key : L.id, level: n + 1, cls, goal: L.goal, order: !!L.order, rates, issues: bandIssues(cls, rates) };
+  if (goals) {
+    const m = { saf: measureLevel(L, 'saf', { boss, n, seeds, runs }), akilli: measureLevel(L, 'akilli', { boss, n, seeds, runs }) };
+    out.m = m; out.suggest = L.order ? null : suggestGoal(cls, m);
+  }
+  return out;
+}

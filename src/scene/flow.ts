@@ -3,7 +3,7 @@ import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
 import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
-import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
+import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { VERSION } from '../version';
 import { levelLose, levelStart, levelWin } from '../analytics';
@@ -197,58 +197,18 @@ export class FlowPart {
 
   // ---------- tur akışı ----------
   canFinish() { return state.phase === 'run' && this.goalMet(); }
-  // hedef: sıralı siparişte bütün adımlar, yoksa ✦ hedefi
-  goalMet() {
-    const L = LEVELS[state.round];
-    if (L.order) return !!state.ord && state.ord.step >= L.order.length;
-    return state.res.spark >= RULES.goals[state.round];
+  fxOrderStep() {
+    this.popWord(`📋 ${state.ord.step}/${LEVELS[state.round].order.length} ✓`, '#bff6ff', '#1f5a6e', 900);
+    [659, 880, 1175].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.14), k * 80)); buzz([15, 20, 15]);
   }
-  goalFrac() {
-    const L = LEVELS[state.round];
-    if (!L.order) return Math.min(1, state.res.spark / RULES.goals[state.round]);
-    const o = state.ord; if (!o) return 0;
-    if (o.step >= L.order.length) return 1;
-    return (o.step + Math.min(1, this.orderGot() / L.order[o.step].n)) / L.order.length;
-  }
-  // 📋 sıralı sipariş: şu anki adımda üretilen miktar
-  prodOf(res) { return res === 'money' ? (state.task ? state.task.earned : 0) : state.res.spark; }
-  orderGot() { const L = LEVELS[state.round], o = state.ord; if (!o || o.step >= L.order.length) return 0; return Math.max(0, this.prodOf(L.order[o.step].res) - o.base); }
-  tickOrder() {
-    const L = LEVELS[state.round], o = state.ord;
-    if (!L.order || !o || o.step >= L.order.length) return;
-    const cur = L.order[o.step], got = this.orderGot();
-    if (got < cur.n) return;
-    o.step++;
-    if (o.step < L.order.length) {
-      // bu adımda üretilen fazlalık sadece bir sonraki adıma taşınır, en fazla o adımın yarısı
-      const nx0 = L.order[o.step], now = this.prodOf(nx0.res);
-      const extra = nx0.res === cur.res ? got - cur.n : now - (o.nextBase ?? now);
-      o.base = now - Math.min(Math.max(0, extra), Math.floor(nx0.n / 2));
-      o.nextBase = o.step + 1 < L.order.length ? this.prodOf(L.order[o.step + 1].res) : null;
-      const nx = L.order[o.step];
-      this.popWord(`📋 ${o.step}/${L.order.length} ✓`, '#bff6ff', '#1f5a6e', 900);
-      [659, 880, 1175].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.14), k * 80)); buzz([15, 20, 15]);
-    }
-  }
-  // 🏁 Mükemmel tamir Rıza'yı geri iter (çubuğunda kısa bir "−" görünür)
-  pushRival() {
-    if (state.rival == null || state.goalHitT != null || state.phase !== 'run') return;
-    const goal = RULES.goals[state.round];
-    state.rival = Math.max(0, state.rival - goal * RULES.rivalPush);
-    const b = this.bar, x = b.x + b.w * state.rival / goal, y = b.y + b.h + 7 * D;
+  // 🏁 Rıza geri itildi: çubuğunda kısa bir "−" görünür
+  fxRivalPushed() {
+    const b = this.bar, x = b.x + b.w * state.rival / RULES.goals[state.round], y = b.y + b.h + 7 * D;
     const t = this.add.text(x, y, '−', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(60);
     this.tweens.add({ targets: t, x: x - 18 * D, alpha: 0, duration: 700, onComplete: () => t.destroy() });
     if (!state.pushTaught) { state.pushTaught = true; this.popWord('RIZA ◀', '#ffb3ab', '#7a1a12', 700); }
   }
-  // 🏁 Paslı Rıza yarışı: onun çubuğu ilerler; hedefe senden önce ulaşırsa level kaybedilir
-  tickRace(dt) {
-    const L = LEVELS[state.round];
-    if (!L.race || state.rival == null || state.goalHitT != null || this.dialog) return;
-    const goal = RULES.goals[state.round], t = levelTime() - state.time;
-    const wob = 1 + 0.35 * Math.sin(t * 0.45) * Math.sin(t * 0.17 + 1);   // bazen hızlanır, bazen yavaşlar
-    state.rival = Math.min(goal, state.rival + goal / (levelTime() * L.race) * wob * dt);
-    if (state.rival >= goal) { state.rivalWon = true; this.endRound(); }
-  }
+  onEnd() { this.endRound(); }   // Rıza hedefe önce vardı
   // erken bitirme bonusu hedefin tutulduğu ana göre (göreve devam etmek bonusu azaltmaz)
   earlyBonus() { return 0; }   // para artık leveller arasında taşınmıyor: erken bitirme bonusu yok
   finishEarly() {
@@ -264,7 +224,7 @@ export class FlowPart {
     state.shopOpen = false;
     if (!state.grid.some(Boolean)) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     if (this.bi) { this.biClear('bub'); this.biClear('leg'); this.bi = null; }   // tanıtım balonları kapanır
-    state.autoP = {}; this.tileHint = null; state.fuseC = {}; state.fuseUsed = {}; state.fuseDrop = 0; state.fuseHold = 0;
+    this.tileHint = null;
     // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
     if (this.kitLeft() > 0 && !this.kitWarned) {
       this.kitWarned = true; sfx.bad();
@@ -280,34 +240,14 @@ export class FlowPart {
     state.estStart = this.estSpark();   // teşhis: kurulumdaki tahmin
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
-    state.pressure = 0; this.hotWord = false; state.boilShown = false;
-    state.phase = 'run';
+    this.hotWord = false; state.boilShown = false;
     Music.reset();
-    state.time = levelTime();
-    state.res.spark = 0;
-    state.res.energy = 0;
-    state.buf.fill(0);
-    state.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };
-    state.hotT = new Array(36).fill(0);   // teşhis: makine başına kızgın kalma süresi
+    this.beginRun(levelTime());
     // her görev türünün ilk oynanışında açıklama balonu bir kez kendiliğinden
     const tt = LEVELS[state.round].task.type;
     META.taskSeen = META.taskSeen || {};
     if (!META.taskSeen[tt]) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
-    state.goalHitT = null; state.keepGoing = null; state.contUsed = false;   // hedef tutunca görev seçimi; Devam et levelde 1 kez
-    state.goldI = -1; state.goldLeft = 0; state.goldT = LEVELS[state.round].gold ? LEVELS[state.round].gold * 0.5 : null;   // 3. yıldız görevi sayaçları
-    state.boomT = this.boomDelay();
-    // her makine biraz farklı ısınır, böylece uyarılar aynı anda gelmez
-    this.cells.forEach((v, i) => {
-      if (!v) return;
-      v.t = 0; v.boost = null; v.stalled = false; v.svc = 'ok';
-      v.rateJ = Phaser.Math.FloatBetween(0.8, 1.2);
-      state.heat[i] = Math.max(state.heat[i] || 0, Phaser.Math.FloatBetween(0, 0.25));
-    });
-    state.joltT = BOSS[state.round] && BOSS[state.round].jolt;
-    // 3. yıldız görevi: başta gösterilir, tur boyunca alttaki yazıda ilerler
     const L = LEVELS[state.round];
-    state.ord = L.order ? { step: 0, base: 0, nextBase: 0 } : null;          // 📋 sıralı sipariş
-    state.rival = L.race ? 0 : null; state.rivalWon = false;     // 🏁 Rıza yarışı
     // başta tek kelime: patron, sipariş, yarış ya da BAŞLA
     this.popWord(BOSS[state.round] ? '☠ ' + BOSS[state.round].name.toUpperCase() : L.order ? '📋 SIRALI' : L.race ? '🏁 YARIŞ!' : 'BAŞLA!', '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
     beep(392, 0.12, 'triangle', 0.2); setTimeout(() => beep(523, 0.12, 'triangle', 0.2), 110); setTimeout(() => beep(784, 0.2, 'triangle', 0.2), 220);
@@ -710,7 +650,7 @@ export class FlowPart {
     // sonraki level: sıfırdan, Nuri Usta önce hikâyeyi anlatır
     setupLevel(R.round + 1);
     // Nuri Usta levelde en fazla 1 balon: bölüm başı > patron > levelin hikâyesi
-    const ch = state.round % RULES.roundsPer === 0 && STORY.chapter[this.chapter()];
+    const ch = state.round % RULES.roundsPer === 0 && STORY.chapter[LEVELS[state.round].area];
     const one = (ch && ch[0]) || (BOSS[state.round] && BOSS[state.round].lines[0]) || (STORY.rounds[state.round] && STORY.rounds[state.round][0]);
     const rz = compId() === 'riza' && RIZA_LINES[state.round];   // Rıza eşlikçiyken tekrar oynanan levellerde kendi ağzından
     const lines = rz ? [rz] : one ? [one] : [];
@@ -742,37 +682,21 @@ export class FlowPart {
     if (v.pulseTw) { v.pulseTw.stop(); v.setScale(1); }
     v.pulseTw = this.tweens.add({ targets: v, scale: sc, duration: half, yoyo: true, ease: 'Quad.easeOut', onComplete: () => { v.pulseTw = null; v.setScale(1); } });
   }
-  // ---------- üretim ----------
-  produce(i, v) {
-    const p = PROD[v.type];
-    if (!p.out) return false;
-    const mult = state.phase === 'run' && state.goldI === i && state.goldLeft > 0 ? GOLD.mult : 1;   // ✨ altın saat
-    const s = this.cell, c = this.cellCenter(i);
+  // ---------- üretim: uçan "+1", vuruş ve nota (kural sim/core.ts produce) ----------
+  fxProduce(i, v, mult, from) {
+    const p = PROD[v.type], s = this.cell, c = this.cellCenter(i);
     let px = c.x, py = c.y - s * 0.3, dx = 0, dy = -1;
-    if (v.type === 'crank') {
-      // Krank enerjiyi kendinde biriktirir, oklarındaki makineler alır
-      if (state.buf[i] >= RULES.bufMax) { v.stalled = 'full'; return false; }
-      state.buf[i] = Math.min(RULES.bufMax, state.buf[i] + mult);
-    } else {
-      if (this.outputBlocked(i)) { v.stalled = 'blocked'; return false; }
-      const sup = this.suppliers(i).filter(j => state.buf[j] > 0);
-      if (!sup.length) { v.stalled = 'power'; return false; }
-      sup.sort((a, b) => state.buf[b] - state.buf[a]);
-      state.buf[sup[0]]--;
-      this.flowEnergy(sup[0], i);
-      state.res[p.out] += mult;
-      if (p.out === 'money' && state.task) state.task.earned += mult;
+    if (from >= 0) {
+      this.flowEnergy(from, i);
       [dx, dy] = DIRS[this.rotOf(i)];
       px = c.x + dx * s * 0.42; py = c.y + dy * s * 0.42;
     }
-    v.stalled = false;
     const fz = Math.round(s * 0.15), pt = this.add.text(0, 0, `+${mult}`, { fontFamily: FONT, fontSize: fz + 'px', fontStyle: '700', color: RES[p.out].color, stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(1, 0.5);
     const pi = iconImg(this, RES[p.out].sym, fz * 1.1).setOrigin(0, 0.5).setX(2 * D);   // çizilmiş ikon (önbellekli doku)
     const pop = this.add.container(px, py, [pt, pi]).setDepth(60);
     this.tweens.add({ targets: pop, x: px + dx * s * 0.3, y: py + dy * s * 0.3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => pop.destroy() });
     this.pulse(v, 1.08, 60);   // üretim vuruşu: tek seferlik 1→1.08→1 (120 ms)
     Music.note(v.type, i);
-    return true;
   }
 
 }

@@ -34,17 +34,6 @@ export class MinigamePart {
     v.alert = a;
   }
 
-  speedOf(v, i) {
-    if (v.svc === 'broken') return 0;
-    let m = 1;
-    if (this.hasRingNear(i)) m *= RULES.ringSpeed;
-    m *= 1 + RULES.nbSpeed * this.sameNb(i, v.type);   // aynı türden komşular hızlandırır
-    if (v.type === 'crank' && this.tileAt(i) === 'main') m *= RULES.tileMain;   // ⚡ ana hat
-    if (state.eng === 'tuccar') m *= 0.85;
-    if (v.boost && state.time > v.boost.until) m *= v.boost.mult; // süre geri sayıyor: time > until iken aktif
-    return m;
-  }
-
   // tek kelimelik uyarı: ızgaranın ortasında büyür, kısa durur, kaybolur (cümle yok)
   // tek kelimelik uyarı: ilgili makinenin hemen üstünde (at = kare) ya da hedef çubuğu ile ızgara
   // arasında; en fazla 0,8 sn görünür, dokunulan alanı kapatmaz (dokunmayı da engellemez)
@@ -132,8 +121,6 @@ export class MinigamePart {
     mg.done = true;
     ((window as any).__grades = (window as any).__grades || []).push(mg.type + ':' + grade + '@' + mg.t.toFixed(2));
     const v = mg.v, i = mg.i;
-    if (state.task) { state.task.repairs++; if (grade === 'perfect') state.task.perfect++; }
-    if (grade === 'perfect') this.pushRival();
     state.serviceTaught = true;
     // sonuç
     const R = GRADES[grade];
@@ -152,17 +139,8 @@ export class MinigamePart {
     } else if (grade === 'good') { beep(660, 0.1, 'triangle', 0.18); buzz(15); this.sparks.explode(5, c.x, c.y); }
     else { beep(200, 0.15, 'sawtooth', 0.1); buzz([10, 30, 10]); }
 
-    // bakım ısıyı düşürür: Mükemmel tamamen soğutur
-    state.heat[i] = Math.min(state.heat[i] || 0, RULES.afterGrade[grade]);
-    v.svc = 'ok'; this.setAlert(v, null);
-    const applyBoost = (target) => { if (R.mult > 1) target.boost = { mult: R.mult, until: state.time - R.secs }; };
-    if (v.type === 'fan') {
-      // fan: 2x2 alanındaki makineleri hızlandırır
-      this.fanArea(i).forEach(j => {
-        const n = this.cells[j];
-        if (n && j !== i && R.mult > 1) { applyBoost(n); const nc = this.cellCenter(j); this.sparks.explode(4, nc.x, nc.y); }
-      });
-    } else applyBoost(v);
+    this.applyGrade(i, grade); this.setAlert(v, null);
+    if (v.type === 'fan' && R.mult > 1) this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) { const nc = this.cellCenter(j); this.sparks.explode(4, nc.x, nc.y); } });
 
     const panel = mg.panel;
     this.tweens.add({ targets: panel, alpha: 0, scale: 0.9, duration: 140, delay: 120, onComplete: () => panel.destroy() });

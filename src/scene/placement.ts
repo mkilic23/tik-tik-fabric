@@ -1,85 +1,10 @@
-import { DEFAULT_ROT, DIRS, PROD, RULES } from '../data/rules';
+import { DIRS, RULES } from '../data/rules';
 import { state } from '../state';
-import { LEVELS } from '../data/levels';
-import { COLS, D, PAL, ROWS } from '../theme';
+import { COLS, D, PAL } from '../theme';
 
-// Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
+// Build sahnesinin bir parçası: okların, ısı çubuklarının ve bağlantıların çizimi. Kurallar sim/core.ts'te.
 export class PlacementPart {
   [key: string]: any;
-
-  // =====================================================================
-  // YERLEŞİM: yönler, bağlantılar, Fan alanı
-  // =====================================================================
-  nb(i, d) {
-    const c = i % COLS + DIRS[d][0], r = Math.floor(i / COLS) + DIRS[d][1];
-    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
-    const j = r * COLS + c;
-    return this.active(j) ? j : -1;
-  }
-  // aynı türden yan komşu sayısı (en fazla RULES.nbMax); Fan sayılmaz
-  sameNb(i, type = state.grid[i]) {
-    if (!type || type === 'fan' || type === 'auto') return 0;
-    let n = 0;
-    for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j] === type) n++; }
-    return Math.min(n, RULES.nbMax);
-  }
-  // düzenin teorik üretimi (✦/sn ve 💎/sn): komşuluk, Halka, enerji ve tıkalı çıkışlar hesaba katılır
-  estimate() {
-    const g = state.grid, out = { spark: 0, money: 0 }, users = {};
-    const spd = (i) => (1 + RULES.nbSpeed * this.sameNb(i)) * (this.hasRingNear(i) ? RULES.ringSpeed : 1) * (g[i] === 'crank' && this.tileAt(i) === 'main' ? RULES.tileMain : 1);
-    const cons = [];
-    g.forEach((t, i) => {
-      if ((t !== 'press' && t !== 'mint') || this.outputBlocked(i)) return;
-      const sup = this.suppliers(i); if (!sup.length) return;
-      cons.push({ i, t, sup, need: spd(i) / PROD[t].every });
-      sup.forEach(j => users[j] = (users[j] || 0) + 1);
-    });
-    // her Krank enerjisini beslediği makineler arasında paylaştırır
-    cons.forEach(c => {
-      const avail = c.sup.reduce((a, j) => a + spd(j) / PROD.crank.every / users[j], 0);
-      out[c.t === 'press' ? 'spark' : 'money'] += Math.min(c.need, avail);
-    });
-    return out;
-  }
-  // sabit kare (❄ cool / 🔥 hot / ⚡ main) ya da undefined
-  tileAt(i) { const t = LEVELS[state.round].tiles; return t ? t[i] : undefined; }
-  // levelin şeklindeki açık kare mi (kapalı kareler ve ızgara dışı yok sayılır)
-  active(i) { const m = LEVELS[state.round].mask; return i >= 0 && !!m && !!m[i]; }
-  rotOf(i) { return state.rot[i] ?? DEFAULT_ROT[state.grid[i]] ?? 0; }
-  crankPorts(i) { const r = this.rotOf(i); return [r, (r + 1) % 4]; }
-  suppliers(i) {
-    // bu makineye enerji veren Krank'lar: Krank'ın oku bu kareyi gösteriyor olmalı
-    const out = [];
-    for (let d = 0; d < 4; d++) {
-      const j = this.nb(i, d);
-      if (j < 0 || state.grid[j] !== 'crank') continue;
-      const back = (d + 2) % 4;              // Krank'tan bu makineye yön
-      if (this.crankPorts(j).includes(back)) out.push(j);
-    }
-    return out;
-  }
-  // 💨 buhar sızıntısı
-  isSteam(i) { return !!state.steam && state.steam.includes(i); }
-  free(i) { return this.active(i) && !state.grid[i] && !this.isSteam(i); }
-  steamCapped(s) { return state.grid.some((t, j) => t === 'fan' && (state.heat[j] || 0) < 1 && this.fanArea(j).includes(s)); }
-  nearSteam(i) {
-    const c = i % COLS, r = Math.floor(i / COLS);
-    return (state.steam || []).some(s => Math.abs(s % COLS - c) <= 1 && Math.abs(Math.floor(s / COLS) - r) <= 1 && !this.steamCapped(s));
-  }
-  outputBlocked(i) { const n = this.nb(i, this.rotOf(i)); return n >= 0 && !!state.grid[n]; }
-  fanArea(i) {
-    const r = this.rotOf(i);
-    const sx = (r === 0 || r === 3) ? 1 : -1, sy = (r === 0 || r === 1) ? 1 : -1;
-    const c0 = i % COLS, r0 = Math.floor(i / COLS), out = [];
-    [[0, 0], [sx, 0], [0, sy], [sx, sy]].forEach(([dx, dy]) => {
-      const c = c0 + dx, rr = r0 + dy;
-      if (c >= 0 && c < COLS && rr >= 0 && rr < ROWS && this.active(rr * COLS + c)) out.push(rr * COLS + c);
-    });
-    return out;
-  }
-  cooled(i) {
-    return state.grid.some((t, j) => t === 'fan' && j !== i && (state.heat[j] || 0) < 1 && this.fanArea(j).includes(i));
-  }
 
   drawPorts(g, i) {
     // oklar makinelerin üstünde ayrı bir katmanda çizilir (komşu makine örtmesin)

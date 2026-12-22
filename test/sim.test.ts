@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Headless } from '../src/sim/headless';
+import { RULES } from '../src/data/rules';
+
+// 6x6 boş ızgara, tek kural değişkenli küçük leveller
+const level = (o = {}) => ({ mask: new Array(36).fill(true), kit: { crank: 9, press: 9, mint: 9, fan: 9, auto: 9, fuse: 9 }, money: 5, time: 60, heat: 1, boom: 5, tiles: {}, task: { type: 'perfect', n: 99 }, ...o });
+const make = (lay, o = {}, opt = {}) => { const s: any = new Headless(level(o), opt); s.place(lay); return s; };
+const run = (s, sec) => { for (let k = 0; k < sec * 10 && s.st.phase === 'run'; k++) s.step(0.1); };
+// Krank 14 (sağa ve aşağı verir) → Pres 15
+const PAIR = [[14, 'crank', 1], [15, 'press', 0]];
+
+test('Krank sadece okunun gösterdiği iki komşuyu besler', () => {
+  const s = make([[14, 'crank', 1], [15, 'press', 0], [20, 'press', 1], [13, 'press', 0]]);
+  assert.deepEqual([s.suppliers(15), s.suppliers(20), s.suppliers(13)], [[14], [14], []]);
+});
+test('çıkışı kapalı Pres üretmez', () => {
+  const s = make([...PAIR, [9, 'fan', 0]]); s.start(); run(s, 6);
+  assert.equal(s.st.res.spark, 0); assert.equal(s.cells[15].stalled, 'blocked');
+});
+test('üretim hızı: Pres 1,5 saniyede bir ✦', () => {
+  const s = make(PAIR, { heat: 0 }); s.start(); run(s, 30);
+  assert.ok(Math.abs(s.st.res.spark - 20) <= 1, `üretilen ${s.st.res.spark}`);
+});
+test('aynı türden komşu hızı %20 artırır, tahmin de bunu görür', () => {
+  assert.ok(Math.abs(make([...PAIR, [16, 'press', 0]]).speedOf({ type: 'press' }, 15) - 1.2) < 1e-9);
+});
+test('Fan 2x2 alanını soğutur ve sızıntıyı kapatır', () => {
+  const s = make([...PAIR, [8, 'fan', 0]]);
+  assert.deepEqual(s.fanArea(8).sort((a, b) => a - b), [8, 9, 14, 15]);
+  assert.equal(s.cooled(14), true);
+  s.st.steam = [9]; assert.equal(s.nearSteam(15), false);
+  s.st.heat[8] = 1; assert.equal(s.nearSteam(15), true, 'kızgın Fan çalışmaz');
+});
+test('tamir: Mükemmel ısıyı siler, İyi 0,15 bırakır', () => {
+  const s = make(PAIR); s.start();
+  s.st.heat[15] = 0.9; s.applyGrade(15, 'good'); assert.equal(s.st.heat[15], RULES.afterGrade.good);
+  s.st.heat[15] = 0.9; s.applyGrade(15, 'perfect'); assert.equal(s.st.heat[15], 0);
+  assert.deepEqual([s.st.task.repairs, s.st.task.perfect], [2, 1]);
+});
+test('bakımsız fabrika patlar; sigorta bir kez kurtarır', () => {
+  const lay = [[14, 'crank', 1], [15, 'press', 0], [20, 'press', 2]];
+  const a = make(lay, { heat: 2, time: 200 }); a.start(); run(a, 200);
+  const b = make([...lay, [33, 'fuse', 0]], { heat: 1.2, time: 400 }); b.start(); b.st.fuseC[33] = 1; [14, 15, 20].forEach(i => { b.st.heat[i] = 1; }); b.st.pressure = 100; b.step(0.1);
+  assert.equal(a.boom, true); assert.equal(b.st.fuseUsed[33], true); assert.equal(b.boom, false);
+  run(b, 0.5); assert.ok(b.st.pressure <= 75, `basınç ${b.st.pressure}`);
+});
+test('hedef tutulduktan sonra patlama leveli kaybettirmez, görev yıldızını götürür', () => {
+  const s = make(PAIR, { heat: 0, task: { type: 'cool' } }, { goal: 1 }); s.L.task = { type: 'perfect', n: 99 };
+  s.start(); run(s, 5); s.st.pressure = 100; s.st.boomT = 0.01; s.st.heat.fill(1); s.step(0.1); run(s, 10);
+  assert.deepEqual([s.won(), s.stars().task], [true, false]);
+});
+test('sıralı sipariş: fazlalık sonraki adıma en fazla yarısı kadar taşınır', () => {
+  const s = make([...PAIR, [20, 'mint', 1]], { heat: 0, order: [{ res: 'spark', n: 4 }, { res: 'money', n: 6 }, { res: 'spark', n: 4 }] }); s.start();
+  s.st.task.earned = 20; s.st.res.spark = 4; s.st.ord.nextBase = 0; s.tickOrder();
+  assert.equal(s.st.ord.step, 1); assert.equal(s.orderGot(), 3);
+});
+test('yarış: Rıza hedefe önce varırsa level kaybedilir, Mükemmel tamir onu geri iter', () => {
+  const s = make(PAIR, { heat: 0, race: 0.5 }, { goal: 1000 }); s.start(); run(s, 10);
+  const before = s.st.rival; s.applyGrade(15, 'perfect'); assert.ok(Math.abs(before - s.st.rival - 1000 * RULES.rivalPush) < 1e-6);
+  run(s, 60); assert.deepEqual([s.st.rivalWon, s.won()], [true, false]);
+});
