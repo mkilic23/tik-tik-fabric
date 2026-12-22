@@ -7,7 +7,7 @@ export type LevelRef = { id: string; n: number };           // id kalıcı level
 export type LoseReason = 'time' | 'boom' | 'rival';
 type Ev = { t: number; e: string; id: string; [k: string]: any };
 // s başlama, w kazanma, l kayıplar, q yarıda bırakma, c ilk geçişe kadarki deneme sayısı (geçilmediyse yok)
-type Row = { n: number; s: number; w: number; l: { time: number; boom: number; rival: number }; q: number; c?: number };
+type Row = { n: number; s: number; w: number; l: { time: number; boom: number; rival: number }; q: number; c?: number; f?: number };   // f: Sigorta'nın attığı toplam
 type Store = { v: 1; lv: Record<string, Row>; ev: Ev[]; open: { id: string; n: number; t: number } | null };
 
 const KEY = 'tiktik-huni', MAX_EV = 300;
@@ -29,12 +29,13 @@ export function levelStart(L: LevelRef, extra = {}) {
   row(L).s++; S.open = { id: L.id, n: L.n, t: Date.now() };
   log('level_start', L, extra); save();
 }
+const fuse = (r: Row, x: any) => { if (x.fuse) r.f = (r.f || 0) + x.fuse; };
 export function levelWin(L: LevelRef, extra = {}) {
-  const r = row(L); r.w++; if (r.c == null) r.c = r.s;
+  const r = row(L); r.w++; fuse(r, extra); if (r.c == null) r.c = r.s;
   S.open = null; log('level_win', L, { ...extra, tries: r.c }); save();
 }
 export function levelLose(L: LevelRef, why: LoseReason, extra = {}) {
-  row(L).l[why]++; S.open = null; log('level_lose', L, { why, ...extra }); save();
+  const r = row(L); r.l[why]++; fuse(r, extra); S.open = null; log('level_lose', L, { why, ...extra }); save();
 }
 // koşu bitmeden çıkış: 'menu' ana menü, 'restart' yeniden başla, 'closed' uygulama koşu ortasında kapandı
 export function levelQuit(L: LevelRef, how: 'menu' | 'restart' | 'closed') {
@@ -45,11 +46,11 @@ if (S.open) levelQuit(S.open, 'closed');
 
 // konsoldan okumak için özet: __g.huni()
 export function funnel() {
-  return Object.entries(S.lv).sort((a, b) => a[1].n - b[1].n).map(([id, r]) => ({ id, level: r.n + 1, start: r.s, win: r.w, time: r.l.time, boom: r.l.boom, rival: r.l.rival, quit: r.q, triesToClear: r.c ?? null }));
+  return Object.entries(S.lv).sort((a, b) => a[1].n - b[1].n).map(([id, r]) => ({ id, level: r.n + 1, start: r.s, win: r.w, time: r.l.time, boom: r.l.boom, rival: r.l.rival, quit: r.q, triesToClear: r.c ?? null, ...(r.f ? { fuse: r.f } : {}) }));
 }
 export function events() { return S.ev.slice(); }
 // paylaşmak için düz yazı (geliştirici menüsü "Sonuçları kopyala"); oyuncu kendisi yapıştırır, oyun bir yere göndermez
 export function funnelText(ver: string) {
   return [`Tık Tık Fabric ${ver}`, 'level: başladı / geçti / süre bitti / patladı / Rıza geçti / bıraktı / ilk geçiş kaçıncı denemede',
-    ...funnel().map(r => `L${r.level}: ${r.start} / ${r.win} / ${r.time} / ${r.boom} / ${r.rival} / ${r.quit} / ${r.triesToClear ?? '-'}`)].join('\n');
+    ...funnel().map(r => `L${r.level}: ${r.start} / ${r.win} / ${r.time} / ${r.boom} / ${r.rival} / ${r.quit} / ${r.triesToClear ?? '-'}${r.fuse ? ` (sigorta ${r.fuse} kez attı)` : ''}`)].join('\n');
 }

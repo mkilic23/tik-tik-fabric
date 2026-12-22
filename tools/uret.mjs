@@ -34,7 +34,7 @@ if (!isMainThread) {
   await Promise.all(Array.from({ length: availableParallelism() }, () => new Promise((ok, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { mod, around } });
     const next = () => { const j = take(); if (j) w.postMessage(j); else { w.terminate(); ok(); } };
-    w.on('message', ({ slot, seed, r }) => { const s = S.find(x => x.slot.id === slot.id); s.run--; console.error(`  ${slot.id} tohum ${seed}: ${r.level ? 'geçti' : r.why} (${Math.round((Date.now() - t0) / 1000)} sn)`); if (r.level) s.pass.push({ seed, ...r }); else { const k = r.why.split(' ')[0]; s.why[k] = (s.why[k] || 0) + 1; } next(); });
+    w.on('message', ({ slot, seed, r }) => { const s = S.find(x => x.slot.id === slot.id); s.run--; console.error(`  ${slot.id} tohum ${seed}: ${r.level ? 'geçti' : r.why} (${Math.round((Date.now() - t0) / 1000)} sn)`); if (r.level) s.pass.push({ seed, ...r }); else { const k = r.why.startsWith('mantık') ? r.why : r.why.split(' ')[0]; s.why[k] = (s.why[k] || 0) + 1; } next(); });
     w.on('error', bad); next();
   })));
   rmSync(dir, { recursive: true, force: true });

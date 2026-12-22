@@ -261,8 +261,8 @@ export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
     g.fillStyle(0x1c1440, 1).fillRoundedRect(x - 2 * q, y - 2 * q, w + 4 * q, h + 6 * q, r + 2 * q);
     g.fillStyle(0x4a5060, 1).fillRoundedRect(x, y + 2 * q, w, h, r).fillStyle(0x6a7080, 1).fillRoundedRect(x, y, w, h, r);
     const ix = x + f, iy = y + f, iw = w - f * 2, ih = h - f * 2;
-    g.fillStyle(0x4a5060, 1).fillRoundedRect(ix - q, iy - q, iw + 2 * q, ih + 2 * q, r * 0.7).fillStyle(0xe8e2d4, 1).fillRoundedRect(ix, iy, iw, ih, r * 0.6);
-    g.fillStyle(0xfff8ea, 0.6).fillRoundedRect(ix, iy, iw, ih * 0.3, r * 0.6);
+    g.fillStyle(0x4a5060, 1).fillRoundedRect(ix - q, iy - q, iw + 2 * q, ih + 2 * q, r * 0.7).fillStyle(0xd6ceba, 1).fillRoundedRect(ix, iy, iw, ih, r * 0.6);
+    g.fillStyle(0xfff8ea, 0.35).fillRoundedRect(ix, iy, iw, ih * 0.3, r * 0.6);
     g.lineStyle(1.5 * q, 0xb8b0a0, 1);   // 2x2 baklava dikiş
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
       const cx = ix + iw * (a + 0.5) / 2, cy = iy + ih * (b + 0.5) / 2, hw = iw / 4, hh = ih / 4;

@@ -41,6 +41,7 @@ export function scoreLayout(sim, lay) {
   });
   if (sim.gem && lay.some(([i, t]) => t === 'mint' && sim.suppliers(i).length && !sim.outputBlocked(i))) side += 1;   // 💎 görevine oynayan: en az bir Basıcı çalışsın
   if (sim.full) side -= 0.5 * lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).length;   // yardım düzeni: hiçbir makine boşa durmasın
+  if (sim.full) side -= 0.3 * lay.filter(([i, t]) => t === 'fan' && !sim.fanArea(i).some(j => ['crank', 'press', 'mint'].includes(sim.st.grid[j]))).length;   // Fan da birini soğutsun
   if (Array.isArray(o)) {
     let all = 0, secs = 0;
     o.forEach(x => { all += x.n; secs += x.n / ((x.res === 'money' ? e.money : e.spark) + 0.01); });

@@ -13,7 +13,7 @@
 {"id": "p3-10", "kind": "H", "area": 4, "heat": 0.517, "time": 120, "hard": true, "boss": "heat", "task": ["perfect", "pressure"], "idea": "Bölüm patronu: sıcak hava dalgası. Ocağın ortasında tek ana hat, köşeler kızgın.", "grid": ["h...h", ".....", "..m..", "h...h"], "kit": {"crank": 4, "press": 7, "mint": 1, "fan": 3, "fuse": 1}},
 {"id": "p3-11", "kind": "T", "area": 5, "time": 60, "grid": ["....", "....", "....", "#..#"], "kit": {"crank": 3, "press": 5, "mint": 0, "fan": 2, "wall": 1}, "heat": 0.72, "task": ["pressure"], "idea": "Tanıtım: bölmeyi sıkışık Pres bloğunun ortasına koy."},
 {"id": "p3-12", "kind": "N", "area": 5, "time": 90, "cells": [17, 21], "wall": 1, "hot": 1.5, "task": ["cool", "pressure", "perfect"], "idea": "Bölme tek, sıcak blok iki: hangisini koruyacaksın?"},
-{"id": "p3-13", "kind": "N", "area": 5, "time": 90, "cells": [17, 22], "wall": 1, "hot": 1.25, "tiles": "h", "task": ["pressure", "maxRep"], "idea": "Sıcak karenin yanına bölme: ısısı kalır ama komşusunu yakmaz."},
+{"id": "p3-13", "kind": "N", "area": 5, "time": 90, "cells": [17, 22], "wall": 1, "hot": 1.25, "tiles": "h", "task": ["pressure", "maxRep", "cool", "perfect"], "idea": "Sıcak karenin yanına bölme: ısısı kalır ama komşusunu yakmaz."},
 {"id": "p3-14", "kind": "N", "area": 5, "time": 90, "cells": [17, 21], "order": 1, "gold": 30, "task": ["perfect", "money"], "idea": "Çiçek siparişi Altın saate denk geldi."},
 {"id": "p3-15", "kind": "B", "area": 5, "time": 60, "cells": [14, 17], "gold": 20, "tiles": "c", "task": ["money", "cool"], "idea": "Nefes: Altın saatli kısa level."},
 {"id": "p3-16", "kind": "N", "area": 5, "time": 75, "cells": [17, 22], "race": 0.95, "steam": 1, "auto": 1, "task": ["perfect", "maxRep"], "idea": "Rıza serada: sızıntının yanından hızlı geç."},
@@ -24,11 +24,11 @@
 {"id": "p3-21", "kind": "B", "area": 5, "time": 60, "cells": [14, 17], "race": 0.8, "task": ["money", "maxRep"], "idea": "Nefes: Rıza bu sefer yavaş."},
 {"id": "p3-22", "kind": "N", "area": 5, "time": 90, "cells": [17, 21], "steam": 3, "tiles": "cm", "task": ["perfect", "cool"], "idea": "Üç sızıntı, bir serin kare, bir ana hat."},
 {"id": "p3-23", "kind": "N", "area": 5, "time": 90, "cells": [18, 24], "wall": 2, "hot": 1.5, "auto": 1, "task": ["pressure", "maxRep"], "idea": "Otomaton bir yanı, iki bölme öbür yanı tutsun."},
-{"id": "p3-24", "kind": "P", "area": 5, "time": 90, "grid": ["..#..", "h.m.h", "..h..", "#.m.#"], "kit": {"crank": 2, "press": 6, "mint": 0, "fan": 3}, "heat": 0.8, "task": ["pressure", "maxRep"], "idea": "Bulmaca: dar boğazda üç sıcak kare, güç ortada."},
-{"id": "p3-25", "kind": "B", "area": 5, "time": 60, "cells": [14, 17], "fuse": 1, "tiles": "c", "task": ["cool", "money"], "idea": "Nefes: Sigorta ve serin kare."},
+{"id": "p3-24", "kind": "P", "area": 5, "time": 90, "heat": 0.75, "task": ["pressure", "maxRep", "perfect"], "idea": "Bulmaca: ana hatlar iki uçta, dört kare sıcak.", "grid": ["#m#", "h.h", "...", "h.h", "#m#"], "kit": {"crank": 3, "press": 5, "mint": 0, "fan": 2}},
+{"id": "p3-25", "kind": "B", "area": 5, "time": 60, "cells": [14, 17], "tiles": "cc", "task": ["cool", "money"], "idea": "Nefes: iki serin kare."},
 {"id": "p3-26", "kind": "N", "area": 5, "time": 90, "cells": [18, 24], "wall": 2, "hot": 1.5, "task": ["cool", "pressure"], "idea": "İki bölme: bloku ikiye mi ayırırsın, iki yandan mı sararsın?"},
 {"id": "p3-27", "kind": "N", "area": 5, "time": 90, "cells": [18, 23], "order": 1, "auto": 1, "tiles": "hh", "task": ["perfect", "money"], "idea": "Sıralı sipariş, sıcak kareler ve bir Otomaton."},
 {"id": "p3-28", "kind": "N", "area": 5, "time": 75, "cells": [17, 22], "race": 0.95, "wall": 1, "hot": 1.5, "task": ["maxRep", "pressure"], "idea": "Rıza yarışı kızıştı, bölme blokun yanına."},
 {"id": "p3-29", "kind": "B", "area": 5, "time": 60, "cells": [14, 17], "gold": 20, "tiles": "m", "task": ["perfect", "cool"], "idea": "Patrondan önce son nefes."},
-{"id": "p3-30", "kind": "H", "area": 5, "time": 120, "hard": true, "boss": "jolt", "grid": ["#h..h#", "......", "..mm..", "#h..h#"], "kit": {"crank": 4, "press": 7, "mint": 1, "fan": 3, "fuse": 1, "wall": 1}, "heat": 0.72, "task": ["perfect", "pressure"], "idea": "Bölüm patronu: vidalar gevşek. Bölme sıcağı keser, sarsıntıyı kesmez."}
+{"id": "p3-30", "kind": "H", "area": 5, "time": 120, "hard": true, "boss": "jolt", "grid": ["##.h.", "#....", "m...m", "....#", ".h.##"], "kit": {"crank": 5, "press": 6, "mint": 1, "fan": 3, "fuse": 1, "wall": 1}, "heat": 0.65, "task": ["perfect", "pressure"], "idea": "Bölüm patronu: vidalar gevşek. Bölme sıcağı keser, sarsıntıyı kesmez."}
 ]}

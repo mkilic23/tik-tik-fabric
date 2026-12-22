@@ -327,6 +327,7 @@ export class FlowPart {
   // level hunisi: koşunun sonucu (why = null ise kazanıldı)
   trackEnd(why) {
     const t = state.task || {}, ex = { left: Math.round(state.time), frac: +this.goalFrac().toFixed(2), rep: t.repairs || 0, perf: t.perfect || 0, maxP: Math.round(t.maxP || 0), cont: !!state.contUsed };
+    if (state.fuseN) (ex as any).fuse = state.fuseN;
     if (why) levelLose(levelRef(), why, ex); else levelWin(levelRef(), ex);
   }
 
