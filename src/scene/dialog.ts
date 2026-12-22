@@ -1,4 +1,4 @@
-import { beep, sfx } from '../audio';
+import { sfx } from '../audio';
 import { D, FONT, FS } from '../theme';
 import { compId, fillLine } from '../data/companion';
 import { compBadge } from './companion';
@@ -67,7 +67,7 @@ export class DialogPart {
     start();
     const ev = this.time.addEvent({ delay: 22, loop: true, callback: () => {
       if (!txt.scene) { ev.remove(); return; }
-      if (shown < full.length) { shown += 1; txt.setText(full.slice(0, shown)); if (shown % 3 === 0) beep(420 + Math.random() * 120, 0.03, 'triangle', 0.05); if (shown >= full.length) more.setAlpha(1); }
+      if (shown < full.length) { shown += 1; txt.setText(full.slice(0, shown)); if (shown % 3 === 0) sfx.talk(); if (shown >= full.length) more.setAlpha(1); }
     } });
     this.tweens.add({ targets: more, x: '-=4', duration: 400, yoyo: true, repeat: -1 });
     dim.on('pointerup', () => {

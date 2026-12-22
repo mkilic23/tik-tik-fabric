@@ -1,7 +1,8 @@
 import { VERSION } from '../version';
 import { applyUpdate, enterMenu, newVersion } from '../update';
 import Phaser from 'phaser';
-import { SET, beep, buzz, saveSet, sfx } from '../audio';
+import { SET, buzz, saveSet, sfx } from '../audio';
+import { Music } from '../music';
 import { funnelText } from '../analytics';
 import { copyText } from '../copy';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
@@ -47,6 +48,7 @@ export class Menu extends Phaser.Scene {
 
   create() {
     const W = this.scale.width, H = this.scale.height;
+    Music.play('menu');
     this.W = W; this.H = H; this.pad = 16 * D;
     this.barH = Math.min(84 * D, H * 0.11);
     this.page = null; this.popup = null; this.drag = null; this.mapView = null;
@@ -105,7 +107,7 @@ export class Menu extends Phaser.Scene {
       extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => {
         if (!refillLives()) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
-        [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80)); buzz([15, 30, 15]);
+        sfx.buy(); buzz([15, 30, 15]);
         close(true); this.scene.restart({ tab: this.tab, reopen: n });
       },
       onClose: () => { this.lifeCd = null; },
@@ -339,7 +341,7 @@ export class Menu extends Phaser.Scene {
     const b = BOOST[key];
     if (this.pick[key]) { delete this.pick[key]; sfx.tap(); }
     else if ((META.boost[key] || 0) > 0) { this.pick[key] = true; sfx.pick(); }
-    else if (META.scrap >= b.cost) { META.scrap -= b.cost; META.boost[key] = 1; saveMeta(); this.pick[key] = true; [523, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80)); }
+    else if (META.scrap >= b.cost) { META.scrap -= b.cost; META.boost[key] = 1; saveMeta(); this.pick[key] = true; sfx.buy(); }
     else { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     this.openLevel(true);
   }
@@ -919,7 +921,7 @@ export class Menu extends Phaser.Scene {
     this.buyAsk(cs.name, (sc2, s2) => this.cosArtBig(sc2, id, s2), [], price, () => {
       if (!buyCos(META, id, price)) return;
       cosState(META)[cs.kind] = id; saveMeta();
-      [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
+      sfx.buy(); buzz(20);
       this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
     });
   }
@@ -930,7 +932,7 @@ export class Menu extends Phaser.Scene {
     else if (k === 'pack') ['time', 'cool', 'cash'].forEach(b => { META.boost[b] = (META.boost[b] || 0) + 1; });
     else META.boost[k] = (META.boost[k] || 0) + 1;
     saveMeta();
-    [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
+    sfx.buy(); buzz(20);
     this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
   }
   equipCos(id, on) {
@@ -969,7 +971,7 @@ export class Menu extends Phaser.Scene {
     if (lv >= u.cost.length) return;
     if (META.scrap < u.cost[lv]) { sfx.bad(); this.scrapAlert(u.cost[lv]); return; }
     META.scrap -= u.cost[lv]; META.lv[key] = lv + 1; saveMeta();
-    [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 70)); buzz(20);
+    sfx.buy(); buzz(20);
     this.scene.restart({ tab: 'shop' });
   }
 
@@ -1019,7 +1021,7 @@ export class Menu extends Phaser.Scene {
     if (!META.eng[key]) {
       if (META.scrap < e.cost) { sfx.bad(); this.scrapAlert(e.cost); return; }
       META.scrap -= e.cost; META.eng[key] = true;
-      [523, 784].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 80));
+      sfx.buy();
     } else sfx.tap();
     META.pick = key; state.eng = key; saveMeta();
     this.scene.restart({ tab: 'eng' });

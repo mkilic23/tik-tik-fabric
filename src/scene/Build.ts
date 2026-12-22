@@ -4,7 +4,8 @@ import { enterLevel } from '../update';
 import { assetImage } from '../assets';
 import { animMachines, prepAnim } from './motion';
 import { levelQuit } from '../analytics';
-import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
+import { SET, buzz, saveSet, sfx } from '../audio';
+import { Music } from '../music';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
@@ -40,6 +41,7 @@ export class Build extends Phaser.Scene {
 
   create() {
     enterLevel();
+    Music.play(state.phase === 'run' ? 'run' : 'build', LEVELS[state.round].area);
     const W = this.scale.width, H = this.scale.height;
     this.W = W; this.H = H;
     // level penceresinde seçilen güçlendiriciler
@@ -252,7 +254,7 @@ export class Build extends Phaser.Scene {
       k.add([st, g, sk, t1]);
       const dim = this.add.rectangle(0, 0, W, H, 0x5a0a10, 0.45).setOrigin(0).setDepth(389);
       k.setScale(0);
-      beep(180, 0.25, 'sawtooth', 0.15); buzz([60, 40, 60]);
+      sfx.boss(); buzz([60, 40, 60]);
       this.tweens.add({ targets: k, scale: 1, duration: 300, ease: 'Back.out' });
       this.tweens.add({ targets: st, angle: 45, duration: 1200 });
       this.tweens.add({ targets: [k, dim], alpha: 0, delay: 1300, duration: 300, onComplete: () => { k.destroy(); dim.destroy(); done(); } });
@@ -276,7 +278,7 @@ export class Build extends Phaser.Scene {
     const end = makeButton(this, cx + bw / 2 + 6 * D, by, bw, bh, 'Bitir', BTN_BRASS, () => { state.keepGoing = false; k.destroy(); this.choice = null; this.finishEarly(); });
     k.add([dim, g, t1, t2, t3, go, end]);
     this.choice = k;
-    [523, 659].forEach((f, i) => setTimeout(() => beep(f, 0.1, 'triangle', 0.15), i * 90)); buzz(20);
+    sfx.ask(); buzz(20);
   }
 
   toggleTheme() {
@@ -514,7 +516,7 @@ export class Build extends Phaser.Scene {
     if (this.freeVent()) state.helpVent = -1;
     state.heat = state.heat.map(h => Math.max(0, h - RULES.ventCool));
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
-    beep(900, 0.25, 'sawtooth', 0.06); setTimeout(() => beep(500, 0.3, 'sawtooth', 0.05), 80); buzz(30);
+    sfx.vent(); buzz(30);
     const smoke = this.add.particles(0, 0, 'spark', { speed: { min: 30 * D, max: 120 * D }, angle: { min: 240, max: 300 }, lifespan: 700, scale: { start: 0.5 * D, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xdfe6f5, 0x8fb4ff], emitting: false }).setDepth(60);
     this.cells.forEach((v, i) => { if (v) { const c = this.cellCenter(i); smoke.explode(4, c.x, c.y); } });
     smoke.explode(16, this.ventBtn.x, this.ventBtn.y);
@@ -658,19 +660,19 @@ export class Build extends Phaser.Scene {
     this.chimneySmoke(dt);
     this.tutT = (this.tutT || 0) + dt;
     if (this.tutT > 0.25) { this.tutT = 0; this.tutorial(); }
-    if (state.phase !== 'run' || this.dialog || this.choice) { if (state.phase === 'build') this.updateHud(false); return; }
+    if (state.phase !== 'run' || this.dialog || this.choice) { Music.duck = state.phase === 'run'; if (state.phase === 'build') this.updateHud(false); return; }
 
     this.tickProduction(dt);
     this.cells.forEach((v, i) => { if (v && PROD[v.type].out) v.setAlpha(v.svc === 'broken' ? 0.45 : this.waiting(v, i) ? 1 : (v.stalled === 'power' || v.stalled === 'blocked') ? 0.6 : 1); });
     this.cells.forEach(v => { if (v && v.type === 'fan') v.setAlpha(v.svc === 'broken' ? 0.45 : 1); });
-    if (!this.mg) Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure);
+    Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure, !!this.mg);
     this.tickRules(dt);
     if (state.phase !== 'run') return;
     this.mgUpdate(dt);
     this.tickPressure(dt);
     if (state.phase !== 'run') return;
     const prev = Math.ceil(state.time + dt);
-    if (Math.ceil(state.time) !== prev && state.time <= 5 && state.time > 0) { beep(1200, 0.05, 'square', 0.1); buzz(6); }
+    if (Math.ceil(state.time) !== prev && state.time <= 5 && state.time > 0) { sfx.lastSec(); buzz(6); }
     this.updateHud(false);
     // hedef tutunca tur biter; kalan süre kadar 💎 bonus verilir.
     // Yıldız görevi hâlâ yapılabiliyorsa önce sorulur: göreve devam et ya da bitir.
@@ -1094,7 +1096,7 @@ export class Build extends Phaser.Scene {
         if (state.phase === 'build' && !this.pendingInfo) {
           // dokununca döndür (bilgi kartı sadece basılı tutunca)
           if (v.type !== 'wall') state.rot[i] = (this.rotOf(i) + 1) % 4;
-          beep(520, 0.05, 'triangle', 0.12);
+          sfx.turn();
           this.refreshPhase();
         }
         this.pendingInfo = false;

@@ -1,6 +1,6 @@
 import { hasEmoji, icon as uiIcon, iconText } from '../ui';
 import Phaser from 'phaser';
-import { SET, beep, buzz, sfx } from '../audio';
+import { SET, buzz, sfx } from '../audio';
 import { ALERT_SYM, MACHINES } from '../data/machines';
 import { assetImage } from '../assets';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
@@ -133,12 +133,12 @@ export class MinigamePart {
     this.tweens.add({ targets: pop, scale: 1, duration: 160, ease: 'Back.easeOut' });
     this.tweens.add({ targets: pop, y: pop.y - 40 * D, alpha: 0, delay: 650, duration: 400, onComplete: () => pop.destroy() });
     if (grade === 'perfect') {
-      [784, 988, 1318].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.2), k * 60));
+      sfx.perfect();
       buzz([15, 30, 25]); this.cameras.main.shake(90, 0.005);
       this.sparks.explode(13, c.x, c.y);
       if (v.scene) this.pulse(v, 1.14, 80);   // Mükemmel: daha güçlü vuruş (160 ms)
-    } else if (grade === 'good') { beep(660, 0.1, 'triangle', 0.18); buzz(15); this.sparks.explode(5, c.x, c.y); }
-    else { beep(200, 0.15, 'sawtooth', 0.1); buzz([10, 30, 10]); }
+    } else if (grade === 'good') { sfx.good(); buzz(15); this.sparks.explode(5, c.x, c.y); }
+    else { sfx.fail(); buzz([10, 30, 10]); }
 
     this.applyGrade(i, grade); this.setAlert(v, null);
     if (v.type === 'fan' && R.mult > 1) this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) { const nc = this.cellCenter(j); this.sparks.explode(4, nc.x, nc.y); } });
@@ -245,7 +245,7 @@ export class MinigamePart {
         mg.hit = true; mg.knRel = Math.PI / 2 - mg.wa;
         const d = Math.abs(Phaser.Math.Angle.Wrap(Math.PI / 2 - z));
         const gr = d < 0.16 * PW() ? 'perfect' : d < 0.42 * GW() ? 'good' : 'bad';
-        beep(gr === 'bad' ? 160 : 520, 0.07, 'square', 0.18); buzz(20);
+        sfx.hit(gr !== 'bad'); buzz(20);
         this.cameras.main.shake(70, 0.004);
         this.time.delayedCall(220, () => { if (this.mg === mg) this.closeMinigame(gr); });
       }
@@ -253,7 +253,7 @@ export class MinigamePart {
   }
   mgDown_crank(mg) {
     if (mg.thrown) return;
-    mg.thrown = true; beep(1200, 0.04, 'triangle', 0.1);
+    mg.thrown = true; sfx.throw();
   }
 
   // --- Pres: ritim çubuğu ---
@@ -326,7 +326,7 @@ export class MinigamePart {
         mg.landed = true;
         const d = mg.locked ? Math.abs(mg.fx - mg.mx) / (mg.mw / 2) : 9;
         const gr = d < 0.3 * PW() ? 'perfect' : d < 0.8 * GW() ? 'good' : 'bad';
-        beep(gr === 'bad' ? 150 : 700, 0.08, gr === 'bad' ? 'sawtooth' : 'triangle', 0.18); buzz(20);
+        sfx.mint(gr !== 'bad'); buzz(20);
         mg.result = gr;
         this.time.delayedCall(220, () => { if (this.mg === mg) this.closeMinigame(gr); });
       }
@@ -335,7 +335,7 @@ export class MinigamePart {
   }
   mgDown_mint(mg) {
     if (mg.locked || mg.landed) return;
-    mg.locked = true; beep(420, 0.05, 'square', 0.15);
+    mg.locked = true; sfx.clamp();
   }
 
   // --- Fan: 5 hızlı dokunuş ---
@@ -363,7 +363,7 @@ export class MinigamePart {
     }
   }
   mgDown_fan(mg) {
-    mg.taps++; mg.spin = 1; beep(500 + mg.taps * 90, 0.05, 'square', 0.12); buzz(8);
+    mg.taps++; mg.spin = 1; sfx.fan(mg.taps); buzz(8);
     if (mg.taps >= mg.need) this.closeMinigame(this.grade(mg, 1.1 * PW(), 1.9 * GW()));
   }
 

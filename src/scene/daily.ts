@@ -1,4 +1,4 @@
-import { beep, buzz } from '../audio';
+import { buzz, sfx } from '../audio';
 import { dailyFinish, dailyInfo } from '../data/daily';
 import { CALENDAR, rewardIcon, rewardText } from '../data/rewards';
 import { LEVELS } from '../data/levels';
@@ -91,7 +91,7 @@ export class DailyPart {
         c.lineStyle(3 * D, 0xffffff, 1).beginPath().moveTo(w / 2 - 11 * D, -h / 2 + 6 * D).lineTo(w / 2 - 7 * D, -h / 2 + 10 * D).lineTo(w / 2 - 1 * D, -h / 2 + 2 * D).strokePath();
         big.add(c);
       } });
-      beep(784, 0.1, 'triangle', 0.2);
+      sfx.star();
       showLabels(250);
       return;
     }
@@ -102,7 +102,7 @@ export class DailyPart {
       if (big.open) big.open();
       else this.tweens.add({ targets: lid, scaleY: 0.3, y: lid.y - 8 * D, duration: 150, ease: 'Quad.out' });
       glow.setVisible(true).setAlpha(0); this.tweens.add({ targets: glow, alpha: 1, duration: 300 });
-      [523, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'triangle', 0.2), i * 90)); buzz([15, 30, 15]);
+      sfx.reward(); buzz([15, 30, 15]);
     });
     labels.forEach((t, i) => this.time.delayedCall(300 + i * 150, () => {
       const pop = this.add.text(big.x, big.y - 10 * D, t.split(' ')[0], { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px' }).setOrigin(0.5);

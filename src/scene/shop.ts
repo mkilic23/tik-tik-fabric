@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { beep, buzz, sfx } from '../audio';
+import { buzz, sfx } from '../audio';
 import { RES, RULES, SHOP } from '../data/rules';
 import { BTN_BRASS, BTN_GO, makeButton, rivet } from '../draw';
 import { META, saveRun, state } from '../state';
@@ -128,7 +128,7 @@ export class ShopPart {
     if (o.sold) return;
     if (state.res.money < this.price(o.key)) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
     state.res.money -= this.price(o.key); o.sold = true;
-    [660, 880].forEach((f, k) => setTimeout(() => beep(f, 0.08, 'triangle', 0.15), k * 70)); buzz(20);
+    sfx.buy(); buzz(20);
     if (o.key === 'place') { state.places += 1; this.openShop(); }
     else if (o.key === 'ice') {
       state.heat = state.heat.map(() => 0);
