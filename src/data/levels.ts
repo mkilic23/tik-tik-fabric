@@ -50,6 +50,7 @@ DEF.forEach(([sh, time, C, P, M, F, money], n) => {
   const rate = Math.max(0.3, Math.min((P as number) / 1.5, (C as number) - (M as number) * 0.4));
   const tight = TIGHT[n];
   LEVELS.push({
+    id: 'p1-' + String(n + 1).padStart(2, '0'),   // kalıcı kimlik (istatistik): level yer değiştirse de aynı kalır
     area: a, idx: i, time, mask, cols: rows[0].length, rows: rows.length,
     kit: { crank: C, press: P, mint: M, fan: F }, money, rate, tight,
     // ısı yükü sınırı: çok makineli levellerde makine başına ısınma düşer (tek elle yetişilebilsin)

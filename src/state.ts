@@ -1,56 +1,30 @@
 import { RULES } from './data/rules';
 import { SET } from './audio';
-import { AREAS, LEVELS, NLEV, PER_AREA } from './data/levels';
+import { LEVELS, NLEV } from './data/levels';
 import { DAILY, makeDaily } from './data/daily';
+import { migrateMeta } from './data/migrate';
+import { TEST, lsDel, lsGet, lsSet, setTestMode } from './store';
 import { COLS, ROWS, savedTheme } from './theme';
 import { SKIN } from './draw';
 
 // Oyun durumu (ekran döndürülünce korunur)
 export const state: any = { theme: savedTheme };
-
-// ---------- test modu ----------
-// ?test=1 adresle ya da Ayarlar'daki düğmeyle açılır. Bütün leveller açık, her level boş fabrikayla
-// başlar; kayıtlar sadece bellekte tutulur, gerçek kayda hiç yazılmaz.
-export const TEST = (() => {
-  try {
-    const q = new URLSearchParams(location.search).get('test');
-    if (q === '1') localStorage.setItem('tiktik-test', '1');
-    if (q === '0') localStorage.removeItem('tiktik-test');
-    return localStorage.getItem('tiktik-test') === '1';
-  } catch (e) { return false; }
-})();
-export function setTestMode(on) { try { if (on) localStorage.setItem('tiktik-test', '1'); else localStorage.removeItem('tiktik-test'); } catch (e) {} }
-const mem = {};
-function lsGet(k) { if (TEST && k in mem) return mem[k]; try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { if (TEST) { mem[k] = v; return; } try { localStorage.setItem(k, v); } catch (e) {} }
-function lsDel(k) { if (TEST) { mem[k] = null; return; } try { localStorage.removeItem(k); } catch (e) {} }
+export { TEST, setTestMode };
 
 // ---------- kalıcı ilerleme (hurda, yıldızlar, açılımlar, mühendisler) ve kayıt ----------
 // Leveller bağımsızdır: her level kendi ızgarası ve kitiyle sıfırdan başlar. META.unlocked = açık olan
 // en yüksek level (0'dan). stars/bits: her levelin en iyi yıldızları.
-export const META: any = { scrap: 0, lv: { money: 0, place: 0, shield: 0, offer: 0 }, eng: { cirak: true }, pick: 'cirak', runs: 0, stars: [], bits: [], boost: { time: 2, cool: 2, cash: 2 }, tutorialDone: false, seenIntro: false, unlocked: null, infoSeen: {} };
+// kurulum kaydının leveli; v2'de 30 numaralı yuva Günlük Vardiya'ydı, level sayısı artınca L31 sanılmasın
+const runRound = (o) => (o && typeof o.round === 'number' && o.round >= 0 && o.round < ((o.v || 0) >= 3 ? NLEV : 30) ? o.round : null);
 let oldRound = null;
-try {
-  const m = JSON.parse(lsGet('tiktik-meta') || 'null');
-  if (m) {
-    Object.assign(META, m);
-    META.lv = Object.assign({ money: 0, place: 0, shield: 0, offer: 0 }, m.lv);
-    META.eng = Object.assign({ cirak: true }, m.eng);
-    if (!Array.isArray(META.stars)) META.stars = [];
-    if (!Array.isArray(META.bits)) META.bits = [];
-    META.boost = Object.assign({ time: 2, cool: 2, cash: 2 }, m.boost);
-    META.infoSeen = META.infoSeen || {};
-  }
-  const r = JSON.parse(lsGet('tiktik-run') || 'null');
-  if (r && typeof r.round === 'number') oldRound = r.round;
-} catch (e) {}
-// eski kayıtlardan geçiş: açık level = eski fabrikanın leveli ya da geçilen son level + 1
-if (META.unlocked == null) {
-  let u = 0;
-  META.stars.forEach((s, i) => { if (s) u = Math.max(u, i + 1); });
-  if (oldRound != null) u = Math.max(u, oldRound);
-  META.unlocked = Math.min(u, NLEV - 1);
-}
+try { oldRound = runRound(JSON.parse(lsGet('tiktik-run') || 'null')); } catch (e) {}
+// her açılışta okunabilen kayıt yedeklenir; asıl kayıt bozulursa yedekten devam edilir
+export const META: any = (() => {
+  const read = (k) => { try { const m = JSON.parse(lsGet(k) || 'null'); return m && typeof m === 'object' ? m : null; } catch (e) { return null; } };
+  const raw = read('tiktik-meta');
+  if (raw) lsSet('tiktik-meta-yedek', JSON.stringify(raw));
+  return migrateMeta(raw || read('tiktik-meta-yedek'), { nlev: NLEV, oldRound });
+})();
 export function saveMeta() { SKIN.id = (META.cos && META.cos.skin) || 'copper'; lsSet('tiktik-meta', JSON.stringify(META)); }
 SKIN.id = (META.cos && META.cos.skin) || 'copper';
 
@@ -58,14 +32,14 @@ SKIN.id = (META.cos && META.cos.skin) || 'copper';
 export const RUN_KEYS = ['v', 'grid', 'rot', 'mod', 'round', 'res', 'kit', 'timeBonus', 'steam', 'steamR', 'boostCool'];
 export function saveRun() {
   if (state.phase !== 'build') return;
-  try { const o: any = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; }); o.v = 2; lsSet('tiktik-run', JSON.stringify(o)); } catch (e) {}
+  try { const o: any = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; }); o.v = 3; lsSet('tiktik-run', JSON.stringify(o)); } catch (e) {}
 }
 export function clearRun() { lsDel('tiktik-run'); }
 // açılışta: yarım kalan kurulumu geri yükle (sadece yeni biçimdeki kayıtlar)
 export function loadRun() {
   try {
     const o = JSON.parse(lsGet('tiktik-run') || 'null');
-    if (!o || o.v !== 2 || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || !(o.round < NLEV)) return false;
+    if (!o || (o.v !== 2 && o.v !== 3) || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || runRound(o) == null) return false;
     setupLevel(o.round);
     RUN_KEYS.forEach(k => { if (o[k] !== undefined && k !== 'v') state[k] = JSON.parse(JSON.stringify(o[k])); });
     state.res.spark = 0; state.res.energy = 0;
@@ -123,6 +97,8 @@ export function PW() { return (state.eng === 'tamirci' ? 1.6 : 1) * (SET.easy ? 
 export function GW() { return SET.easy ? 1.4 : 1; }
 // ★1 hedef, ★2 süre, ★3 levelin görevi
 export function starsFor(timeLeft, total, taskOk) { return 1 + (timeLeft / total >= RULES.timeStar ? 1 : 0) + (taskOk ? 1 : 0); }
+// istatistikteki level kimliği: sıra değişse de aynı kalır
+export function levelRef(n = state.round) { return { id: LEVELS[n].daily ? 'gunluk' : LEVELS[n].id, n }; }
 // şu anki levelin süresi
 export function levelTime(r = state.round) { return LEVELS[r].time + (r === state.round ? state.timeBonus || 0 : 0); }
 // açık olan levele git
@@ -134,7 +110,6 @@ export function setupDaily() {
   state.storyLines = META.dailySeen ? [] : ['Her gün yeni iş!'];
   META.dailySeen = true; saveMeta();
 }
-export function newArea(a) { setupLevel(a * PER_AREA); }
 
 // açılış: yarım kalan kurulum varsa yüklenir, yoksa açık level kurulur
 if (!loadRun()) newRun();
