@@ -13,7 +13,7 @@ export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {})
 // emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
 export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star' };
 // görseli olmayan ikonun yerine geçen başka görsel (ör. kumbara)
-const ALIAS = { piggy: 'shop_bank' };
+const ALIAS = { piggy: 'shop_bank', boom: 'fx_boom' };
 export function icon(scene, name, s, grey = false) {
   { const nm = EMOJI[name] || name, im = assetImage(scene, 'ic_' + nm, s) || (ALIAS[nm] ? assetImage(scene, ALIAS[nm], s) : null); if (im) { const c: any = scene.add.container(0, 0); if (grey) im.setTint(0x8a8fa0).setAlpha(0.6); c.add(im); return c; } }   // B7: PNG varsa
   if (EMOJI[name]) name = EMOJI[name];

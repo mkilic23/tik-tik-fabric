@@ -402,8 +402,8 @@ export class FlowPart {
     roof.fillStyle(0x8a90a6, 1).fillPoints(poly, true).lineStyle(2.5 * D, 0x0b0f1c, 1).strokePoints(poly, true);
     roof.setPosition(fa.x + fa.w / 2, roofY);
     // çatısız kazan: üst kısım arka planla örtülür, kırık kenar çizgisi kalır
-    const bgc = this.bgTopC ?? 0x1a1030;
-    this.add.graphics().setDepth(4).fillStyle(bgc, 1).fillRect(fa.x - 3 * D, fa.y - 3 * D, fa.w + 6 * D, roofY - fa.y + 3 * D)
+    this.add.image(0, 0, this.hallRT.texture).setOrigin(0).setDepth(4).setCrop(fa.x - 3 * D, fa.y - 3 * D, fa.w + 6 * D, roofY - fa.y + 3 * D);   // salonun aynı parçası
+    this.add.graphics().setDepth(4)
       .lineStyle(2.5 * D, 0x8a90a6, 1).beginPath().moveTo(fa.x, roofY).lineTo(fa.x + fa.w * 0.25, roofY - 4 * D).lineTo(fa.x + fa.w * 0.5, roofY + 2 * D).lineTo(fa.x + fa.w * 0.75, roofY - 5 * D).lineTo(fa.x + fa.w, roofY).strokePath();
     this.tweens.add({ targets: roof, y: -fa.h * 2, x: roof.x - fa.w * 0.6, angle: -40, duration: 400, ease: 'Back.easeIn', onComplete: () => roof.destroy() });
     // tek seferlik patlama bulutu (konfeti kozmetiğinde konfeti saçılması)
