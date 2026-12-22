@@ -54,7 +54,7 @@ export class Build extends Phaser.Scene {
       state.boostPick = null;
       saveRun();
     }
-    this.contH = null; this.contT = 0; this.ventPk = null; this.ventBusy = false;
+    this.contH = null; this.contT = 0; this.ventPk = null;
     this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
@@ -990,10 +990,10 @@ export class Build extends Phaser.Scene {
     if (this.taskBub) { this.taskBub.destroy(); this.taskBub = null; }
     const t = LEVELS[state.round].task;
     const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 28 * D } }).setOrigin(0, 1);
-    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = c.k.x, by = c.k.y - c.h / 2 - 10 * D;
+    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = Phaser.Math.Clamp(c.k.x, 8 * D, Math.max(8 * D, this.W - bw - 8 * D)), by = c.k.y - c.h / 2 - 10 * D, ax = Phaser.Math.Clamp(c.k.x - bx, 0, bw - 50 * D);   // Solak modda çip sağda: balon ekrandan taşmasın
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.3).fillRoundedRect(0, -bh + 3 * D, bw, bh, 14 * D);
-    g.fillStyle(0xfff3d6, 1).fillRoundedRect(0, -bh, bw, bh, 14 * D).fillTriangle(16 * D, -1, 34 * D, -1, 22 * D, 9 * D);
+    g.fillStyle(0xfff3d6, 1).fillRoundedRect(0, -bh, bw, bh, 14 * D).fillTriangle(ax + 16 * D, -1, ax + 34 * D, -1, ax + 22 * D, 9 * D);
     txt.setPosition(12 * D, -8 * D);
     const k = this.add.container(bx, by, [g, txt]).setDepth(95).setAlpha(0).setScale(0.85);
     this.taskBub = k;
@@ -1004,21 +1004,17 @@ export class Build extends Phaser.Scene {
     const run = state.phase === 'run', cost = this.ventCost();
     this.ventBtn.setVisible(run).setAlpha(state.res.money >= cost ? 1 : 0.5);
     const up = cost > 0 && state.ventN > 0, pk = cost ? `${cost}💎` : 'Bedava', key = pk + up;
-    if (key !== this.ventPk && !this.ventBusy) { this.ventPk = key; this.ventUp = up; this.ventTxt = pk; this.ventBtn.setPill(pk, { up }); }
+    if (key !== this.ventPk) { this.ventPk = key; this.ventUp = up; this.ventTxt = pk; this.ventBtn.setPill(pk, { up }); }
   }
-  // fiyat arttı: ❄ efektinden sonra hap bir kez büyür ve parlar, rakam en büyük boydayken değişir (300 ms, döngü yok)
+  // fiyat arttı: rakam hemen değişir (hızlı basan eski fiyatı görmesin), ❄ efektinden sonra hap bir kez büyür ve parlar (300 ms, döngü yok)
   ventPulse() {
-    const id = this.ventSeq = (this.ventSeq || 0) + 1, b = this.ventBtn, live = () => id === this.ventSeq && b.scene && state.phase === 'run';
-    const end = () => { if (id === this.ventSeq) { this.ventBusy = false; this.ventPk = null; if (b.scene) this.updateVent(); } };
-    this.ventBusy = true;
+    const id = this.ventSeq = (this.ventSeq || 0) + 1, b = this.ventBtn;
     this.time.delayedCall(300, () => {
-      if (!live()) return end();
-      b.setPill(this.ventTxt, { up: this.ventUp, flash: true });
-      this.tweens.add({ targets: b.pill, scale: 1.3, duration: 120, ease: 'Back.out', onComplete: () => {
-        if (!live()) return end();
-        this.ventTxt = `${this.ventCost()}💎`; this.ventUp = true;
-        b.setPill(this.ventTxt, { up: true, flash: true }); b.pill.setScale(1.3);
-        this.tweens.add({ targets: b.pill, scale: 1, duration: 180, onComplete: end });
+      if (id !== this.ventSeq || !b.scene || state.phase !== 'run' || !this.ventUp) return;
+      b.setPill(this.ventTxt, { up: true, flash: true });
+      const p = b.pill, live = () => p.scene && b.pill === p;   // arada fiyat değişip hap yenilendiyse bırak
+      this.tweens.add({ targets: p, scale: 1.3, duration: 120, ease: 'Back.out', onComplete: () => {
+        if (live()) this.tweens.add({ targets: p, scale: 1, duration: 180, onComplete: () => { if (live()) b.setPill(this.ventTxt, { up: true }); } });
       } });
     });
   }
