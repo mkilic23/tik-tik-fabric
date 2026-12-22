@@ -5,6 +5,7 @@ import { RIB, panoFrame, panoX } from '../alert';
 import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
+import { VERSION } from '../version';
 import { levelLose, levelStart, levelWin } from '../analytics';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
@@ -273,7 +274,9 @@ export class FlowPart {
     // can: Başlat'ta düşer, kazanırsan geri gelir. Can yoksa level penceresine dön (orada doldurulabilir)
     if (!canPlay(state.round)) { sfx.bad(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
     takeLife(state.round);
-    levelStart(levelRef(), { easy: !!SET.easy, help: !!(state.help && state.help[state.round]), boost: [state.boostCool && 'cool', state.timeBonus && 'time'].filter(Boolean) });
+    const Ls = LEVELS[state.round];
+    levelStart(levelRef(), { ver: VERSION, goal: Ls.order ? Ls.order.map(o => o.n) : RULES.goals[state.round], ...(Ls.daily ? { base: LEVELS[Ls.base].id, twist: Ls.twist } : {}),
+      easy: !!SET.easy, help: !!(state.help && state.help[state.round]), boost: [state.boostCool && 'cool', state.timeBonus && 'time'].filter(Boolean) });
     state.estStart = this.estSpark();   // teşhis: kurulumdaki tahmin
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
