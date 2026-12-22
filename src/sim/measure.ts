@@ -1,7 +1,7 @@
 // ---------- bir levelin bot ölçümü ----------
 import { tookSecs } from '../data/levels';
 import { Headless } from './headless';
-import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
+import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, playIce, scoreLayout, smartLayout } from './bot';
 
 export type Mode = 'saf' | 'akilli' | 'gem' | 'tam';   // tam: akıllı, ama boşta makine bırakmaz (yardım düzeni). gem: akıllı, ama 💎 görevi için en az bir Basıcı'yı çalıştırır
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
@@ -30,6 +30,12 @@ export function playOnce(L, lay, { boss = null, goal = 1e9, seed = 1 } = {}) {
   playHuman(sim, sim.R, (s) => { if (s8 == null && L.time - s.st.time >= 0.8 * L.time) s8 = s.st.res.spark; });
   const st = sim.st;
   return { s8: s8 ?? st.res.spark, s10: st.res.spark, boom: sim.boom, maxP: st.task.maxP, stars: sim.stars(), left: st.goalHitT, done: st.task, rival: !!st.rivalWon };
+}
+// hiç tamir etmeyip sadece ❄ basan oyuncunun yardım düzeniyle kazanma oranı. N, H ve P'de sınırı aşarsa mini oyunlar atlanabiliyordur
+export const MAX_ICE = 0.2;
+export function iceRate(L, lay, { boss = null, runs = 24 } = {}) {
+  let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); playIce(s); w += +s.stars().goal; }
+  return w / runs;
 }
 // eski tarayıcı ölçümüyle aynı satır: hedefsiz koşu, ✦ sürenin %80'inde ve sonunda (ortanca)
 export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, runs = 1 } = {}) {

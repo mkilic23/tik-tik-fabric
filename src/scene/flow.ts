@@ -334,6 +334,7 @@ export class FlowPart {
   trackEnd(why) {
     const t = state.task || {}, ex = { left: Math.round(state.time), frac: +this.goalFrac().toFixed(2), rep: t.repairs || 0, perf: t.perfect || 0, maxP: Math.round(t.maxP || 0), cont: !!state.contUsed };
     if (state.fuseN) (ex as any).fuse = state.fuseN;
+    if (t.vents) (ex as any).vent = t.vents;
     if (why) levelLose(levelRef(), why, ex); else levelWin(levelRef(), ex);
   }
 

@@ -83,13 +83,18 @@ export function kitItems(kit, types) { const items = []; types.forEach(t => { fo
 
 // insana benzer oynayış: 0,7'yi geçen en sıcak makineye 0,6 sn sonra dokunur, 1 sn mini oyun;
 // %40 Mükemmel, %40 İyi, %20 Kötü. Görev 💎 ise önce Basıcı'ya dokunur (❄ hiç kullanmaz, 💎 harcamaz). each(sim) her adımdan sonra çağrılır.
-export function playHuman(sim, R, each = (_s) => {}, dt = 0.1) {
+// Yavaş oyuncu: { react: 1.2, ice: 80 } = 1,2 sn sonra dokunur, basınç %80'i geçince parası yeterse ❄ basar.
+export const SLOW = { react: 1.2, ice: 80 };
+function payIce(sim) { const c = sim.ventPrice(); if (sim.st.phase !== 'run' || sim.st.res.money < c) return; sim.st.res.money -= c; sim.ventAll(); }
+// hiç tamir etmeyen, en sıcak makine 0,6'yı geçince sadece ❄ basan oyuncu: kazanabiliyorsa çekirdek döngü atlanıyordur
+export function playIce(sim, dt = 0.1) { while (sim.st.phase === 'run') { sim.step(dt); if (Math.max(...sim.st.heat) > 0.6) payIce(sim); } }
+export function playHuman(sim, R, each = (_s) => {}, dt = 0.1, { react = 0.6, ice = 0 } = {}) {
   const st = sim.st, gem = sim.lvl().task && sim.lvl().task.type === 'money'; let tgt = -1, wait = 0;
-  const step = () => { sim.step(dt); each(sim); return st.phase === 'run'; };
+  const step = () => { sim.step(dt); each(sim); if (ice && st.pressure > ice) payIce(sim); return st.phase === 'run'; };
   while (step()) {
     if (tgt < 0) {
       let bh = 0; st.grid.forEach((t, i) => { const h = st.heat[i] + (gem && t === 'mint' ? 1 : 0); if (t && st.heat[i] >= 0.7 && h > bh) { bh = h; tgt = i; } });
-      wait = 0.6; continue;
+      wait = react; continue;
     }
     wait -= dt; if (wait > 0) continue;
     sim.mg = { i: tgt };

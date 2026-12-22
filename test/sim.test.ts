@@ -73,3 +73,10 @@ test('Vardiya Karosu yarıda değişir: önce sıcak sonra serin (ya da tersi), 
   assert.deepEqual([s.tileHeat(14), s.tileHeat(15)], [RULES.tileHot, RULES.tileCool]); run(s, 6);
   assert.deepEqual([s.tileHeat(14), s.tileHeat(15)], [RULES.tileCool, RULES.tileHot]);
 });
+test('❄ fiyatı her basışta artar, yeni koşuda başa döner, bedava ❄ sayılmaz', () => {
+  const s = make(PAIR, { time: 20 }); s.start(); const seen = [];
+  for (let k = 0; k < 5; k++) { seen.push(s.ventPrice()); s.ventAll(); }
+  assert.deepEqual(seen, [5, 10, 18, 28, 28]);
+  s.st.phase = 'build'; s.start(); assert.equal(s.ventPrice(), 5); s.ventAll(false); assert.equal(s.ventPrice(), 5);
+  s.isEasy = () => true; s.ventAll(); assert.equal(s.ventPrice(), 8);
+});

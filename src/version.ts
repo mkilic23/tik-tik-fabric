@@ -1,2 +1,2 @@
 // ayarlardaki sürüm yazısı ve level istatistiklerindeki sürüm (tek yer)
-export const VERSION = 'v1.20';
+export const VERSION = 'v1.21';

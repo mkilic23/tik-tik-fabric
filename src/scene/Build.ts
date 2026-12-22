@@ -514,8 +514,8 @@ export class Build extends Phaser.Scene {
       return;
     }
     state.res.money -= cost;
+    this.ventAll(!this.freeVent());
     if (this.freeVent()) state.helpVent = -1;
-    state.heat = state.heat.map(h => Math.max(0, h - RULES.ventCool));
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     sfx.vent(); buzz(30);
     const smoke = this.add.particles(0, 0, 'spark', { speed: { min: 30 * D, max: 120 * D }, angle: { min: 240, max: 300 }, lifespan: 700, scale: { start: 0.5 * D, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xdfe6f5, 0x8fb4ff], emitting: false }).setDepth(60);
@@ -919,7 +919,7 @@ export class Build extends Phaser.Scene {
   }
   // yardım alınan levelde 1 bedava ❄
   freeVent() { return state.helpVent === state.round; }
-  ventCost() { if (this.freeVent()) return 0; return Math.max(1, RULES.ventCost - 2 * (META.lv.offer || 0)); }
+  ventCost() { if (this.freeVent()) return 0; return Math.max(1, this.ventPrice() - 2 * (META.lv.offer || 0)); }
   // tepsideki küçük hap: kurulumda hedef, koşuda yıldız görevi (ikon + sayı)
   // ---------- görev çipi (3. yıldız): [yıldız rozeti] [ikon] [değer] (+ basınçta mini çubuk) ----------
   makeTaskChip(x, y) {

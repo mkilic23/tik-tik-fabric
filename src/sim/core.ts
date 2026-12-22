@@ -134,6 +134,9 @@ export class SimCore {
   // =====================================================================
   // KOŞU
   // =====================================================================
+  // ❄ fiyatı: aynı koşuda her basışta artar, son fiyat tekrarlanır
+  ventPrice() { const c = this.isEasy() ? RULES.ventCostsEasy : RULES.ventCosts; return c[Math.min(this.st.ventN || 0, c.length - 1)]; }
+  ventAll(paid = true) { if (paid) this.st.ventN = (this.st.ventN || 0) + 1; this.st.heat = this.st.heat.map(h => Math.max(0, h - RULES.ventCool)); }
   boomDelay() { return this.lvl().boom + 2 * this.shieldLv(); }
   // Başlat: sayaçlar sıfırlanır, makineler hafif farklı ısıyla başlar (uyarılar aynı anda gelmesin)
   beginRun(time) {
@@ -142,6 +145,7 @@ export class SimCore {
     st.res.spark = 0; st.res.energy = 0; st.buf.fill(0);
     st.autoP = {}; st.fuseC = {}; st.fuseUsed = {}; st.fuseN = 0; st.fuseDrop = 0; st.fuseHold = 0;
     st.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };   // 3. yıldız görevi sayaçları
+    st.ventN = 0;   // bu koşuda parası ödenen ❄ sayısı
     st.hotT = new Array(COLS * ROWS).fill(0);   // teşhis: makine başına kızgın kalma süresi
     st.goalHitT = null; st.keepGoing = null; st.contUsed = false;   // hedef tutunca görev seçimi; Devam et levelde 1 kez
     st.goldI = -1; st.goldLeft = 0; st.goldT = L.gold ? L.gold * 0.5 : null;

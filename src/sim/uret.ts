@@ -2,7 +2,7 @@
 // Oyuna girmez; tools/uret.mjs iş parçacıklarında çağırır. Üretilen paket elle gözden geçirilir ve dosyada sabit durur.
 import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
-import { WALL_GAIN, heatLoad, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
+import { MAX_ICE, WALL_GAIN, heatLoad, iceRate, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
 import { idleCells, powerShort } from './bot';
 import { MAX_DEMAND, demandRatio, helpIssues, kitIssues, playIssues } from './mantik';
 import { Headless, rng } from './headless';
@@ -183,6 +183,7 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   }
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
   const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: help < MIN_HELP ? 'yardım' : 'boşta' };
+  if (!easy && iceRate(L, d.help, { boss }) > MAX_ICE) return { why: 'sadece ❄' };
   const odd = [...kitIssues(d), ...helpIssues(L, d.help), ...playIssues(L, { boss, n })]; if (odd.length) return { why: 'mantık: ' + odd[0] };
   return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved, wallGain } };
 }
