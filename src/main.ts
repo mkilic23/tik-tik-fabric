@@ -5,7 +5,8 @@ import { Menu } from './scene/Menu';
 import { state, META, saveMeta, saveRun, PW, setupLevel, lifeTick, lifeWait } from './state';
 import { LEVELS } from './data/levels';
 import { RULES } from './data/rules';
-import { Music } from './audio';
+import { OUT, clip, clips, initAudio, sfx, wire } from './audio';
+import { Music } from './music';
 import { preloadAssets, registerAssets } from './assets';
 import { initUpdate } from './update';
 
@@ -14,7 +15,9 @@ import { events, funnel } from './analytics';
 import { SET } from './audio';
 import { applyPal } from './theme';
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
-(window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, DAILY, SET, applyPal, huni: funnel, huniOlay: events };
+(window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, DAILY, SET, applyPal, huni: funnel, huniOlay: events, ses: { OUT, wire, clip, clips, sfx } };
+
+initAudio();
 
 // ---------- başlat ----------
 function boot() {

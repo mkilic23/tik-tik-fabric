@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SET, beep, buzz } from '../audio';
+import { SET, buzz, sfx } from '../audio';
 import { FUSE_LV } from '../data/levels';
 import { RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
@@ -57,7 +57,7 @@ export class FusePart {
   // ~900 ms tek seferlik sahne: flaş, kalkan çatlar, şimşek kutudan kazana, fişek fırlar, su %70'e iner, "SİGORTA!"
   fuseScene(i) {
     const W = this.W, H = this.H, c = this.cellCenter(i), sp = this.shieldPos();
-    beep(1300, 0.08, 'square', 0.15); setTimeout(() => beep(400, 0.25, 'sawtooth', 0.12), 90); buzz([20, 40, 60]);
+    sfx.fuse(); buzz([20, 40, 60]);
     const fl = this.add.rectangle(0, 0, W, H, 0xffd6ea, 0.35).setOrigin(0).setDepth(140);
     this.tweens.add({ targets: fl, alpha: 0, duration: 120, onComplete: () => fl.destroy() });
     // kalkan ikiye çatlar ve düşer
@@ -111,7 +111,7 @@ export class FusePart {
     const showing = mg.sc < mg.show;
     if (showing) mg.t = 0;   // süre çubuğu gösterme bittikten sonra başlar
     const lit = showing ? mg.seq[Math.floor(mg.sc / mg.step)] : -1;
-    if (lit !== mg.lastLit) { mg.lastLit = lit; if (lit >= 0) beep(BTN[lit].f, 0.12, 'triangle', 0.18); }
+    if (lit !== mg.lastLit) { mg.lastLit = lit; if (lit >= 0) sfx.tone(BTN[lit].f); }
     const g = mg.gfx; g.clear();
     mg.btn.forEach((b, k) => {
       mg.pressT[k] = Math.max(0, mg.pressT[k] - dt); mg.badT[k] = Math.max(0, mg.badT[k] - dt);
@@ -132,8 +132,8 @@ export class FusePart {
     if (mg.sc < mg.show || mg.done) return;
     const q = mg.local(p), k = mg.btn.findIndex(b => Phaser.Math.Distance.Between(q.x, q.y, b.x, b.y) < b.r * 1.15);
     if (k < 0) return;
-    if (k === mg.seq[mg.idx]) { mg.idx++; mg.pressT[k] = 0.08; beep(BTN[k].f, 0.1, 'triangle', 0.18); buzz(8); }
-    else { mg.err++; mg.badT[k] = 0.12; beep(160, 0.1, 'sawtooth', 0.1); buzz([10, 20, 10]); }
+    if (k === mg.seq[mg.idx]) { mg.idx++; mg.pressT[k] = 0.08; sfx.tone(BTN[k].f); buzz(8); }
+    else { mg.err++; mg.badT[k] = 0.12; sfx.fail(); buzz([10, 20, 10]); }
     if (mg.err >= 2) { this.time.delayedCall(120, () => { if (this.mg === mg) this.closeMinigame('bad'); }); return; }
     if (mg.idx >= mg.seq.length) this.time.delayedCall(120, () => { if (this.mg === mg) this.closeMinigame(mg.err ? 'good' : 'perfect'); });
   }

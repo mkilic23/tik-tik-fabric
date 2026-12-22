@@ -1,5 +1,5 @@
 import { hasAsset } from '../assets';
-import { SET } from '../audio';
+import { SET, sfx } from '../audio';
 import { TILES } from '../data/machines';
 import { SHIFT_LV } from '../data/levels';
 import { SHIFT } from '../sim/core';
@@ -24,6 +24,7 @@ export class ShiftPart {
       const bg = this.add.container(0, 0).setDepth(this.gridG.depth + 0.1), top = this.add.container(0, 0).setDepth(28.5); this.shiftV = [bg, top];
       cells.forEach(i => this.shiftTile(bg, top, i, this.shiftStage()));
       if (flip) {
+        sfx.shift();
         this.shiftV.forEach(k => this.tweens.add({ targets: k.setAlpha(0), alpha: 1, duration: 300 }));
         cells.forEach(i => { const t = TILES[SHIFT[this.tileAt(i)][1]]; this.shiftFlash(i); this.popW = null; this.popWord(`${t.icon} ${t.name}`, '#ffffff', '#1f3b6e', 800, i); });   // her karonun kendi yazısı, biri ötekini silmesin
       }

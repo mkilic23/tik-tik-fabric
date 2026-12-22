@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sfx } from './audio';
+import { orTap, sfx } from './audio';
 import { drawGear, makeButton } from './draw';
 import { assetImage, hasAsset } from './assets';
 import { D, FONT, FS, UI } from './theme';
@@ -58,7 +58,7 @@ export function alertCard(scene, o) {
   const rc = RIB[o.ribbon || 'normal'] || RIB.normal;
   card.add(ribbon(scene, 0, T, cw * 0.8, o.title, 56 * D, rc[0], rc[1], FS.h));
   const by = iy + inH + 18 * D + bh / 2;
-  const btn = button(scene, 0, by, cw * 0.7, bh, o.primary, kindOf(o.style), () => { if (o.onPrimary) o.onPrimary(close); });
+  const btn = button(scene, 0, by, cw * 0.7, bh, o.primary, kindOf(o.style), () => orTap(() => { if (o.onPrimary) o.onPrimary(close); }));
   card.add(btn);
   if (o.extra) { o.extra.setPosition(0, by + bh / 2 + 10 * D + ex / 2); card.add(o.extra); }
   card.add(panoX(scene, -L - 10 * D, T + 6 * D, () => close()));

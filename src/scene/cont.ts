@@ -1,4 +1,4 @@
-import { beep, buzz, sfx } from '../audio';
+import { buzz, sfx } from '../audio';
 import { alertCard } from '../alert';
 import { CONT_COST, CONT_SECS } from '../data/rewards';
 import { LEVELS, RES_SYM } from '../data/levels';
@@ -87,7 +87,7 @@ export class ContPart {
       },
     });
     this.choice = api.k;
-    [440, 392].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'triangle', 0.15), i * 110)); buzz(20);
+    sfx.ask(); buzz(20);
   }
   // kronometre üst bardaki ⏱ hapına uçar, süre 15'e sayar, oyun sürer
   doCont() {
@@ -97,7 +97,7 @@ export class ContPart {
     const o = { t: 0 };
     this.choice = ic;   // sayma bitene kadar oyun durur
     this.tweens.add({ targets: o, t: CONT_SECS, duration: 300, delay: 300, onUpdate: () => { state.time = o.t; this.updateHud(false); }, onComplete: () => {
-      state.time = CONT_SECS; this.choice = null; beep(880, 0.08, 'triangle', 0.15);
+      state.time = CONT_SECS; this.choice = null; sfx.star();
       tt.setScale(1.3); this.tweens.add({ targets: tt, scale: 1, duration: 160 });
     } });
     sfx.pick();
