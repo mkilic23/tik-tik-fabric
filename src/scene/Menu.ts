@@ -416,7 +416,7 @@ export class Menu extends Phaser.Scene {
     companionTap(this, og);
     // yandaki iki makine her ekranda görünür; kısa ekranda eşlikçiyle birlikte küçülür (kullanıcı isteği)
     const ms = Math.min(W * 0.2, 90 * D, s * 0.95);
-    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
+    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const ex = (12 * D + ms * 0.5 - sc.x) / SC, x = H < 760 * D ? (fx as number) < 0.5 ? ex : W - ex : W * (fx as number); const m = drawMachine(this, t, ms).setPosition(x, floorY - ms * 0.3); sc.add(m); return m; });   // kısa ekranda tezgâhın uçlarında (kenardan 12D)
 
     // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
     this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
