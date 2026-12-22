@@ -14,7 +14,7 @@ import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
-import { SimCore, mixin } from '../sim/core';
+import { SimCore, isCold, mixin } from '../sim/core';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
 import { PlacementPart } from './placement';
@@ -24,6 +24,7 @@ import { MinigamePart } from './minigames';
 import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 import { AutoPart } from './auto';
 import { FusePart } from './fuse';
+import { WallPart } from './wall';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
 import { drawHall } from './hallbg';
@@ -219,7 +220,7 @@ export class Build extends Phaser.Scene {
     else if (LEVELS[state.round].daily) this.popWord('VARDİYA', '#ffffff', '#1f5a5a', 700);
     else this.popWord(`LEVEL ${n}`, '#ffffff', '#2e8a52', 700);
     state.retry = false;
-    this.startBadgeIntro();
+    this.startBadgeIntro(); this.wallSetup();
     if (!this.bi) this.tileIntro();
   }
 
@@ -650,6 +651,7 @@ export class Build extends Phaser.Scene {
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
+    this.drawWalls();
     this.drawAuto();
     this.drawFuse();
     this.wrenchTick(dt);
@@ -898,7 +900,7 @@ export class Build extends Phaser.Scene {
       this.modChips.add([g, t, z]);
     });
   }
-  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0) + (k.fuse || 0); }
+  kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0) + (k.fuse || 0) + (k.wall || 0); }
   // makine bilgi kartı: her tür için sadece ilk seferde kendiliğinden çıkar (sonra basılı tutunca)
   showInfoOnce(type) {
     if (META.infoSeen[type]) return;
@@ -1060,9 +1062,9 @@ export class Build extends Phaser.Scene {
 
   updateHighlight(p) {
     const g = this.hl; g.clear();
-    if (p.y > this.trayTop) return;
+    if (p.y > this.trayTop) { this.wallHover(-1); return; }
     const i = this.cellAt(p.x, this.ghostY(p.y));
-    this.hoverDragBadge(i);
+    this.hoverDragBadge(i); this.wallHover(i);
     if (i < 0) return;
     const c = i % COLS, r = Math.floor(i / COLS), s = this.cell, gap = Math.max(2, s * 0.04);
     const ok = this.free(i);
@@ -1082,7 +1084,7 @@ export class Build extends Phaser.Scene {
         this.tweens.add({ targets: v, scaleX: 1.1, scaleY: 0.88, duration: 55, yoyo: true });
         this.sparks.explode(5, p.x, p.y);
         sfx.tap();
-        if (state.phase === 'run' && v.type === 'auto') this.showInfo('auto');   // Otomaton'un mini oyunu yok
+        if (state.phase === 'run' && isCold(v.type)) this.showInfo(v.type);   // Otomaton ve bölmenin mini oyunu yok
         else if (state.phase === 'run') {
           if (this.wrenchSel && this.useWrench(i)) return;
           if ((state.heat[i] || 0) >= RULES.tapAt) this.openMinigame(i);
@@ -1091,7 +1093,7 @@ export class Build extends Phaser.Scene {
         if (state.phase === 'build' && this.pickMod) { this.attachMod(i); return; }
         if (state.phase === 'build' && !this.pendingInfo) {
           // dokununca döndür (bilgi kartı sadece basılı tutunca)
-          state.rot[i] = (this.rotOf(i) + 1) % 4;
+          if (v.type !== 'wall') state.rot[i] = (this.rotOf(i) + 1) % 4;
           beep(520, 0.05, 'triangle', 0.12);
           this.refreshPhase();
         }
@@ -1104,7 +1106,7 @@ export class Build extends Phaser.Scene {
     this.drag_rot = this.drag.rot; this.drag_heat = this.drag.heat; this.drag_mod = this.drag.mod || null;
     this.drag = null;
     const goldI = this.dragB ? this.dragB.goldI : -1;
-    this.hideDragBadges();
+    this.hideDragBadges(); this.wallHover(-1);
     this.tweens.killTweensOf(ghost);
     this.hl.clear();
     this.trashBg.setVisible(false);
@@ -1145,4 +1147,4 @@ export class Build extends Phaser.Scene {
 }
 
 // kural çekirdeği ve parçalar sahneye eklenir; parçalar çekirdeğin boş fx* kancalarının üstüne yazar
-mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart, WrenchPart, ContPart);
+mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, WallPart, DailyPart, WrenchPart, ContPart);

@@ -8,6 +8,8 @@ import { GOLD } from '../data/levels';
 import { DEFAULT_ROT, DIRS, GRADES, PROD, RULES } from '../data/rules';
 
 export const COLS = 6, ROWS = 6;   // ızgara her zaman 6x6 tutulur, levelin şekli maskeyle verilir
+// ısınmayan, tamir istemeyen parçalar
+export const isCold = (t) => t === 'auto' || t === 'wall';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class SimCore {
@@ -47,11 +49,13 @@ export class SimCore {
   }
   // aynı türden yan komşu sayısı (en fazla RULES.nbMax); Fan sayılmaz
   sameNb(i, type = this.st.grid[i]) {
-    if (!type || type === 'fan' || type === 'auto') return 0;
+    if (!type || type === 'fan' || isCold(type)) return 0;
     let n = 0;
     for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && this.st.grid[j] === type) n++; }
     return Math.min(n, RULES.nbMax);
   }
+  // 🧱 Yalıtım Bölmesi: yanındaki makine komşularından ısı almaz (sıklık ısısı ve kızgın komşu), hız bonusu kalır
+  walled(i) { for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && this.st.grid[j] === 'wall') return true; } return false; }
   hasRingNear(i) {
     for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && this.st.grid[j] && this.st.mod[j] === 'ring') return true; }
     return false;
@@ -141,6 +145,7 @@ export class SimCore {
       v.t = 0; v.boost = null; v.stalled = false; v.svc = 'ok';
       v.rateJ = this.between(0.8, 1.2);
       st.heat[i] = Math.max(st.heat[i] || 0, this.between(0, 0.25));
+      if (st.grid[i] === 'wall') st.heat[i] = 0;
     });
     st.joltT = B && B.jolt;
     st.ord = L.order ? { step: 0, base: 0, nextBase: 0 } : null;   // 📋 sıralı sipariş
@@ -223,18 +228,19 @@ export class SimCore {
     if (this.mg) dt *= RULES.mgSlow;
     const st = this.st, L = this.lvl(), B = this.bossFx();
     this.cells.forEach((v, i) => {
-      if (!v || v.type === 'auto') return;   // Otomaton ısınmaz
+      if (!v || isCold(v.type)) return;
       let h = st.heat[i] || 0;
       if (h < 1) {
         let rate = RULES.heatRate[v.type] * (v.rateJ || 1);
         if (v.stalled) rate *= RULES.idleHeat;
         if (v.type !== 'fan' && this.cooled(i)) rate *= RULES.fanCool;
         if (this.nearSteam(i)) rate *= RULES.steamHeat;
-        rate *= 1 + RULES.nbHeat * this.sameNb(i, v.type);   // sık kurulan blok daha çok ısınır
+        const wall = this.walled(i);
+        if (!wall) rate *= 1 + RULES.nbHeat * this.sameNb(i, v.type);   // sık kurulan blok daha çok ısınır
         if (st.boostCool) rate *= 0.75;   // ❄ güçlendirici
         // kızgın komşular ısıyı yayar
         let spread = 0;
-        for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && st.grid[j]) spread += Math.max(0, (st.heat[j] || 0) - RULES.spreadFrom) / (1 - RULES.spreadFrom); }
+        if (!wall) for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && st.grid[j]) spread += Math.max(0, (st.heat[j] || 0) - RULES.spreadFrom) / (1 - RULES.spreadFrom); }
         if (spread > 0) {
           rate += spread * RULES.spreadHeat;
           if (spread >= 0.9 && st.phase === 'run') this.fxSpread(i);
@@ -260,7 +266,7 @@ export class SimCore {
     st.joltT = (st.joltT ?? B.jolt) - dt;
     if (st.joltT > 0) return;
     st.joltT = B.jolt;
-    const list = st.grid.map((t, i) => (t && t !== 'auto' && st.heat[i] < 1 ? i : -1)).filter(i => i >= 0);
+    const list = st.grid.map((t, i) => (t && !isCold(t) && st.heat[i] < 1 ? i : -1)).filter(i => i >= 0);
     if (!list.length) return;
     const i = this.pickOne(list);
     st.heat[i] = Math.min(1, st.heat[i] + B.joltAmt);
@@ -293,7 +299,7 @@ export class SimCore {
   pressureTarget() {
     let sum = 0, n = 0;
     this.st.grid.forEach((t, i) => {
-      if (!t || t === 'auto') return;
+      if (!t || isCold(t)) return;
       const h = this.st.heat[i] || 0;
       if (t === 'fan') { if (h >= 1) { sum += 1.2; n++; } return; }
       sum += h >= 1 ? 1.2 : clamp((h - RULES.boilFrom) / (0.9 - RULES.boilFrom), 0, 1);
@@ -330,7 +336,7 @@ export class SimCore {
   }
 
   // ---------- 🔧 Otomaton: ok yönündeki komşusu tamir isteyince RULES.autoTime saniyede "İyi" tamir kadar soğutur ----------
-  autoTarget(i) { const j = this.nb(i, this.rotOf(i)); return j >= 0 && this.st.grid[j] && this.st.grid[j] !== 'auto' ? j : -1; }
+  autoTarget(i) { const j = this.nb(i, this.rotOf(i)); return j >= 0 && this.st.grid[j] && !isCold(this.st.grid[j]) ? j : -1; }
   tickAuto(dt) {
     const st = this.st; st.autoP = st.autoP || {};
     this.cells.forEach((v, i) => {

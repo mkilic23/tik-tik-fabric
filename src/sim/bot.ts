@@ -2,8 +2,9 @@
 // Yerleşim = [kare, makine, yön] listesi. sim: SimCore (sahne ya da Headless); ızgarası deneme için kullanılır.
 
 import { RULES } from '../data/rules';
+import { isCold } from './core';
 
-export const KIT_TYPES = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'];
+export const KIT_TYPES = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'];
 // küçük üreteç: aynı tohum aynı yerleşimi verir
 export function lcg(seed) { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
 
@@ -11,6 +12,8 @@ const isProd = (t) => t === 'press' || t === 'mint';
 export function applyLayout(sim, lay) { sim.st.grid.fill(null); sim.st.rot.fill(null); lay.forEach(([i, t, r]) => { sim.st.grid[i] = t; sim.st.rot[i] = r; }); }
 // düzende hiç çalışmayacak üreticiler: enerjisiz ya da çıkışı kapalı
 export function idleCells(sim, lay) { applyLayout(sim, lay); return lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).map(x => x[0]); }
+// Krank iki komşuyu besler: kitte bundan fazla enerji isteyen makine varsa fazlası hangi düzende olursa olsun çalışmaz
+export const powerShort = (kit) => Math.max(0, (kit.press || 0) + (kit.mint || 0) - 2 * (kit.crank || 0));
 export function freeCells(sim) { const f = []; for (let i = 0; i < sim.st.grid.length; i++) if (sim.free(i)) f.push(i); return f; }
 function randomLayout(items, free, R) {
   const used = new Set();
@@ -29,13 +32,15 @@ function mutate(lay, free, R) {
 export function scoreLayout(sim, lay) {
   applyLayout(sim, lay);
   const e = sim.estimate(), o = sim.lvl().order; let side = 0;
-  const hot = (i, t) => RULES.heatRate[t] * (1 + RULES.nbHeat * sim.sameNb(i)) * sim.tileHeat(i) * (sim.cooled(i) ? RULES.fanCool : 1);
+  const hot = (i, t) => RULES.heatRate[t] * (1 + (sim.walled(i) ? 0 : RULES.nbHeat * sim.sameNb(i))) * sim.tileHeat(i) * (sim.cooled(i) ? RULES.fanCool : 1);
   lay.forEach(([i, t]) => {
     if (t !== 'fan' && sim.cooled(i)) side += 0.01;
     if (t === 'auto') { const j = sim.autoTarget(i); if (j >= 0) side += 0.02 + hot(j, sim.st.grid[j]) * 0.5; }   // kolu en çok ısınan komşuya baksın
+    if (sim.walled(i) && t !== 'fan' && !isCold(t)) side += 0.004 + 0.012 * sim.sameNb(i);                          // bölme en sık bloğun yanına
     if (t === 'fuse') side -= hot(i, t) * 0.2;                                                                    // serin köşede dursun
   });
   if (sim.gem && lay.some(([i, t]) => t === 'mint' && sim.suppliers(i).length && !sim.outputBlocked(i))) side += 1;   // 💎 görevine oynayan: en az bir Basıcı çalışsın
+  if (sim.full) side -= 0.5 * lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).length;   // yardım düzeni: hiçbir makine boşa durmasın
   if (Array.isArray(o)) {
     let all = 0, secs = 0;
     o.forEach(x => { all += x.n; secs += x.n / ((x.res === 'money' ? e.money : e.spark) + 0.01); });

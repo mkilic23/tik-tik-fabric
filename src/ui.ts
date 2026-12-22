@@ -102,6 +102,12 @@ export function icon(scene, name, s, grey = false) {
     g.fillStyle(ink, 1).fillRect(-r * 0.72, -r * 0.9, r * 0.16, r * 1.9);
     g.fillStyle(ink, 1).fillRect(-r * 0.6, -r * 0.86, r * 1.5, r * 1.0);
     const q = r * 0.34; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.fillStyle((i + j) % 2 ? 0x1c1440 : 0xffffff, 1).fillRect(-r * 0.54 + i * q, -r * 0.8 + j * q * 1.3, q, q * 1.3);
+  } else if (name === 'leaf') {    // sera rozeti: eğik yaprak ve dibinde küçük çiçek
+    const L = (k) => { const pts = []; for (let i = 0; i < 20; i++) { const t = i * Math.PI / 10, a = Math.cos(t) * (r * 0.92 + k), b = Math.sin(t) * (r * 0.46 + k); pts.push(V((a + b) * 0.707 + r * 0.12, (b - a) * 0.707 - r * 0.12)); } return pts; };
+    g.fillStyle(ink, 1).fillPoints(L(0), true).fillStyle(G(0x5ad672), 1).fillPoints(L(-lw), true).lineStyle(lw * 1.2, G(0x2e8a4a), 1).lineBetween(-r * 0.4, r * 0.4, r * 0.58, -r * 0.58);
+    const fx = -r * 0.45, fy = r * 0.5; g.fillStyle(ink, 1); for (let i = 0; i < 5; i++) g.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * r * 0.24, fy + Math.sin(i * 1.257 - 1.57) * r * 0.24, r * 0.2 + lw * 0.8);
+    g.fillStyle(G(0xff7aa8), 1); for (let i = 0; i < 5; i++) g.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * r * 0.24, fy + Math.sin(i * 1.257 - 1.57) * r * 0.24, r * 0.2);
+    g.fillStyle(G(0xffe066), 1).fillCircle(fx, fy, r * 0.15);
   } else if (name === 'sparkle') { // ✨ altın saat
     const st4 = (cx, cy, R) => { const pts = []; for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? R * 0.32 : R; pts.push(V(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr)); } g.fillStyle(G(0xffd84a), 1).fillPoints(pts, true).lineStyle(lw * 0.8, 0x7a4a05, 1).strokePoints(pts, true); };
     st4(-r * 0.15, r * 0.12, r * 0.85); st4(r * 0.62, -r * 0.58, r * 0.38);

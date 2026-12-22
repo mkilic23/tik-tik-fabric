@@ -4,7 +4,7 @@ import { Headless } from '../src/sim/headless';
 import { RULES } from '../src/data/rules';
 
 // 6x6 boş ızgara, tek kural değişkenli küçük leveller
-const level = (o = {}) => ({ mask: new Array(36).fill(true), kit: { crank: 9, press: 9, mint: 9, fan: 9, auto: 9, fuse: 9 }, money: 5, time: 60, heat: 1, boom: 5, tiles: {}, task: { type: 'perfect', n: 99 }, ...o });
+const level = (o = {}) => ({ mask: new Array(36).fill(true), kit: { crank: 9, press: 9, mint: 9, fan: 9, auto: 9, fuse: 9, wall: 9 }, money: 5, time: 60, heat: 1, boom: 5, tiles: {}, task: { type: 'perfect', n: 99 }, ...o });
 const make = (lay, o = {}, opt = {}) => { const s: any = new Headless(level(o), opt); s.place(lay); return s; };
 const run = (s, sec) => { for (let k = 0; k < sec * 10 && s.st.phase === 'run'; k++) s.step(0.1); };
 // Krank 14 (sağa ve aşağı verir) → Pres 15
@@ -59,4 +59,11 @@ test('yarış: Rıza hedefe önce varırsa level kaybedilir, Mükemmel tamir onu
   const s = make(PAIR, { heat: 0, race: 0.5 }, { goal: 1000 }); s.start(); run(s, 10);
   const before = s.st.rival; s.applyGrade(15, 'perfect'); assert.ok(Math.abs(before - s.st.rival - 1000 * RULES.rivalPush) < 1e-6);
   run(s, 60); assert.deepEqual([s.st.rivalWon, s.won()], [true, false]);
+});
+test('bölmeye değen makine komşusundan ısı almaz, hız bonusu kalır; bölme ısınmaz', () => {
+  const lay = [[14, 'crank', 1], [15, 'press', 0], [16, 'press', 0]], a = make(lay), b = make([...lay, [22, 'wall', 0]]);   // 22: sadece 16'nın altı
+  a.start(); b.start(); run(a, 3); run(b, 3);
+  assert.ok(b.walled(16) && !b.walled(15));
+  assert.ok(b.st.heat[16] < a.st.heat[16], 'yalıtılan daha serin'); assert.equal(b.speedOf({ type: 'press' }, 16), a.speedOf({ type: 'press' }, 16));
+  assert.equal(b.st.heat[22] || 0, 0);
 });

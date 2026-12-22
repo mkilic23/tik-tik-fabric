@@ -48,10 +48,10 @@ if (!isMainThread) {
     if (!c) { console.log(`${id}  ✗ aday yok (denenen ${s.next - first}; elenen: ${elenen}; geçen ${s.pass.length})`); if (keep) levels.push(keep); continue; }
     levels.push(c.level);
     const L = c.level, r = c.stats.rates, pc = x => `%${Math.round(x * 100)}`;
-    rows.push([id, L.kind, L.grid.join(' / '), Object.entries(L.kit).map(([k, v]) => `${v} ${k}`).join(', '), L.order ? L.order.map(o => o.n).join('→') : L.goal, `${L.task.type} ${L.task.n ?? ''}`, pc(r.saf.win), pc(r.akilli.win), pc(c.stats.importance), pc(r.akilli.time), pc(r.akilli.task), pc(r.akilli.boom), pc(c.stats.help), `${c.near.id} ${pc(c.near.v)}`, c.stats.solved ? `${c.stats.solved.won}/${c.stats.solved.tries} (${c.stats.solved.distinct} düzen)` : '-', L.time, elenen]);
+    rows.push([id, L.kind, L.grid.join(' / '), Object.entries(L.kit).map(([k, v]) => `${v} ${k}`).join(', '), L.order ? L.order.map(o => o.n).join('→') : L.goal, `${L.task.type} ${L.task.n ?? ''}`, pc(r.saf.win), pc(r.akilli.win), pc(c.stats.importance), pc(r.akilli.time), pc(r.akilli.task), pc(r.akilli.boom), pc(c.stats.help), `${c.near.id} ${pc(c.near.v)}`, c.stats.solved ? `${c.stats.solved.won}/${c.stats.solved.tries} (${c.stats.solved.distinct} düzen)` : '-', c.stats.wallGain == null ? '-' : pc(c.stats.wallGain), L.time, elenen]);
     console.log(rows.at(-1).join(' | '));
   }
   savePack({ file, data: { id: plan.id, levels } });
-  if (a.includes('--rapor')) writeFileSync(a[a.indexOf('--rapor') + 1], ['| Level | Tür | Izgara | Kit | Hedef | Görev | Saf kazanma | Akıllı kazanma | Yerleşim önemi | Akıllı ★süre | Akıllı ★görev | Akıllı patlama | Yardım | En benzer | Çözüm | Süre | Elenen adaylar |', '|' + '---|'.repeat(17), ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n') + '\n');
+  if (a.includes('--rapor')) writeFileSync(a[a.indexOf('--rapor') + 1], ['| Level | Tür | Izgara | Kit | Hedef | Görev | Saf kazanma | Akıllı kazanma | Yerleşim önemi | Akıllı ★süre | Akıllı ★görev | Akıllı patlama | Yardım | En benzer | Çözüm | Bölmenin kazancı | Süre | Elenen adaylar |', '|' + '---|'.repeat(18), ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n') + '\n');
   console.log(`${levels.length}/${plan.levels.length} level, ${Math.round((Date.now() - t0) / 1000)} sn → ${file}`);
 }
