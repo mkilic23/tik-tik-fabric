@@ -93,8 +93,12 @@ export function note(inst: string, n: number, vol: number, t = 0, bus = 'music',
 
 // ---------- efektler ----------
 const last: Record<string, number> = {};
+let plays = 0;
+// düğme işi kendi sesini (satın alma, olmaz…) çalmadıysa dokunma sesi: hiçbir düğme sessiz kalmaz, çift ses de olmaz
+export function orTap(fn: () => void) { const n = plays; fn(); if (plays === n) sfx.tap(); }
 // vary = her çalışta küçük perde farkı: sık duyulan sesler makineli tüfek gibi olmaz
 function play(name: string, vol = 0.6, rate = 1, vary = 0) {
+  plays++;
   if (!SET.sfx) return;
   const ctx = audio(); if (!ctx || ctx.state !== 'running') return;
   if (ctx.currentTime - (last[name] ?? -1) < 0.03) return;   // aynı anda iki kez istenirse bir kez
