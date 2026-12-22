@@ -851,6 +851,11 @@ export class Build extends Phaser.Scene {
     if (c < 0 || c >= this.gcols || r < 0 || r >= this.grows || !this.active(r * COLS + c)) return -1;
     return r * COLS + c;
   }
+  // bırakılacak kare, tepsideyse -1. Hayalet parmağın üstünde durduğu için alt sıradayken parmak tepsiye girer: altındaki kare boşsa tepsiden önce o sayılır
+  dropCell(p) {
+    const i = this.cellAt(p.x, this.ghostY(p.y)), deep = p.y - this.trayTop;
+    return deep <= 0 || (deep < this.cell * 0.3 && this.free(i)) ? i : -1;
+  }
   spawnCell(i, type, animate) {
     const p = this.cellCenter(i);
     const v = drawMachine(this, type, this.cell * 0.78).setPosition(p.x, p.y).setDepth(10 + Math.floor(i / COLS));
@@ -1064,8 +1069,7 @@ export class Build extends Phaser.Scene {
 
   updateHighlight(p) {
     const g = this.hl; g.clear();
-    if (p.y > this.trayTop) { this.wallHover(-1); return; }
-    const i = this.cellAt(p.x, this.ghostY(p.y));
+    const i = this.dropCell(p);
     this.hoverDragBadge(i); this.wallHover(i);
     if (i < 0) return;
     const c = i % COLS, r = Math.floor(i / COLS), s = this.cell, gap = Math.max(2, s * 0.04);
@@ -1114,8 +1118,7 @@ export class Build extends Phaser.Scene {
     this.trashBg.setVisible(false);
     this.trashText.setVisible(false);
 
-    const inTray = p.y > this.trayTop;
-    const i = inTray ? -1 : this.cellAt(p.x, this.ghostY(p.y));
+    const i = this.dropCell(p);
     if (this.free(i)) {
       ghost.destroy();
       state.grid[i] = type;
@@ -1127,7 +1130,7 @@ export class Build extends Phaser.Scene {
       // L4: aynı türden komşu öğretimi (tek seferlik)
       if (state.round === 3 && !state.nbTaught && this.sameNb(i) > 0) { state.nbTaught = true; this.popWord('+%20', '#7fe3a5', '#1d5a35', 800, i); }
       this.biDrop(i, true, goldI);
-    } else if (from >= 0 && (i < 0 || inTray)) {
+    } else if (from >= 0 && i < 0) {
       // kaldırılan makine kite geri döner
       state.kit[type]++;
       this.tweens.add({ targets: ghost, scale: 0, angle: 90, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });

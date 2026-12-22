@@ -13,7 +13,9 @@ test('tekrar filtresi: ayna ve dönme aynı ızgara sayılır, farklı ızgara s
 });
 test('üretilen levellerin hiçbiri öncekilerin tekrarı değil', () => {
   const bad = LEVELS.slice(0, NLEV).map((L, n) => ({ id: L.id, n, ...{ near: nearest(L, LEVELS.slice(0, n)) } })).filter(x => x.n >= 30 && x.near.v > MAX_SAME);
-  assert.deepEqual(bad.map(x => `${x.id} ~ ${x.near.id}`), []);
+  // yayındaki beş eski benzerlik (L34, L39, L65, L75, L79): kural bunlardan sonra sıkılaştı (nefes levelinde 100 level geriye bakılır). Liste büyümez, düzeldikçe silinir
+  const OLD = ['p2-04 ~ p1-13', 'p2-09 ~ p1-14', 'p3-15 ~ p2-01', 'p3-25 ~ p2-01', 'p3-29 ~ p3-19'];
+  assert.deepEqual(bad.map(x => `${x.id} ~ ${x.near.id}`).filter(x => !OLD.includes(x)), []);
 });
 test('üretilen levellerde görev türü art arda 5 levelde en çok 2 kez, bulmaca en çok 2', () => {
   const T = LEVELS.slice(30, NLEV).map(L => L.task.type);

@@ -9,8 +9,10 @@ import { Headless, rng } from './headless';
 
 // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
 export const MIN_IMPORTANCE = { B: 0.18, N: 0.18, H: 0.18, P: 0.26 };
-export const MAX_SOLVED = 1 / 3;       // bulmaca: tek denemelik akıllı aramaların en çok bu kadarı hedefi tutturabilir (çözüm darlığı)
-export const MAX_KIT = { B: 11 };     // nefes levelinde en çok bu kadar makine (eller yetişsin)
+// çözüm darlığı: tek denemelik 24 akıllı aramanın kaçı bulmacayı çözüyor. Üstü kolay, altı deneme yanılma
+export const SOLVED = [3, 8];
+export const solvedIssue = (won: number) => (won < SOLVED[0] ? 'çözüm az' : won > SOLVED[1] ? 'çözüm çok' : null);
+export const MAX_KIT = { B: 11, T: 11 };   // nefes ve tanıtım levelinde en çok bu kadar makine (eller yetişsin)
 const SAME_TASK = 2, TASK_SPAN = 5;   // art arda 5 levelde aynı görev türü en çok 2 kez
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
 const SAME_GRID = 8;                 // aynı ızgara bu kadar level içinde bir daha gelmez
@@ -55,10 +57,11 @@ export function similarity(a, b) {
   const x = mods(a), y = mods(b), both = x.filter(m => y.includes(m)).length, any = new Set([...x, ...y]).size;
   return 0.4 * maskSame(a.grid, b.grid) + 0.3 * (1 - diff / all) + 0.3 * (any ? both / any : 1);
 }
-// en çok benzediği level (önceki 30 içinde); aynı ızgara son 8 levelde varsa doğrudan tekrar (v = 1)
+const kitDiff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].reduce((s, k) => s + Math.abs((a[k] || 0) - (b[k] || 0)), 0);
+// en çok benzediği level (önceki 30, nefes levelinde 100 içinde); aynı ızgara son 8 levelde ya da neredeyse aynı kitle geldiyse doğrudan tekrar (v = 1)
 export function nearest(d, prev) {
-  const last = prev.slice(-30);
-  return last.map((p, i) => ({ id: p.id, v: i >= last.length - SAME_GRID && maskSame(d.grid, p.grid) > 0.9 ? 1 : similarity(d, p) })).sort((a, b) => b.v - a.v)[0] || { id: '-', v: 0 };
+  const last = prev.slice('TB'.includes(d.kind) ? -100 : -30);   // nefes levellerinin kiti küçük, birbirine çabuk benzer: daha geriye bak
+  return last.map((p, i) => ({ id: p.id, v: maskSame(d.grid, p.grid) > 0.9 && (i >= last.length - SAME_GRID || kitDiff(d.kit, p.kit) <= 2) ? 1 : similarity(d, p) })).sort((a, b) => b.v - a.v)[0] || { id: '-', v: 0 };
 }
 
 // leveli araya koyunca ne o öncekilerin tekrarı olmalı ne de sonrakiler onun; tekrar varsa kimliği döner
@@ -75,7 +78,7 @@ export function taskClash(d, before, later = []) {
 }
 
 // ---------- aday: plan satırı + tohum -> ızgara, kit, ısı ----------
-// plan satırı: { id, kind, area, time, idea, task:[denenecek türler], cells:[en az, en çok], tiles:'ch', auto, fuse, wall (bölme sayısı), hot (ısı çarpanı), steam, gold, race, boss, hard, order,
+// plan satırı: { id, kind, area, time, idea, task:[denenecek türler], cells:[en az, en çok], tiles:'ch', auto, fuse, wall (bölme sayısı), hot (ısı çarpanı), flip (Vardiya Karosu sürenin ne kadarında döner; yoksa yarısı. Erken biten nefes levellerinde 0.3), steam, gold, race, boss, hard, order,
 //                grid + kit (elle yapılmış level: kütüphane kullanılmaz, sadece hedef ve görev ayarlanır) }
 export function candidate(slot, seed) {
   const R = rng(seed * 7919 + 17), int = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = (x) => x[int(0, x.length - 1)];
@@ -147,9 +150,10 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
     apply(); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 3 });
     issues = bandIssues(d.kind, rates); if ('HP'.includes(d.kind) && rates.saf.win > 0.25) issues.push('bant payı');   // tam ölçümde oynasa da bandda kalsın
     solved = d.kind === 'P' && !issues.length && gapOk() ? solutions(buildLevel(d), { boss, n }) : null;
-    const wide = solved && solved.won > MAX_SOLVED * solved.tries;
-    if (!issues.length && gapOk() && !wide) break;
-    if (wide) issues.push('çözüm çok');
+    const off = solved && solvedIssue(solved.won);
+    if (!issues.length && gapOk() && !off) break;
+    if (off) issues.push(off);
+    if (off === 'çözüm az') { k *= 0.985; continue; }
     if (rates.akilli.win < (d.kind === 'N' ? 0.85 : 0.7) || rates.saf.win < (easy ? 0.9 : 0)) k *= 0.95; else if (!easy) k *= 1.04; else break;
   }
   if (issues.length) return { why: issues[0].includes('çözüm') ? 'çözüm' : 'bant' };

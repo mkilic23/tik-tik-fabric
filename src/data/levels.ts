@@ -31,7 +31,7 @@ export function buildLevel(d): any {
   d.grid.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') return; mask[r * 6 + c] = true; if (TILE[ch]) tiles[r * 6 + c] = TILE[ch]; }));
   return {
     ...d, kit: { crank: 0, press: 0, mint: 0, fan: 0, ...d.kit }, mask, tiles, cols: d.grid[0].length, rows: d.grid.length, puzzle: d.kind === 'P',
-    hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0,
+    hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0, flip: d.flip || 0.5,
   };
 }
 export const LEVELS: any[] = PACKS.flatMap(p => p.levels.map(buildLevel));

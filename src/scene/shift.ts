@@ -1,4 +1,5 @@
 import { hasAsset } from '../assets';
+import { SET } from '../audio';
 import { TILES } from '../data/machines';
 import { SHIFT_LV } from '../data/levels';
 import { SHIFT } from '../sim/core';
@@ -20,11 +21,11 @@ export class ShiftPart {
     const was = this.shiftKey, old = this.shiftV; this.shiftKey = key; this.shiftV = null;
     const flip = !force && key.startsWith('son') && (was || '').startsWith('ilk');
     if (cells.length) {
-      const bg = this.add.container(0, 0).setDepth(this.gridG.depth + 0.1), top = this.add.container(0, 0).setDepth(26); this.shiftV = [bg, top];
+      const bg = this.add.container(0, 0).setDepth(this.gridG.depth + 0.1), top = this.add.container(0, 0).setDepth(28.5); this.shiftV = [bg, top];
       cells.forEach(i => this.shiftTile(bg, top, i, this.shiftStage()));
       if (flip) {
         this.shiftV.forEach(k => this.tweens.add({ targets: k.setAlpha(0), alpha: 1, duration: 300 }));
-        cells.forEach(i => { const t = TILES[SHIFT[this.tileAt(i)][1]]; this.shiftFlash(i); this.popWord(`${t.icon} ${t.name}`, '#ffffff', '#1f3b6e', 800, i); });
+        cells.forEach(i => { const t = TILES[SHIFT[this.tileAt(i)][1]]; this.shiftFlash(i); this.popW = null; this.popWord(`${t.icon} ${t.name}`, '#ffffff', '#1f3b6e', 800, i); });   // her karonun kendi yazısı, biri ötekini silmesin
       }
     }
     if (old) { if (flip) this.tweens.add({ targets: old, alpha: 0, duration: 300, onComplete: () => old.forEach(k => k.destroy()) }); else old.forEach(k => k.destroy()); }
@@ -36,7 +37,7 @@ export class ShiftPart {
     return g;
   }
   shiftBox(i) { const s = this.cell, gap = Math.max(2, s * 0.04); return { x: this.gx + (i % COLS) * s + gap, y: this.gy + Math.floor(i / COLS) * s + gap, w: s - gap * 2 }; }
-  shiftFlash(i) { const { x, y, w } = this.shiftBox(i), g = this.shiftCorners(x, y, w, 0xffffff, 0xffffff).setDepth(26.5); this.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() }); }
+  shiftFlash(i) { const { x, y, w } = this.shiftBox(i), g = this.shiftCorners(x, y, w, 0xffffff, 0xffffff).setDepth(28.6); this.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() }); }
   shiftTile(bg, top, i, stage) {
     const { x, y, w } = this.shiftBox(i), [a, b] = SHIFT[this.tileAt(i)], now = stage === 'son' ? b : a, plan = stage === 'plan';
     bg.add(this.add.image(x + w / 2, y + w / 2, this.shiftTexture(plan ? [a, b] : [now, now], Math.round(w))).setDisplaySize(w, w));
@@ -64,9 +65,9 @@ export class ShiftPart {
     if (a !== b) { c.strokeStyle = 'rgba(11,15,28,0.6)'; c.lineWidth = 2 * D; c.beginPath(); c.moveTo(w, 0); c.lineTo(0, w); c.stroke(); } else { part(a, [[0, 0], [w, 0], [w, w], [0, w]]); }
     tx.refresh(); return key;
   }
-  // L81 tanıtımı: el karonun üst hapını gösterir, tek satır
+  // L81 tanıtımı: el sağ alttan üst hapın alt kenarını gösterir, hapı örtmez
   shiftGuide(i) {
     const { x, y, w } = this.shiftBox(i);
-    return { key: 'shift' + i, tap: { x: x + w / 2, y: y + 12 * D }, angle: 0, bubble: state.round === SHIFT_LV ? 'Bu karo yarıda değişir.' : undefined, by: this.gy - 10 * D };
+    return { key: 'shift' + i, tap: { x: x + w / 2 + (SET.left ? -1 : 1) * 14 * D, y: y + 18 * D }, angle: -35, bubble: state.round === SHIFT_LV ? 'Bu karo yarıda değişir.' : undefined, by: this.gy - 10 * D };
   }
 }

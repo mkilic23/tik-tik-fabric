@@ -138,7 +138,7 @@ export class SimCore {
   // Başlat: sayaçlar sıfırlanır, makineler hafif farklı ısıyla başlar (uyarılar aynı anda gelmesin)
   beginRun(time) {
     const st = this.st, L = this.lvl(), B = this.bossFx();
-    st.phase = 'run'; st.time = time; st.halfT = time / 2; st.pressure = 0;
+    st.phase = 'run'; st.time = time; st.halfT = time * (1 - (L.flip || 0.5)); st.pressure = 0;
     st.res.spark = 0; st.res.energy = 0; st.buf.fill(0);
     st.autoP = {}; st.fuseC = {}; st.fuseUsed = {}; st.fuseN = 0; st.fuseDrop = 0; st.fuseHold = 0;
     st.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };   // 3. yıldız görevi sayaçları
