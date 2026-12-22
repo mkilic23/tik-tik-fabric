@@ -909,7 +909,7 @@ export class Menu extends Phaser.Scene {
   upgAsk(key) {
     const u = UPG[key], lv = META.lv[key];
     const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
-    const fx = { money: [['gem', '+1']], place: [[drawMachine(this, 'fan', 26 * D), '+1']], shield: [['clock', '+2 sn']], offer: [['snow', '−2 💎']] }[key];
+    const fx = { money: [['gem', '+1']], place: [[drawMachine(this, 'fan', 26 * D), '+1']], shield: [['clock', '+2 sn']], offer: [['snow', 'İlk 3 💎']] }[key];
     if (lv >= u.cost.length) { alertCard(this, { title: u.name, art: (sc2, s2) => this.upgArt(sc2, key, s2, UPI), lineObj: uiPill(this, 0, 0, 'check', 'Tam', { h: 30 * D, size: FS.l, alpha: 1 }), line: ' ', primary: 'Tamam', style: 'go', onPrimary: (cl) => cl() }); return; }
     this.buyAsk(u.name, (sc2, s2) => this.upgArt(sc2, key, s2, UPI), fx, u.cost[lv], () => this.buyUpg(key));
   }

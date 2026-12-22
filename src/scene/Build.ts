@@ -514,7 +514,8 @@ export class Build extends Phaser.Scene {
       return;
     }
     state.res.money -= cost;
-    this.ventAll(!this.freeVent());
+    const paid = !this.freeVent();
+    this.ventAll(paid); if (this.ventCost() > cost && paid) this.ventPulse();
     if (this.freeVent()) state.helpVent = -1;
     if (state.task) state.task.vents = (state.task.vents || 0) + 1;
     sfx.vent(); buzz(30);
@@ -919,7 +920,8 @@ export class Build extends Phaser.Scene {
   }
   // yardım alınan levelde 1 bedava ❄
   freeVent() { return state.helpVent === state.round; }
-  ventCost() { if (this.freeVent()) return 0; return Math.max(1, this.ventPrice() - 2 * (META.lv.offer || 0)); }
+  // Ucuz Vana yalnız ilk ❄'ı ucuzlatır (sonrakilerde sadece ❄ ile geçme kapısını açıyordu)
+  ventCost() { if (this.freeVent()) return 0; return Math.max(1, this.ventPrice() - (state.ventN ? 0 : 2 * (META.lv.offer || 0))); }
   // tepsideki küçük hap: kurulumda hedef, koşuda yıldız görevi (ikon + sayı)
   // ---------- görev çipi (3. yıldız): [yıldız rozeti] [ikon] [değer] (+ basınçta mini çubuk) ----------
   makeTaskChip(x, y) {
@@ -988,10 +990,10 @@ export class Build extends Phaser.Scene {
     if (this.taskBub) { this.taskBub.destroy(); this.taskBub = null; }
     const t = LEVELS[state.round].task;
     const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 28 * D } }).setOrigin(0, 1);
-    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = c.k.x, by = c.k.y - c.h / 2 - 10 * D;
+    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = Phaser.Math.Clamp(c.k.x, 8 * D, Math.max(8 * D, this.W - bw - 8 * D)), by = c.k.y - c.h / 2 - 10 * D, ax = Phaser.Math.Clamp(c.k.x - bx, 0, bw - 50 * D);   // Solak modda çip sağda: balon ekrandan taşmasın
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.3).fillRoundedRect(0, -bh + 3 * D, bw, bh, 14 * D);
-    g.fillStyle(0xfff3d6, 1).fillRoundedRect(0, -bh, bw, bh, 14 * D).fillTriangle(16 * D, -1, 34 * D, -1, 22 * D, 9 * D);
+    g.fillStyle(0xfff3d6, 1).fillRoundedRect(0, -bh, bw, bh, 14 * D).fillTriangle(ax + 16 * D, -1, ax + 34 * D, -1, ax + 22 * D, 9 * D);
     txt.setPosition(12 * D, -8 * D);
     const k = this.add.container(bx, by, [g, txt]).setDepth(95).setAlpha(0).setScale(0.85);
     this.taskBub = k;
@@ -1001,7 +1003,20 @@ export class Build extends Phaser.Scene {
   updateVent() {
     const run = state.phase === 'run', cost = this.ventCost();
     this.ventBtn.setVisible(run).setAlpha(state.res.money >= cost ? 1 : 0.5);
-    const pk = cost ? `${cost}💎` : 'Bedava'; if (pk !== this.ventPk) { this.ventPk = pk; this.ventBtn.setPill(pk); }
+    const up = cost > 0 && state.ventN > 0, pk = cost ? `${cost}💎` : 'Bedava', key = pk + up;
+    if (key !== this.ventPk) { this.ventPk = key; this.ventUp = up; this.ventTxt = pk; this.ventBtn.setPill(pk, { up }); }
+  }
+  // fiyat arttı: rakam hemen değişir (hızlı basan eski fiyatı görmesin), ❄ efektinden sonra hap bir kez büyür ve parlar (300 ms, döngü yok)
+  ventPulse() {
+    const id = this.ventSeq = (this.ventSeq || 0) + 1, b = this.ventBtn;
+    this.time.delayedCall(300, () => {
+      if (id !== this.ventSeq || !b.scene || state.phase !== 'run' || !this.ventUp) return;
+      b.setPill(this.ventTxt, { up: true, flash: true });
+      const p = b.pill, live = () => p.scene && b.pill === p;   // arada fiyat değişip hap yenilendiyse bırak
+      this.tweens.add({ targets: p, scale: 1.3, duration: 120, ease: 'Back.out', onComplete: () => {
+        if (live()) this.tweens.add({ targets: p, scale: 1, duration: 180, onComplete: () => { if (live()) b.setPill(this.ventTxt, { up: true }); } });
+      } });
+    });
   }
 
   // ---------- dokunma ----------
