@@ -2,7 +2,7 @@
 // Oyuna girmez; tools/uret.mjs iş parçacıklarında çağırır. Üretilen paket elle gözden geçirilir ve dosyada sabit durur.
 import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
-import { HEAT_LOAD, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions } from './measure';
+import { HEAT_LOAD, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
 import { idleCells } from './bot';
 import { Headless, rng } from './headless';
 
@@ -14,8 +14,7 @@ const SAME_TASK = 2, TASK_SPAN = 5;   // art arda 5 levelde aynı görev türü 
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
 const SAME_GRID = 8;                 // aynı ızgara bu kadar level içinde bir daha gelmez
 export const MAX_IDLE = 2;            // yardım düzeninde en çok bu kadar üretici boşta kalabilir
-const TASK_RATE = [0.25, 0.95];       // ★3: akıllı bot görevi bu oranda tutturmalı (ne imkânsız ne bedava; nefes levelinde bedava olabilir)
-const MIN_GEM_RATE = 0.4;             // 💎 görevi: buna göre kurulmuş düzenle en az bu oranda
+const MAX_TASK = 0.95;               // ★3: akıllı bot görevi en çok bu oranda tutturmalı, bedava olmasın (nefes levelinde olabilir); en azı measure.ts minTask
 const RATIO = { B: ['saf', 0.69], N: ['saf', 0.96], H: ['akilli', 0.9], P: ['akilli', 0.9] };
 const SLACK = { B: [4, 6], N: [3, 5], H: [2, 3], P: [1, 2] };   // kit yerleşince boş kalan kare
 
@@ -152,7 +151,7 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   let ok = false;
   for (const type of [d.task.type, ...slot.task.filter(x => x !== d.task.type)]) {
     setTask(d, type, boss); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 6 });
-    if (rates.akilli.task >= (type === 'money' ? MIN_GEM_RATE : TASK_RATE[0]) && rates.akilli.task <= (d.kind === 'B' ? 1 : TASK_RATE[1])) { ok = true; break; }
+    if (!taskIssue(d, rates) && rates.akilli.task <= (d.kind === 'B' ? 1 : MAX_TASK)) { ok = true; break; }
   }
   if (!ok) return { why: 'görev' };
   if (bandIssues(d.kind, rates).length || parIssue(d.kind, rates)) return { why: parIssue(d.kind, rates) ? 'par' : 'bant' };

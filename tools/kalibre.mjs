@@ -4,6 +4,7 @@
 //   npm run kalibre -- --hedef           ayrıca hedefsiz ölçüm (✦) ve önerilen hedef
 //   npm run kalibre -- --yardim          yardım düzenlerini (💡) yeniden bulur ve pakete yazar; hedef ya da ızgara değişince koş
 //   npm run kalibre -- --par             ★2 süresini (par) yeniden ölçer ve pakete yazar; hedef, süre ya da ızgara değişince koş
+//   npm run kalibre -- --gorev           akıllı botun alamadığı ★3 görevinin eşiğini kolaylaştırır ve pakete yazar
 //   npm run kalibre -- --kontrol         bandından çıkan level varsa hata koduyla biter (CI)
 //   --tohum 8 --kosu 6                   yerleşim ve koşu sayısı
 import { build } from 'esbuild';
@@ -19,7 +20,7 @@ if (!isMainThread) {
   parentPort.on('message', k => parentPort.postMessage(job(k, workerData.opt)));
 } else {
   const a = process.argv.slice(2), num = (f, d) => (a.includes(f) ? +a[a.indexOf(f) + 1] : d);
-  const opt = { goals: a.includes('--hedef'), help: a.includes('--yardim'), par: a.includes('--par'), seeds: num('--tohum', 8), runs: num('--kosu', 6) }, check = a.includes('--kontrol');
+  const opt = { goals: a.includes('--hedef'), help: a.includes('--yardim'), par: a.includes('--par'), task: a.includes('--gorev'), seeds: num('--tohum', 8), runs: num('--kosu', 6) }, check = a.includes('--kontrol');
   const dir = mkdtempSync(join(tmpdir(), 'tiktik-kalibre-')), file = join(dir, 'kalibre.mjs');
   await build({ entryPoints: [fileURLToPath(new URL('../src/sim/kalibre.ts', import.meta.url))], outfile: file, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });
   const mod = pathToFileURL(file).href, { COUNT } = await import(mod);
@@ -30,8 +31,8 @@ if (!isMainThread) {
     w.on('message', r => { res[r.key] = r; next(); }); w.on('error', no); next();
   })));
   rmSync(dir, { recursive: true, force: true });
-  if (opt.help || opt.par) for (const pack of listPacks()) {
-    let ch = 0; pack.data.levels.forEach(L => { const r = Object.values(res).find(x => x.id === L.id); if (r && r.help) { L.help = r.help; ch++; } if (r && opt.par) { L.par = r.par; ch++; } });
+  if (opt.help || opt.par || opt.task) for (const pack of listPacks()) {
+    let ch = 0; pack.data.levels.forEach(L => { const r = Object.values(res).find(x => x.id === L.id); if (r && r.help) { L.help = r.help; ch++; } if (r && opt.par) { L.par = r.par; ch++; } if (r && opt.task && r.task.n !== L.task.n) { console.log(`${L.id} ${r.task.type} ${L.task.n} → ${r.task.n}`); L.task = r.task; ch++; } });
     if (ch) savePack(pack);
   }
   let bad = 0;
