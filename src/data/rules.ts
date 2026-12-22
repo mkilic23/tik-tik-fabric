@@ -7,7 +7,7 @@ export const RULES = {
   startPlaces: 3,                      // 1. levelde yerleştirme hakkı
   placesPerRound: 2,                   // her yeni levelde eklenen hak
   startMoney: 10,
-  heatRate: { crank: 0.045, press: 0.04, mint: 0.035, fan: 0.01, auto: 0, fuse: 0.035, wall: 0 }, // saniyede ısınma (0-1). Fan yavaş ısınır: bakımı, soğuttuğundan pahalı olmasın
+  heatRate: { crank: 0.045, press: 0.04, mint: 0.035, fan: 0.01, auto: 0, fuse: 0.01, wall: 0 }, // saniyede ısınma (0-1). Fan yavaş ısınır: bakımı, soğuttuğundan pahalı olmasın
   idleHeat: 0.4,                       // çalışamayan makine bu oranda ısınır
   rivalPush: 0.02,                     // Mükemmel tamir Rıza'yı hedefin bu kadarı geri iter
   steamHeat: 1.8,                      // buhar sızıntısının yanındaki makineler bu kat hızlı ısınır
@@ -36,7 +36,7 @@ export const RULES = {
   rerollCost: 2,                       // dükkan yenileme (her yenilemede +1)
   tileCool: 0.6, tileHot: 1.4,         // ❄ serin kare: %40 yavaş ısınır; 🔥 sıcak kare: %40 hızlı ısınır
   tileMain: 1.5,                       // ⚡ ana hat: üstündeki Krank %50 fazla enerji verir
-  fuseCharge: 25, fuseTo: 70, fuseHold: 4, fuseCool: 0.3,          // Sigorta: çalışırken bu kadar saniyede dolar; patlamayı önleyince basınç %70'e iner
+  fuseCharge: 25, fuseTo: 70, fuseHold: 4, fuseCool: 0.4,          // Sigorta: çalışırken bu kadar saniyede dolar; patlamayı önleyince basınç %70'e iner
   autoTime: 4.5,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
 };
 // her makine: kaç saniyede bir çalışır, ne harcar, ne üretir

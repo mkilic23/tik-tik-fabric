@@ -10,7 +10,7 @@ import { Headless } from '../src/sim/headless';
 import { helpIssues, kitIssues } from '../src/sim/mantik';
 
 // ısı yükü istisnaları, gerekçesiyle. L64: yayında, Altın saat bol 💎 veriyor, 8,5 yükte sadece ❄ ile 0,75 kazanılıyordu; 9,3'te 0,17
-const HOTTER = { 'p3-14': 9.35 };
+const HOTTER = { 'p3-14': 9.35, 'p3-50': 8.8 };   // L100: son patronda Sigorta'nın atması için biraz daha sıcak
 const items0 = (L) => kitItems(L.kit, KIT_TYPES).length;
 test('level kimlikleri tekildir, ilk paketin sırası değişmemiştir', () => {
   assert.equal(new Set(LEVELS.map(L => L.id)).size, NLEV);
