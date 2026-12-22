@@ -5,9 +5,12 @@ import { VERSION } from './version';
 // Telefon uygulamayı arka planda açık tutar, yani "yeniden açmak" çoğu zaman sayfayı yenilemez.
 // Bu yüzden oyuna her dönüşte surum.json'a bakılır; yeni derleme varsa sadece menüdeyken sayfa yenilenir.
 declare const __BUILD__: string;
-const SEEN = 'tiktik-surum', EVERY = 60e3;
+const SEEN = 'tiktik-surum', EVERY = 60e3, CALM = 6000;
 // önizleme linkinde (claude.ai) ve geliştirme sunucusunda kapalı
 const ON = import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !/claude\.ai|claudeusercontent/.test(location.hostname);
+// yenileme yalnız oyuna dönünce ya da levelden menüye geçince, ilk dokunuştan önce olur; yoksa oyun çökmüş gibi hissettirir
+let calmAt = 0, away = true;
+const calm = () => { calmAt = Date.now(); };
 let ready = false, last = 0, busy = false, idle: () => boolean = () => false;
 
 async function check() {
@@ -26,9 +29,12 @@ async function check() {
   busy = false;
   applyUpdate();
 }
-/** Yeni sürüm hazırsa ve menüde açık pencere yoksa sayfayı yeniler. */
+export function enterLevel() { away = true; }
+/** Menü açıldı: sekme değişimi sayılmaz, sadece ilk açılış ve levelden dönüş. */
+export function enterMenu() { if (away) { away = false; calm(); } }
+/** Yeni sürüm hazırsa, oyuncu henüz dokunmadıysa ve menüde açık pencere yoksa sayfayı yeniler. */
 export function applyUpdate() {
-  if (!ready || !idle()) return false;
+  if (!ready || Date.now() - calmAt > CALM || !idle()) return false;
   ready = false;
   location.reload();
   return true;
@@ -37,8 +43,9 @@ export function initUpdate(isIdle: () => boolean) {
   if (!ON) return;
   idle = isIdle;
   navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) check(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { calm(); check(); } });
+  window.addEventListener('pointerdown', () => { calmAt = 0; }, true);
+  window.addEventListener('pageshow', e => { if (e.persisted) { calm(); check(); } });
   window.addEventListener('online', check);
   check();
 }

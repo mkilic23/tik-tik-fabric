@@ -1,5 +1,5 @@
 import { VERSION } from '../version';
-import { applyUpdate, newVersion } from '../update';
+import { applyUpdate, enterMenu, newVersion } from '../update';
 import Phaser from 'phaser';
 import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
@@ -74,6 +74,7 @@ export class Menu extends Phaser.Scene {
     (window as any).__back = () => this.onBack();
     this.events.once('shutdown', () => window.removeEventListener('popstate', onPop));
     // oyun sırasında gelen yeni sürüm menüye dönünce açılır; ilk açılışında bir kez sürümü söyler
+    enterMenu();
     const news = this.time.addEvent({ delay: 400, loop: true, callback: () => {
       if (!this.idle()) return;
       if (applyUpdate()) { news.remove(); return; }
