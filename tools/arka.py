@@ -2,6 +2,7 @@
 # Tam ekran arka plan görselleri (Gemini JPEG) → images/temiz + src/assets/bg_*.webp
 # Kullanım: python3 tools/arka.py arka_salon_atolye[:parlaklık[:renk[:alfa]]] ...  (renk = bölgeyi ayıran çarpım katmanı, ör. b8c8e0:.35)
 # v1.11: arka_salon_atolye:1.1 arka_salon_sehir:1.3:b8c8e0:.35 arka_salon_festival:1.4:d0b8e8:.3 arka_salon_liman:1.25:9cc4d4:.35 arka_salon_dokum:1.3:e8a890:.35
+# L61-100: arka_salon_sera:1.3:c8e0b8:.35 arka_salon_kule:1.5:a4b4dc:.55
 #   (kaynak: /mnt/project-files/images/sayfalar/<ad>.jpeg)
 import os, sys, subprocess, tempfile
 from PIL import Image, ImageChops, ImageEnhance
