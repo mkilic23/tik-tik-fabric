@@ -1,0 +1,25 @@
+{
+"id": "p2",
+"levels": [
+{"id":"p2-01","kind":"B","area":3,"time":60,"cells":[18,21],"tiles":"c","auto":0,"task":["perfect","money"],"idea":"Limana hoş geldin: geniş alan, serin kare, rahat hedef."},
+{"id":"p2-02","kind":"N","area":3,"time":90,"cells":[17,21],"steam":2,"auto":1,"task":["pressure","maxRep"],"idea":"İki sızıntı arasında yer bul, Otomaton'u en sıcak köşeye çevir."},
+{"id":"p2-03","kind":"N","area":3,"time":75,"cells":[17,21],"gold":25,"tiles":"m","task":["perfect","money"],"idea":"Ana hattın çevresini Pres'lerle doldur, Altın saati bekle."},
+{"id":"p2-04","kind":"P","area":3,"time":90,"cells":[12,16],"tiles":"c","task":["money","maxRep","perfect"],"idea":"Bulmaca: küçük ızgara, neredeyse hiç boş kare yok."},
+{"id":"p2-05","kind":"B","area":3,"time":60,"cells":[18,22],"fuse":1,"tiles":"h","task":["cool","pressure","perfect"],"idea":"Nefes: sıcak kareyi boş bırak ya da Fan'la soğut."},
+{"id":"p2-06","kind":"N","area":3,"time":90,"cells":[17,21],"order":1,"task":["perfect","maxRep"],"idea":"Gemi siparişi: önce ✦, sonra 💎, sonra yine ✦."},
+{"id":"p2-07","kind":"N","area":3,"time":90,"cells":[18,24],"tiles":"ch","auto":1,"task":["pressure","money"],"idea":"Serin ve sıcak kare yan yana: hangi makine nereye?"},
+{"id":"p2-08","kind":"N","area":3,"time":60,"cells":[17,20],"race":0.95,"task":["perfect","pressure"],"idea":"Rıza limana indi: ondan önce bitir."},
+{"id":"p2-09","kind":"B","area":3,"time":60,"cells":[19,24],"gold":20,"auto":1,"task":["money","perfect"],"idea":"Patrondan önce nefes: Altın saatli kısa level."},
+{"id":"p2-10","kind":"H","area":3,"time":120,"grid":["...###","...###","......","###...","###..."],"kit":{"crank":5,"press":7,"mint":1,"fan":3,"auto":1},"hard":true,"boss":"jolt","gold":45,"task":["perfect","pressure"],"idea":"Patron: vidalar gevşek, iki rıhtım dar bir geçitle bağlı."},
+{"id":"p2-11","kind":"B","area":4,"time":60,"cells":[18,22],"tiles":"m","task":["perfect","cool"],"idea":"Dökümhaneye giriş: ana hatlı rahat level."},
+{"id":"p2-12","kind":"N","area":4,"time":90,"cells":[18,24],"tiles":"hh","fuse":1,"task":["pressure","money"],"idea":"İki sıcak kare var: Fan'ların yeri önemli."},
+{"id":"p2-13","kind":"N","area":4,"time":90,"cells":[17,21],"steam":3,"task":["maxRep","perfect"],"idea":"Üç sızıntı ızgarayı bölüyor."},
+{"id":"p2-14","kind":"P","area":4,"time":90,"cells":[12,16],"tiles":"h","task":["perfect","maxRep","money"],"idea":"Bulmaca: dar ızgaranın ortasında bir de sıcak kare var."},
+{"id":"p2-15","kind":"B","area":4,"time":75,"cells":[19,24],"tiles":"cc","auto":1,"task":["maxRep","money","perfect"],"idea":"Nefes: iki serin kare."},
+{"id":"p2-16","kind":"N","area":4,"time":90,"cells":[18,24],"order":1,"auto":1,"tiles":"m","task":["perfect","pressure"],"idea":"Döküm siparişi: ana hattı iki işe de yetir."},
+{"id":"p2-17","kind":"N","area":4,"time":75,"cells":[18,22],"gold":30,"steam":1,"fuse":1,"task":["money","pressure"],"idea":"Altın saat gelince bütün makineler hazır olsun."},
+{"id":"p2-18","kind":"P","area":4,"time":75,"cells":[13,16],"gold":25,"tiles":"m","task":["maxRep","perfect","pressure"],"idea":"Bulmaca: ana hat tek, yan yana koymak her şey."},
+{"id":"p2-19","kind":"N","area":4,"time":90,"cells":[20,24],"tiles":"ch","fuse":1,"auto":1,"race":0.95,"task":["perfect","money"],"idea":"Rıza ocağı da istiyor: serin kareyi iyi kullan."},
+{"id":"p2-20","kind":"H","area":4,"time":120,"grid":["#....#","......","..h...","......","##..##"],"kit":{"crank":5,"press":8,"mint":1,"fan":3,"auto":1,"fuse":1},"hard":true,"steam":1,"task":["pressure","perfect"],"idea":"Zor: ocağın ortası sıcak, bir de sızıntı var."}
+]
+}

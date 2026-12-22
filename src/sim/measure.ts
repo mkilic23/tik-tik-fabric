@@ -19,7 +19,7 @@ export function playOnce(L, lay, { boss = null, goal = 1e9, seed = 1 } = {}) {
   let s8 = null;
   playHuman(sim, sim.R, (s) => { if (s8 == null && L.time - s.st.time >= 0.8 * L.time) s8 = s.st.res.spark; });
   const st = sim.st;
-  return { s8: s8 ?? st.res.spark, s10: st.res.spark, boom: sim.boom, maxP: st.task.maxP, stars: sim.stars(), left: st.goalHitT, rival: !!st.rivalWon };
+  return { s8: s8 ?? st.res.spark, s10: st.res.spark, boom: sim.boom, maxP: st.task.maxP, stars: sim.stars(), left: st.goalHitT, done: st.task, rival: !!st.rivalWon };
 }
 // eski tarayıcı ölçümüyle aynı satır: hedefsiz koşu, ✦ sürenin %80'inde ve sonunda (ortanca)
 export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, runs = 1 } = {}) {
