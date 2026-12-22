@@ -64,7 +64,7 @@ export function sootOverlay(g, s, id, hx, hy, body = true) {
     [-0.14, 0.14].forEach(dx => { const cx = hx + dx * s, cy = hy - 0.03 * s, r = s * 0.06; g.lineBetween(cx - r, cy - r, cx + r, cy + r).lineBetween(cx + r, cy - r, cx - r, cy + r); });
     return;
   }
-  g.fillStyle(0x2a2a33, 0.55);
+  g.fillStyle(0x2a2a33, body ? 0.55 : 0.65);
   if (!body) { g.fillCircle(hx - 0.24 * s, hy + 0.06 * s, 0.14 * s).fillCircle(hx + 0.22 * s, hy - 0.12 * s, 0.11 * s); return; }   // portre boyunda: 2 büyük leke + 1 bulut
   g.fillCircle(hx - 0.28 * s, hy - 0.02 * s, 0.08 * s).fillCircle(hx + 0.24 * s, hy + 0.2 * s, 0.07 * s).fillCircle(hx + 0.06 * s, hy - 0.17 * s, 0.05 * s);
   if (body) g.fillCircle(hx + 0.2 * s, hy + 0.8 * s, 0.1 * s).fillCircle(hx - 0.25 * s, hy + 1.0 * s, 0.07 * s);

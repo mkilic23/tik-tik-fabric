@@ -2,6 +2,7 @@ import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
 import { animMachines, prepAnim } from './motion';
+import { levelQuit } from '../analytics';
 import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
@@ -9,7 +10,7 @@ import { STORY } from '../data/story';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
-import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
+import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
@@ -99,7 +100,7 @@ export class Build extends Phaser.Scene {
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
     // 💨 buhar sızıntıları: level başında (kurulumda) boş karelere konur
-    this.steamG = this.add.graphics().setDepth(5);
+    this.steamG = this.add.graphics().setDepth(5); this.steamIms = {};
     if (this.setupSteam()) saveRun();
     this.goldG = this.add.graphics().setDepth(9).setBlendMode('ADD');   // altın saat parıltısı (makinelerin altında)
     this.goldR = this.add.graphics().setDepth(29);                      // altın saat süre halkası
@@ -585,7 +586,7 @@ export class Build extends Phaser.Scene {
     const a = alertCard(this, {
       title: 'Çıkılsın mı?', art: (sc, s) => artHeart(sc, s, loss ? 'broken' : 'full', !loss),
       line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Çık',
-      onPrimary: (close) => { close(true); this.dialog = null; if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); },
+      onPrimary: (close) => { close(true); this.dialog = null; if (run) { levelQuit(levelRef(), 'menu'); restoreStart(); } saveRun(); this.scene.start('menu', { tab: 'home' }); },
       onClose: () => { this.dialog = null; },
     });
     this.dialog = a.k;
@@ -604,7 +605,7 @@ export class Build extends Phaser.Scene {
     const a = alertCard(this, {
       title: 'Baştan mı?', art: (sc, s) => artRestart(sc, s, loss),
       line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Baştan',
-      onPrimary: (close) => { close(true); this.dialog = null; restoreStart(); state.retry = true; saveRun(); this.scene.restart(); },
+      onPrimary: (close) => { close(true); this.dialog = null; if (state.phase === 'run') levelQuit(levelRef(), 'restart'); restoreStart(); state.retry = true; saveRun(); this.scene.restart(); },
       onClose: () => { this.dialog = null; },
     });
     this.dialog = a.k;
@@ -810,6 +811,8 @@ export class Build extends Phaser.Scene {
     const g = this.steamG; if (!g) return;
     g.clear();
     const list = state.steam || [];
+    this.steamIms = this.steamIms || {};
+    Object.keys(this.steamIms).forEach(i => { if (!list.includes(+i)) { if (this.steamIms[i]) this.steamIms[i].destroy(); delete this.steamIms[i]; } });
     if (!list.length) return;
     // ilk görüşte (ve her sızıntılı levelin başında) anlat
     if (!this.steamTold && state.phase === 'build' && !this.dialog && !this.shop && this.time.now > this.steamAt) {
@@ -828,7 +831,13 @@ export class Build extends Phaser.Scene {
           if ((dx || dy) && cc >= 0 && cc < COLS && rr >= 0 && rr < ROWS && this.active(rr * COLS + cc)) g.fillStyle(0xff8a3c, a).fillRoundedRect(this.gx + cc * s + gap, this.gy + rr * s + gap, s - gap * 2, s - gap * 2, s * 0.14);
         }
       }
-      // çatlak boru ağzı
+      // buhar ikonu (tasarım ajanı: kazana benzeyen boru ağzı yok); kapalıysa soluk + mavi halka. Görsel yoksa çatlak boru ağzı
+      const ims = this.steamIms, im = ims[i] || (ims[i] = assetImage(this, 'ic_steam', s * 0.62));
+      if (im) {
+        im.setDepth(5.1).setPosition(c.x, c.y + (cap ? 0 : Math.sin(t * 2.2 + k) * s * 0.03)).setAlpha(cap ? 0.35 : 1);
+        if (cap) g.lineStyle(3 * D, 0x7fd4e0, 0.9).strokeCircle(c.x, c.y, s * 0.35);
+        return;
+      }
       const py = c.y + s * 0.12;
       g.fillStyle(0x5a3a1e, 1).fillCircle(c.x, py + s * 0.04, s * 0.27);
       g.fillStyle(cap ? 0x7a8a96 : 0xb07a3a, 1).fillCircle(c.x, py, s * 0.27);

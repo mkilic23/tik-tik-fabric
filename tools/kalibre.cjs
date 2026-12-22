@@ -4,7 +4,7 @@
 // Hedef sonsuz yapılır, ✦ sürenin %80'inde ve sonunda ölçülür. Çıktı: her satır bir JSON.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const modes = (process.argv[2] || 'saf,akilli').split(',');
-// 'd10:press' = Günlük Vardiya, taban L11 + bükülme (LEVELS[30] olarak kurulur)
+// 'd10:press' = Günlük Vardiya, taban L11 + bükülme (LEVELS[DAILY] olarak kurulur)
 const levels = process.argv[3] ? process.argv[3].split(',').map(x => (x[0] === 'd' ? x : Number(x))) : [...Array(30).keys()];
 const seeds = +(process.argv[4] || 3);
 (async () => {
@@ -18,10 +18,10 @@ const seeds = +(process.argv[4] || 3);
   await p.evaluate(() => { const M = __g.META; M.seenIntro = true; M.tutorialDone = true; M.boilSeen = true; M.spreadSeen = true; M.infoSeen = { crank: 1, press: 1, mint: 1, fan: 1 }; M.goldSeen = true; M.taskSeen = { perfect: 1, money: 1, cool: 1, pressure: 1, maxRep: 1 }; });
   let first = true;
   for (const n0 of levels) {
-    const tag = typeof n0 === 'string' ? n0 : null, n = tag ? 30 : n0;
+    const tag = typeof n0 === 'string' ? n0 : null, n = tag ? 9999 : n0;
     const agg = {};
     for (const mode of modes) for (let sd = 0; sd < seeds; sd++) {
-      await p.evaluate(([n, first, tag]) => { __g.META.lives = 5; __g.META.infUntil = Date.now() + 1e9; if (tag) { const [b, t] = tag.slice(1).split(':'); const L = __g.dailyFor(+b, t === 'none' ? null : t); __g.RULES.goals[30] = L.goal; } __g.setupLevel(n); if (globalThis.NOFUSE) { const k = __g.state.kit; delete k.fuse; } __g.state.tutorialDone = true; __g.state.storyLines = []; if (first) __menu.scene.start('build'); else __scene.scene.restart(); }, [n, first, tag]);
+      await p.evaluate(([n, first, tag]) => { __g.META.lives = 5; __g.META.infUntil = Date.now() + 1e9; if (tag) { const [b, t] = tag.slice(1).split(':'); const L = __g.dailyFor(+b, t === 'none' ? null : t); __g.RULES.goals[__g.DAILY] = L.goal; } __g.setupLevel(n); if (globalThis.NOFUSE) { const k = __g.state.kit; delete k.fuse; } __g.state.tutorialDone = true; __g.state.storyLines = []; if (first) __menu.scene.start('build'); else __scene.scene.restart(); }, [n, first, tag]);
       first = false;
       await p.waitForTimeout(700);
       const r = await p.evaluate(([n, mode, sd]) => {

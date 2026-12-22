@@ -8,11 +8,12 @@ import { RULES } from './data/rules';
 import { Music } from './audio';
 import { preloadAssets, registerAssets } from './assets';
 
-import { dailyFor } from './data/daily';
+import { DAILY, dailyFor } from './data/daily';
+import { events, funnel } from './analytics';
 import { SET } from './audio';
 import { applyPal } from './theme';
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
-(window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, SET, applyPal };
+(window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, DAILY, SET, applyPal, huni: funnel, huniOlay: events };
 
 // ---------- başlat ----------
 function boot() {

@@ -6,12 +6,14 @@ import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPil
 import { AUTO_LV, GOLD, LEVELS, NLEV, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
+import { VERSION } from '../version';
+import { levelLose, levelStart, levelWin } from '../analytics';
 import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
 import { BTN_BRASS, BTN_GO, drawGear, guideHandIcon, makeButton, noTimeBadge, taskIcon } from '../draw';
-import { LIFE, META, bitCount, canPlay, giveLifeBack, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
+import { LIFE, META, bitCount, canPlay, giveLifeBack, levelRef, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, FS, ROWS, UI } from '../theme';
 import { CONT_SECS, giveReward, mapChest } from '../data/rewards';
 
@@ -273,6 +275,9 @@ export class FlowPart {
     // can: Başlat'ta düşer, kazanırsan geri gelir. Can yoksa level penceresine dön (orada doldurulabilir)
     if (!canPlay(state.round)) { sfx.bad(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
     takeLife(state.round);
+    const Ls = LEVELS[state.round];
+    levelStart(levelRef(), { ver: VERSION, goal: Ls.order ? Ls.order.map(o => o.n) : RULES.goals[state.round], ...(Ls.daily ? { base: LEVELS[Ls.base].id, twist: Ls.twist } : {}),
+      easy: !!SET.easy, help: !!(state.help && state.help[state.round]), boost: [state.boostCool && 'cool', state.timeBonus && 'time'].filter(Boolean) });
     state.estStart = this.estSpark();   // teşhis: kurulumdaki tahmin
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
@@ -321,6 +326,7 @@ export class FlowPart {
     const delta = 0;
     state.phase = 'end';
     state.result = { won, spark: state.res.spark, goal, frac, rival: !!state.rivalWon, ord: state.ord ? state.ord.step : null, bonus, delta, round: state.round, last: state.round === NLEV - 1 };
+    this.trackEnd(won ? null : state.rivalWon ? 'rival' : 'time');
     // Rekorlar sayaçları: toplam ✦, Mükemmel tamir, oynanan vardiya (patlama boom()'da)
     { const st = META.st = META.st || {}; st.spark = (st.spark || 0) + (state.res.spark || 0); st.perfect = (st.perfect || 0) + ((state.task && state.task.perfect) || 0); if (LEVELS[state.round].daily) st.daily = (st.daily || 0) + 1; }
     if (LEVELS[state.round].daily) {   // 📅 vardiya: ilerleme yok, sadece günün yıldızı, hurda ve seri
@@ -377,6 +383,12 @@ export class FlowPart {
     else { beep(220, 0.3, 'sawtooth', 0.15); setTimeout(() => beep(150, 0.4, 'sawtooth', 0.15), 200); buzz(120); }
   }
 
+  // level hunisi: koşunun sonucu (why = null ise kazanıldı)
+  trackEnd(why) {
+    const t = state.task || {}, ex = { left: Math.round(state.time), frac: +this.goalFrac().toFixed(2), rep: t.repairs || 0, perf: t.perfect || 0, maxP: Math.round(t.maxP || 0), cont: !!state.contUsed };
+    if (why) levelLose(levelRef(), why, ex); else levelWin(levelRef(), ex);
+  }
+
   // aynı levelde üst üste kayıp sayısı (3., 6.… kayıpta yardım teklifi)
   countLoss() {
     META.loseRow = META.loseRow || {};
@@ -396,6 +408,7 @@ export class FlowPart {
     this.cells.forEach(v => { if (v) this.setAlert(v, null); });
     this.banner.setVisible(false); this.infoUntil = 0;
     state.result = Object.assign(state.result || {}, { boom: true, round: state.round, spark: state.res.spark, goal: RULES.goals[state.round] });
+    this.trackEnd('boom');
     if (LEVELS[state.round].daily) this.dailyEnd(0); else this.countLoss();
     this.updateHud(true);
     this.refreshPhase();

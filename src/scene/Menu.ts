@@ -1,3 +1,4 @@
+import { VERSION } from '../version';
 import Phaser from 'phaser';
 import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, NLEV, PER_AREA, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
@@ -403,6 +404,54 @@ export class Menu extends Phaser.Scene {
     const wg = this.add.graphics();   // duvar ve zemin tam genişlikte, ölçeksiz (sahnenin altında)
     const sc = this.add.container(W * (1 - SC) / 2, oy).setScale(SC);
     const g = this.add.graphics(); sc.add(g);
+    const floorY = H * 0.6, homeBg = assetImage(this, 'bg_home', 1);
+    if (homeBg) {   // Gemini atölye odası: tezgâhın üst çizgisi (görselin %63'ü) zemine oturur, ekranı kaplar
+      const f0 = Y(floorY), iw = homeBg.width, ih = homeBg.height, L0 = 0.632;
+      homeBg.setOrigin(0.5, L0).setPosition(W / 2, f0).setScale(Math.max(W / iw, f0 / (ih * L0), (H - this.barH - f0) / (ih * (1 - L0))));
+      this.children.moveBelow(homeBg, wg);
+    } else this.homeRoom(sc, g, wg, A, SC, Y);
+    // eşlikçi (profilde seçilen; pişirilmiş tek resim, dokununca kazanma ünlemi) ve iki makine (statik)
+    const s = Math.min(W * 0.24, H * 0.115);
+    const og = drawCompanion(this, compId(), s).setPosition(W * 0.5, floorY); sc.add(og);
+    companionTap(this, og);
+    // yandaki iki makine her ekranda görünür; kısa ekranda eşlikçiyle birlikte küçülür (kullanıcı isteği)
+    const ms = Math.min(W * 0.2, 90 * D, s * 0.95);
+    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
+
+    // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
+    this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
+
+    // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
+    if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
+      const hand = guideHandIcon(this, this.heartPill.x, this.heartPill.y + 22 * D, FS.h, !!SET.left).setDepth(25);
+      this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
+
+    // ana düğme: birincil yeşil, tek satır 'Level N', nabız yok
+    if (this.allDone()) {
+      uiButton(this, lx, ly, lw, bh2, 'Hepsi bitti! ★', 'go', () => this.play()).setDepth(30);
+    } else {
+      const hard = !!(BOSS[n] || L.hard);   // zor/boss: kırmızı düğme + altında ortalı 40D altıgen rozet (kafatası / taç)
+      const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, hard ? 'danger' : 'go', () => this.play()).setDepth(31);
+      btn.label.setFontSize(Math.round(40 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
+      if (hard) {
+        const bb = this.add.graphics().setDepth(32), R = 26 * D, bx = lx, byy = by2 + bh2 / 2;   // 52D, alt kenara yarı yarıya biner
+        const hex = (r) => { const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(new Phaser.Math.Vector2(bx + Math.cos(a) * r, byy + Math.sin(a) * r)); } return pts; };
+        bb.fillStyle(0x000000, 0.3).fillPoints(hex(R + 3 * D).map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
+        bb.fillStyle(FRAME.dark, 1).fillPoints(hex(R + 3 * D), true).fillStyle(FRAME.brass, 1).fillPoints(hex(R), true).fillStyle(UI.hard, 1).fillPoints(hex(R - 4 * D), true);
+        if (BOSS[n] && hasAsset(this, 'ic_crown')) uiIcon(this, 'crown', 34 * D).setPosition(bx, byy).setDepth(33);
+        else if (BOSS[n]) {   // taç
+          const c = 0xffd84a, w = 30 * D, h = 20 * D, x0 = bx - w / 2, y0 = byy - h * 0.35;
+          bb.fillStyle(c, 1).fillPoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+          bb.lineStyle(2 * D, FRAME.dark, 1).strokePoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+        } else { const sk = uiIcon(this, 'skull', 30 * D).setDepth(33); sk.setPosition(bx, byy); }
+      }
+    }
+  }
+
+  // görsel yokken kodla çizilen oda (pencere, tuğla duvar, tezgâh, fener)
+  homeRoom(sc, g, wg, A, SC, Y) {
+    const W = this.W, H = this.H;
     const wallTop = H * 0.18;
     // pencere: ay ve şehir silueti
     const wx = W * 0.12, ww = W * 0.76, wy = wallTop + H * 0.02, wh = H * 0.26;
@@ -441,43 +490,6 @@ export class Menu extends Phaser.Scene {
       g.fillStyle(A.glow, 1).fillRoundedRect(x - 8 * D, y + 5 * D, 16 * D, 24 * D, 5 * D);
       g.fillStyle(0xffffff, 0.5).fillRect(x - 3 * D, y + 9 * D, 3 * D, 14 * D);
       g.fillStyle(0x9a7424, 1).fillRect(x - 9 * D, y + 28 * D, 18 * D, 4 * D);
-    }
-    // eşlikçi (profilde seçilen; pişirilmiş tek resim, dokununca kazanma ünlemi) ve iki makine (statik)
-    const s = Math.min(W * 0.24, H * 0.115);
-    const og = drawCompanion(this, compId(), s).setPosition(W * 0.5, floorY); sc.add(og);
-    companionTap(this, og);
-    // yandaki iki makine her ekranda görünür; kısa ekranda eşlikçiyle birlikte küçülür (kullanıcı isteği)
-    const ms = Math.min(W * 0.2, 90 * D, s * 0.95);
-    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const m = drawMachine(this, t, ms).setPosition(W * (fx as number), floorY - ms * 0.3); sc.add(m); return m; });
-
-    // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
-    this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
-
-    // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
-    if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
-      const hand = guideHandIcon(this, this.heartPill.x, this.heartPill.y + 22 * D, FS.h, !!SET.left).setDepth(25);
-      this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    }
-
-    // ana düğme: birincil yeşil, tek satır 'Level N', nabız yok
-    if (this.allDone()) {
-      uiButton(this, lx, ly, lw, bh2, 'Hepsi bitti! ★', 'go', () => this.play()).setDepth(30);
-    } else {
-      const hard = !!(BOSS[n] || L.hard);   // zor/boss: kırmızı düğme + altında ortalı 40D altıgen rozet (kafatası / taç)
-      const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, hard ? 'danger' : 'go', () => this.play()).setDepth(31);
-      btn.label.setFontSize(Math.round(40 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
-      if (hard) {
-        const bb = this.add.graphics().setDepth(32), R = 26 * D, bx = lx, byy = by2 + bh2 / 2;   // 52D, alt kenara yarı yarıya biner
-        const hex = (r) => { const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(new Phaser.Math.Vector2(bx + Math.cos(a) * r, byy + Math.sin(a) * r)); } return pts; };
-        bb.fillStyle(0x000000, 0.3).fillPoints(hex(R + 3 * D).map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
-        bb.fillStyle(FRAME.dark, 1).fillPoints(hex(R + 3 * D), true).fillStyle(FRAME.brass, 1).fillPoints(hex(R), true).fillStyle(UI.hard, 1).fillPoints(hex(R - 4 * D), true);
-        if (BOSS[n] && hasAsset(this, 'ic_crown')) uiIcon(this, 'crown', 34 * D).setPosition(bx, byy).setDepth(33);
-        else if (BOSS[n]) {   // taç
-          const c = 0xffd84a, w = 30 * D, h = 20 * D, x0 = bx - w / 2, y0 = byy - h * 0.35;
-          bb.fillStyle(c, 1).fillPoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-          bb.lineStyle(2 * D, FRAME.dark, 1).strokePoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-        } else { const sk = uiIcon(this, 'skull', 30 * D).setDepth(33); sk.setPosition(bx, byy); }
-      }
     }
   }
 
@@ -760,7 +772,7 @@ export class Menu extends Phaser.Scene {
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 8 * D;
         }
-        const ver = uiTxt(this, 0, y + 6 * D, 'v1.09', FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
+        const ver = uiTxt(this, 0, y + 6 * D, VERSION, FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();
         ver.on('pointerup', () => { this.verTaps = (this.verTaps || 0) + 1; if (this.verTaps >= 5) { this.verTaps = 0; this.devOpen = !this.devOpen; sfx.pick(); this.setNoAnim = true; this.openSettings(); } });
         b.add(ver);
         return y + 16 * D;
@@ -922,7 +934,8 @@ export class Menu extends Phaser.Scene {
       txt(cx, y0 + cardH - 21 * D, A.name, 16 * D, '#ffffff', { stroke: '#2a2430', strokeThickness: 5 * D });
       const tagW = 96 * D;
       g.fillStyle(0x2a2430, 1).fillRoundedRect(cx - tagW / 2, y0 + cardH + 2 * D, tagW, 22 * D, 11 * D);
-      txt(cx, y0 + cardH + 13 * D, `Level ${it.a * PER_AREA + 1}-${(it.a + 1) * PER_AREA}`, FS.s, '#ffe3a8');
+      const pinned = cur === it.a * PER_AREA - 1;   // hemen altındaki düğümde pin/taç varsa yazı kartın sol altına kayar
+      txt(pinned ? x0 + 52 * D : cx, y0 + cardH + 13 * D, `Level ${it.a * PER_AREA + 1}-${(it.a + 1) * PER_AREA}`, FS.s, '#ffe3a8');
       if (!open) { g.fillStyle(0x05070d, 0.6).fillRect(ix, iy, iw, ih); txt(cx, iy + ih / 2, '🔒', ih * 0.4, '#ffffff'); }
       else if (cur >= (it.a + 1) * PER_AREA || (META.stars[(it.a + 1) * PER_AREA - 1] || 0) > 0) {
         g.fillStyle(0x2e8a52, 1).fillCircle(x0 + cardW - 8 * D, y0 + 8 * D, 18 * D); g.fillStyle(0x5fd38a, 1).fillCircle(x0 + cardW - 8 * D, y0 + 6 * D, 18 * D);
@@ -954,7 +967,7 @@ export class Menu extends Phaser.Scene {
         ov.fillStyle(0x8a2a22, 1).fillCircle(nx, py + 2 * D, 14 * D); ov.fillStyle(0xe0564a, 1).fillCircle(nx, py, 14 * D).fillTriangle(nx - 10 * D, py + 8 * D, nx + 10 * D, py + 8 * D, nx, py + 24 * D);
         ov.fillStyle(0xffffff, 1).fillCircle(nx, py, 6 * D);
         // haritadaki tek plaka
-        const pw = Math.min(W * 0.32, 132 * D), ph = 58 * D, px = clampX(nx + sd * (r + 16 * D + pw / 2), pw) - pw / 2;
+        const pw = Math.min(W * 0.32, 132 * D), ph = 58 * D, px = Phaser.Math.Clamp(nx + sd * (r + 16 * D + pw / 2) - pw / 2, 12 * D, W - 12 * D - pw);   // düğümün üstüne binmez, kenardan 12D içeride
         ov.fillStyle(0x000000, 0.35).fillRoundedRect(px, it.y - ph / 2 + 5 * D, pw, ph, 12 * D);
         ov.fillStyle(0x9a7424, 1).fillRoundedRect(px, it.y - ph / 2 + 3 * D, pw, ph, 12 * D);
         ov.fillStyle(0xffd84a, 1).fillRoundedRect(px, it.y - ph / 2, pw, ph, 12 * D);
