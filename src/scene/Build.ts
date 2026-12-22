@@ -81,7 +81,7 @@ export class Build extends Phaser.Scene {
     // 🏭 açık tonlu fabrika salonu (bir kez RT'ye basılır); ızgara önde koyu ve net
     const LVb = LEVELS[state.round];
     const hall = drawHall(this, W, H, LVb.area, { hard: !!(LVb.hard || BOSS[state.round]), daily: !!LVb.daily, grid: { x: this.gx - 8 * D, y: this.gy - 8 * D, w: this.cell * this.gcols + 16 * D, h: this.cell * this.grows + 16 * D } });
-    this.bgTopC = hall.top;
+    this.hallRT = hall.rt;
 
     if (!this.textures.exists('spark')) {
       const t = this.make.graphics({ add: false } as any);

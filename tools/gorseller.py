@@ -36,7 +36,7 @@ IDS = {'por_otomaton': 'por_auto', 'por_disli': 'por_gear', 'por_kazan': 'por_bo
   'body_otomaton': 'body_auto', 'body_disli': 'body_gear', 'body_kazan': 'body_boiler', 'body_kedi': 'body_cat',
   'frame_bakir': 'frame_copper', 'frame_krom': 'frame_chrome', 'frame_altin': 'frame_gold', 'frame_zor': 'frame_hard',
   'chest_kapali': 'chest_closed', 'chest_acik': 'chest_open', 'chest_buyuk': 'chest_big',
-  'bg_atolye_ev': 'bg_home', 'bg_salon_atolye': 'bg_hall_0', 'bg_salon_sehir': 'bg_hall_1', 'bg_salon_festival': 'bg_hall_2', 'bg_dukkan': 'bg_shop',
+  'bg_atolye_ev': 'bg_home', 'bg_salon_atolye': 'bg_hall_0', 'bg_salon_sehir': 'bg_hall_1', 'bg_salon_festival': 'bg_hall_2', 'bg_salon_liman': 'bg_hall_3', 'bg_salon_dokum': 'bg_hall_4', 'bg_dukkan': 'bg_shop',
   'node_kilitli': 'node_locked'}
 def key_of(name):
   k = key_of0(name); return IDS.get(k, k)
@@ -83,6 +83,7 @@ names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png'))
 for src in names:
   key = key_of(src)
   if not key: print('eşlemesi yok:', src); continue
+  if key in ('tile_empty', 'shop_tag', 'mg_buttons', 'bg_shop'): continue   # tasarım kararı: bunlar kodla çiziliyor, dosyaya boşuna yük olmasın
   im = Image.open(os.path.join(SRC, src + '.png')).convert('RGBA')
   if key.endswith('_body') or key.endswith('_part'):   # çiftin ortak kutusu (gövde ∪ parça)
     other = key[:-5] + ('_part' if key.endswith('_body') else '_body')

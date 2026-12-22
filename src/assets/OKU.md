@@ -8,8 +8,17 @@ Bu klasöre konan PNG/WebP dosyaları oyuna otomatik takılır. Dosya adı = ana
 - `shop_<ürün>.png` → dükkan rafındaki ürün (`shop_cool`, `shop_time`, `shop_wrench`, `shop_pack`)
 
 Kaynak 512 px kare, şeffaf zemin. Dosya yoksa kod çizimi kullanılır, yani görseller parça parça gelebilir.
-Toplam bütçe ≤ 1.2 MB (build tek dosyaya gömer).
+Build hepsini tek dosyaya gömer: v1.11'de yaklaşık 5 MB (gzip 3 MB). Kullanılmayan görseli buraya koyma.
 
 Kullanıcı görselleri: `python3 tools/gorseller.py <şeffaf png klasörü>` dosyaları kırpar, küçültür (256 px, raf_* 1024 px), webp q85 yapıp buraya yazar. Dosya adı → anahtar eşlemesi betikte (MAP).
 Ek anahtarlar: `ic_settings` (⚙ düğmesi), `shop_today` (Bugün ve paket kasası), `shop_cos` (görünüm kutusu), `shop_bank` (kumbara yükseltmesi), `shop_shelf` (raf: üst 140 px dikme döşenir, alt 216 px köşebent + tabla), `shop_sign` (kat levhası).
 Makine görselleri ızgarada sabittir (dönmez); ısı tint ile (0xffffff → 0xff8a6a) gösterilir. SKIN görünümlerinde kod çizimi kullanılır.
+
+## Gemini görselleri (v1.10, v1.11)
+Gemini'nin magenta zeminli 3x3 sayfası `tools/sayfa.py` ile parçalara ayrılır, sonra `tools/gorseller.py`. Tam ekran arka planlar `tools/arka.py <ad>[:parlaklık]`.
+
+- `por_<id>` portre, `body_<id>` atölyedeki eşlikçi, `frame_<id>` profil çerçevesi
+- `set_*` ayar düğmeleri, `chest_closed|open|big`, `tile_cool|hot|main`, `node|node_locked|node_boss` (harita için hazır, henüz bağlı değil)
+- `hud_level`, `hud_level_hard`, `hud_level_daily` (son ikisi otomatik renk çevirme), `hud_timer`
+- `mg_wheel`, `mg_bolt`, `mg_mold` mini oyun parçaları, `fx_boom`, `fx_confetti`, `ic_hand` öğretici el (parmak aşağı bakar, kod çevirir)
+- `bg_home` atölye odası (tezgâh çizgisi yüksekliğin %63'ünde), `bg_hall_<alan>` oyun salonu (yoksa kod çizimi)
