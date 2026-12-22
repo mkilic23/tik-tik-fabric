@@ -99,7 +99,8 @@ export class DailyPart {
     this.tweens.add({ targets: big, angle: { from: -5, to: 5 }, duration: 30, yoyo: true, repeat: 1, onComplete: () => big.setAngle(0) });
     this.time.delayedCall(130, () => {
       const lid = big.lid, glow = big.glow;
-      this.tweens.add({ targets: lid, scaleY: 0.3, y: lid.y - 8 * D, duration: 150, ease: 'Quad.out' });
+      if (big.open) big.open();
+      else this.tweens.add({ targets: lid, scaleY: 0.3, y: lid.y - 8 * D, duration: 150, ease: 'Quad.out' });
       glow.setVisible(true).setAlpha(0); this.tweens.add({ targets: glow, alpha: 1, duration: 300 });
       [523, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'triangle', 0.2), i * 90)); buzz([15, 30, 15]);
     });

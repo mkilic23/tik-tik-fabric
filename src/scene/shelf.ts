@@ -119,6 +119,11 @@ export function upgImage(sc, key, s) {
 // kilitli ürün: koyu branda + asma kilit + "Lv N"
 function tarp(sc, s, lv) {
   const k = sc.add.container(0, 0), g = sc.add.graphics(); k.add(g);
+  const im = assetImage(sc, 'shop_tarp', s * 0.98);
+  if (im) {
+    im.setY(-im.displayHeight / 2 + s * 0.03); k.add([im, uiTxt(sc, -s * 0.1, -im.displayHeight * 0.68, `Lv ${lv}`, FS.s).setOrigin(0.5)]);
+    return k;
+  }
   const pts = [V(-s * 0.44, 0), V(-s * 0.42, -s * 0.5), V(-s * 0.22, -s * 0.8), V(s * 0.08, -s * 0.86), V(s * 0.34, -s * 0.66), V(s * 0.44, -s * 0.36), V(s * 0.46, 0)];
   g.fillStyle(0x000000, 0.25).fillEllipse(0, 0, s * 0.95, s * 0.08);
   g.fillStyle(0x34384a, 1).fillPoints(pts, true);

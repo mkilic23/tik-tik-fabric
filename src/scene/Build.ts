@@ -7,7 +7,7 @@ import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, drawTurtle, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
@@ -94,7 +94,7 @@ export class Build extends Phaser.Scene {
     this.buildHud();
     this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
-    this.gridG = this.add.graphics(); this.tileK = null; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
+    this.gridG = this.add.graphics(); this.tileK = null; this.tileBg = null; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
     this.hl = this.add.graphics().setDepth(5);
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
@@ -345,14 +345,16 @@ export class Build extends Phaser.Scene {
     const sw = 56 * D, sh = 64 * D, sx = pad + gb + 8 * D + sw / 2, sy = row1 + 4 * D;
     const shield = (gg, c, dy = 0) => gg.fillStyle(c, 1).fillPoints([[-sw / 2, -sh / 2], [sw / 2, -sh / 2], [sw / 2, sh * 0.12], [0, sh / 2], [-sw / 2, sh * 0.12]].map(([x, y]) => new Phaser.Math.Vector2(sx + x, sy + y + dy)), true);
     const sg = this.add.graphics();
-    shield(sg, UI.ink, 3 * D); shield(sg, UI.brass);
-    sg.fillStyle(hard ? UI.hard : daily ? UI.daily : UI.panel, 1).fillPoints([[-sw / 2 + 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, sh * 0.1], [0, sh / 2 - 5 * D], [-sw / 2 + 4 * D, sh * 0.1]].map(([x, y]) => new Phaser.Math.Vector2(sx + x, sy + y)), true);
+    const shIm = assetImage(this, hard ? 'hud_level_hard' : daily ? 'hud_level_daily' : 'hud_level', sh * 1.1);
+    if (shIm) shIm.setPosition(sx, sy);
+    else { shield(sg, UI.ink, 3 * D); shield(sg, UI.brass);
+    sg.fillStyle(hard ? UI.hard : daily ? UI.daily : UI.panel, 1).fillPoints([[-sw / 2 + 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, -sh / 2 + 4 * D], [sw / 2 - 4 * D, sh * 0.1], [0, sh / 2 - 5 * D], [-sw / 2 + 4 * D, sh * 0.1]].map(([x, y]) => new Phaser.Math.Vector2(sx + x, sy + y)), true); }
     if (hard) { const sk = uiIcon(this, 'skull', 16 * D); sk.setPosition(sx, sy - sh * 0.24); }
     else uiTxt(this, sx, sy - sh * 0.24, daily ? dayLabel().split(' ')[1] : 'Lv', FS.s).setOrigin(0.5);
     this.roundText = uiTxt(this, sx, sy + 2 * D, daily ? dayLabel().split(' ')[0] : String(state.round + 1), 24 * D).setOrigin(0.5);
     if (SET.easy) {   // 🐢 Kolay mod: kalkanın sol üstünde rozet
       const tg = this.add.graphics().setDepth(12); tg.fillStyle(0x0b0f1c, 0.85).fillCircle(sx - sw / 2, sy - sh / 2, 12 * D);
-      drawTurtle(tg, sx - sw / 2, sy - sh / 2, 18 * D);
+      a11yIcon(this, 'easy', sx - sw / 2, sy - sh / 2, 18 * D).setDepth(12);
     }
     // ⏱ süre sayacı: üst orta 92D daire, kalan süreye göre azalan renkli halka
     const tcx = (sx + sw / 2 + fx) / 2;
@@ -360,7 +362,9 @@ export class Build extends Phaser.Scene {
     const tb = this.add.graphics();
     tb.fillStyle(0x000000, 0.3).fillCircle(tcx, row1 + 4 * D, tD / 2);
     tb.fillStyle(UI.ink, 1).fillCircle(tcx, row1, tD / 2);
-    tb.fillStyle(0xffffff, 0.08).fillEllipse(tcx, row1 - tD * 0.22, tD * 0.6, tD * 0.22);
+    const tIm = assetImage(this, 'hud_timer', tD * 1.04); this.tIm = tIm;
+    if (tIm) tIm.setPosition(tcx, row1);
+    else tb.fillStyle(0xffffff, 0.08).fillEllipse(tcx, row1 - tD * 0.22, tD * 0.6, tD * 0.22);
     this.tArc = this.add.graphics();
     this.timeText = uiTxt(this, tcx, row1 - 4 * D, '', 34 * D).setOrigin(0.5).setDepth(2);
     const ci = uiIcon(this, 'clock', 16 * D); ci.setPosition(tcx, row1 + tD * 0.27).setDepth(2);
@@ -705,6 +709,7 @@ export class Build extends Phaser.Scene {
     const g = this.gridG, s = this.cell, gap = Math.max(2, s * 0.04), rr = s * 0.14;
     g.clear();
     if (this.tileK) { this.tileK.destroy(); this.tileK = null; }
+    if (this.tileBg) { this.tileBg.destroy(); this.tileBg = null; }
     const wx = this.gx - 8 * D, wy = this.gy - 8 * D, ww = s * this.gcols + 16 * D, wh = s * this.grows + 16 * D;
     g.fillStyle(T.frame, 1).fillRoundedRect(wx - 6 * D, wy - 6 * D, ww + 12 * D, wh + 12 * D, 20 * D);   // bakır çerçeve 6D
     g.fillStyle(T.well, 1).fillRoundedRect(wx, wy, ww, wh, 15 * D);
@@ -732,7 +737,11 @@ export class Build extends Phaser.Scene {
   // sabit kare: zemin deseni (ızgarada) + makinenin ÜSTÜNDE köşe parantezleri ve sol altta koyu daire içinde ikon; hepsi sabit
   drawTile(g, t, x, y, w, rr) {
     const col = TILES[t].color, gap = Math.max(2, this.cell * 0.04);
-    if (t === 'cool') {
+    const im = assetImage(this, 'tile_' + t, w);
+    if (im) {   // Gemini zemin plakası: ızgaranın hemen üstünde, makinelerin altında
+      if (!this.tileBg) this.tileBg = this.add.container(0, 0).setDepth(this.gridG.depth + 0.1);
+      this.tileBg.add(im.setDisplaySize(w, w).setPosition(x + w / 2, y + w / 2));
+    } else if (t === 'cool') {
       g.fillStyle(0x9fd8ff, 0.4).fillRoundedRect(x, y, w, w, rr);
       const k = w * 0.16;   // köşelerde kırağı üçgenleri
       g.fillStyle(0xffffff, 0.6);

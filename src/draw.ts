@@ -358,6 +358,7 @@ export function drawSetIcon(gr, key, r) {
   }
 }
 // ses / titreşim / müzik anahtarları: yeşil açık, gri üstü çizili kapalı. Dokununca SET değişir, onChange çağrılır.
+const SET_IMG = { sfx: 'set_sound', music: 'set_music', vib: 'set_vib', notif: 'set_bell' };
 export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib', 'music', 'motion']) {
   return keys.map((key, i) => {
     const x = cx + (i - (keys.length - 1) / 2) * ib * (keys.length > 3 ? 1.22 : 1.35), flag = key in SET || key === 'notif', on = flag ? !!SET[key] : true;
@@ -368,7 +369,9 @@ export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib
     bg.fillStyle(on ? 0x2e8a52 : 0x4a4466, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 6 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
     bg.fillStyle(on ? 0x5fd38a : 0x6e6890, 1).fillRoundedRect(-ib / 2 + 2 * D, -ib / 2 + 2 * D, ib - 4 * D, ib - 8 * D, ib * 0.22);
     bg.fillStyle(0xffffff, 0.25).fillRoundedRect(-ib / 2 + 8 * D, -ib / 2 + 5 * D, ib - 16 * D, ib * 0.14, 5 * D);
-    const tx = scene.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawSetIcon(tx, key, ib * 0.42);
+    let tx: any = assetImage(scene, SET_IMG[key], ib * 0.7);   // Gemini ayar ikonları; hareket düğmesi kodla
+    if (tx) tx.setPosition(0, -1 * D).setAlpha(on ? 1 : 0.5);
+    else { tx = scene.add.graphics().setPosition(0, -2 * D).setAlpha(on ? 1 : 0.55); drawSetIcon(tx, key, ib * 0.42); }
     c.add([bg, tx]);
     if (!on) { const sl = scene.add.graphics(); sl.lineStyle(5 * D, 0xe0564a, 1).lineBetween(-ib * 0.3, ib * 0.28, ib * 0.3, -ib * 0.32); c.add(sl); }
     c.on('pointerup', () => { if (flag) SET[key] = !SET[key]; if (key === 'motion') saveSet(); onChange(key); });
@@ -398,6 +401,8 @@ export function taskIcon(scene, type, x, y, s, grey = false) {
     const t = scene.add.text(0, 0, '💎', { fontFamily: FONT, fontSize: Math.round(s * 0.9) + 'px' }).setOrigin(0.5);
     k.add(t); if (grey) t.setAlpha(0.45); return k;
   }
+  const im = assetImage(scene, { cool: 'ic_thermo', pressure: 'ic_gauge', maxRep: 'ic_wrench' }[type], s * 1.15);
+  if (im) { if (grey) im.setTint(0x8a8fa0); k.add(im); return k; }
   const g = scene.add.graphics(); k.add(g);
   const r = s / 2;
   if (type === 'cool') {
@@ -470,6 +475,20 @@ export function drawCbEye(g, x, y, s) {
   g.fillStyle(0xf0e442, 1).fillCircle(x, y - r * 0.8, r);
 }
 // Solak: ipucu elinin (👆) aynalanmış hâli; container döner
+// ♿ erişilebilirlik ikonu: 'easy' kaplumbağa, 'cb' göz, 'left' sol el (görsel varsa o, yoksa kod çizimi)
+export function a11yIcon(scene, key, x, y, s) {
+  const im = assetImage(scene, { easy: 'set_easy', cb: 'set_cb', left: 'set_left' }[key], s);
+  if (im) return im.setPosition(x, y);
+  if (key === 'left') return leftHandIcon(scene, x, y + 2 * D, s * 0.64);
+  const g = scene.add.graphics(); (key === 'easy' ? drawTurtle : drawCbEye)(g, x, y, s); return g;
+}
+// 👆 öğretici el: parmak ucu (0,0)'da, el aşağıda. left: sol el (aynalı)
+export function guideHandIcon(scene, x, y, s, left = false) {
+  const k = scene.add.container(x, y), im = assetImage(scene, 'ic_hand', s * 1.25);
+  if (im) im.setFlipY(true).setFlipX(left).setPosition((left ? -1 : 1) * im.displayWidth * 0.24, im.displayHeight * 0.47);   // görselde parmak aşağı bakar
+  k.add(im || scene.add.text(0, 0, '👆', { fontFamily: FONT, fontSize: Math.round(s) + 'px' }).setOrigin(left ? 0.65 : 0.35, 0.05).setFlipX(left));
+  return k;
+}
 export function leftHandIcon(scene, x, y, s) {
   return scene.add.text(x, y, '👆', { fontFamily: FONT, fontSize: Math.round(s) + 'px' }).setOrigin(0.5).setFlipX(true);
 }

@@ -2,6 +2,7 @@
 // Kayıt: META.profile = { avatar, frame, name }
 import Phaser from 'phaser';
 import { sfx } from '../audio';
+import { assetImage } from '../assets';
 import { LEVELS, NLEV } from '../data/levels';
 import { BOSS } from '../data/rules';
 import { META, saveMeta } from '../state';
@@ -68,6 +69,22 @@ export function sootOverlay(g, s, id, hx, hy, body = true) {
   g.fillCircle(hx - 0.28 * s, hy - 0.02 * s, 0.08 * s).fillCircle(hx + 0.24 * s, hy + 0.2 * s, 0.07 * s).fillCircle(hx + 0.06 * s, hy - 0.17 * s, 0.05 * s);
   if (body) g.fillCircle(hx + 0.2 * s, hy + 0.8 * s, 0.1 * s).fillCircle(hx - 0.25 * s, hy + 1.0 * s, 0.07 * s);
 }
+// Gemini portreleri (por_<id>): hw = başın görsel genişliğine oranı, fy = yüz merkezinin görsel boyuna oranı, w = kutuya göre en fazla genişlik
+const POR = { nuri: [0.8, 0.4], cirak: [0.92, 0.42], tamirci: [0.78, 0.38], tuccar: [0.86, 0.5], auto: [0.86, 0.36], gear: [0.84, 0.5], boiler: [0.82, 0.58], cat: [0.84, 0.5], riza: [0.82, 0.4] };
+// baş kutunun ~%70'i, yüz merkezi %42'de; omuz alttan taşar (tasarım ajanı). Üst kenar kutudan en fazla %6 taşar (silindir şapka, baca)
+function porImage(scene, id, S, soot) {
+  const im: any = assetImage(scene, 'por_' + id, S); if (!im) return null;
+  const [hw, fy] = POR[id] || [0.82, 0.42], w = S * 0.7 / hw; im.setScale(w / im.width);
+  const h = im.displayHeight; let top = -S / 2 + S * 0.42 - h * fy; top = Math.max(top, -S * 0.56); im.setY(top + h / 2);
+  const out = [im];
+  if (soot) { const g = scene.add.graphics(); porSoot(g, id, S * 0.62, 0, top + h * fy, false); out.push(g); }
+  return out;
+}
+// görselin üstüne is: Otomaton'da ekran karartılıp x x gözler
+export function porSoot(g, id, s, hx, hy, body) {
+  if (id === 'auto') g.fillStyle(0x14101f, 1).fillRoundedRect(hx - s * 0.34, hy - s * 0.16, s * 0.66, s * 0.28, s * 0.1);
+  sootOverlay(g, s, id, hx, hy, body);
+}
 // portre (S kare içine): koyu zemin + yüz
 export function drawPortrait(scene, id, S, grey = false, soot = false) {
   const k = scene.add.container(0, 0), g = scene.add.graphics(), s = S * 0.62, y = S * 0.06;
@@ -75,8 +92,9 @@ export function drawPortrait(scene, id, S, grey = false, soot = false) {
   const bgc = { nuri: 0x5b3fa0, cirak: 0x3a6aa0, tamirci: 0x2e7a52, tuccar: 0x8a6a1a, auto: 0x46277a, gear: 0x2a5a6a, boiler: 0x7a3a2a, cat: 0x4a5a2a, riza: 0x6a2a2a }[id] || UI.panel;
   g.fillStyle(grey ? 0x3a3a4a : bgc, 1).fillRect(-S / 2, -S / 2, S, S);
   g.fillStyle(0xffffff, 0.08).fillCircle(0, -S * 0.1, S * 0.4);
-  drawHead(g, id, s, y);
-  if (soot) sootOverlay(g, s, id, 0, y, false);
+  const pic = porImage(scene, id, S, soot);
+  if (pic) k.add(pic);
+  else { drawHead(g, id, s, y); if (soot) sootOverlay(g, s, id, 0, y, false); }
   if (grey) { const m = scene.add.graphics(); m.fillStyle(0x2a2a38, 0.72).fillRect(-S / 2, -S / 2, S, S); k.add(m); }
   // portre kare dışına taşmasın
   const mk = scene.make.graphics({ add: false } as any); k.maskG = mk;
@@ -85,11 +103,10 @@ export function drawPortrait(scene, id, S, grey = false, soot = false) {
 // çerçeveli profil resmi (S kare, köşe S*0.25); setPos ile maskeyi taşır
 export function avatarBadge(scene, x, y, S, avatar?, frame?, grey = false, soot = false) {
   const p = profile(), a = avatar || p.avatar, f = FRAMES.find(F => F.id === (frame || p.frame)) || FRAMES[0];
-  const k: any = scene.add.container(x, y), r = S * 0.25, b = Math.max(3 * D, S * 0.07);
+  const k: any = scene.add.container(x, y), r = S * 0.25, fim = assetImage(scene, 'frame_' + f.id, S * 1.08), b = fim ? S * 0.12 : Math.max(3 * D, S * 0.07);
   const g = scene.add.graphics();
-  g.fillStyle(UI.ink, 1).fillRoundedRect(-S / 2, -S / 2 + 3 * D, S, S, r);
-  g.fillStyle(f.c[1], 1).fillRoundedRect(-S / 2, -S / 2, S, S, r);
-  g.fillStyle(f.c[0], 1).fillRoundedRect(-S / 2, -S / 2, S, S - 2 * D, r);
+  if (!fim) g.fillStyle(UI.ink, 1).fillRoundedRect(-S / 2, -S / 2 + 3 * D, S, S, r);
+  if (!fim) g.fillStyle(f.c[1], 1).fillRoundedRect(-S / 2, -S / 2, S, S, r).fillStyle(f.c[0], 1).fillRoundedRect(-S / 2, -S / 2, S, S - 2 * D, r);
   k.add(g);
   const por = drawPortrait(scene, a, S - b * 2, grey, soot);
   k.add(por);
@@ -97,13 +114,15 @@ export function avatarBadge(scene, x, y, S, avatar?, frame?, grey = false, soot 
   const sync = () => { const m = k.getWorldTransformMatrix(); mk.clear().fillStyle(0xffffff).fillRoundedRect(m.tx - (S / 2 - b) * m.scaleX, m.ty - (S / 2 - b) * m.scaleY, (S - b * 2) * m.scaleX, (S - b * 2) * m.scaleY, (r - b * 0.6) * m.scaleX); };
   sync(); por.setMask(mk.createGeometryMask());
   k.syncMask = sync;
+  if (fim) { k.add(fim); return k; }   // Gemini çerçevesi portrenin üstüne biner
   if (f.id === 'festival') { const d = scene.add.graphics(); [0xff7ab8, 0x4fd6e0, 0x5fd38a, 0xffd84a].forEach((c, i) => d.fillStyle(c, 1).fillCircle((i % 2 ? 1 : -1) * (S / 2 - b / 2), (i < 2 ? -1 : 1) * (S / 2 - b / 2), b * 0.5)); k.add(d); }
   if (f.id === 'hard') { const sk = icon(scene, 'skull', S * 0.2); sk.setPosition(0, -S / 2 + b / 2); k.add(sk); }
   return k;
 }
 // kalem rozeti (düzenlenebilir)
 export function pencil(scene, x, y, s) {
-  const k = scene.add.container(x, y), g = scene.add.graphics();
+  const k = scene.add.container(x, y), g = scene.add.graphics(), im = assetImage(scene, 'ic_pencil', s * 1.3);
+  if (im) { k.add([g, im]); return k; }
   g.fillStyle(UI.ink, 1).fillCircle(0, 0, s * 0.62).fillStyle(UI.alt, 1).fillCircle(0, 0, s * 0.5);
   g.setAngle(0);
   const p = scene.add.graphics(); p.fillStyle(0xffffff, 1).fillRect(-s * 0.08, -s * 0.32, s * 0.16, s * 0.46).fillTriangle(-s * 0.08, s * 0.14, s * 0.08, s * 0.14, 0, s * 0.3); p.fillStyle(UI.ink, 1).fillRect(-s * 0.08, -s * 0.32, s * 0.16, s * 0.08); p.setAngle(45);

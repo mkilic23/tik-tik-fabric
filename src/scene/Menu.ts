@@ -3,7 +3,7 @@ import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, NLEV, PER_AREA, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
-import { BTN_BRASS, BTN_GO, badge, drawCbEye, drawGear, drawMachine, drawTurtle, leftHandIcon, makeButton, setToggles, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, a11yIcon, drawGear, drawMachine, guideHandIcon, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayKey, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
 import { MACHINES, TILES } from '../data/machines';
@@ -455,7 +455,7 @@ export class Menu extends Phaser.Scene {
 
     // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
     if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
-      const hand = this.add.text(this.heartPill.x, this.heartPill.y + 22 * D, '👆', { fontFamily: FONT, fontSize: Math.round(FS.h) + 'px' }).setOrigin(0.5, 0).setDepth(25);
+      const hand = guideHandIcon(this, this.heartPill.x, this.heartPill.y + 22 * D, FS.h, !!SET.left).setDepth(25);
       this.tweens.add({ targets: hand, y: hand.y + 10 * D, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
 
@@ -471,7 +471,8 @@ export class Menu extends Phaser.Scene {
         const hex = (r) => { const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(new Phaser.Math.Vector2(bx + Math.cos(a) * r, byy + Math.sin(a) * r)); } return pts; };
         bb.fillStyle(0x000000, 0.3).fillPoints(hex(R + 3 * D).map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
         bb.fillStyle(FRAME.dark, 1).fillPoints(hex(R + 3 * D), true).fillStyle(FRAME.brass, 1).fillPoints(hex(R), true).fillStyle(UI.hard, 1).fillPoints(hex(R - 4 * D), true);
-        if (BOSS[n]) {   // taç
+        if (BOSS[n] && hasAsset(this, 'ic_crown')) uiIcon(this, 'crown', 34 * D).setPosition(bx, byy).setDepth(33);
+        else if (BOSS[n]) {   // taç
           const c = 0xffd84a, w = 30 * D, h = 20 * D, x0 = bx - w / 2, y0 = byy - h * 0.35;
           bb.fillStyle(c, 1).fillPoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
           bb.lineStyle(2 * D, FRAME.dark, 1).strokePoints([[x0, y0 + h], [x0, y0], [x0 + w * 0.25, y0 + h * 0.45], [bx, y0 - h * 0.15], [x0 + w * 0.75, y0 + h * 0.45], [x0 + w, y0], [x0 + w, y0 + h]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
@@ -676,7 +677,7 @@ export class Menu extends Phaser.Scene {
       const bw = w * 0.6, x0 = -bw / 2 + 20 * D, gw = (on ? 0.34 : 0.24) * bw, pw = (on ? 0.13 : 0.09) * bw;
       g.fillStyle(0x1a1030, 1).fillRect(x0, -6 * D, bw, 12 * D);
       g.fillStyle(0x2e8a52, 1).fillRect(x0 + bw * 0.6 - gw / 2, -6 * D, gw, 12 * D).fillStyle(0x7fe3a5, 1).fillRect(x0 + bw * 0.6 - pw / 2, -6 * D, pw, 12 * D);
-      const tg = this.add.graphics(); drawTurtle(tg, -w / 2 + 24 * D, 0, 32 * D); k.add(tg);
+      k.add(a11yIcon(this, 'easy', -w / 2 + 24 * D, 0, 32 * D));
     } else if (key === 'cb') {
       const a = on ? [0x56b4e9, 0xe69f00] : [0x5fd38a, 0xe0564a];
       g.fillStyle(a[0], 1).fillRoundedRect(-w * 0.3, -7 * D, w * 0.22, 14 * D, 7 * D).fillStyle(a[1], 1).fillRoundedRect(w * 0.08, -7 * D, w * 0.22, 14 * D, 7 * D);
@@ -735,9 +736,7 @@ export class Menu extends Phaser.Scene {
           bg.fillStyle(UI.ink, 1).fillRoundedRect(-ab / 2, -ab / 2 + 4 * D, ab, ab, ab * 0.26);
           bg.fillStyle(on ? UI.go : 0x6e6890, 1).fillRoundedRect(-ab / 2, -ab / 2, ab, ab, ab * 0.26);
           bg.fillStyle(0xffffff, 0.22).fillRoundedRect(-ab / 2 + 7 * D, -ab / 2 + 4 * D, ab - 14 * D, ab * 0.13, 5 * D);
-          let ig;
-          if (key === 'left') ig = leftHandIcon(this, 0, 2 * D, ab * 0.5);
-          else { ig = this.add.graphics(); if (key === 'easy') drawTurtle(ig, 0, 0, ab * 0.78); else drawCbEye(ig, 0, 0, ab * 0.78); }
+          const ig = a11yIcon(this, key, 0, 0, ab * 0.78);
           ig.setAlpha(on ? 1 : 0.6);
           c.add([bg, ig]);
           if (on) { const ck = uiIcon(this, 'check', 20 * D); ck.setPosition(ab / 2 - 4 * D, -ab / 2 + 4 * D); c.add(ck); }
@@ -984,7 +983,7 @@ export class Menu extends Phaser.Scene {
       if ((n + 1) % 5 === 0) {
         const got = (META.stars[n] || 0) > 0, cs = 36 * D, busy = isCur || !!BOSS[n] || (!done && [L.order, L.race, L.steam, L.gold].some(Boolean));
         const rx = clampX(nx + (busy ? -sd : sd) * (r + 18 * D + cs / 2), cs + 26 * D);
-        const ch = drawBigChest(this, rx, it.y + 2 * D, cs); ch.setAlpha(got ? 0.55 : 1); tmp.add(ch);
+        const ch = drawBigChest(this, rx, it.y + 2 * D, cs, got ? 'chest_open' : 'chest_closed'); ch.setAlpha(got ? 0.55 : 1); tmp.add(ch);
         const rw = mapChest(n);
         const ico = got ? '✓' : rw.piece ? '🧩' : rw.scrap ? `🔩${rw.scrap}` : '❄⏱';
         txt(rx, it.y + cs * 0.5 + 8 * D, ico, FS.s, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
@@ -1325,7 +1324,7 @@ export class Menu extends Phaser.Scene {
       const best = META.best && META.best[n];
       if (best != null) {
         const p = A(uiPill(this, 0, cy, 'clock', `${best} sn`, { h: 30 * D, size: FS.s, alpha: 1 })); p.x = W - pad - 10 * D - p.pw / 2;
-        if ((META.bestEasy || {})[n]) { const tg = A(this.add.graphics()); drawTurtle(tg, p.x - p.pw / 2 - 18 * D, cy, 24 * D); }
+        if ((META.bestEasy || {})[n]) { A(a11yIcon(this, 'easy', p.x - p.pw / 2 - 18 * D, cy, 24 * D)); }
       }
     }
     y += last * (rh + 8 * D) + 8 * D;

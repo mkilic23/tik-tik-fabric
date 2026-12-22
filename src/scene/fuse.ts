@@ -5,6 +5,7 @@ import { RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
 import { C, D, FONT, FS } from '../theme';
 import { icon as uiIcon } from '../ui';
+import { assetImage } from '../assets';
 
 // Build sahnesinin bir parçası: 🛡 Sigorta Kutusu. Çalıştıkça tüpü dolar; doluyken (ve kızgın değilken)
 // kazan %100'e varınca geri sayım başlamadan sigorta atar: basınç %70'e iner.
@@ -46,6 +47,7 @@ export class FusePart {
   }
   shieldPos() { const f = this.fac; return { x: f.x + 13 * D, y: f.y + f.h - 13 * D }; }
   drawShield(x, y, s, half = 0) {
+    if (!half) { const im = assetImage(this, 'ic_shield', s * 1.3); if (im) return im.setPosition(x, y); }
     const g = this.add.graphics().setPosition(x, y), w = s * 0.5, h = s * 0.55;
     const pts = [{ x: -w, y: -h }, { x: w, y: -h }, { x: w, y: h * 0.1 }, { x: 0, y: h }, { x: -w, y: h * 0.1 }];
     const poly = half < 0 ? [{ x: -w, y: -h }, { x: 0, y: -h }, { x: 0, y: h }, { x: -w, y: h * 0.1 }] : half > 0 ? [{ x: 0, y: -h }, { x: w, y: -h }, { x: w, y: h * 0.1 }, { x: 0, y: h }] : pts;
