@@ -7,6 +7,7 @@ import { LEVELS } from './data/levels';
 import { RULES } from './data/rules';
 import { Music } from './audio';
 import { preloadAssets, registerAssets } from './assets';
+import { initUpdate } from './update';
 
 import { DAILY, dailyFor } from './data/daily';
 import { events, funnel } from './analytics';
@@ -49,7 +50,8 @@ Promise.race([
   new Promise(r => setTimeout(r, 1500)),
 ]).catch(() => {}).then(() => preloadAssets(META.seenIntro ? 600 : 0)).then(boot);   // ilk açılışta görsel beklenmez
 
-// Telefona kurulunca çevrimdışı da açılsın (önizleme linkinde sessizce atlanır)
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
-}
+// Çevrimdışı açılış ve yeni sürüme geçiş (önizleme linkinde kapalı): sadece menüde, açık pencere yokken yenilenir
+window.addEventListener('load', () => initUpdate(() => {
+  const m = (window as any).__menu;
+  return !!m && m.scene.isActive() && m.idle();
+}));

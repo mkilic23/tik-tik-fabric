@@ -1,5 +1,6 @@
 import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
+import { enterLevel } from '../update';
 import { assetImage } from '../assets';
 import { animMachines, prepAnim } from './motion';
 import { levelQuit } from '../analytics';
@@ -37,6 +38,7 @@ export class Build extends Phaser.Scene {
   constructor() { super('build'); }
 
   create() {
+    enterLevel();
     const W = this.scale.width, H = this.scale.height;
     this.W = W; this.H = H;
     // level penceresinde seçilen güçlendiriciler
