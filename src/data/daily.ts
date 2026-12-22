@@ -2,10 +2,10 @@
 // Her gün aynı tohumlu level: tohum = yerel tarih (YYYY-MM-DD), sunucu yok, herkeste aynı çıkar.
 // Taban, 2. bölgenin ölçülmüş levellerinden biri (yeni makine tanıtmayanlar); ızgara tohuma göre aynalanabilir.
 // Can harcamaz, sınırsız denenir. Hurda: günün en iyi yıldızına göre, sadece artış kadar.
-import { LEVELS, NLEV } from './levels';
+import { LEVELS } from './levels';
 import { CALENDAR, giveReward } from './rewards';
 
-export const DAILY = NLEV;                       // LEVELS[DAILY] = bugünün vardiyası (oynanırken kurulur)
+export const DAILY = 9999;                       // sabit yuva: LEVELS[DAILY] = bugünün vardiyası (oynanırken kurulur); level sayısı artınca kaymaz
 export const DAILY_UNLOCK = 10;                  // L10 (ilk patron) geçilince açılır
 const POOL = [10, 11, 12, 13, 14, 16, 17];       // L11-L18 (bulmaca ve Otomaton tanıtımı hariç)
 // hurda ana ilerlemeyi desteklesin, önüne geçmesin: haftada en fazla 7x3 + 5 = 26 (bütün Atölye yükseltmeleri ~143)

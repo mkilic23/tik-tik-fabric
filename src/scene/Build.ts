@@ -2,6 +2,7 @@ import { LEVELS, RES_SYM, goalText, taskState, taskText } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
 import { animMachines, prepAnim } from './motion';
+import { levelQuit } from '../analytics';
 import { Music, SET, beep, buzz, saveSet, sfx } from '../audio';
 import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
@@ -9,7 +10,7 @@ import { STORY } from '../data/story';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, drawTurtle, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
-import { META, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
+import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
@@ -581,7 +582,7 @@ export class Build extends Phaser.Scene {
     const a = alertCard(this, {
       title: 'Çıkılsın mı?', art: (sc, s) => artHeart(sc, s, loss ? 'broken' : 'full', !loss),
       line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Çık',
-      onPrimary: (close) => { close(true); this.dialog = null; if (run) restoreStart(); saveRun(); this.scene.start('menu', { tab: 'home' }); },
+      onPrimary: (close) => { close(true); this.dialog = null; if (run) { levelQuit(levelRef(), 'menu'); restoreStart(); } saveRun(); this.scene.start('menu', { tab: 'home' }); },
       onClose: () => { this.dialog = null; },
     });
     this.dialog = a.k;
@@ -600,7 +601,7 @@ export class Build extends Phaser.Scene {
     const a = alertCard(this, {
       title: 'Baştan mı?', art: (sc, s) => artRestart(sc, s, loss),
       line: loss ? 'Bir can gider' : 'Can gitmez', primary: 'Baştan',
-      onPrimary: (close) => { close(true); this.dialog = null; restoreStart(); state.retry = true; saveRun(); this.scene.restart(); },
+      onPrimary: (close) => { close(true); this.dialog = null; if (state.phase === 'run') levelQuit(levelRef(), 'restart'); restoreStart(); state.retry = true; saveRun(); this.scene.restart(); },
       onClose: () => { this.dialog = null; },
     });
     this.dialog = a.k;

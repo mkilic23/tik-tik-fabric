@@ -7,12 +7,14 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node tools/test.mjs"
   },
   "dependencies": {
     "phaser": "3.80.1"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vite-plugin-singlefile": "^2.2.0"
