@@ -7,6 +7,7 @@ import { COLS, D, FONT, PAL, FS } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { compBadge } from './companion';
 import { sfx } from '../audio';
+import { lcg, smartLayout } from '../sim/bot';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
 export const BADGE_LV = 8;   // rozetlerin Nuri Usta ile tanıtıldığı level (L9, nefes leveli)
@@ -95,24 +96,7 @@ export class PreviewPart {
     const items = [];
     ['crank', 'press', 'mint', 'fan'].forEach(t => { const c = (state.kit[t] || 0) + g0.filter(x => x === t).length; for (let k = 0; k < c; k++) items.push(t); });
     state.grid.fill(null); state.rot.fill(null); state.mod.fill(null);
-    const free = []; for (let i = 0; i < state.grid.length; i++) if (this.free(i)) free.push(i);
-    let rs = 777 + n * 101; const R = () => { rs = (rs * 9301 + 49297) % 233280; return rs / 233280; };
-    const apply = (lay) => { state.grid.fill(null); state.rot.fill(null); lay.forEach(([i, t, r]) => { state.grid[i] = t; state.rot[i] = r; }); };
-    const est = (lay) => { apply(lay); const e = this.estimate(); let cool = 0; lay.forEach(([i, t]) => { if (t !== 'fan' && this.cooled(i)) cool++; }); return e.spark + e.money * 0.3 + cool * 0.01; };
-    const rnd = () => { const used = new Set(); return items.map(t => { let i; do { i = free[Math.floor(R() * free.length)]; } while (used.has(i)); used.add(i); return [i, t, Math.floor(R() * 4)]; }); };
-    let best = [], bs = -1;
-    if (items.length && free.length >= items.length) {
-      for (let rep = 0; rep < 6; rep++) {
-        let cur = rnd(), cs = est(cur);
-        for (let it = 0; it < 900; it++) {
-          const nx = cur.map(x => [...x]), k = Math.floor(R() * nx.length);
-          if (R() < 0.5) nx[k][2] = Math.floor(R() * 4);
-          else { const i = free[Math.floor(R() * free.length)]; const o = nx.findIndex(x => x[0] === i); if (o >= 0) { const tmp = nx[o][0]; nx[o][0] = nx[k][0]; nx[k][0] = tmp; } else nx[k][0] = i; }
-          const ns = est(nx); if (ns >= cs) { cur = nx; cs = ns; }
-        }
-        if (cs > bs) { bs = cs; best = cur; }
-      }
-    }
+    const best = smartLayout(this, items, lcg(777 + n * 101), 6, 900);
     for (let i = 0; i < g0.length; i++) { state.grid[i] = g0[i]; state.rot[i] = r0[i]; state.mod[i] = m0[i]; }
     best.forEach(x => { if (x[1] === 'fan') x[2] = null; });
     return (state.helpLay[n] = best);

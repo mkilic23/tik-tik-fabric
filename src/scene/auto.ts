@@ -1,4 +1,3 @@
-import { RULES } from '../data/rules';
 import { state } from '../state';
 import { D } from '../theme';
 
@@ -6,24 +5,11 @@ import { D } from '../theme';
 // (ısı ≥ needAt) kolunu uzatır, RULES.autoTime saniyede "İyi" tamir kadar soğutur.
 export class AutoPart {
   [key: string]: any;
-  // hedef: ok yönündeki komşu makine (Otomaton değil)
-  autoTarget(i) { const j = this.nb(i, this.rotOf(i)); return j >= 0 && state.grid[j] && state.grid[j] !== 'auto' ? j : -1; }
-  tickAuto(dt) {
-    state.autoP = state.autoP || {};
-    this.cells.forEach((v, i) => {
-      if (!v || v.type !== 'auto') return;
-      const j = this.autoTarget(i);
-      const busy = j >= 0 && (state.heat[j] || 0) >= RULES.needAt && !(this.mg && this.mg.i === j);
-      if (!busy) { if (state.autoP[i] != null) { delete state.autoP[i]; this.autoReach(v, i, false); } return; }
-      if (state.autoP[i] == null) { state.autoP[i] = 0; this.autoReach(v, i, true); }
-      state.autoP[i] += dt / RULES.autoTime;
-      if (state.autoP[i] >= 1) {
-        state.heat[j] = Math.min(state.heat[j] || 0, RULES.afterGrade.good);
-        const n = this.cells[j]; if (n) { n.svc = 'ok'; this.setAlert(n, null); }
-        const c = this.cellCenter(j); this.sparks.explode(5, c.x, c.y);
-        delete state.autoP[i]; this.autoReach(v, i, false);
-      }
-    });
+  fxAutoStart(v, i) { this.autoReach(v, i, true); }
+  fxAutoStop(v, i) { this.autoReach(v, i, false); }
+  fxAutoDone(_v, _i, j) {
+    const n = this.cells[j]; if (n) this.setAlert(n, null);
+    const c = this.cellCenter(j); this.sparks.explode(5, c.x, c.y);
   }
   // kol 150 ms'de uzanır / geri çekilir (tek seferlik)
   autoReach(v, i, on) {

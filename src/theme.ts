@@ -1,7 +1,7 @@
 // Tüm çizim cihazın gerçek piksel yoğunluğunda yapılır (D = devicePixelRatio), böylece keskin görünür.
 
 export const D = Math.min(window.devicePixelRatio || 1, 3);
-export const COLS = 6, ROWS = 6;
+export { COLS, ROWS } from './sim/core';
 export const C = {
   bgTop: 0x3346a0, bgBot: 0x1a2458,
   well: 0x0b0f1c, cell: 0x1c2440, cellHi: 0x2a3456, cellLo: 0x121829,

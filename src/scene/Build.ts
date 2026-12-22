@@ -12,6 +12,7 @@ import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, drawTurt
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
+import { SimCore, mixin } from '../sim/core';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
 import { PlacementPart } from './placement';
@@ -73,6 +74,7 @@ export class Build extends Phaser.Scene {
     const estRoom = state.help && state.help[state.round] ? 20 * D : 0;   // sadece yardım modunda "Hepsini koy" için yer
     const gridTop = topH + bnH + 14 * D, availH = H - gridTop - trayH - pad - estRoom;
     this.cell = Math.floor(Math.min((W - pad * 2) / this.gcols, availH / this.grows, 100 * D));
+    this.st = state;   // kural çekirdeği (sim/core.ts) bu durumu okur ve değiştirir
     this.gx = Math.round((W - this.cell * this.gcols) / 2);
     this.gy = Math.round(gridTop + Math.max(0, availH - this.cell * this.grows));   // ızgara tepsinin hemen üstünde; boşluk üstte kalır
 
@@ -514,7 +516,7 @@ export class Build extends Phaser.Scene {
 
   refreshPhase() {
     saveRun();
-    if (state.phase === 'build') state.pressure = this.computePressure();
+    if (state.phase === 'build') state.pressure = 0;
     this.updateVent();
     const build = state.phase === 'build';
     this.goBtn.setVisible(build);
@@ -649,27 +651,11 @@ export class Build extends Phaser.Scene {
     if (this.tutT > 0.25) { this.tutT = 0; this.tutorial(); }
     if (state.phase !== 'run' || this.dialog || this.choice) { if (state.phase === 'build') this.updateHud(false); return; }
 
-    state.time -= dt;
-    // önce Krank'lar, sonra tüketiciler
-    ['crank', 'press', 'mint'].forEach(type => {
-      this.cells.forEach((v, i) => {
-        if (!v || v.type !== type) return;
-        v.t = (v.t || 0) + dt * this.speedOf(v, i);
-        const every = PROD[type].every;
-        if (v.t >= every) { v.t -= every; this.produce(i, v); }
-        v.setAlpha(v.svc === 'broken' ? 0.45 : (v.stalled === 'power' || v.stalled === 'blocked') ? 0.6 : 1);
-      });
-    });
+    this.tickProduction(dt);
+    this.cells.forEach(v => { if (v && PROD[v.type].out) v.setAlpha(v.svc === 'broken' ? 0.45 : (v.stalled === 'power' || v.stalled === 'blocked') ? 0.6 : 1); });
     this.cells.forEach(v => { if (v && v.type === 'fan') v.setAlpha(v.svc === 'broken' ? 0.45 : 1); });
-    state.res.energy = state.buf.reduce((a, b) => a + b, 0);
     if (!this.mg) Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure);
-    this.tickHeat(dt);
-    this.tickAuto(dt);
-    this.tickFuse(dt);
-    this.tickJolt(dt);
-    this.tickGold(dt);
-    this.tickOrder();
-    this.tickRace(dt);
+    this.tickRules(dt);
     if (state.phase !== 'run') return;
     this.mgUpdate(dt);
     this.tickPressure(dt);
@@ -788,11 +774,7 @@ export class Build extends Phaser.Scene {
   setupSteam() {
     this.steamTold = false; this.steamAt = Infinity;   // levele girişten sonra anlatılır
     if (state.phase !== 'build' || state.steamR === state.round) return false;
-    const want = LEVELS[state.round].steam || 0;
-    state.steamR = state.round; state.steam = [];
-    // sızıntılar birbirinden en az 2 kare uzak: tek Fan ikisini birden kapatamasın
-    const far = i => state.steam.every(s => Math.max(Math.abs(s % COLS - i % COLS), Math.abs(Math.floor(s / COLS) - Math.floor(i / COLS))) >= 2);
-    for (const i of STEAM_SPOTS) { if (state.steam.length >= want) break; if (this.free(i) && far(i) && !this.tileAt(i)) state.steam.push(i); }
+    state.steamR = state.round; this.placeSteam(STEAM_SPOTS);
     return true;
   }
   steamInfo() {
@@ -1142,9 +1124,5 @@ export class Build extends Phaser.Scene {
   }
 }
 
-// parçaların yöntemlerini sahneye ekle
-for (const P of [ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart, WrenchPart, ContPart]) {
-  for (const n of Object.getOwnPropertyNames(P.prototype)) {
-    if (n !== 'constructor') Object.defineProperty(Build.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)!);
-  }
-}
+// kural çekirdeği ve parçalar sahneye eklenir; parçalar çekirdeğin boş fx* kancalarının üstüne yazar
+mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, DailyPart, WrenchPart, ContPart);

@@ -14,10 +14,6 @@ export class ShopPart {
   // =====================================================================
   // DÜKKAN VE MODÜLLER
   // =====================================================================
-  hasRingNear(i) {
-    for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j] && state.mod[j] === 'ring') return true; }
-    return false;
-  }
   price(key) { return state.eng === 'tuccar' ? Math.ceil(SHOP[key].cost * 0.8) : SHOP[key].cost; }
   rollOffers() {
     const keys = Object.keys(SHOP);
