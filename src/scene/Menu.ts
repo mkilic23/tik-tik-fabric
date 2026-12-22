@@ -1,4 +1,5 @@
 import { VERSION } from '../version';
+import { applyUpdate, newVersion } from '../update';
 import Phaser from 'phaser';
 import { SET, beep, buzz, saveSet, sfx } from '../audio';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
@@ -72,7 +73,19 @@ export class Menu extends Phaser.Scene {
     window.addEventListener('popstate', onPop);
     (window as any).__back = () => this.onBack();
     this.events.once('shutdown', () => window.removeEventListener('popstate', onPop));
+    // oyun sırasında gelen yeni sürüm menüye dönünce açılır; ilk açılışında bir kez sürümü söyler
+    const news = this.time.addEvent({ delay: 400, loop: true, callback: () => {
+      if (!this.idle()) return;
+      if (applyUpdate()) { news.remove(); return; }
+      if (this.tab !== 'home') return;
+      news.remove();
+      if (!newVersion(META.seenIntro)) return;
+      const t = uiTip(this, W / 2, 64 * D, `✨ Yeni sürüm · ${VERSION}`, 600, true, 2500);
+      this.input.once('pointerdown', () => { if (t.scene) t.destroy(); });
+    } });
   }
+  /** Açık pencere, uyarı ya da yazı kutusu yok mu? */
+  idle() { return !this.alert && !(this.popup && this.popup.scene) && !document.querySelector('input, textarea'); }
   onBack() {
     if (this.alert) { this.alert.close(); return; }
     if (this.popup && this.popup.scene) { this.popup.destroy(); this.popup = null; this.lifeCd = null; sfx.tap(); return; }

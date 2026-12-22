@@ -18,7 +18,8 @@ npm run build    # dist/index.html: tek dosya, her yerde çalışır
 
 | Dosya | İçerik |
 |---|---|
-| `src/main.ts` | Phaser oyununu başlatır, ekran boyutunu izler, PWA kaydı |
+| `src/main.ts` | Phaser oyununu başlatır, ekran boyutunu izler |
+| `src/update.ts` | Ana ekrana eklenen oyun: yeni sürümü fark etme, menüdeyken yenileme (`public/sw.js` çevrimdışı kopya, ikonlar `tools/ikon.py`) |
 | `src/theme.ts` | Piksel yoğunluğu (D), ızgara boyutu, renkler, koyu/açık tema |
 | `src/data/levels.ts` | **30 level**: bölgeler, süreler (60/90/120), hedefler, patronlar |
 | `src/data/rules.ts` | **Denge değerleri**: `RULES`, `PROD`, `SHOP`, `BOSS`, `GRADES` |
