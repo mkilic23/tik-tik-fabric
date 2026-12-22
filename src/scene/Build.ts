@@ -661,7 +661,7 @@ export class Build extends Phaser.Scene {
     if (state.phase !== 'run' || this.dialog || this.choice) { if (state.phase === 'build') this.updateHud(false); return; }
 
     this.tickProduction(dt);
-    this.cells.forEach(v => { if (v && PROD[v.type].out) v.setAlpha(v.svc === 'broken' ? 0.45 : (v.stalled === 'power' || v.stalled === 'blocked') ? 0.6 : 1); });
+    this.cells.forEach((v, i) => { if (v && PROD[v.type].out) v.setAlpha(v.svc === 'broken' ? 0.45 : this.waiting(v, i) ? 1 : (v.stalled === 'power' || v.stalled === 'blocked') ? 0.6 : 1); });
     this.cells.forEach(v => { if (v && v.type === 'fan') v.setAlpha(v.svc === 'broken' ? 0.45 : 1); });
     if (!this.mg) Music.tick(this.cells.filter((v, i) => v && v.type === 'fan' && state.heat[i] < 1).length, state.pressure);
     this.tickRules(dt);

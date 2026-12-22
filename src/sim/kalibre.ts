@@ -2,6 +2,7 @@
 import { LCLASS, LEVELS } from '../data/levels';
 import { BOSS } from '../data/rules';
 import { dailyFor } from '../data/daily';
+import { helpIssues, kitIssues, playIssues } from './mantik';
 import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, easeTask, layoutWinRate, measureLevel, measurePar, parIssue, playRates, taskIssue } from './measure';
 
 export const COUNT = LCLASS.length;
@@ -27,9 +28,10 @@ export function job(key: string, { goals = false, help = false, par = false, tas
   if (parIssue(cls, rates)) out.issues.push(parIssue(cls, rates));
   if (!daily && taskIssue(L, rates)) out.issues.push(taskIssue(L, rates));
   if (!daily) {
-    if (help) out.help = bestLayout(L, { boss, n });
+    if (help && !L.fixedHelp) out.help = bestLayout(L, { boss, n }); // fixedHelp: tanıtım düzeni elle kuruldu
     const lay = out.help || L.help;
     out.helpWin = lay ? layoutWinRate(L, lay, { boss }) : 0;
+    if (n >= 60 && lay) out.issues.push(...kitIssues(L), ...helpIssues(L, lay), ...playIssues(L, { boss, n }));   // oyuncu gözüyle saçmalık (mantik.ts)
     if (out.helpWin < MIN_HELP) out.issues.push(`yardım düzeni ${out.helpWin}`);
   }
   if (goals) {

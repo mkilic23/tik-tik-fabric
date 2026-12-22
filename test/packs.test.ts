@@ -7,6 +7,7 @@ import { BANDS, MIN_HELP, heatLoad, layoutWinRate } from '../src/sim/measure';
 import { KIT_TYPES, idleCells, kitItems, powerShort } from '../src/sim/bot';
 import { MAX_IDLE, MAX_KIT } from '../src/sim/uret';
 import { Headless } from '../src/sim/headless';
+import { helpIssues, kitIssues } from '../src/sim/mantik';
 
 const items0 = (L) => kitItems(L.kit, KIT_TYPES).length;
 test('level kimlikleri tekildir, ilk paketin sırası değişmemiştir', () => {
@@ -40,3 +41,9 @@ LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   assert.ok(idle.length <= (n < 30 ? 1 : MAX_IDLE), `kitin tamamı çalışmıyor, boşta ${idle.length}`); assert.equal(idleCells(s, shown).length, 0);
   if (idle.length) { const w = layoutWinRate(L, shown, { boss: BOSS[n] }); assert.ok(w >= MIN_HELP, `hayalet düzen kazanma ${w}`); }
 }));
+// oyuncu gözüyle saçma görünen durum olmasın (oynatarak bakılanlar kalibre --kontrol'de)
+LEVELS.slice(60, NLEV).forEach((L, k) => test(`L${61 + k} kiti, görevi ve yardımı mantıklı`, () => assert.deepEqual([...kitIssues(L), ...helpIssues(L, L.help)], [])));
+test('Sigorta tanıtımında (L21) kazan bir kez taşar ve Sigorta atar', () => {
+  const L = LEVELS[20], s: any = new Headless(L); s.place(L.help); s.start(); for (let k = 0; k < 400 && s.st.phase === 'run' && !s.st.fuseN; k++) s.step(0.1);
+  assert.equal(s.st.fuseN, 1);
+});

@@ -1,5 +1,5 @@
 import { WALL_LV } from '../data/levels';
-import { DIRS } from '../data/rules';
+import { DIRS, PROD } from '../data/rules';
 import { META, saveMeta, state } from '../state';
 import { COLS, D } from '../theme';
 import { icon as uiIcon } from '../ui';
@@ -12,8 +12,8 @@ export class WallPart {
   [key: string]: any;
 
   // karenin çevresine kesikli krem çerçeve: "sarılmış" makine
-  dashCell(g, i, alpha = 0.9) {
-    const s = this.cell, c = this.cellCenter(i), m = Math.max(2, s * 0.04), r = s * 0.14, h = s / 2 - m, on = 8 * D, step = 13 * D;
+  dashCell(g, i, alpha = 0.9, inset = 0) {
+    const s = this.cell, c = this.cellCenter(i), m = Math.max(2, s * 0.04) + inset, r = s * 0.14, h = s / 2 - m, on = 8 * D, step = 13 * D;
     g.lineStyle(2 * D, COLD, alpha);
     for (let a = -h + r; a < h - r; a += step) {
       const b = Math.min(h - r, a + on);
@@ -32,7 +32,7 @@ export class WallPart {
     const g = this.wallG, s = this.cell; g.clear();
     if (!key) return;
     state.grid.forEach((t, i) => {
-      if (t && t !== 'wall' && this.walled(i)) this.dashCell(g, i);
+      if (t && t !== 'wall' && this.walled(i)) this.dashCell(g, i, 0.9, PROD[t].cost && !this.suppliers(i).length ? 4 * D : 0);   // enerjisiz makinenin kırmızı çerçevesiyle karışmasın
       const c = this.cellCenter(i);
       if (t === 'wall') for (let d = 0; d < 4; d++) {
         const j = this.nb(i, d); if (j < 0 || !state.grid[j] || state.grid[j] === 'wall') continue;

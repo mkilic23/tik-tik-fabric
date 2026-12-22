@@ -4,6 +4,7 @@ import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
 import { WALL_GAIN, heatLoad, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
 import { idleCells, powerShort } from './bot';
+import { MAX_DEMAND, demandRatio, helpIssues, kitIssues, playIssues } from './mantik';
 import { Headless, rng } from './headless';
 
 // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
@@ -119,10 +120,11 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const { n = seed, ...plan } = slot, d: any = candidate(plan, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null;   // n: level sırası, ölçüm tohumları kalibre ile aynı olsun
   const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items;
   if (powerShort(d.kit)) return { why: 'enerji yetmez' };
+  if (demandRatio(d) > MAX_DEMAND[d.kind] + 0.005) return { why: 'enerji yetmez' };
   if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
   const hand = !!slot.grid, same = hand ? null : clash(d, before, later); if (same) return { why: 'tekrar ' + same };
-  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level bu elemeden muaf
-  const min = hand ? -1 : MIN_IMPORTANCE[d.kind];
+  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level muaf, bulmaca değil: bulmacada yerleşim hep önemli olmalı
+  const min = hand && d.kind !== 'P' ? -1 : MIN_IMPORTANCE[d.kind];
   const raw = { ...d, order: null, race: 0 }, imp = (m) => 1 - m.saf.s10 / m.akilli.s10;
   const both = (seeds, runs) => ({ saf: measureLevel(buildLevel(raw), 'saf', { boss, n, seeds, runs }), akilli: measureLevel(buildLevel(raw), 'akilli', { boss, n, seeds, runs }) });
   if (imp(both(4, 1)) < min - 0.06) return { why: 'yerleşim önemsiz' };
@@ -154,6 +156,7 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   d.par = measurePar(buildLevel(d), { boss, n });
   let ok = false;
   for (const type of [d.task.type, ...slot.task.filter(x => x !== d.task.type)]) {
+    if (kitIssues({ ...d, task: { type } }).length) continue;   // görev kitle ya da olayla çelişiyor
     setTask(d, type, boss); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 6 });
     if (!taskIssue(d, rates) && rates.akilli.task <= (easy ? 1 : MAX_TASK)) { ok = true; break; }
   }
@@ -168,5 +171,6 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   }
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
   const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: help < MIN_HELP ? 'yardım' : 'boşta' };
+  const odd = [...kitIssues(d), ...helpIssues(L, d.help), ...playIssues(L, { boss, n })]; if (odd.length) return { why: 'mantık: ' + odd[0] };
   return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved, wallGain } };
 }

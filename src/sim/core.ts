@@ -134,7 +134,7 @@ export class SimCore {
     const st = this.st, L = this.lvl(), B = this.bossFx();
     st.phase = 'run'; st.time = time; st.pressure = 0;
     st.res.spark = 0; st.res.energy = 0; st.buf.fill(0);
-    st.autoP = {}; st.fuseC = {}; st.fuseUsed = {}; st.fuseDrop = 0; st.fuseHold = 0;
+    st.autoP = {}; st.fuseC = {}; st.fuseUsed = {}; st.fuseN = 0; st.fuseDrop = 0; st.fuseHold = 0;
     st.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };   // 3. yıldız görevi sayaçları
     st.hotT = new Array(COLS * ROWS).fill(0);   // teşhis: makine başına kızgın kalma süresi
     st.goalHitT = null; st.keepGoing = null; st.contUsed = false;   // hedef tutunca görev seçimi; Devam et levelde 1 kez
@@ -314,6 +314,9 @@ export class SimCore {
       st.pressure = p + (RULES.fuseTo - p) * Math.min(1, dt / st.fuseDrop);
       st.fuseDrop = Math.max(0, st.fuseDrop - dt); st.pTarget = Math.min(100, target); return;
     }
+    if (this.lvl().fuseDemo && !st.fuseN && this.fuseReady().length) {   // tanıtım leveli: Sigorta dolunca kazan bir kez taşar, oyuncu ne işe yaradığını görür
+      st.pTarget = 100; st.pressure = Math.min(100, p + 45 * dt); this.fxPressure(); return;
+    }
     if (st.fuseHold > 0) st.fuseHold = Math.max(0, st.fuseHold - dt);
     st.pTarget = Math.min(100, target);
     const k = target > p ? RULES.boilUp * (st.fuseHold > 0 ? 0.5 : 1) : RULES.boilDown;   // sigorta sonrası 4 sn yarı hızla yükselir
@@ -370,7 +373,7 @@ export class SimCore {
   tryFuse() {
     const st = this.st, list = this.fuseReady(); if (!list.length) return false;
     const i = list[0];
-    st.fuseC[i] = 0; st.fuseUsed = st.fuseUsed || {}; st.fuseUsed[i] = true;
+    st.fuseC[i] = 0; st.fuseUsed = st.fuseUsed || {}; st.fuseUsed[i] = true; st.fuseN = (st.fuseN || 0) + 1;
     st.boomT = this.boomDelay();
     st.fuseDrop = 0.4; st.fuseHold = RULES.fuseHold;       // 400 ms'de %70'e iner, sonra yavaş yükselir
     st.heat = st.heat.map(h => h * (1 - RULES.fuseCool));  // ısı da %30 düşer, hedef basınç gerçekten iner
