@@ -35,6 +35,7 @@ export function scoreLayout(sim, lay) {
     if (t === 'auto') { const j = sim.autoTarget(i); if (j >= 0) side += 0.02 + hot(j, sim.st.grid[j]) * 0.5; }   // kolu en çok ısınan komşuya baksın
     if (t === 'fuse') side -= hot(i, t) * 0.2;                                                                    // serin köşede dursun
   });
+  if (sim.gem && lay.some(([i, t]) => t === 'mint' && sim.suppliers(i).length && !sim.outputBlocked(i))) side += 1;   // 💎 görevine oynayan: en az bir Basıcı çalışsın
   if (Array.isArray(o)) {
     let all = 0, secs = 0;
     o.forEach(x => { all += x.n; secs += x.n / ((x.res === 'money' ? e.money : e.spark) + 0.01); });
@@ -75,13 +76,13 @@ export function naiveLayout(sim, items, R) {
 export function kitItems(kit, types) { const items = []; types.forEach(t => { for (let k = 0; k < (kit[t] || 0); k++) items.push(t); }); return items; }
 
 // insana benzer oynayış: 0,7'yi geçen en sıcak makineye 0,6 sn sonra dokunur, 1 sn mini oyun;
-// %40 Mükemmel, %40 İyi, %20 Kötü. each(sim) her adımdan sonra çağrılır.
+// %40 Mükemmel, %40 İyi, %20 Kötü. Görev 💎 ise önce Basıcı'ya dokunur (❄ hiç kullanmaz, 💎 harcamaz). each(sim) her adımdan sonra çağrılır.
 export function playHuman(sim, R, each = (_s) => {}, dt = 0.1) {
-  const st = sim.st; let tgt = -1, wait = 0;
+  const st = sim.st, gem = sim.lvl().task && sim.lvl().task.type === 'money'; let tgt = -1, wait = 0;
   const step = () => { sim.step(dt); each(sim); return st.phase === 'run'; };
   while (step()) {
     if (tgt < 0) {
-      let bh = 0; st.grid.forEach((t, i) => { if (t && st.heat[i] >= 0.7 && st.heat[i] > bh) { bh = st.heat[i]; tgt = i; } });
+      let bh = 0; st.grid.forEach((t, i) => { const h = st.heat[i] + (gem && t === 'mint' ? 1 : 0); if (t && st.heat[i] >= 0.7 && h > bh) { bh = h; tgt = i; } });
       wait = 0.6; continue;
     }
     wait -= dt; if (wait > 0) continue;

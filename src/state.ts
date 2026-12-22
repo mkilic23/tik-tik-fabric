@@ -98,7 +98,7 @@ export function PW() { return (state.eng === 'tamirci' ? 1.6 : 1) * (SET.easy ? 
 // 🐢 Kolay mod: İyi bölgesi de %40 geniş
 export function GW() { return SET.easy ? 1.4 : 1; }
 // ★1 hedef, ★2 süre, ★3 levelin görevi
-export function starsFor(timeLeft, total, taskOk) { return 1 + (timeLeft / total >= RULES.timeStar ? 1 : 0) + (taskOk ? 1 : 0); }
+export function starsFor(timeOk, taskOk) { return 1 + (timeOk ? 1 : 0) + (taskOk ? 1 : 0); }
 // istatistikteki level kimliği: sıra değişse de aynı kalır
 export function levelRef(n = state.round) { return { id: LEVELS[n].id, n }; }
 // şu anki levelin süresi

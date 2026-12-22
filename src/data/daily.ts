@@ -18,6 +18,17 @@ export const TWISTS = {
   press: { icon: '+1', name: '+1 Pres, ısı +%10', goal: 1.1 },
   rush:  { icon: '⏱', name: 'Süre ve hedef −%15', goal: 0.84 },
 };
+// ★2 süresi: bükülme hedefe varış süresini tabana göre değiştirir, o yüzden ayrı ölçüldü (sim/measure.ts measurePar, 2026-12-22).
+// Taban levelin hedefi ya da süresi değişirse yeniden ölç: npm run kalibre -- d10:gold par aralığını kontrol eder. Sabit kare tabanla aynı.
+const TW_PAR = {
+  10: { gold: 42, steam: 44, rush: 36 },
+  11: { gold: 61, steam: 60, press: 55, rush: 53 },
+  12: { gold: 55, steam: 53, press: 53, rush: 44 },
+  13: { gold: 64, steam: 57, rush: 50 },
+  14: { gold: 43, steam: 41, rush: 36 },
+  16: { gold: 78, steam: 87, rush: 68 },
+  17: { gold: 91, steam: 80, rush: 71 },
+};
 const TW_KEYS = Object.keys(TWISTS);
 const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
@@ -66,6 +77,7 @@ function buildDaily(base, flip, tw, h) {
   }
   if (tw === 'press') { L.kit.press += 1; L.heat = +(L.heat * 1.1).toFixed(3); }
   if (tw === 'rush') L.time = Math.round(L.time * 0.85);
+  L.par = (TW_PAR[base] && TW_PAR[base][L.twist]) || B.par;
   const gm = L.twist ? TWISTS[L.twist].goal : 1;
   L.goal = Math.max(8, Math.round(L.goal * gm));
   if (Array.isArray(L.order)) L.order = L.order.map(o => ({ res: o.res, n: Math.max(2, Math.round(o.n * gm)) }));

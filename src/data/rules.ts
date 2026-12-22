@@ -4,7 +4,6 @@ import { LEVELS } from './levels';
 export const RULES = {
   roundTime: 60,                       // varsayılan; her levelin süresi LEVELS içinde
   goals: LEVELS.map(l => l.goal),      // level hedefleri (✦), bkz. data/levels.ts
-  timeStar: 0.2,                       // ★2: hedef tutunca sürenin en az %20'si kalmış olmalı (★1 hedef, ★3 level görevi)
   startPlaces: 3,                      // 1. levelde yerleştirme hakkı
   placesPerRound: 2,                   // her yeni levelde eklenen hak
   startMoney: 10,
