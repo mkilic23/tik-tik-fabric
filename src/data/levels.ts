@@ -19,9 +19,10 @@
 import { AREAS } from './areas';
 import pack1 from './packs/pack-001.json';
 import pack2 from './packs/pack-002.json';
+import pack3 from './packs/pack-003.json';
 export { AREAS };
 
-const PACKS: any[] = [pack1, pack2];
+const PACKS: any[] = [pack1, pack2, pack3];
 const TILE = { c: 'cool', h: 'hot', m: 'main' };
 
 // paketteki kayıttan oyunun kullandığı level nesnesi

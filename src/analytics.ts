@@ -48,3 +48,8 @@ export function funnel() {
   return Object.entries(S.lv).sort((a, b) => a[1].n - b[1].n).map(([id, r]) => ({ id, level: r.n + 1, start: r.s, win: r.w, time: r.l.time, boom: r.l.boom, rival: r.l.rival, quit: r.q, triesToClear: r.c ?? null }));
 }
 export function events() { return S.ev.slice(); }
+// paylaşmak için düz yazı (geliştirici menüsü "Sonuçları kopyala"); oyuncu kendisi yapıştırır, oyun bir yere göndermez
+export function funnelText(ver: string) {
+  return [`Tık Tık Fabric ${ver}`, 'level: başladı / geçti / süre bitti / patladı / Rıza geçti / bıraktı / ilk geçiş kaçıncı denemede',
+    ...funnel().map(r => `L${r.level}: ${r.start} / ${r.win} / ${r.time} / ${r.boom} / ${r.rival} / ${r.quit} / ${r.triesToClear ?? '-'}`)].join('\n');
+}

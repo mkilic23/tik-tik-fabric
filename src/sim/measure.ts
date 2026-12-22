@@ -80,6 +80,8 @@ export const BANDS = {
 };
 export const HEAT_LOAD = 8.5;   // (Krank + Pres + Basıcı + Fan) x ısınma çarpanı en fazla bu
 export const MAX_BOOM = 0.2;
+// kötü düzenin bedeli "yetişmedi" olmalı, "uçtu" değil: saf bot en çok bu oranda patlar
+export const NAIVE_BOOM = { T: 0.05, B: 0.05, N: 0.2, P: 0.2, H: 0.35 };
 export const MIN_GAP = 0.2;    // N, H, P: akıllı ve saf botun kazanma oranı farkı (yerleşim önemli mi)
 export const MIN_HELP = 0.8;   // yardım düzeni en az bu oranda kazandırmalı
 // levelin kendi hedefiyle kazanma oranları
@@ -130,5 +132,6 @@ export function bandIssues(cls, r) {
   const b = BANDS[cls], out = [];
   for (const m of ['saf', 'akilli']) if (r[m].win < b[m][0] || r[m].win > b[m][1]) out.push(`${m} kazanma ${r[m].win} (olması gereken ${b[m][0]}-${b[m][1]})`);
   if (r.akilli.boom > MAX_BOOM) out.push(`akıllı patlama ${r.akilli.boom}`);
+  if (r.saf.boom > NAIVE_BOOM[cls]) out.push(`saf patlama ${r.saf.boom}`);
   return out;
 }
