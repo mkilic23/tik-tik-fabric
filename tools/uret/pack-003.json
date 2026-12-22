@@ -1,0 +1,15 @@
+{
+"id": "p3",
+"levels": [
+{"id":"p3-01","kind":"B","area":4,"time":60,"cells":[14,17],"tiles":"cm","task":["pressure","money"],"idea":"Nefes: bir serin kare, bir ana hat. İkisini de kullan."},
+{"id":"p3-02","kind":"N","area":4,"time":90,"cells":[17,21],"steam":2,"tiles":"h","auto":1,"task":["cool","pressure"],"idea":"Sızıntıların arasında sıcak kare var, Otomaton'u ona çevir."},
+{"id":"p3-03","kind":"N","area":4,"time":90,"cells":[17,21],"order":1,"gold":30,"task":["perfect","maxRep"],"idea":"Döküm siparişi Altın saate denk geldi: sırayı şaşırma."},
+{"id":"p3-04","kind":"P","area":4,"time":90,"task":["pressure","maxRep"],"idea":"Bulmaca: dört sıcak köşenin arasında iki ana hat. Otomaton kime baksın?","grid":["h.h","m.m","h.h","#.#"],"kit":{"crank":2,"press":4,"mint":0,"fan":2,"auto":1}},
+{"id":"p3-05","kind":"B","area":4,"time":60,"cells":[14,17],"gold":20,"fuse":1,"task":["money","cool"],"idea":"Nefes: Altın saatli kısa level."},
+{"id":"p3-06","kind":"N","area":4,"time":90,"cells":[18,24],"tiles":"hhm","task":["pressure","perfect"],"idea":"Ana hattın yanı sıcak: güç mü, serinlik mi?"},
+{"id":"p3-07","kind":"N","area":4,"time":75,"cells":[17,22],"race":0.95,"auto":1,"steam":1,"task":["maxRep","perfect"],"idea":"Rıza bu sefer hazırlıklı geldi, bir de sızıntı var."},
+{"id":"p3-08","kind":"N","area":4,"time":90,"cells":[17,21],"tiles":"cc","steam":3,"fuse":1,"task":["perfect","cool"],"idea":"Üç sızıntı, iki serin kare: yer kapmaca."},
+{"id":"p3-09","kind":"B","area":4,"time":60,"cells":[14,17],"auto":1,"tiles":"c","task":["cool","pressure"],"idea":"Patrondan önce son nefes."},
+{"id":"p3-10","kind":"H","area":4,"time":120,"hard":true,"boss":"heat","task":["perfect","pressure"],"idea":"Bölüm patronu: sıcak hava dalgası. Ocağın ortasında tek ana hat, köşeler kızgın.","grid":["h...h",".....","..m..","h...h"],"kit":{"crank":4,"press":7,"mint":1,"fan":3,"fuse":1}}
+]
+}

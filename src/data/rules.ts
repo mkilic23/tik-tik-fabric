@@ -59,7 +59,7 @@ export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0, auto: 1, fuse:
 // patron etkileri (her bölgenin 10. leveli)
 export const BOSS_KIND = {
   heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %20 hızlı ısınır.', heat: 1.2,
-        lines: ['Sıcak hava dalgası! Makineler %40 hızlı ısınacak.'] },
+        lines: ['Sıcak hava dalgası! Makineler %20 hızlı ısınacak.'] },
   jolt: { name: 'Gevşek Vidalar', desc: 'Her 10 saniyede bir makine aniden ısınır.', jolt: 10, joltAmt: 0.35,
         lines: ['Vidalar gevşek: ara ara bir makine aniden ısınır!'] },
   final: { name: 'Final: Sıcak ve Gevşek', desc: '%10 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.1, jolt: 12, joltAmt: 0.3,

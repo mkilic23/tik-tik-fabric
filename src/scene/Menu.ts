@@ -1,6 +1,8 @@
 import { VERSION } from '../version';
 import Phaser from 'phaser';
 import { SET, beep, buzz, saveSet, sfx } from '../audio';
+import { funnelText } from '../analytics';
+import { copyText } from '../copy';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
 import { BOSS, RULES } from '../data/rules';
@@ -756,6 +758,11 @@ export class Menu extends Phaser.Scene {
           }));
           y += bh + 14 * D;
           b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
+          y += bh + 14 * D;
+          const cy = y + bh / 2;
+          b.add(uiButton(this, 0, cy, bw, bh, 'Sonuçları kopyala', 'off', () => {
+            copyText(funnelText(VERSION)).then(ok => { ok ? sfx.pick() : sfx.bad(); if (this.popup === P) uiTip(this, this.W / 2, this.H * 0.4, ok ? 'Kopyalandı ✓' : 'Kopyalanamadı'); });
+          }));
           y += bh + 8 * D;
         }
         const ver = uiTxt(this, 0, y + 6 * D, VERSION, FS.s, '#b9a8e0').setOrigin(0.5).setInteractive();

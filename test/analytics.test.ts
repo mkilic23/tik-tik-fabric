@@ -16,6 +16,7 @@ test('level hunisi', async () => {
   A.levelStart(L); A.levelWin(L);
   A.levelStart(L); A.levelWin(L);
   assert.deepEqual(A.funnel()[1], { id: 'b', level: 2, start: 5, win: 2, time: 1, boom: 1, rival: 0, quit: 1, triesToClear: 4 });
+  assert.ok(A.funnelText('v1').split('\n').includes('L2: 5 / 2 / 1 / 1 / 0 / 1 / 4'));
   for (let i = 0; i < 400; i++) A.levelStart(L);
   assert.equal(A.events().length, 300, 'olay günlüğü sınırlı kalır');
   assert.equal(JSON.parse(db['tiktik-huni']).lv.b.s, 405);
