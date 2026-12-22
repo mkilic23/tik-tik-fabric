@@ -1,6 +1,6 @@
 // ---------- bir levelin bot ölçümü ----------
 import { Headless } from './headless';
-import { KIT_TYPES, applyLayout, kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
+import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
 
 export type Mode = 'saf' | 'akilli';
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
@@ -31,16 +31,11 @@ export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, run
   return { s8: median(s8), s10: median(s10), min10: Math.min(...s10), boom, runs: s10.length, est: +median(est).toFixed(2), maxP: Math.round(median(maxP)) };
 }
 
-// düzende hiç çalışmayacak üretici sayısı (enerjisiz ya da çıkışı kapalı)
-export function idleCount(L, lay) {
-  const sim = new Headless(L); applyLayout(sim, lay);
-  return lay.filter(([i, t]) => (t === 'press' || t === 'mint') && (!sim.suppliers(i).length || sim.outputBlocked(i))).length;
-}
 // 💡 yardım düzeni: akıllı yerleşimlerden, gerçek hedefle en çok kazandıran (pakette 'help' olarak saklanır)
 export function bestLayout(L, { boss = null, n = 0, tries = 12, runs = 24 } = {}) {
   let best = null, bs = -1;
   for (let sd = 0; sd < tries; sd++) {
-    const { lay } = layoutFor(L, 'akilli', sd, n, boss); let s = -runs * 0.1 * idleCount(L, lay);   // eşit düzenlerden boşa makine bırakmayanı
+    const { lay } = layoutFor(L, 'akilli', sd, n, boss); let s = -runs * 0.1 * idleCells(new Headless(L), lay).length;   // eşit düzenlerden boşa makine bırakmayanı
     for (let r = 0; r < runs; r++) { const o = playOnce(L, lay, { boss, goal: L.goal, seed: sd * 1009 + r * 31 + 5 }); s += o.stars.goal ? 1 + o.left / L.time : 0; }
     if (s > bs) { bs = s; best = lay; }
   }

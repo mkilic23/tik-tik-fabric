@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEVELS, NLEV, STEAM_SPOTS } from '../src/data/levels';
 import { BOSS } from '../src/data/rules';
-import { BANDS, idleCount } from '../src/sim/measure';
-import { KIT_TYPES, kitItems } from '../src/sim/bot';
+import { BANDS, MIN_HELP, layoutWinRate } from '../src/sim/measure';
+import { KIT_TYPES, idleCells, kitItems } from '../src/sim/bot';
 import { Headless } from '../src/sim/headless';
 
 test('level kimlikleri tekildir, ilk paketin sırası değişmemiştir', () => {
@@ -22,5 +22,8 @@ LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   const free = L.mask.filter(Boolean).length - L.steam; assert.ok(items.length < free, `boş kare ${free - items.length}`);
   assert.deepEqual(L.help.map(x => x[1]).sort(), [...items].sort());
   assert.equal(new Set(L.help.map(x => x[0])).size, items.length); assert.ok(L.help.every(([i]) => s.free(i)));
-assert.ok(idleCount(L, L.help) <= 2, 'yardım düzeninde boşa duran makine çok');
+  // hayalette gösterilen: boşa duran üretici çıkarılmış hali. O da kazandırmalı ve içinde boşa duran kalmamalı
+  const idle = idleCells(s, L.help), shown = L.help.filter(x => !idle.includes(x[0]));
+  assert.ok(idle.length <= 2, 'yardım düzeninde boşa duran makine çok'); assert.equal(idleCells(s, shown).length, 0);
+  if (idle.length) { const w = layoutWinRate(L, shown, { boss: BOSS[n] }); assert.ok(w >= MIN_HELP, `hayalet düzen kazanma ${w}`); }
 }));

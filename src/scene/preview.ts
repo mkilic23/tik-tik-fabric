@@ -7,7 +7,7 @@ import { COLS, D, FONT, PAL, FS } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { compBadge } from './companion';
 import { sfx } from '../audio';
-import { KIT_TYPES, addMachines } from '../sim/bot';
+import { KIT_TYPES, addMachines, idleCells } from '../sim/bot';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
 export const BADGE_LV = 8;   // rozetlerin Nuri Usta ile tanıtıldığı level (L9, nefes leveli)
@@ -97,6 +97,7 @@ export class PreviewPart {
     KIT_TYPES.forEach(t => { const c = (state.kit[t] || 0) + g0.filter(x => x === t).length - lay.filter(x => x[1] === t).length; for (let k = 0; k < c; k++) extra.push(t); });
     state.mod.fill(null);
     const best = addMachines(this, lay, extra);
+    (state.helpIdle = state.helpIdle || {})[n] = idleCells(this, best);
     for (let i = 0; i < g0.length; i++) { state.grid[i] = g0[i]; state.rot[i] = r0[i]; state.mod[i] = m0[i]; }
     return (state.helpLay[n] = best);
   }
@@ -104,7 +105,7 @@ export class PreviewPart {
   drawHelp() {
     if (this.helpK) { this.helpK.destroy(); this.helpK = null; }
     if (!this.helpOn()) { if (this.helpBtn) this.helpBtn.setVisible(false); return; }
-    const lay = this.helpLayout(), s = this.cell;
+    const lay = this.helpLayout().filter(x => !state.helpIdle[state.round].includes(x[0])), s = this.cell;   // boşa duracak üretici gösterilmez, kitte kalır
     const k = this.helpK = this.add.container(0, 0).setDepth(9);
     const g = this.add.graphics(); k.add(g);
     let left = 0;

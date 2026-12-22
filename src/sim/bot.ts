@@ -9,6 +9,8 @@ export function lcg(seed) { let s = seed; return () => { s = (s * 9301 + 49297) 
 
 const isProd = (t) => t === 'press' || t === 'mint';
 export function applyLayout(sim, lay) { sim.st.grid.fill(null); sim.st.rot.fill(null); lay.forEach(([i, t, r]) => { sim.st.grid[i] = t; sim.st.rot[i] = r; }); }
+// düzende hiç çalışmayacak üreticiler: enerjisiz ya da çıkışı kapalı
+export function idleCells(sim, lay) { applyLayout(sim, lay); return lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).map(x => x[0]); }
 export function freeCells(sim) { const f = []; for (let i = 0; i < sim.st.grid.length; i++) if (sim.free(i)) f.push(i); return f; }
 function randomLayout(items, free, R) {
   const used = new Set();
