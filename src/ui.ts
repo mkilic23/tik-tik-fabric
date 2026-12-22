@@ -268,7 +268,7 @@ export function card(scene, x, y, w, h, ic, pillIcon, pillVal, o: any = {}) {
 // ===== İpucu balonu: tek satır krem balon, ok ucu ikonu gösterir, 1.5 sn =====
 let TIP = null;
 export function hideTip() { if (TIP && TIP.scene) TIP.destroy(); TIP = null; }
-export function tip(scene, x, y, text, depth = 600, below = false) {
+export function tip(scene, x, y, text, depth = 600, below = false, ms = 1500) {
   if (TIP && TIP.scene) TIP.destroy();
   const W = scene.scale.width;
   const t: any = hasEmoji(text) ? iconText(scene, 0, 0, text, FS.s, UI.dark) : txt(scene, 0, 0, text, FS.s, UI.dark).setOrigin(0.5);
@@ -282,7 +282,7 @@ export function tip(scene, x, y, text, depth = 600, below = false) {
   else g.fillTriangle(ax - 8 * D, -h / 2 + 1, ax + 8 * D, -h / 2 + 1, ax, -h / 2 - 9 * D);
   k.add([g, t]); k.setScale(0.9).setAlpha(0);
   scene.tweens.add({ targets: k, scale: 1, alpha: 1, duration: 100 });
-  scene.time.delayedCall(1500, () => { if (k.scene) scene.tweens.add({ targets: k, alpha: 0, duration: 150, onComplete: () => k.destroy() }); });
+  scene.time.delayedCall(ms, () => { if (k.scene) scene.tweens.add({ targets: k, alpha: 0, duration: 150, onComplete: () => k.destroy() }); });
   TIP = k;
   return k;
 }
