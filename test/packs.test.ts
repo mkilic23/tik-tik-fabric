@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LEVELS, NLEV, STEAM_SPOTS } from '../src/data/levels';
+import { BOSS } from '../src/data/rules';
+import { BANDS, idleCount } from '../src/sim/measure';
+import { KIT_TYPES, kitItems } from '../src/sim/bot';
+import { Headless } from '../src/sim/headless';
+
+test('level kimlikleri tekildir, ilk paketin sırası değişmemiştir', () => {
+  assert.equal(new Set(LEVELS.map(L => L.id)).size, NLEV);
+  for (let n = 0; n < 30; n++) assert.equal(LEVELS[n].id, 'p1-' + String(n + 1).padStart(2, '0'));
+});
+LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
+  assert.ok(BANDS[L.kind], 'tür'); assert.ok(L.rows <= 6 && L.cols <= 6); assert.ok(L.grid.every(r => r.length === L.cols && /^[.#chm]+$/.test(r)));
+  assert.ok(L.goal > 0 && L.time >= 30 && L.heat > 0 && L.boom > 0 && ['perfect', 'money', 'cool', 'pressure', 'maxRep'].includes(L.task.type));
+  if (L.boss) assert.ok(BOSS[n], 'patron etkisi');
+  if (L.order) assert.ok(L.kit.mint > 0, 'sipariş 💎 ister');
+  if (L.task.type === 'money') assert.ok(L.kit.mint > 0, 'para görevi Basıcı ister');
+  // kit ve sızıntılar ızgaraya sığar; yardım düzeni kitin tamamını boş karelere koyar
+  const s: any = new Headless(L), items = kitItems(L.kit, KIT_TYPES);
+  assert.equal(s.st.steam.length, L.steam, 'sızıntı yeri');
+  const free = L.mask.filter(Boolean).length - L.steam; assert.ok(items.length < free, `boş kare ${free - items.length}`);
+  assert.deepEqual(L.help.map(x => x[1]).sort(), [...items].sort());
+  assert.equal(new Set(L.help.map(x => x[0])).size, items.length); assert.ok(L.help.every(([i]) => s.free(i)));
+assert.ok(idleCount(L, L.help) <= 2, 'yardım düzeninde boşa duran makine çok');
+}));

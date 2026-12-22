@@ -2,7 +2,7 @@ import { RULES } from './data/rules';
 import { SET } from './audio';
 import { LEVELS, NLEV } from './data/levels';
 import { DAILY, makeDaily } from './data/daily';
-import { migrateMeta } from './data/migrate';
+import { migrateMeta, packMeta } from './data/migrate';
 import { TEST, lsDel, lsGet, lsSet, setTestMode } from './store';
 import { COLS, ROWS, savedTheme } from './theme';
 import { SKIN } from './draw';
@@ -14,8 +14,9 @@ export { TEST, setTestMode };
 // ---------- kalıcı ilerleme (hurda, yıldızlar, açılımlar, mühendisler) ve kayıt ----------
 // Leveller bağımsızdır: her level kendi ızgarası ve kitiyle sıfırdan başlar. META.unlocked = açık olan
 // en yüksek level (0'dan). stars/bits: her levelin en iyi yıldızları.
-// kurulum kaydının leveli; v2'de 30 numaralı yuva Günlük Vardiya'ydı, level sayısı artınca L31 sanılmasın
-const runRound = (o) => (o && typeof o.round === 'number' && o.round >= 0 && o.round < ((o.v || 0) >= 3 ? NLEV : 30) ? o.round : null);
+const IDS = LEVELS.map(L => L.id);
+// kurulum kaydının leveli: v3'te kalıcı kimlikle; v2'de 30 numaralı yuva Günlük Vardiya'ydı, level sayısı artınca L31 sanılmasın
+const runRound = (o) => { if (!o) return null; const n = (o.v || 0) >= 3 ? IDS.indexOf(o.id) : typeof o.round === 'number' && o.round < 30 ? o.round : -1; return n >= 0 ? n : null; };
 let oldRound = null;
 try { oldRound = runRound(JSON.parse(lsGet('tiktik-run') || 'null')); } catch (e) {}
 // her açılışta okunabilen kayıt yedeklenir; asıl kayıt bozulursa yedekten devam edilir
@@ -23,16 +24,16 @@ export const META: any = (() => {
   const read = (k) => { try { const m = JSON.parse(lsGet(k) || 'null'); return m && typeof m === 'object' ? m : null; } catch (e) { return null; } };
   const raw = read('tiktik-meta');
   if (raw) lsSet('tiktik-meta-yedek', JSON.stringify(raw));
-  return migrateMeta(raw || read('tiktik-meta-yedek'), { nlev: NLEV, oldRound });
+  return migrateMeta(raw || read('tiktik-meta-yedek'), { ids: IDS, oldRound });
 })();
-export function saveMeta() { SKIN.id = (META.cos && META.cos.skin) || 'copper'; lsSet('tiktik-meta', JSON.stringify(META)); }
+export function saveMeta() { SKIN.id = (META.cos && META.cos.skin) || 'copper'; lsSet('tiktik-meta', JSON.stringify(packMeta(META, IDS))); }
 SKIN.id = (META.cos && META.cos.skin) || 'copper';
 
 // kurulum kaydı: oynanan levelin o anki düzeni (kurulum aşamasında yazılır)
 export const RUN_KEYS = ['v', 'grid', 'rot', 'mod', 'round', 'res', 'kit', 'timeBonus', 'steam', 'steamR', 'boostCool'];
 export function saveRun() {
   if (state.phase !== 'build') return;
-  try { const o: any = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; }); o.v = 3; lsSet('tiktik-run', JSON.stringify(o)); } catch (e) {}
+  try { const o: any = {}; RUN_KEYS.forEach(k => { o[k] = state[k]; }); o.v = 3; o.id = LEVELS[state.round].id; lsSet('tiktik-run', JSON.stringify(o)); } catch (e) {}
 }
 export function clearRun() { lsDel('tiktik-run'); }
 // açılışta: yarım kalan kurulumu geri yükle (sadece yeni biçimdeki kayıtlar)
@@ -40,6 +41,7 @@ export function loadRun() {
   try {
     const o = JSON.parse(lsGet('tiktik-run') || 'null');
     if (!o || (o.v !== 2 && o.v !== 3) || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || runRound(o) == null) return false;
+    o.round = runRound(o); if (o.steamR >= 0) o.steamR = o.round;
     setupLevel(o.round);
     RUN_KEYS.forEach(k => { if (o[k] !== undefined && k !== 'v') state[k] = JSON.parse(JSON.stringify(o[k])); });
     state.res.spark = 0; state.res.energy = 0;
@@ -98,7 +100,7 @@ export function GW() { return SET.easy ? 1.4 : 1; }
 // ★1 hedef, ★2 süre, ★3 levelin görevi
 export function starsFor(timeLeft, total, taskOk) { return 1 + (timeLeft / total >= RULES.timeStar ? 1 : 0) + (taskOk ? 1 : 0); }
 // istatistikteki level kimliği: sıra değişse de aynı kalır
-export function levelRef(n = state.round) { return { id: LEVELS[n].daily ? 'gunluk' : LEVELS[n].id, n }; }
+export function levelRef(n = state.round) { return { id: LEVELS[n].id, n }; }
 // şu anki levelin süresi
 export function levelTime(r = state.round) { return LEVELS[r].time + (r === state.round ? state.timeBonus || 0 : 0); }
 // açık olan levele git

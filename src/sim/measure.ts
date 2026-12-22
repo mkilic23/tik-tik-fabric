@@ -1,6 +1,6 @@
 // ---------- bir levelin bot ölçümü ----------
-import { Headless, KIT_TYPES } from './headless';
-import { kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
+import { Headless } from './headless';
+import { KIT_TYPES, applyLayout, kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
 
 export type Mode = 'saf' | 'akilli';
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
@@ -31,8 +31,28 @@ export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, run
   return { s8: median(s8), s10: median(s10), min10: Math.min(...s10), boom, runs: s10.length, est: +median(est).toFixed(2), maxP: Math.round(median(maxP)) };
 }
 
+// düzende hiç çalışmayacak üretici sayısı (enerjisiz ya da çıkışı kapalı)
+export function idleCount(L, lay) {
+  const sim = new Headless(L); applyLayout(sim, lay);
+  return lay.filter(([i, t]) => (t === 'press' || t === 'mint') && (!sim.suppliers(i).length || sim.outputBlocked(i))).length;
+}
+// 💡 yardım düzeni: akıllı yerleşimlerden, gerçek hedefle en çok kazandıran (pakette 'help' olarak saklanır)
+export function bestLayout(L, { boss = null, n = 0, tries = 12, runs = 24 } = {}) {
+  let best = null, bs = -1;
+  for (let sd = 0; sd < tries; sd++) {
+    const { lay } = layoutFor(L, 'akilli', sd, n, boss); let s = -runs * 0.1 * idleCount(L, lay);   // eşit düzenlerden boşa makine bırakmayanı
+    for (let r = 0; r < runs; r++) { const o = playOnce(L, lay, { boss, goal: L.goal, seed: sd * 1009 + r * 31 + 5 }); s += o.stars.goal ? 1 + o.left / L.time : 0; }
+    if (s > bs) { bs = s; best = lay; }
+  }
+  return best;
+}
+export function layoutWinRate(L, lay, { boss = null, runs = 40 } = {}) {
+  let w = 0; for (let r = 0; r < runs; r++) w += +playOnce(L, lay, { boss, goal: L.goal, seed: 900001 + r * 7 }).stars.goal;
+  return w / runs;
+}
+
 // ---------- zorluk bandı: level sınıfına göre botlar ne yapmalı ----------
-// T öğretici, B nefes: iki bot da kazanır. N normal: saf bot ucu ucuna, akıllı bot rahat kazanır.
+// T öğretici (yeni mekaniği tanıtan leveller dahil), B nefes: iki bot da kazanır. N normal: saf bot ucu ucuna, akıllı bot rahat kazanır.
 // H zor/patron, P bulmaca: saf bot kaybeder, akıllı bot kazanır. Akıllı bot en fazla 1/5 patlar.
 export const BANDS = {
   T: { saf: [0.9, 1], akilli: [0.9, 1] },
@@ -42,6 +62,7 @@ export const BANDS = {
   P: { saf: [0, 0.3], akilli: [0.7, 1] },
 };
 export const MAX_BOOM = 0.2;
+export const MIN_HELP = 0.8;   // yardım düzeni en az bu oranda kazandırmalı
 // levelin kendi hedefiyle kazanma oranları
 export function playRates(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) {
   const out: any = {};

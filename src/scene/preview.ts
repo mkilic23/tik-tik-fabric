@@ -7,7 +7,7 @@ import { COLS, D, FONT, PAL, FS } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { compBadge } from './companion';
 import { sfx } from '../audio';
-import { lcg, smartLayout } from '../sim/bot';
+import { KIT_TYPES, addMachines } from '../sim/bot';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
 export const BADGE_LV = 8;   // rozetlerin Nuri Usta ile tanıtıldığı level (L9, nefes leveli)
@@ -88,17 +88,16 @@ export class PreviewPart {
 
   // ---------- yardım (3 kayıp sonrası): botun en iyi düzeni hayalet olarak ----------
   helpOn() { return !!(state.help && state.help[state.round]) && state.phase === 'build'; }
-  // akıllı botun yerleşimi: tahmini hızı en yükseğe çıkaran tepe tırmanma (levelde bir kez hesaplanır)
+  // pakette hazır duran, botla denenmiş düzen; kitte fazladan makine varsa (Fazla Tezgâh) en iyi boş kareye eklenir
   helpLayout() {
     const n = state.round; state.helpLay = state.helpLay || {};
     if (state.helpLay[n]) return state.helpLay[n];
     const g0 = state.grid.slice(), r0 = state.rot.slice(), m0 = state.mod.slice();
-    const items = [];
-    ['crank', 'press', 'mint', 'fan'].forEach(t => { const c = (state.kit[t] || 0) + g0.filter(x => x === t).length; for (let k = 0; k < c; k++) items.push(t); });
-    state.grid.fill(null); state.rot.fill(null); state.mod.fill(null);
-    const best = smartLayout(this, items, lcg(777 + n * 101), 6, 900);
+    const lay = LEVELS[n].help.map(x => [...x]), extra = [];
+    KIT_TYPES.forEach(t => { const c = (state.kit[t] || 0) + g0.filter(x => x === t).length - lay.filter(x => x[1] === t).length; for (let k = 0; k < c; k++) extra.push(t); });
+    state.mod.fill(null);
+    const best = addMachines(this, lay, extra);
     for (let i = 0; i < g0.length; i++) { state.grid[i] = g0[i]; state.rot[i] = r0[i]; state.mod[i] = m0[i]; }
-    best.forEach(x => { if (x[1] === 'fan') x[2] = null; });
     return (state.helpLay[n] = best);
   }
   // hayalet siluetler (alfa 0.35, kesikli beyaz çerçeve, sol altta 💡) ve "💡 Hepsini koy" düğmesi
@@ -137,7 +136,7 @@ export class PreviewPart {
   helpDrop(i, type) {
     if (!this.helpOn()) return;
     const h = this.helpLayout().find(x => x[0] === i && x[1] === type); if (!h) return;
-    if (type !== 'fan') state.rot[i] = h[2];
+    state.rot[i] = h[2];
     const p = this.cellCenter(i), s = this.cell;
     const f = this.add.graphics().setDepth(26).fillStyle(0x5fd38a, 0.6).fillRoundedRect(p.x - s / 2 + 2 * D, p.y - s / 2 + 2 * D, s - 4 * D, s - 4 * D, s * 0.14);
     this.tweens.add({ targets: f, alpha: 0, duration: 150, onComplete: () => f.destroy() });
@@ -157,7 +156,7 @@ export class PreviewPart {
     // hayalet yerinde olmayan makineler kite döner
     state.grid.forEach((t, i) => { if (t && want[i] !== t && this.cells[i]) lift(i); });
     lay.forEach(([i, t, r]) => {
-      if (state.grid[i] === t) { if (t !== 'fan') state.rot[i] = r; return; }
+      if (state.grid[i] === t) { state.rot[i] = r; return; }
       if (!(state.kit[t] > 0)) return;
       state.grid[i] = t; state.rot[i] = r; state.heat[i] = 0; state.kit[t]--;
       this.spawnCell(i, t, true);

@@ -4,7 +4,6 @@ import { STEAM_SPOTS, taskState } from '../data/levels';
 import { RULES } from '../data/rules';
 import { COLS, ROWS, SimCore } from './core';
 
-export const KIT_TYPES = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'];
 const N = COLS * ROWS;
 
 // küçük tohumlu rastgele (mulberry32)
