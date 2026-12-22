@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { LEVELS, NLEV, STEAM_SPOTS } from '../src/data/levels';
 import { areaOf } from '../src/data/areas';
 import { BOSS } from '../src/data/rules';
-import { BANDS, HEAT_LOAD, MIN_HELP, layoutWinRate } from '../src/sim/measure';
-import { KIT_TYPES, idleCells, kitItems } from '../src/sim/bot';
+import { BANDS, MIN_HELP, heatLoad, layoutWinRate } from '../src/sim/measure';
+import { KIT_TYPES, idleCells, kitItems, powerShort } from '../src/sim/bot';
 import { MAX_IDLE, MAX_KIT } from '../src/sim/uret';
 import { Headless } from '../src/sim/headless';
 
@@ -23,8 +23,9 @@ test('temalar level sırasına uyar; 30. levelden sonra her 10. level zor, her 2
 LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   assert.ok(BANDS[L.kind], 'tür'); assert.ok(L.rows <= 6 && L.cols <= 6); assert.ok(L.grid.every(r => r.length === L.cols && /^[.#chm]+$/.test(r)));
   assert.ok(L.goal > 0 && L.time >= 30 && L.par > 0 && L.par <= L.time && L.heat > 0 && L.boom > 0 && ['perfect', 'money', 'cool', 'pressure', 'maxRep'].includes(L.task.type));
-  assert.ok((L.kit.crank + L.kit.press + L.kit.mint + L.kit.fan) * L.heat <= HEAT_LOAD + 0.02, 'ısı yükü');
+  assert.ok((L.kit.crank + L.kit.press + L.kit.mint + L.kit.fan) * L.heat <= heatLoad(L.kit) + 0.02, 'ısı yükü');
   if (n >= 30 && L.kind === 'B') assert.ok(items0(L) <= MAX_KIT.B, 'nefes kiti büyük');
+  assert.equal(powerShort(L.kit), 0, `Krank yetmiyor: ${L.kit.crank} Krank en çok ${L.kit.crank * 2} makine besler, kitte ${L.kit.press + L.kit.mint} var`);
   if (L.boss) assert.ok(BOSS[n], 'patron etkisi');
   if (L.order) assert.ok(L.kit.mint > 0, 'sipariş 💎 ister');
   if (L.task.type === 'money') assert.ok(L.kit.mint > 0, 'para görevi Basıcı ister');
@@ -36,6 +37,6 @@ LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   assert.equal(new Set(L.help.map(x => x[0])).size, items.length); assert.ok(L.help.every(([i]) => s.free(i)));
   // hayalette gösterilen: boşa duran üretici çıkarılmış hali. O da kazandırmalı ve içinde boşa duran kalmamalı
   const idle = idleCells(s, L.help), shown = L.help.filter(x => !idle.includes(x[0]));
-  assert.ok(idle.length <= MAX_IDLE, 'yardım düzeninde boşa duran makine çok'); assert.equal(idleCells(s, shown).length, 0);
+  assert.ok(idle.length <= (n < 30 ? 1 : MAX_IDLE), `kitin tamamı çalışmıyor, boşta ${idle.length}`); assert.equal(idleCells(s, shown).length, 0);
   if (idle.length) { const w = layoutWinRate(L, shown, { boss: BOSS[n] }); assert.ok(w >= MIN_HELP, `hayalet düzen kazanma ${w}`); }
 }));

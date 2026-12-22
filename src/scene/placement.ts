@@ -30,6 +30,7 @@ export class PlacementPart {
   }
 
   drawHeat(v, i) {
+    if (v.type === 'wall') return;   // bölme ısınmaz: lamba ve çubuk yok
     const g = v.heatG; if (!g) return;
     const h = state.heat[i] || 0, s = this.cell;
     // durum lambası (sol alt köşe, statik; sadece durum değişince yeniden çizilir): çalışıyor / boşta / bozuk-kızgın

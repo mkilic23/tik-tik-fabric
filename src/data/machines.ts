@@ -6,8 +6,9 @@ export const MACHINES = {
   fan:   { name: 'Fan',    sym: '',  color: 0x8fb4ff, dark: 0x3e62b0 },
   auto:  { name: 'Otomaton', sym: '🔧', color: 0xb48cff, dark: 0x6a48b0 },
   fuse:  { name: 'Sigorta', sym: '⚡', color: 0xff5fa8, dark: 0xa8306a },
+  wall:  { name: 'Bölme', sym: '', color: 0xe8e2d4, dark: 0x6a7080 },
 };
-export const ORDER = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'];
+export const ORDER = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'];
 // her türün gövde rengi: acele anında makineler rengiyle ayırt edilir
 export const BODY = {
   crank: { dark: 0x1d4a57, mid: 0x2f7484, base: 0x3f97a8, hi: 0x8fe0ea },
@@ -16,8 +17,9 @@ export const BODY = {
   fan:   { dark: 0x2b3f7a, mid: 0x4563ad, base: 0x5b82cf, hi: 0xb5cdff },
   auto:  { dark: 0x3e2a73, mid: 0x6a4fb0, base: 0x9274d6, hi: 0xd8c8ff },
   fuse:  { dark: 0x6e1f45, mid: 0xa8306a, base: 0xff5fa8, hi: 0xffb3d6 },
+  wall:  { dark: 0x4a5060, mid: 0x6a7080, base: 0xe8e2d4, hi: 0xfff8ea },
 };
-export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: '❄', auto: '🔧', fuse: '⚡' };
+export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: '❄', auto: '🔧', fuse: '⚡', wall: '' };
 // oyuncuya gösterilen tarif ve açıklama
 export const INFO = {
   crank: { recipe: '→ ⚡ (2 yön)', title: 'Krank: enerji üretir',     body: 'Enerjiyi sadece mavi okların gösterdiği 2 komşuya verir. Dokun: döndür.\nAynı tür yan komşu: +%20 hız / +%15 ısı.' },
@@ -25,6 +27,7 @@ export const INFO = {
   mint:  { recipe: '⚡ → 💎',   title: 'Basıcı: para yapar',            body: 'Krank\'ın okundan enerji alır. 💎 yeşil oktan çıkar; ok boş kareyi göstermeli.\nAynı tür yan komşu: +%20 hız / +%15 ısı.' },
   auto:  { recipe: '🔧 → komşu', title: 'Otomaton: komşusunu tamir eder', body: 'Mor okun gösterdiği komşu ısınınca onu kendisi tamir eder. Isınmaz, mini oyunu yok. Dokun: döndür.' },
   fuse:  { recipe: '→ 🛡', title: 'Sigorta: patlamayı 1 kez önler', body: 'Çalıştıkça tüpü dolar. Doluyken kazan %100 olursa sigorta atar, basınç %70\'e iner. Kızgınken çalışmaz.' },
+  wall:  { recipe: '', title: 'Yalıtım Bölmesi', body: 'Bölmeye değen makine komşularından ısı kapmaz, hız bonusu kalır. Isınmaz, tamir istemez.' },
   fan:   { recipe: '2×2 soğutur', title: 'Fan: 2×2 alanı soğutur',     body: 'Mavi noktanın köşesindeki 2×2 alan yarı hızda ısınır. Dokun: alanı döndür.' },
 };
 

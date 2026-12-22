@@ -1,3 +1,4 @@
+import { isCold } from '../sim/core';
 import { beep, buzz, sfx, SET } from '../audio';
 import { WRENCH_COST } from '../data/rewards';
 import { RULES } from '../data/rules';
@@ -89,7 +90,7 @@ export class WrenchPart {
     this.clearWrMarks();
     if (!this.wrenchSel) return;
     state.grid.forEach((t, i) => {
-      if (!t || t === 'auto' || !this.cells[i] || (state.heat[i] || 0) < RULES.tapAt) return;
+      if (!t || isCold(t) || !this.cells[i] || (state.heat[i] || 0) < RULES.tapAt) return;
       const c = this.cellCenter(i), m = drawWrench(this, this.cell * 0.3, true).setPosition(c.x + this.cell * 0.3, c.y - this.cell * 0.3).setDepth(60);
       this.wrMarks.push(m);
     });
@@ -102,7 +103,7 @@ export class WrenchPart {
   // makineye dokunuldu: anahtar uçar (200 ms), makine Mükemmel alır; görev sayaçları değişmez
   useWrench(i) {
     const v = this.cells[i];
-    if (!v || v.type === 'auto' || (state.heat[i] || 0) < RULES.tapAt) return false;
+    if (!v || isCold(v.type) || (state.heat[i] || 0) < RULES.tapAt) return false;
     this.wrenchSel = false; this.wrenchUsed = true; this.clearWrMarks();
     if ((META.wrench || 0) > 0) META.wrench--; else META.scrap -= WRENCH_COST;
     saveMeta();

@@ -41,6 +41,8 @@ export const levelIndex = (id) => LEVELS.findIndex(L => L && L.id === id);
 export const AUTO_LV = levelIndex('p1-19');   // 🔧 Otomaton tanıtım leveli
 export const FUSE_LV = levelIndex('p1-21');   // 🛡 Sigorta Kutusu tanıtım leveli
 
+export const WALL_LV = levelIndex('p3-11');   // 🧱 Yalıtım Bölmesi tanıtım leveli
+
 // ✨ Altın saat: levelin 'gold' aralığında rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
 export const GOLD = { dur: 10, mult: 3 };
 // 💨 sızıntı için tercih edilen kareler (ortaya yakın), sonra geri kalanlar
@@ -64,7 +66,7 @@ export function levelTags(L) {
 
 // kitin kısa yazısı: "2 Krank · 3 Pres · 1 Fan"
 export function kitText(L) {
-  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', fuse: 'Sigorta', ring: 'Halka', plate: 'Plaka' };
+  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', fuse: 'Sigorta', wall: 'Bölme', ring: 'Halka', plate: 'Plaka' };
   return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
 

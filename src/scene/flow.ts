@@ -79,7 +79,7 @@ export class FlowPart {
     if (this.bi) return state.phase === 'build' ? this.biGuide() : null;   // rozet tanıtımı
     if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
     if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
-    { const fg = this.fuseGuide(); if (fg) return fg; }
+    { const fg = this.fuseGuide() || this.wallGuide(); if (fg) return fg; }
     if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
     const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {

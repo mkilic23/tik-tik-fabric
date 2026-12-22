@@ -31,6 +31,7 @@ export const STORY = {
     ['{win} Bölüm 2: Fenerler Festivali, {ad}! Her şey daha hızlı.'],
     ['{win} Liman Deposu bizi bekliyor, {ad}! Gemi kalkmadan yetişelim.'],
     ['{win} Bölüm 3: Döküm Ocağı, {ad}! Burası cayır cayır.'],
+    ['{win} Bölüm 4: Çiçek Serası, {ad}! Çiçekler sıcağı sevmez.'],
   ],
   boom: ['Eyvah!'],
 };

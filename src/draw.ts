@@ -33,6 +33,7 @@ export function gauge(g, x, y, r, m) {
 // ---------- makine çizimi ----------
 // Her tür ayrı siluet ve renkte; k.tick(dt, hız) türe özel hareketi oynatır.
 export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
+  if (type === 'wall') skin = '';   // bölme makine değil: görünüm almaz
   { const sk = skin && skin !== 'copper' && SKINS[skin] ? skin : '';
     // parça görselleri (gövde + hareketli parça, aynı tuvalde): sadece varsayılan görünümde
     // parça görselleri (gövde + hareketli parça, aynı tuvalde): görünüm varsa m_<tip>_body_<skin>, yoksa varsayılan
@@ -253,6 +254,22 @@ export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
     };
     k.setCharge(0);
     parts.push(tube);
+  }
+  else if (type === 'wall') {
+    // Yalıtım Bölmesi: çelik kasa içinde kapitone yastık (karenin %80'i); yüz, lamba, ısı çubuğu yok
+    const w = s * 0.8 / 0.78, h = w * 0.94, x = -w / 2, y = -h / 2 + s * 0.02, r = 7 * D, f = Math.min(5 * D, w * 0.09), q = w / 60 / D < 1 ? w / 60 : D;
+    g.fillStyle(0x1c1440, 1).fillRoundedRect(x - 2 * q, y - 2 * q, w + 4 * q, h + 6 * q, r + 2 * q);
+    g.fillStyle(0x4a5060, 1).fillRoundedRect(x, y + 2 * q, w, h, r).fillStyle(0x6a7080, 1).fillRoundedRect(x, y, w, h, r);
+    const ix = x + f, iy = y + f, iw = w - f * 2, ih = h - f * 2;
+    g.fillStyle(0x4a5060, 1).fillRoundedRect(ix - q, iy - q, iw + 2 * q, ih + 2 * q, r * 0.7).fillStyle(0xe8e2d4, 1).fillRoundedRect(ix, iy, iw, ih, r * 0.6);
+    g.fillStyle(0xfff8ea, 0.6).fillRoundedRect(ix, iy, iw, ih * 0.3, r * 0.6);
+    g.lineStyle(1.5 * q, 0xb8b0a0, 1);   // 2x2 baklava dikiş
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+      const cx = ix + iw * (a + 0.5) / 2, cy = iy + ih * (b + 0.5) / 2, hw = iw / 4, hh = ih / 4;
+      g.strokePoints([{ x: cx, y: cy - hh }, { x: cx + hw, y: cy }, { x: cx, y: cy + hh }, { x: cx - hw, y: cy }] as any, true);
+      g.fillStyle(0x9a9284, 1).fillCircle(cx, cy, 2 * q);
+    }
+    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => g.fillStyle(0xb8c0cc, 1).fillCircle(a * (w / 2 - f * 0.75), y + h / 2 + b * (h / 2 - f * 0.75), Math.min(3 * q, f * 0.45)));
   }
   // görünüm detayı: Krom ince dikey parlama şeridi, Festival altın şerit + 3 renkli nokta (sabit)
   if (skin === 'chrome') { const o = scene.add.graphics(); o.fillStyle(0xffffff, 0.6).fillRoundedRect(-s * 0.26, -s * 0.06, s * 0.045, s * 0.36, s * 0.02); parts.push(o); }

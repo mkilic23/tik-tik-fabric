@@ -3,7 +3,7 @@ import { tookSecs } from '../data/levels';
 import { Headless } from './headless';
 import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, scoreLayout, smartLayout } from './bot';
 
-export type Mode = 'saf' | 'akilli' | 'gem';   // gem: akıllı, ama 💎 görevi için en az bir Basıcı'yı çalıştırır
+export type Mode = 'saf' | 'akilli' | 'gem' | 'tam';   // tam: akıllı, ama boşta makine bırakmaz (yardım düzeni). gem: akıllı, ama 💎 görevi için en az bir Basıcı'yı çalıştırır
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
 
 // Yerleşim hedefe ve süreye bağlı değildir: üretici hedefi ayarlarken aynı arama tekrarlanmasın diye saklanır
@@ -12,7 +12,7 @@ export function layoutFor(L, mode: Mode, seed, n = 0, boss = null) {
   const key = JSON.stringify([L.grid, L.kit, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
   let c = CACHE.get(key);
   if (!c) {
-    const sim: any = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES); sim.gem = mode === 'gem';
+    const sim: any = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES); sim.gem = mode === 'gem'; sim.full = mode === 'tam';
     const R = lcg(12345 + n * 101 + seed * 7 + (mode === 'saf' ? 0 : 5000));
     const lay = mode === 'saf' ? naiveLayout(sim, items, R) : smartLayout(sim, items, R);
     scoreLayout(sim, lay);
@@ -44,8 +44,8 @@ export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, run
 // 💡 yardım düzeni: akıllı yerleşimlerden, gerçek hedefle en çok kazandıran (pakette 'help' olarak saklanır)
 export function bestLayout(L, { boss = null, n = 0, tries = 12, runs = 24 } = {}) {
   let best = null, bs = -1;
-  for (let sd = 0; sd < tries; sd++) {
-    const { lay } = layoutFor(L, 'akilli', sd, n, boss); let s = -runs * 0.1 * idleCells(new Headless(L), lay).length;   // eşit düzenlerden boşa makine bırakmayanı
+  for (const mode of ['tam', 'akilli'] as Mode[]) for (let sd = 0; sd < tries; sd++) {   // hepsi çalışarak kazanılamıyorsa akıllı düzen
+    const { lay } = layoutFor(L, mode, sd, n, boss); let s = -runs * 0.5 * idleCells(new Headless(L), lay).length;   // boşa makine bırakmayan düzen önce gelir
     for (let r = 0; r < runs; r++) { const o = playOnce(L, lay, { boss, goal: L.goal, seed: sd * 1009 + r * 31 + 5 }); s += o.stars.goal ? 1 + o.left / L.time : 0; }
     if (s > bs) { bs = s; best = lay; }
   }
@@ -79,6 +79,9 @@ export const BANDS = {
   P: { saf: [0, 0.3], akilli: [0.7, 1] },
 };
 export const HEAT_LOAD = 8.5;   // (Krank + Pres + Basıcı + Fan) x ısınma çarpanı en fazla bu
+export const WALL_LOAD = 11;    // bölmeli levelde sınır: yalıtılan makineler komşudan ısı almadığı için biraz daha sıcak olabilir
+export const heatLoad = (kit) => (kit.wall ? WALL_LOAD : HEAT_LOAD);
+export const WALL_GAIN = 0.15;  // bölme, akıllı botun patlamasını en az bu kadar düşürmeli (yoksa süs kalır). Tanıtım leveli hariç
 export const MAX_BOOM = 0.2;
 // kötü düzenin bedeli "yetişmedi" olmalı, "uçtu" değil: saf bot en çok bu oranda patlar
 export const NAIVE_BOOM = { T: 0.05, B: 0.05, N: 0.2, P: 0.2, H: 0.35 };

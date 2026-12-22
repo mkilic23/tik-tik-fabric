@@ -8,6 +8,7 @@ import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { compBadge } from './companion';
 import { sfx } from '../audio';
 import { KIT_TYPES, addMachines, idleCells } from '../sim/bot';
+import { isCold } from '../sim/core';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
 export const BADGE_LV = 8;   // rozetlerin Nuri Usta ile tanıtıldığı level (L9, nefes leveli)
@@ -56,7 +57,7 @@ export class PreviewPart {
 
   // makinenin ısınma çarpanı (komşuluk, Halka, Plaka); Fan alanındaysa boya yok
   heatMult(i) {
-    let m = 1 + RULES.nbHeat * this.sameNb(i);
+    let m = this.walled(i) ? 1 : 1 + RULES.nbHeat * this.sameNb(i);   // bölmeye değen makine komşu ısısı almaz
     if (this.hasRingNear(i)) m *= RULES.ringHeat;
     if (state.mod[i] === 'plate') m *= RULES.plateHeat;
     m *= this.tileHeat(i);
@@ -70,7 +71,7 @@ export class PreviewPart {
     g.setAlpha(build ? 1 : 0.5);
     const len = s * 0.3, th = 6 * D;
     state.grid.forEach((t, i) => {
-      if (!t || t === 'fan' || t === 'auto') return;
+      if (!t || t === 'fan' || isCold(t)) return;
       [1, 2].forEach(d => {   // sağ ve alt komşu (her bağ bir kez)
         const j = this.nb(i, d); if (j < 0 || state.grid[j] !== t) return;
         const a = this.cellCenter(i), b = this.cellCenter(j), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -89,6 +90,7 @@ export class PreviewPart {
   // ---------- yardım (3 kayıp sonrası): botun en iyi düzeni hayalet olarak ----------
   helpOn() { return !!(state.help && state.help[state.round]) && state.phase === 'build'; }
   // pakette hazır duran, botla denenmiş düzen; kitte fazladan makine varsa (Fazla Tezgâh) en iyi boş kareye eklenir
+  helpBase() { return LEVELS[state.round].help || []; }
   helpLayout() {
     const n = state.round; state.helpLay = state.helpLay || {};
     if (state.helpLay[n]) return state.helpLay[n];
@@ -199,7 +201,7 @@ export class PreviewPart {
   }
   showDragBadges(type) {
     this.hideDragBadges(true);
-    if (state.phase !== 'build' || type === 'fan') return;   // Fan ✦ katmaz: rozet yok
+    if (state.phase !== 'build' || type === 'fan' || type === 'wall') return;   // Fan ve bölme ✦ katmaz: rozet yok
     if (state.round < BADGE_LV && !this.helpOn()) return;   // rozetler tanıtım levelinden itibaren
     const { cand, show, top } = this.dragCands(type);
     if (!cand.length) return;
@@ -241,6 +243,7 @@ export class PreviewPart {
     b.hb.setPosition(gh.x + s * 0.38, gh.y - s * 0.4);
   }
   drawFlames(g, i, n) {
+    if (this.walled(i)) return;   // bölmenin yanında sıklık ısısı yok: üstü çizili alev rozeti çıkar (scene/wall.ts)
     const p = this.cellCenter(i), s = this.cell;
     for (let f = 0; f < n; f++) {
       const fx = p.x + s * 0.36 - f * 11 * D, fy = p.y + s * 0.34, r = 5 * D;

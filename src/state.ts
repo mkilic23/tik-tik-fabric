@@ -43,6 +43,8 @@ export function loadRun() {
     if (!o || (o.v !== 2 && o.v !== 3) || !Array.isArray(o.grid) || o.grid.length !== COLS * ROWS || runRound(o) == null) return false;
     o.round = runRound(o); if (o.steamR >= 0) o.steamR = o.round;
     setupLevel(o.round);
+    // levelin kiti güncellemeyle değiştiyse (kayıttaki makine eksikse) eski kurulum geçmez, level yeni kitle baştan kurulur
+    const K = LEVELS[o.round].kit; if (Object.keys(K).some(t => (o.kit?.[t] || 0) + o.grid.filter(x => x === t).length < K[t])) return true;
     RUN_KEYS.forEach(k => { if (o[k] !== undefined && k !== 'v') state[k] = JSON.parse(JSON.stringify(o[k])); });
     state.res.spark = 0; state.res.energy = 0;
     return true;
@@ -59,7 +61,7 @@ export function setupLevel(n) {
   state.heat = new Array(N).fill(0);       // makine ısıları (0-1)
   state.buf = new Array(N).fill(0);        // Krank'ta biriken enerji
   state.mod = new Array(N).fill(null);     // takılı modüller
-  state.kit = Object.assign({ crank: 0, press: 0, mint: 0, fan: 0, auto: 0, fuse: 0 }, L.kit);
+  state.kit = Object.assign({ crank: 0, press: 0, mint: 0, fan: 0, auto: 0, fuse: 0, wall: 0 }, L.kit);
   state.kit.fan += META.lv.place;          // Fazla Tezgâh: her levelde +1 Fan
   state.eng = META.pick;
   state.res = { spark: 0, energy: 0, money: L.money + META.lv.money + (state.eng === 'tuccar' ? 5 : 0) + (TEST ? 10 : 0) };

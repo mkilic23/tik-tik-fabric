@@ -2,8 +2,8 @@
 // Oyuna girmez; tools/uret.mjs iş parçacıklarında çağırır. Üretilen paket elle gözden geçirilir ve dosyada sabit durur.
 import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
-import { HEAT_LOAD, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
-import { idleCells } from './bot';
+import { WALL_GAIN, heatLoad, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
+import { idleCells, powerShort } from './bot';
 import { Headless, rng } from './headless';
 
 // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
@@ -13,10 +13,10 @@ export const MAX_KIT = { B: 11 };     // nefes levelinde en çok bu kadar makine
 const SAME_TASK = 2, TASK_SPAN = 5;   // art arda 5 levelde aynı görev türü en çok 2 kez
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
 const SAME_GRID = 8;                 // aynı ızgara bu kadar level içinde bir daha gelmez
-export const MAX_IDLE = 2;            // yardım düzeninde en çok bu kadar üretici boşta kalabilir
+export const MAX_IDLE = 0;            // yardım düzeninde kitin tamamı çalışmalı
 const MAX_TASK = 0.95;               // ★3: akıllı bot görevi en çok bu oranda tutturmalı, bedava olmasın (nefes levelinde olabilir); en azı measure.ts minTask
-const RATIO = { B: ['saf', 0.69], N: ['saf', 0.96], H: ['akilli', 0.9], P: ['akilli', 0.9] };
-const SLACK = { B: [4, 6], N: [3, 5], H: [2, 3], P: [1, 2] };   // kit yerleşince boş kalan kare
+const RATIO = { T: ['saf', 0.69], B: ['saf', 0.69], N: ['saf', 0.96], H: ['akilli', 0.9], P: ['akilli', 0.9] };
+const SLACK = { T: [4, 6], B: [4, 6], N: [3, 5], H: [2, 3], P: [1, 2] };   // kit yerleşince boş kalan kare
 
 // ızgara kütüphanesi (çevrilip aynalanarak kullanılır)
 const MASKS = [
@@ -29,6 +29,9 @@ const MASKS = [
   ['...#..', '...#..', '......', '..#...', '..#...'], ['##...', '#....', '.....', '....#', '...##'], ['.....', '....#', '...##', '....#', '.....'],
   ['##..##', '......', '......', '##..##', '##..##'], ['..#..', '.....', '.....', '..#..'], ['#...', '....', '....', '...#', '..##'], ['.....', '.....', '##.##', '.....', '.....'],
   ['..##..', '......', '#....#', '......'], ['#..#', '....', '....', '....', '....', '#..#'], ['...##', '....#', '.....', '#....', '##...'], ['.....', '#...#', '#...#', '.....', '..#..'],
+  ['......', '.####.', '......', '......'], ['.....', '#...#', '.....', '#...#', '.....'], ['###..', '.....', '.....', '..###'], ['...#..', '......', '#....#', '..##..'],
+  ['..#...', '..#...', '......', '...#..', '...#..'], ['.....', '.#...', '.....', '...#.', '.....'], ['#...##', '......', '......', '##...#'], ['......', '.#..#.', '......', '.#..#.'], ['##..', '....', '....', '....', '..##', '..##'],
+  ['.....', '.....', '#.#.#', '.....', '.....'], ['...', '...', '...', '...', '...', '...'], ['..#..', '.....', '#...#', '.....', '..#..'], ['....##', '......', '......', '##....'], ['....', '#..#', '....', '....', '#..#', '....'],
   // küçükler (bulmaca)
   ['...', '...', '#.#', '...', '...'], ['##.##', '#...#', '.....', '#...#', '##.##'], ['....', '.##.', '.##.', '....'], ['.....', '.#.#.', '.....'],
   ['..##', '....', '....', '##..'], ['..#..', '..#..', '.....', '#...#'], ['.....', '.....', '#...#'], ['....', '...#', '..##', '...#', '....'],
@@ -44,9 +47,9 @@ function maskSame(a, b) {
   for (const t of [b, turn(b)]) for (const v of [t, flipV(t)]) for (const w of [v, flipH(v)]) { const B = cells(w); let k = 0; A.forEach(c => { k += +B.has(c); }); best = Math.max(best, k / (A.size + B.size - k)); }
   return best;
 }
-const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, ...['c', 'h', 'm'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse'].filter(Boolean);
+const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, ...['c', 'h', 'm'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
 export function similarity(a, b) {
-  const K = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'], n = (d, k) => d.kit[k] || 0;
+  const K = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'], n = (d, k) => d.kit[k] || 0;
   const diff = K.reduce((s, k) => s + Math.abs(n(a, k) - n(b, k)), 0), all = K.reduce((s, k) => s + Math.max(n(a, k), n(b, k)), 0);
   const x = mods(a), y = mods(b), both = x.filter(m => y.includes(m)).length, any = new Set([...x, ...y]).size;
   return 0.4 * maskSame(a.grid, b.grid) + 0.3 * (1 - diff / all) + 0.3 * (any ? both / any : 1);
@@ -60,7 +63,7 @@ export function nearest(d, prev) {
 // leveli araya koyunca ne o öncekilerin tekrarı olmalı ne de sonrakiler onun; tekrar varsa kimliği döner
 export function clash(d, before, later = []) {
   const near = nearest(d, before); if (near.v > MAX_SAME) return near.id;
-  const q = later.find((x, i) => nearest(x, [...before, d, ...later.slice(0, i)]).v > MAX_SAME); return q ? q.id : null;
+  const q = later.find((x, i) => { const m = nearest(x, [...before, d, ...later.slice(0, i)]); return m.id === d.id && m.v > MAX_SAME; }); return q ? q.id : null;
 }
 
 // görev çeşidi: d'nin girdiği her 5'li pencerede aynı tür en çok 2 kez (komşular belli olunca, son seçimde bakılır)
@@ -71,11 +74,11 @@ export function taskClash(d, before, later = []) {
 }
 
 // ---------- aday: plan satırı + tohum -> ızgara, kit, ısı ----------
-// plan satırı: { id, kind, area, time, idea, task:[denenecek türler], cells:[en az, en çok], tiles:'ch', auto, fuse, steam, gold, race, boss, hard, order,
+// plan satırı: { id, kind, area, time, idea, task:[denenecek türler], cells:[en az, en çok], tiles:'ch', auto, fuse, wall (bölme sayısı), hot (ısı çarpanı), steam, gold, race, boss, hard, order,
 //                grid + kit (elle yapılmış level: kütüphane kullanılmaz, sadece hedef ve görev ayarlanır) }
 export function candidate(slot, seed) {
   const R = rng(seed * 7919 + 17), int = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = (x) => x[int(0, x.length - 1)];
-  const { grid: G, kit: K, cells: size, tiles, auto, fuse, task, ...rest } = slot;
+  const { grid: G, kit: K, cells: size, tiles, auto, fuse, wall = 0, hot: boost = 1, task, ...rest } = slot;
   let grid = G, kit = K;
   if (!grid) {
     const fit = MASKS.filter(m => free(m) >= size[0] && free(m) <= size[1]);
@@ -87,12 +90,12 @@ export function candidate(slot, seed) {
   }
   if (!kit) {
     const total = Math.min(MAX_KIT[slot.kind] || 99, free(grid) - (slot.steam || 0) - int(...(SLACK[slot.kind] as [number, number])));
-    const fan = int(2, 3), mint = slot.order ? int(2, 3) : int(1, 3), extra = (auto ? 1 : 0) + (fuse ? 1 : 0), work = total - fan - mint - extra;
-    const crank = Math.round(work * (0.38 + R() * 0.08));
-    kit = { crank, press: work - crank, mint, fan, ...(auto ? { auto: 1 } : {}), ...(fuse ? { fuse: 1 } : {}) };
+    const fan = int(2, 3), mint = slot.order ? int(2, 3) : int(1, 3), extra = (auto ? 1 : 0) + (fuse ? 1 : 0) + wall, work = total - fan - mint - extra;
+    const crank = Math.max(Math.round(work * (0.38 + R() * 0.08)), Math.ceil((work + mint) / 3));   // her Krank iki makine besler
+    kit = { crank, press: work - crank, mint, fan, ...(auto ? { auto: 1 } : {}), ...(fuse ? { fuse: 1 } : {}), ...(wall ? { wall } : {}) };
   }
   const hot = kit.crank + kit.press + kit.mint;   // ısınan makine arttıkça tek tek daha yavaş ısınırlar
-  const heat = slot.heat || +Math.min(7.4 / (hot + 1) * (0.94 + R() * 0.12), HEAT_LOAD / (hot + kit.fan)).toFixed(3);
+  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit) / (hot + kit.fan)).toFixed(3);
   return { ...rest, grid, kit, money: 5, heat, boom: 4, goal: 1, task: { type: pick(task), n: 1 } };
 }
 
@@ -115,6 +118,7 @@ function setTask(d, type, boss) {
 export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const { n = seed, ...plan } = slot, d: any = candidate(plan, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null;   // n: level sırası, ölçüm tohumları kalibre ile aynı olsun
   const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items;
+  if (powerShort(d.kit)) return { why: 'enerji yetmez' };
   if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
   const hand = !!slot.grid, same = hand ? null : clash(d, before, later); if (same) return { why: 'tekrar ' + same };
   // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level bu elemeden muaf
@@ -136,7 +140,7 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
     let lo = 0.6, hi = 2.4;
     for (let t = 0; t < 6; t++) { k = (lo + hi) / 2; apply(); if (playRates(buildLevel(d), { boss, n, seeds: 8, runs: 2 }).saf.win > 0.5) lo = k; else hi = k; }
   }
-  const gapOk = () => d.kind === 'B' || rates.akilli.win - rates.saf.win >= MIN_GAP;
+  const easy = d.kind === 'B' || d.kind === 'T', gapOk = () => easy || rates.akilli.win - rates.saf.win >= MIN_GAP;
   for (let t = 0; t < 6; t++) {   // hedefi banda oturt
     apply(); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 3 });
     issues = bandIssues(d.kind, rates); if ('HP'.includes(d.kind) && rates.saf.win > 0.25) issues.push('bant payı');   // tam ölçümde oynasa da bandda kalsın
@@ -144,20 +148,25 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
     const wide = solved && solved.won > MAX_SOLVED * solved.tries;
     if (!issues.length && gapOk() && !wide) break;
     if (wide) issues.push('çözüm çok');
-    if (rates.akilli.win < (d.kind === 'N' ? 0.85 : 0.7) || rates.saf.win < (d.kind === 'B' ? 0.9 : 0)) k *= 0.95; else if (d.kind !== 'B') k *= 1.04; else break;
+    if (rates.akilli.win < (d.kind === 'N' ? 0.85 : 0.7) || rates.saf.win < (easy ? 0.9 : 0)) k *= 0.95; else if (!easy) k *= 1.04; else break;
   }
   if (issues.length) return { why: issues[0].includes('çözüm') ? 'çözüm' : 'bant' };
   d.par = measurePar(buildLevel(d), { boss, n });
   let ok = false;
   for (const type of [d.task.type, ...slot.task.filter(x => x !== d.task.type)]) {
     setTask(d, type, boss); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 6 });
-    if (!taskIssue(d, rates) && rates.akilli.task <= (d.kind === 'B' ? 1 : MAX_TASK)) { ok = true; break; }
+    if (!taskIssue(d, rates) && rates.akilli.task <= (easy ? 1 : MAX_TASK)) { ok = true; break; }
   }
   if (!ok) return { why: 'görev' };
   if (bandIssues(d.kind, rates).length || parIssue(d.kind, rates)) return { why: parIssue(d.kind, rates) ? 'par' : 'bant' };
   const gap = +(rates.akilli.win - rates.saf.win).toFixed(2);
-  if (d.kind !== 'B' && gap < MIN_GAP) return { why: 'fark az' };
+  if (!easy && gap < MIN_GAP) return { why: 'fark az' };
+  let wallGain = null;
+  if (d.kit.wall) {   // aynı level bölmesiz: akıllı bot daha çok patlamalı
+    const { wall, ...kit } = d.kit; wallGain = +(playRates(buildLevel({ ...d, kit }), { boss, n, seeds: 8, runs: 6 }).akilli.boom - rates.akilli.boom).toFixed(2);
+    if (d.kind !== 'T' && wallGain < WALL_GAIN) return { why: 'bölme önemsiz' };
+  }
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
   const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: help < MIN_HELP ? 'yardım' : 'boşta' };
-  return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved } };
+  return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved, wallGain } };
 }

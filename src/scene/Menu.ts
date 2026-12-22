@@ -283,7 +283,7 @@ export class Menu extends Phaser.Scene {
         });
         y += bh + 16 * D;
         // 2) kit satırı: makine resimleri 48D + x3 rozeti
-        const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'ring', 'plate'].filter(t => L.kit[t]);
+        const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall', 'ring', 'plate'].filter(t => L.kit[t]);
         const ks = 48 * D, sp = Math.min(64 * D, iw / Math.max(1, kitKeys.length));
         kitKeys.forEach((t, i) => {
           const x = (i - (kitKeys.length - 1) / 2) * sp, yy = y + ks / 2;
@@ -625,7 +625,7 @@ export class Menu extends Phaser.Scene {
           y += er * 2 + 14 * D;
         }
         // kit: makine resimleri ve xN
-        const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse'].filter(t => L.kit[t]);
+        const kitKeys = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'].filter(t => L.kit[t]);
         const ks = Math.min((cw - 40 * D) / Math.max(4, kitKeys.length) * 0.8, 46 * D), ky = y + ks / 2;
         kitKeys.forEach((t, i) => {
           const x = cx + (i - (kitKeys.length - 1) / 2) * ks * 1.3;

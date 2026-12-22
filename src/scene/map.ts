@@ -296,6 +296,29 @@ function drawWindow(M, lo, hi) {
       const x = farSide(yy) < 0 ? W * 0.12 : W * 0.88;
       [[0, 0, 20], [-16, 8, 15], [17, 9, 16], [4, -14, 14]].forEach(([dx, dy, r]) => bg.fillStyle(0xffd8b8, 0.09).fillCircle(x + dx * D, yy + dy * D, r * D));
     }
+    // sera: yolun iki yanında saksılar (yaprak elipsleri eğik: noktalarla çizilir)
+    if (T2.plants) {
+      const oval = (x, yy, w, hh, an, c) => {
+        const at = (k) => Array.from({ length: 14 }, (_, i) => { const t = i * Math.PI / 7, a = Math.cos(t) * (w / 2 + k), b = Math.sin(t) * (hh / 2 + k); return { x: x + a * Math.cos(an) - b * Math.sin(an), y: yy + a * Math.sin(an) + b * Math.cos(an) }; });
+        bg.fillStyle(0x1c1440, 1).fillPoints(at(2 * D) as any, true).fillStyle(c, 1).fillPoints(at(0) as any, true);
+      };
+      for (let yy = sg.y0 - 150 * D; yy > sg.y1 + 60 * D; yy -= 300 * D) [W * 0.13, W * 0.87].filter(x => Math.abs(x - xAt(yy)) > lane + 17 * D).forEach(x => {
+        oval(x - 11 * D, yy - 22 * D, 14 * D, 30 * D, -0.6, 0x3f8a3a); oval(x + 11 * D, yy - 22 * D, 14 * D, 30 * D, 0.6, 0x3f8a3a); oval(x, yy - 27 * D, 14 * D, 30 * D, 0, 0x5aa84a);
+        const pot = (k) => [{ x: x - 17 * D - k, y: yy - 10 * D - k }, { x: x + 17 * D + k, y: yy - 10 * D - k }, { x: x + 12 * D + k, y: yy + 18 * D + k }, { x: x - 12 * D - k, y: yy + 18 * D + k }];
+        bg.fillStyle(0x1c1440, 1).fillPoints(pot(2 * D) as any, true).fillStyle(0xb8603a, 1).fillPoints(pot(0) as any, true);
+        bg.fillStyle(0x1c1440, 1).fillRoundedRect(x - 21 * D, yy - 14 * D, 42 * D, 10 * D, 3 * D).fillStyle(0x8a4428, 1).fillRoundedRect(x - 19 * D, yy - 12 * D, 38 * D, 6 * D, 2 * D);
+        const fx = x + 5 * D, fy = yy - 42 * D;
+        bg.fillStyle(0x1c1440, 1).fillCircle(fx, fy, 8 * D).fillStyle(0xff7aa8, 1); for (let i = 0; i < 5; i++) bg.fillCircle(fx + Math.cos(i * 1.257 - 1.57) * 3.4 * D, fy + Math.sin(i * 1.257 - 1.57) * 3.4 * D, 2.8 * D);
+        bg.fillStyle(0xffe066, 1).fillCircle(fx, fy, 2 * D);
+      });
+    }
+    // saat kulesi: duvar saatleri, akrep ve yelkovan 10:10'da sabit
+    if (T2.clocks) for (let yy = sg.y0 - 110 * D, i = 0; yy > sg.y1 + 60 * D; yy -= 340 * D, i++) {
+      const x = i % 2 ? W * 0.87 : W * 0.13; if (Math.abs(x - xAt(yy)) < lane + 24 * D) continue;
+      bg.fillStyle(0x1c1440, 1).fillCircle(x, yy, 24 * D).fillStyle(0xd9a441, 1).fillCircle(x, yy, 22 * D).fillStyle(0xfff3dc, 1).fillCircle(x, yy, 17 * D).fillStyle(0x1c1440, 1);
+      for (let q = 0; q < 12; q++) bg.fillCircle(x + Math.cos(q * Math.PI / 6) * 14 * D, yy + Math.sin(q * Math.PI / 6) * 14 * D, (q % 3 ? 0.9 : 1.6) * D);
+      bg.lineStyle(2.6 * D, 0x1c1440, 1).lineBetween(x, yy, x - 7 * D, yy - 4 * D).lineStyle(2 * D, 0x1c1440, 1).lineBetween(x, yy, x + 10 * D, yy - 6 * D); bg.fillCircle(x, yy, 2 * D);
+    }
   });
   // sabit küçük dişliler, sadece ekran kenarlarında
   const gear = (x, yy, r, col, dark) => {
