@@ -17,6 +17,10 @@ test('level hunisi', async () => {
   A.levelStart(L); A.levelWin(L);
   assert.deepEqual(A.funnel()[1], { id: 'b', level: 2, start: 5, win: 2, time: 1, boom: 1, rival: 0, quit: 1, triesToClear: 4 });
   assert.ok(A.funnelText('v1').split('\n').includes('L2: 5 / 2 / 1 / 1 / 0 / 1 / 4'));
+  const C = { id: 'c', n: 2 };
+  A.levelStart(C); A.levelLose(C, 'boom', { vent: 2, rep: 1 }); A.levelStart(C); A.levelWin(C, { vent: 3, rep: 0 }); A.levelStart(C); A.levelWin(C, { vent: 1, rep: 4 });
+  assert.equal(A.funnel()[2].vent, 6); assert.equal(A.funnel()[2].iceOnly, 1);
+  assert.ok(A.funnelText('v1').includes('(❄ 6 kez, 1 kez sadece ❄ ile geçildi)'));
   for (let i = 0; i < 400; i++) A.levelStart(L);
   assert.equal(A.events().length, 300, 'olay günlüğü sınırlı kalır');
   assert.equal(JSON.parse(db['tiktik-huni']).lv.b.s, 405);

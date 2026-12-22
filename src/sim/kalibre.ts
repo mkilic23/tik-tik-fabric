@@ -4,7 +4,12 @@ import { BOSS } from '../data/rules';
 import { dailyFor } from '../data/daily';
 import { helpIssues, kitIssues, playIssues } from './mantik';
 import { MIN_IMPORTANCE, solvedIssue } from './uret';
-import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, easeTask, layoutWinRate, measureLevel, measurePar, parIssue, playRates, solutions, taskIssue } from './measure';
+import { MAX_ICE, MIN_GAP, iceRate, MIN_HELP, bandIssues, bestLayout, easeTask, layoutWinRate, measureLevel, measurePar, parIssue, playRates, solutions, taskIssue } from './measure';
+
+// "sadece ❄ ile kazanılmaz" kuralının istisnaları, her biri gerekçesiyle. Üretici bu listeye bakmaz; paket başına 2'yi geçerse kural yeniden düşünülür
+const ICE_OK = {
+  'p1-25': 'L25: yayında, ısı yükü sınırında (8,5), Altın saat bol 💎 veriyor; sadece ❄ 0,92',
+};
 
 export const COUNT = LCLASS.length;
 // sınıfın kuralına göre önerilen hedef: T/B saf botun ürettiğinin 0,69'u, N 0,96'sı, H/P akıllı botun 0,90'ı
@@ -33,6 +38,7 @@ export function job(key: string, { goals = false, help = false, par = false, tas
     const lay = out.help || L.help;
     out.helpWin = lay ? layoutWinRate(L, lay, { boss }) : 0;
     if (n >= 60 && lay) out.issues.push(...kitIssues(L), ...helpIssues(L, lay), ...playIssues(L, { boss, n }));   // oyuncu gözüyle saçmalık (mantik.ts)
+    if (n >= 10 && lay && !'TB'.includes(cls) && !ICE_OK[L.id]) { const x = iceRate(L, lay, { boss }); if (x > MAX_ICE) out.issues.push(`sadece ❄ ile kazanma ${x.toFixed(2)}`); }
     if (n >= 60 && cls === 'P') {   // bulmaca: yerleşim önemli, çözüm dar ama bulunabilir
       const raw = { ...L, order: null, race: 0 }, s10 = (mode) => measureLevel(raw, mode, { boss, n, seeds: 8, runs: 4 }).s10, imp = 1 - s10('saf') / s10('akilli'), { won, tries } = solutions(L, { boss, n });
       if (imp < MIN_IMPORTANCE.P) out.issues.push(`yerleşim önemi ${imp.toFixed(2)}`);

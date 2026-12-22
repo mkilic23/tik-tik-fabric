@@ -26,7 +26,8 @@ export const RULES = {
   carryHeat: 0.6,                      // tur arasında ısının bu kadarı kalır
   missHeat: 0.6,                       // hedefin eksik oranı x 0.6 = eklenen ısı
   winCool: 0.1,                        // hedef tutunca ek soğuma
-  ventCost: 5, ventCool: 0.25,         // soğutma: 5 💎 ile tüm makineler -%25 ısı
+  // ❄ soğutma: tüm makineler -%25 ısı. Fiyat (💎) aynı koşuda her basışta artar, sonuncusu tekrarlanır: kurtarır ama tamirin yerini tutmaz
+  ventCosts: [5, 10, 18, 28], ventCostsEasy: [5, 8, 12, 18], ventCool: 0.25,
   bufMax: 4,                           // Krank'ın biriktirebildiği enerji
   mgTime: 4,                           // mini oyun süre sınırı
   bonusEvery: 3,                       // hedef tutunca: kalan her 3 sn = +1 💎 bonus
