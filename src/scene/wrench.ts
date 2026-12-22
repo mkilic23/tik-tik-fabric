@@ -1,5 +1,5 @@
 import { isCold } from '../sim/core';
-import { beep, buzz, sfx, SET } from '../audio';
+import { buzz, sfx, SET } from '../audio';
 import { WRENCH_COST } from '../data/rewards';
 import { RULES } from '../data/rules';
 import { META, saveMeta, state } from '../state';
@@ -116,7 +116,7 @@ export class WrenchPart {
       this.closeMinigame('perfect');
       if (t) { state.task.repairs = t.r; state.task.perfect = t.p; }
     } });
-    beep(880, 0.06, 'triangle', 0.15); buzz(10);
+    sfx.wrench(); buzz(10);
     this.updateWrench();
     return true;
   }

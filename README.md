@@ -27,7 +27,8 @@ npm run build    # dist/index.html: tek dosya, her yerde çalışır
 | `src/data/story.ts` | Nuri Usta'nın konuşmaları |
 | `src/data/progress.ts` | Atölye yükseltmeleri (`UPG`) ve mühendisler (`ENG`) |
 | `src/state.ts` | Oyun durumu, kalıcı ilerleme (`META`), kayıt/yükleme, `newRun` |
-| `src/audio.ts` | Ses efektleri, titreşim, ritimli müzik |
+| `src/audio.ts` | Ayarlar, titreşim, ses kayıtları ve efektler (`src/sesler`, lisanslar orada) |
+| `src/music.ts` | Müzik: vuruş vuruş sıralanan enstrümanlar, makineler ritme ve akora oturur |
 | `src/draw.ts` | Makine çizimleri ve düğmeler |
 | `src/scene/Build.ts` | Ana sahne: kurulum, üst bilgi, döngü, dokunma |
 | `src/scene/Menu.ts` | Menüler: alt çubuk, Atölye ana sayfası, Harita, Dükkan, Ustalar, Rekorlar |

@@ -8,7 +8,8 @@ import Phaser from 'phaser';
 import { assetImage } from '../assets';
 import { VERSION } from '../version';
 import { levelLose, levelStart, levelWin } from '../analytics';
-import { Music, SET, beep, boomSound, buzz, sfx } from '../audio';
+import { SET, buzz, sfx } from '../audio';
+import { Music } from '../music';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
@@ -201,7 +202,7 @@ export class FlowPart {
   canFinish() { return state.phase === 'run' && this.goalMet(); }
   fxOrderStep() {
     this.popWord(`📋 ${state.ord.step}/${LEVELS[state.round].order.length} ✓`, '#bff6ff', '#1f5a6e', 900);
-    [659, 880, 1175].forEach((f, k) => setTimeout(() => beep(f, 0.09, 'triangle', 0.14), k * 80)); buzz([15, 20, 15]);
+    sfx.star(); buzz([15, 20, 15]);
   }
   // 🏁 Rıza geri itildi: çubuğunda kısa bir "−" görünür
   fxRivalPushed() {
@@ -243,7 +244,7 @@ export class FlowPart {
     // kaybedince ya da yıldız için tekrar: bu düzene dönülür
     state.startLayout = JSON.parse(JSON.stringify({ grid: state.grid, rot: state.rot, mod: state.mod, kit: state.kit, steam: state.steam, money: state.res.money }));
     this.hotWord = false; state.boilShown = false;
-    Music.reset();
+    Music.play('run', LEVELS[state.round].area);
     this.beginRun(levelTime());
     // her görev türünün ilk oynanışında açıklama balonu bir kez kendiliğinden
     const tt = LEVELS[state.round].task.type;
@@ -252,12 +253,16 @@ export class FlowPart {
     const L = LEVELS[state.round];
     // başta tek kelime: patron, sipariş, yarış ya da BAŞLA
     this.popWord(BOSS[state.round] ? '☠ ' + BOSS[state.round].name.toLocaleUpperCase('tr') : L.order ? '📋 SIRALI' : L.race ? '🏁 YARIŞ!' : 'BAŞLA!', '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
-    beep(392, 0.12, 'triangle', 0.2); setTimeout(() => beep(523, 0.12, 'triangle', 0.2), 110); setTimeout(() => beep(784, 0.2, 'triangle', 0.2), 220);
+    sfx.start();
     buzz(30);
     this.refreshPhase();
   }
 
+  // koşu bitti: müzik susar, sonuç ezgisi duyulur, sonra sakin menü müziği
+  hushMusic(ms) { Music.play(null); this.time.delayedCall(ms, () => { if (state.phase !== 'run') Music.play('menu'); }); }
+
   endRound(bonus = 0) {
+    this.hushMusic(2800);
     if (this.mg) { this.mg.panel.destroy(); this.mgCleanup(this.mg); this.mg = null; }
     this.countText.setVisible(false); this.pText.setVisible(true);
     this.cells.forEach(v => { if (v) { this.setAlert(v, null); v.setAlpha(1); v.svc = 'ok'; } });
@@ -318,11 +323,11 @@ export class FlowPart {
       saveMeta();
     } else this.countLoss();
     this.refreshPhase();
-    if (state.result.daily) { this.dailyResult(); if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); } return; }
+    if (state.result.daily) { this.dailyResult(); if (won) { sfx.win(); buzz([20, 40, 20]); } return; }
     if (won && LEVELS[state.result.round].id === 'p1-30' && state.result.first) this.showDialog(STORY.win, () => this.showResult(), { who: 'nuri', guest: true });   // final hep Nuri'den
     else this.showResult();
-    if (won) { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.2), i * 100)); buzz([20, 40, 20]); }
-    else { beep(220, 0.3, 'sawtooth', 0.15); setTimeout(() => beep(150, 0.4, 'sawtooth', 0.15), 200); buzz(120); }
+    if (won) { sfx.win(); buzz([20, 40, 20]); }
+    else { sfx.lose(); buzz(120); }
   }
 
   // level hunisi: koşunun sonucu (why = null ise kazanıldı)
@@ -359,10 +364,10 @@ export class FlowPart {
     const W = this.W, H = this.H;
     // önce titreme ve siren, sonra BUM
     this.cells.forEach(v => { if (v) this.tweens.add({ targets: v, x: v.x + 3 * D, duration: 40, yoyo: true, repeat: 8 }); });
-    [880, 660, 880, 660].forEach((f, k) => setTimeout(() => beep(f, 0.12, 'square', 0.12), k * 130));
+    this.hushMusic(3600); sfx.siren();
     this.cameras.main.shake(600, 0.004);
     this.time.delayedCall(600, () => {
-      boomSound(); buzz([200, 60, 300]);
+      sfx.boom(); buzz([200, 60, 300]);
       this.cameras.main.shake(700, 0.03);
       const flash = this.add.rectangle(0, 0, W, H, 0xfff2c4, 1).setOrigin(0).setDepth(95);
       this.tweens.add({ targets: flash, alpha: 0, duration: 500, onComplete: () => flash.destroy() });
@@ -631,7 +636,7 @@ export class FlowPart {
       const m1: any = iconText(this, hx, hy, '−1 ❤', FS.l, '#e0564a', { stroke: '#f6ecdb', strokeThickness: 4 * D }).setAlpha(0);
       card.add([Lh, Rh, m1]);
       this.tweens.add({ targets: [Lh, Rh], scale: 1, duration: 160, delay: 250, ease: 'Back.out', onComplete: () => {
-        buzz(40); beep(300, 0.12, 'triangle', 0.14); setTimeout(() => beep(180, 0.2, 'triangle', 0.14), 90);
+        buzz(40); sfx.heart();
         this.tweens.add({ targets: Lh, x: hx - r * 0.5, y: hy + r * 0.9, angle: -25, alpha: 0, duration: 380, ease: 'Quad.in' });
         this.tweens.add({ targets: Rh, x: hx + r * 0.5, y: hy + r * 0.9, angle: 25, alpha: 0, duration: 380, ease: 'Quad.in' });
         this.tweens.add({ targets: m1, alpha: 1, scale: { from: 1.5, to: 1 }, duration: 260, delay: 220 });
@@ -685,7 +690,7 @@ export class FlowPart {
       g.fillRect(0, 0, W, t); g.fillRect(0, H - t, W, t); g.fillRect(0, 0, t, H); g.fillRect(W - t, 0, t, H);
     }
     const beat = Math.floor(this.dangerT / Math.PI);
-    if (beat !== this.lastBeat) { this.lastBeat = beat; if (beat % 2 === 0 && !count) { beep(p > 85 ? 980 : 740, 0.08, 'square', 0.07); buzz(10); } }
+    if (beat !== this.lastBeat) { this.lastBeat = beat; if (beat % 2 === 0 && !count) { sfx.pulse(p > 85); buzz(10); } }
   }
 
   // tek seferlik ölçek vuruşu (tekrar eden tween yok); üst üste gelirse öncekini keser
