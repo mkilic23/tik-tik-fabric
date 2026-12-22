@@ -2,15 +2,20 @@
 // Oyuna girmez; tools/uret.mjs iş parçacıklarında çağırır. Üretilen paket elle gözden geçirilir ve dosyada sabit durur.
 import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
-import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, playOnce, playRates } from './measure';
+import { HEAT_LOAD, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, playOnce, playRates, solutions } from './measure';
 import { idleCells } from './bot';
 import { Headless, rng } from './headless';
 
-export const MIN_IMPORTANCE = 0.18;   // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı)
+// yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
+export const MIN_IMPORTANCE = { B: 0.18, N: 0.18, H: 0.18, P: 0.35 };
+export const MAX_SOLVED = 0.5;        // bulmaca: tek denemelik akıllı aramaların en çok bu kadarı hedefi tutturabilir (çözüm darlığı)
+export const MIN_TIME_STAR = 0.25;    // ★2: akıllı bot en az bu oranda almalı; almıyorsa süre uzar, hedef değişmez
+export const MAX_KIT = { B: 11 };     // nefes levelinde en çok bu kadar makine (eller yetişsin)
+const SAME_TASK = 2, TASK_SPAN = 5;   // art arda 5 levelde aynı görev türü en çok 2 kez
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
 const SAME_GRID = 8;                 // aynı ızgara bu kadar level içinde bir daha gelmez
 export const MAX_IDLE = 2;            // yardım düzeninde en çok bu kadar üretici boşta kalabilir
-const TASK_RATE = [0.25, 0.95];       // ★3: akıllı bot görevi bu oranda tutturmalı (ne imkânsız ne bedava)
+const TASK_RATE = [0.25, 0.95];       // ★3: akıllı bot görevi bu oranda tutturmalı (ne imkânsız ne bedava; nefes levelinde bedava olabilir)
 const RATIO = { B: ['saf', 0.69], N: ['saf', 0.96], H: ['akilli', 0.9], P: ['akilli', 0.9] };
 const SLACK = { B: [4, 6], N: [3, 5], H: [2, 3], P: [1, 2] };   // kit yerleşince boş kalan kare
 
@@ -59,6 +64,13 @@ export function clash(d, before, later = []) {
   const q = later.find((x, i) => nearest(x, [...before, d, ...later.slice(0, i)]).v > MAX_SAME); return q ? q.id : null;
 }
 
+// görev çeşidi: d'nin girdiği her 5'li pencerede aynı tür en çok 2 kez (komşular belli olunca, son seçimde bakılır)
+export function taskClash(d, before, later = []) {
+  const row = [...before.slice(1 - TASK_SPAN), d, ...later.slice(0, TASK_SPAN - 1)];
+  for (let i = 0; i + TASK_SPAN <= row.length; i++) { const w = row.slice(i, i + TASK_SPAN); if (w.includes(d) && w.filter(x => x.task.type === d.task.type).length > SAME_TASK) return true; }
+  return false;
+}
+
 // ---------- aday: plan satırı + tohum -> ızgara, kit, ısı ----------
 // plan satırı: { id, kind, area, time, idea, task:[denenecek türler], cells:[en az, en çok], tiles:'ch', auto, fuse, steam, gold, race, boss, hard, order,
 //                grid + kit (elle yapılmış level: kütüphane kullanılmaz, sadece hedef ve görev ayarlanır) }
@@ -75,13 +87,13 @@ export function candidate(slot, seed) {
     }
   }
   if (!kit) {
-    const total = free(grid) - (slot.steam || 0) - int(...(SLACK[slot.kind] as [number, number]));
+    const total = Math.min(MAX_KIT[slot.kind] || 99, free(grid) - (slot.steam || 0) - int(...(SLACK[slot.kind] as [number, number])));
     const fan = int(2, 3), mint = slot.order ? int(2, 3) : int(1, 3), extra = (auto ? 1 : 0) + (fuse ? 1 : 0), work = total - fan - mint - extra;
     const crank = Math.round(work * (0.38 + R() * 0.08));
     kit = { crank, press: work - crank, mint, fan, ...(auto ? { auto: 1 } : {}), ...(fuse ? { fuse: 1 } : {}) };
   }
   const hot = kit.crank + kit.press + kit.mint;   // ısınan makine arttıkça tek tek daha yavaş ısınırlar
-  const heat = slot.heat || +(7.4 / (hot + 1) * (0.94 + R() * 0.12)).toFixed(3);
+  const heat = slot.heat || +Math.min(7.4 / (hot + 1) * (0.94 + R() * 0.12), HEAT_LOAD / (hot + kit.fan)).toFixed(3);
   return { ...rest, grid, kit, money: 5, heat, boom: 4, goal: 1, task: { type: pick(task), n: 1 } };
 }
 
@@ -95,7 +107,7 @@ function setTask(d, type, boss) {
   const L = buildLevel({ ...d, task: { type, n: 1e9 } }), v = [];
   for (let sd = 0; sd < 6; sd++) { const { lay } = layoutFor(L, 'akilli', sd, 0, boss); for (let r = 0; r < 4; r++) v.push(playOnce(L, lay, { boss, goal: d.goal, seed: sd * 331 + r * 17 + 3 }).done); }
   if (type === 'perfect') d.task = { type, n: Math.max(2, Math.round(mid(v.map(x => x.perfect || 0)) * 0.85)) };
-  else if (type === 'money') d.task = { type, n: Math.max(3, Math.round(mid(v.map(x => x.earned || 0)) * 0.9)) };
+  else if (type === 'money') d.task = { type, n: Math.max(4, Math.round(mid(v.map(x => x.earned || 0)) * 0.9)) };
   else if (type === 'pressure') d.task = { type, n: Math.min(90, Math.ceil(mid(v.map(x => x.maxP || 0), 0.6) / 5) * 5) };
   else if (type === 'maxRep') d.task = { type, n: mid(v.map(x => x.repairs || 0), 0.6) };
   else d.task = { type };
@@ -105,13 +117,14 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const { n = seed, ...plan } = slot, d: any = candidate(plan, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null;   // n: level sırası, ölçüm tohumları kalibre ile aynı olsun
   const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items;
   if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
-  const same = clash(d, before, later); if (same) return { why: 'tekrar ' + same };
-  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm
+  const hand = !!slot.grid, same = hand ? null : clash(d, before, later); if (same) return { why: 'tekrar ' + same };
+  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level bu elemeden muaf
+  const min = hand ? -1 : MIN_IMPORTANCE[d.kind];
   const raw = { ...d, order: null, race: 0 }, imp = (m) => 1 - m.saf.s10 / m.akilli.s10;
   const both = (seeds, runs) => ({ saf: measureLevel(buildLevel(raw), 'saf', { boss, n, seeds, runs }), akilli: measureLevel(buildLevel(raw), 'akilli', { boss, n, seeds, runs }) });
-  if (imp(both(4, 1)) < MIN_IMPORTANCE - 0.06) return { why: 'yerleşim önemsiz' };
+  if (imp(both(4, 1)) < min - 0.06) return { why: 'yerleşim önemsiz' };
   const m = both(8, 4), importance = imp(m);
-  if (importance < MIN_IMPORTANCE) return { why: 'yerleşim önemsiz' };
+  if (importance < min) return { why: 'yerleşim önemsiz' };
   const [mode, ratio] = RATIO[d.kind]; let k = ratio as number, rates, base;
   if (d.order) {
     const O = buildLevel({ ...d, order: [{ res: 'spark', n: 1e6 }], goal: 1e6 }), w = [];
@@ -119,27 +132,34 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
     base = { spark: mid(w.map(x => x.s10)), money: mid(w.map(x => x.done.earned || 0)) };
   }
   const apply = () => { if (d.order) setOrder(d, base, k); else d.goal = Math.round(m[mode as string].s10 * k); };
-  let issues;
+  let issues, solved = null;
   if (d.order) {   // siparişin formülü yok: saf botun yarı yarıya kazandığı boyu ikiye bölerek ara
     let lo = 0.6, hi = 2.4;
     for (let t = 0; t < 6; t++) { k = (lo + hi) / 2; apply(); if (playRates(buildLevel(d), { boss, n, seeds: 8, runs: 2 }).saf.win > 0.5) lo = k; else hi = k; }
   }
-  for (let t = 0; t < 5; t++) {   // hedefi banda oturt
-    apply(); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 3 }); issues = bandIssues(d.kind, rates);
-    if (!issues.length && (d.kind === 'B' || rates.akilli.win - rates.saf.win >= MIN_GAP)) break;
+  const T = d.time, gapOk = () => d.kind === 'B' || rates.akilli.win - rates.saf.win >= MIN_GAP;
+  for (let t = 0; t < 6; t++) {   // hedefi banda oturt, sonra ★2 alınabilsin diye süreyi en çok %35 uzat
+    d.time = T; apply();
+    for (;;) { rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 3 }); if (rates.akilli.time >= MIN_TIME_STAR + 0.05 || d.time >= T * 1.35) break; d.time += 5; }
+    issues = bandIssues(d.kind, rates); if ('HP'.includes(d.kind) && rates.saf.win > 0.25) issues.push('bant payı');   // tam ölçümde oynasa da bandda kalsın
+    if (rates.akilli.time < MIN_TIME_STAR) issues.push('süre');
+    solved = d.kind === 'P' && !issues.length && gapOk() ? solutions(buildLevel(d), { boss, n }) : null;
+    const wide = solved && solved.won > MAX_SOLVED * solved.tries;
+    if (!issues.length && gapOk() && !wide) break;
+    if (wide) issues.push('çözüm çok');
     if (rates.akilli.win < (d.kind === 'N' ? 0.85 : 0.7) || rates.saf.win < (d.kind === 'B' ? 0.9 : 0)) k *= 0.95; else if (d.kind !== 'B') k *= 1.04; else break;
   }
-  if (issues.length) return { why: 'bant' };
+  if (issues.length) return { why: issues[0].includes('çözüm') ? 'çözüm' : issues[0] === 'süre' ? 'süre' : 'bant' };
   let ok = false;
   for (const type of [d.task.type, ...slot.task.filter(x => x !== d.task.type)]) {
     setTask(d, type, boss); rates = playRates(buildLevel(d), { boss, n, seeds: 8, runs: 6 });
-    if (rates.akilli.task >= TASK_RATE[0] && rates.akilli.task <= TASK_RATE[1]) { ok = true; break; }
+    if (rates.akilli.task >= TASK_RATE[0] && rates.akilli.task <= (d.kind === 'B' ? 1 : TASK_RATE[1])) { ok = true; break; }
   }
   if (!ok) return { why: 'görev' };
-  if (bandIssues(d.kind, rates).length) return { why: 'bant' };
+  if (bandIssues(d.kind, rates).length || rates.akilli.time < MIN_TIME_STAR) return { why: 'bant' };
   const gap = +(rates.akilli.win - rates.saf.win).toFixed(2);
   if (d.kind !== 'B' && gap < MIN_GAP) return { why: 'fark az' };
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
-  const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: 'yardım' };
-  return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help } };
+  const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: help < MIN_HELP ? 'yardım' : 'boşta' };
+  return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved } };
 }

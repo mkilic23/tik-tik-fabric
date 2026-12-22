@@ -15,3 +15,8 @@ test('üretilen levellerin hiçbiri öncekilerin tekrarı değil', () => {
   const bad = LEVELS.slice(0, NLEV).map((L, n) => ({ id: L.id, n, ...{ near: nearest(L, LEVELS.slice(0, n)) } })).filter(x => x.n >= 30 && x.near.v > MAX_SAME);
   assert.deepEqual(bad.map(x => `${x.id} ~ ${x.near.id}`), []);
 });
+test('üretilen levellerde görev türü art arda 5 levelde en çok 2 kez, bulmaca en çok 2', () => {
+  const T = LEVELS.slice(30, NLEV).map(L => L.task.type);
+  for (let i = 0; i + 5 <= T.length; i++) T.slice(i, i + 5).forEach((t, _, w) => assert.ok(w.filter(x => x === t).length <= 2, `L${31 + i}-${35 + i} ${t}`));
+  assert.ok(LEVELS.slice(30, 50).filter(L => L.kind === 'P').length <= 2);
+});

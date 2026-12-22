@@ -23,7 +23,7 @@ if (!isMainThread) {
   const prev = listPacks().filter(p => p.file < file).flatMap(p => p.data.levels);
   const dir = mkdtempSync(join(tmpdir(), 'tiktik-uret-')), out = join(dir, 'uret.mjs');
   await build({ entryPoints: [fileURLToPath(new URL('../src/sim/uret.ts', import.meta.url))], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });
-  const mod = pathToFileURL(out).href, { clash, nearest } = await import(mod);
+  const mod = pathToFileURL(out).href, { clash, nearest, taskClash } = await import(mod);
   const S = plan.levels.map((s, i) => ({ ...s, n: prev.length + i })).filter(s => !only || only.includes(s.id)).map(slot => ({ slot, next: first, pass: [], why: {}, run: 0 }));
   // her satırın önünde ve arkasında yerinde kalacak leveller: aday baştan bunlara göre elenir
   const kept = x => (S.some(y => y.slot.id === x.id) ? null : old.find(L => L.id === x.id)), around = {};
@@ -34,7 +34,7 @@ if (!isMainThread) {
   await Promise.all(Array.from({ length: availableParallelism() }, () => new Promise((ok, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { mod, around } });
     const next = () => { const j = take(); if (j) w.postMessage(j); else { w.terminate(); ok(); } };
-    w.on('message', ({ slot, seed, r }) => { const s = S.find(x => x.slot.id === slot.id); s.run--; if (r.level) s.pass.push({ seed, ...r }); else { const k = r.why.split(' ')[0]; s.why[k] = (s.why[k] || 0) + 1; } next(); });
+    w.on('message', ({ slot, seed, r }) => { const s = S.find(x => x.slot.id === slot.id); s.run--; console.error(`  ${slot.id} tohum ${seed}: ${r.level ? 'geçti' : r.why} (${Math.round((Date.now() - t0) / 1000)} sn)`); if (r.level) s.pass.push({ seed, ...r }); else { const k = r.why.split(' ')[0]; s.why[k] = (s.why[k] || 0) + 1; } next(); });
     w.on('error', bad); next();
   })));
   rmSync(dir, { recursive: true, force: true });
@@ -43,15 +43,15 @@ if (!isMainThread) {
   for (const { id } of plan.levels) {
     const s = S.find(x => x.slot.id === id), keep = old.find(L => L.id === id), before = [...prev, ...levels];
     if (!s) { if (keep) levels.push(keep); continue; }
-    const c = s.pass.sort((x, y) => y.stats.importance - x.stats.importance || x.seed - y.seed).map(x => ({ ...x, near: nearest(x.level, before) })).find(x => !clash(x.level, before, around[id].later));
+    const c = s.pass.sort((x, y) => y.stats.importance - x.stats.importance || x.seed - y.seed).map(x => ({ ...x, near: nearest(x.level, before) })).find(x => !taskClash(x.level, before, S.length < plan.levels.length ? around[id].later : []) && (s.slot.grid || !clash(x.level, before, around[id].later)));
     const elenen = Object.entries(s.why).map(([k, v]) => `${k} ${v}`).join(', ') || '-';
     if (!c) { console.log(`${id}  ✗ aday yok (denenen ${s.next - first}; elenen: ${elenen}; geçen ${s.pass.length})`); if (keep) levels.push(keep); continue; }
     levels.push(c.level);
     const L = c.level, r = c.stats.rates, pc = x => `%${Math.round(x * 100)}`;
-    rows.push([id, L.kind, L.grid.join(' / '), Object.entries(L.kit).map(([k, v]) => `${v} ${k}`).join(', '), L.order ? L.order.map(o => o.n).join('→') : L.goal, `${L.task.type} ${L.task.n ?? ''}`, pc(r.saf.win), pc(r.akilli.win), pc(c.stats.importance), pc(r.akilli.time), pc(r.akilli.task), pc(r.akilli.boom), pc(c.stats.help), `${c.near.id} ${pc(c.near.v)}`, elenen]);
+    rows.push([id, L.kind, L.grid.join(' / '), Object.entries(L.kit).map(([k, v]) => `${v} ${k}`).join(', '), L.order ? L.order.map(o => o.n).join('→') : L.goal, `${L.task.type} ${L.task.n ?? ''}`, pc(r.saf.win), pc(r.akilli.win), pc(c.stats.importance), pc(r.akilli.time), pc(r.akilli.task), pc(r.akilli.boom), pc(c.stats.help), `${c.near.id} ${pc(c.near.v)}`, c.stats.solved ? `${c.stats.solved.won}/${c.stats.solved.tries} (${c.stats.solved.distinct} düzen)` : '-', L.time, elenen]);
     console.log(rows.at(-1).join(' | '));
   }
   savePack({ file, data: { id: plan.id, levels } });
-  if (a.includes('--rapor')) writeFileSync(a[a.indexOf('--rapor') + 1], ['| Level | Tür | Izgara | Kit | Hedef | Görev | Saf kazanma | Akıllı kazanma | Yerleşim önemi | Akıllı ★süre | Akıllı ★görev | Akıllı patlama | Yardım | En benzer | Elenen adaylar |', '|' + '---|'.repeat(15), ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n') + '\n');
+  if (a.includes('--rapor')) writeFileSync(a[a.indexOf('--rapor') + 1], ['| Level | Tür | Izgara | Kit | Hedef | Görev | Saf kazanma | Akıllı kazanma | Yerleşim önemi | Akıllı ★süre | Akıllı ★görev | Akıllı patlama | Yardım | En benzer | Çözüm | Süre | Elenen adaylar |', '|' + '---|'.repeat(17), ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n') + '\n');
   console.log(`${levels.length}/${plan.levels.length} level, ${Math.round((Date.now() - t0) / 1000)} sn → ${file}`);
 }

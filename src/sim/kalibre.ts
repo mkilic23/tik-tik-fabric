@@ -2,6 +2,7 @@
 import { LCLASS, LEVELS } from '../data/levels';
 import { BOSS } from '../data/rules';
 import { dailyFor } from '../data/daily';
+import { MIN_TIME_STAR } from './uret';
 import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutWinRate, measureLevel, playRates } from './measure';
 
 export const COUNT = LCLASS.length;
@@ -18,6 +19,7 @@ export function job(key: string, { goals = false, help = false, seeds = 8, runs 
   const out: any = { key, id: daily ? key : L.id, level: n + 1, cls, goal: L.goal, order: !!L.order, rates, issues: bandIssues(cls, rates) };
   // üretilen levellerde (31+) yerleşim önemli olmalı; elle ayarlanmış ilk 30'da aranmaz
   if (!daily && n >= 30 && !'TB'.includes(cls) && rates.akilli.win - rates.saf.win < MIN_GAP) out.issues.push(`bot farkı ${(rates.akilli.win - rates.saf.win).toFixed(2)}`);
+  if (!daily && n >= 30 && rates.akilli.time < MIN_TIME_STAR) out.issues.push(`akıllı ★süre ${rates.akilli.time}`);
   if (!daily) {
     if (help) out.help = bestLayout(L, { boss, n });
     const lay = out.help || L.help;

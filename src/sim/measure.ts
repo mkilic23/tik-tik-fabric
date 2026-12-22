@@ -5,12 +5,21 @@ import { KIT_TYPES, idleCells, kitItems, lcg, naiveLayout, playHuman, scoreLayou
 export type Mode = 'saf' | 'akilli';
 const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)];
 
+// Yerleşim hedefe ve süreye bağlı değildir: üretici hedefi ayarlarken aynı arama tekrarlanmasın diye saklanır
+const CACHE = new Map<string, any>();
 export function layoutFor(L, mode: Mode, seed, n = 0, boss = null) {
-  const sim = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES);
-  const R = lcg(12345 + n * 101 + seed * 7 + (mode === 'saf' ? 0 : 5000));
-  const lay = mode === 'saf' ? naiveLayout(sim, items, R) : smartLayout(sim, items, R);
-  scoreLayout(sim, lay);
-  return { lay, est: sim.estimate().spark };
+  const key = JSON.stringify([L.grid, L.kit, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
+  let c = CACHE.get(key);
+  if (!c) {
+    const sim = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES);
+    const R = lcg(12345 + n * 101 + seed * 7 + (mode === 'saf' ? 0 : 5000));
+    const lay = mode === 'saf' ? naiveLayout(sim, items, R) : smartLayout(sim, items, R);
+    scoreLayout(sim, lay);
+    c = { lay, est: sim.estimate().spark };
+    if (CACHE.size > 500) CACHE.clear();
+    CACHE.set(key, c);
+  }
+  return { lay: c.lay.map(x => [...x]), est: c.est };
 }
 // tek koşu; goal verilmezse süre bitene kadar üretir
 export function playOnce(L, lay, { boss = null, goal = 1e9, seed = 1 } = {}) {
@@ -46,6 +55,18 @@ export function layoutWinRate(L, lay, { boss = null, runs = 40 } = {}) {
   return w / runs;
 }
 
+// çözüm darlığı: birbirinden bağımsız tek denemelik aramaların kaçı hedefi tutturuyor (won) ve
+// kaç farklı düzenle (distinct; Fan'ın yeri ve yönler sayılmaz). Az = gerçekten bulunması gereken bir çözüm var
+export function solutions(L, { boss = null, n = 0, tries = 24 } = {}) {
+  const items = kitItems(L.kit, KIT_TYPES), keys = new Set<string>(); let won = 0;
+  for (let t = 0; t < tries; t++) {
+    const lay = smartLayout(new Headless(L, { boss }), items, lcg(777 + n * 101 + t * 13), 1, 1500);
+    let w = 0; for (let r = 0; r < 3; r++) w += +playOnce(L, lay, { boss, goal: L.goal, seed: t * 71 + r * 7 + 11 }).stars.goal;
+    if (w >= 2) { won++; keys.add(lay.filter(x => x[1] !== 'fan').map(x => x[0] + x[1]).sort().join()); }
+  }
+  return { won, distinct: keys.size, tries };
+}
+
 // ---------- zorluk bandı: level sınıfına göre botlar ne yapmalı ----------
 // T öğretici (yeni mekaniği tanıtan leveller dahil), B nefes: iki bot da kazanır. N normal: saf bot ucu ucuna, akıllı bot rahat kazanır.
 // H zor/patron, P bulmaca: saf bot kaybeder, akıllı bot kazanır. Akıllı bot en fazla 1/5 patlar.
@@ -56,6 +77,7 @@ export const BANDS = {
   H: { saf: [0, 0.3], akilli: [0.7, 1] },
   P: { saf: [0, 0.3], akilli: [0.7, 1] },
 };
+export const HEAT_LOAD = 8.5;   // (Krank + Pres + Basıcı + Fan) x ısınma çarpanı en fazla bu
 export const MAX_BOOM = 0.2;
 export const MIN_GAP = 0.2;    // N, H, P: akıllı ve saf botun kazanma oranı farkı (yerleşim önemli mi)
 export const MIN_HELP = 0.8;   // yardım düzeni en az bu oranda kazandırmalı
