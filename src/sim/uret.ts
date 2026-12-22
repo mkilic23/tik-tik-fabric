@@ -8,8 +8,8 @@ import { MAX_DEMAND, demandRatio, helpIssues, kitIssues, playIssues } from './ma
 import { Headless, rng } from './headless';
 
 // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
-export const MIN_IMPORTANCE = { B: 0.18, N: 0.18, H: 0.18, P: 0.35 };
-export const MAX_SOLVED = 0.5;        // bulmaca: tek denemelik akıllı aramaların en çok bu kadarı hedefi tutturabilir (çözüm darlığı)
+export const MIN_IMPORTANCE = { B: 0.18, N: 0.18, H: 0.18, P: 0.26 };
+export const MAX_SOLVED = 1 / 3;       // bulmaca: tek denemelik akıllı aramaların en çok bu kadarı hedefi tutturabilir (çözüm darlığı)
 export const MAX_KIT = { B: 11 };     // nefes levelinde en çok bu kadar makine (eller yetişsin)
 const SAME_TASK = 2, TASK_SPAN = 5;   // art arda 5 levelde aynı görev türü en çok 2 kez
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
@@ -48,7 +48,7 @@ function maskSame(a, b) {
   for (const t of [b, turn(b)]) for (const v of [t, flipV(t)]) for (const w of [v, flipH(v)]) { const B = cells(w); let k = 0; A.forEach(c => { k += +B.has(c); }); best = Math.max(best, k / (A.size + B.size - k)); }
   return best;
 }
-const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, ...['c', 'h', 'm'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
+const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, ...['c', 'h', 'm', 's', 'r'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
 export function similarity(a, b) {
   const K = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'], n = (d, k) => d.kit[k] || 0;
   const diff = K.reduce((s, k) => s + Math.abs(n(a, k) - n(b, k)), 0), all = K.reduce((s, k) => s + Math.max(n(a, k), n(b, k)), 0);

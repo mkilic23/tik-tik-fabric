@@ -77,6 +77,7 @@ export class FlowPart {
   guideSpec() {
     const n = state.round, k = state.kit || {};
     if (this.bi) return state.phase === 'build' ? this.biGuide() : null;   // rozet tanıtımı
+    if (this.tileHint && this.tileHint.ms) { this.tileHint.until = this.time.now + this.tileHint.ms; this.tileHint.ms = 0; }   // süre, el ilk göründüğünde başlar
     if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
     if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
     { const fg = this.fuseGuide() || this.wallGuide(); if (fg) return fg; }

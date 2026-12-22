@@ -10,6 +10,7 @@ import { DEFAULT_ROT, DIRS, GRADES, PROD, RULES } from '../data/rules';
 export const COLS = 6, ROWS = 6;   // ızgara her zaman 6x6 tutulur, levelin şekli maskeyle verilir
 // ısınmayan, tamir istemeyen parçalar
 export const isCold = (t) => t === 'auto' || t === 'wall';
+export const SHIFT = { hotcool: ['hot', 'cool'], coolhot: ['cool', 'hot'] };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class SimCore {
@@ -80,6 +81,11 @@ export class SimCore {
   }
   // sabit kare (❄ cool / 🔥 hot / ⚡ main) ya da undefined
   tileAt(i) { const t = this.lvl().tiles; return t ? t[i] : undefined; }
+  // karenin o anki hali: Vardiya Karosu koşunun ilk yarısında birinci, sonra ikinci halinde (kurulumda kendisi)
+  tileNow(i) {
+    const t = this.tileAt(i), s = SHIFT[t]; if (!s) return t;
+    return this.st.phase === 'build' || this.st.halfT == null ? t : s[this.st.time > this.st.halfT ? 0 : 1];
+  }
   // levelin şeklindeki açık kare mi (kapalı kareler ve ızgara dışı yok sayılır)
   active(i) { const m = this.lvl().mask; return i >= 0 && !!m && !!m[i]; }
   rotOf(i) { return this.st.rot[i] ?? DEFAULT_ROT[this.st.grid[i]] ?? 0; }
@@ -132,7 +138,7 @@ export class SimCore {
   // Başlat: sayaçlar sıfırlanır, makineler hafif farklı ısıyla başlar (uyarılar aynı anda gelmesin)
   beginRun(time) {
     const st = this.st, L = this.lvl(), B = this.bossFx();
-    st.phase = 'run'; st.time = time; st.pressure = 0;
+    st.phase = 'run'; st.time = time; st.halfT = time / 2; st.pressure = 0;
     st.res.spark = 0; st.res.energy = 0; st.buf.fill(0);
     st.autoP = {}; st.fuseC = {}; st.fuseUsed = {}; st.fuseN = 0; st.fuseDrop = 0; st.fuseHold = 0;
     st.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };   // 3. yıldız görevi sayaçları
@@ -221,7 +227,8 @@ export class SimCore {
   }
 
   // ---------- ısı ----------
-  tileHeat(i) { const t = this.tileAt(i); return t === 'cool' ? RULES.tileCool : t === 'hot' ? RULES.tileHot : 1; }
+  // kurulumda Vardiya Karosu iki yarının ortalamasıdır (düzen puanı için)
+  tileHeat(i) { const t = this.tileNow(i); return SHIFT[t] ? (RULES.tileCool + RULES.tileHot) / 2 : t === 'cool' ? RULES.tileCool : t === 'hot' ? RULES.tileHot : 1; }
   tickHeat(dt) {
     // mini oyun sırasında da ısınır (yarı hızda); sadece Nuri Usta konuşurken durur
     if (this.dialog) return;

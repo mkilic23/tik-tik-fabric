@@ -14,6 +14,8 @@ export const AREAS: any[] = [
     map: { wall: 0x452a22, mortar: 0x2a1a16, acc: 0xff8a3a, pipe: 0x4c3c3e, pipeD: 0x34282a, glow: 0xffb070, gear: 0x8a5a42, kind: 'brick', steam: true, ember: 0xc8481a } },
   { from: 60, to: 79, name: 'Çiçek Serası', short: 'Sera', icon: 'leaf', sky: 0x3f8a5a, glow: 0xf6f0a0, wall: [0xa8c8a0, 0x7ea47a], bench: 0x2e4a32,
     map: { wall: 0x2a4a34, mortar: 0x18301f, acc: 0xff7aa8, pipe: 0xb89a48, pipeD: 0x6e5a24, glow: 0xf6f0a0, gear: 0x6f9a6a, kind: 'steel', panel: 0x35604a, rivet: 0xb8d8b0, plants: true } },
+  { from: 80, to: 99, name: 'Saat Kulesi', short: 'Kule', icon: 'clock', sky: 0x4a4a7c, glow: 0xffd98a, wall: [0xb0a898, 0x857c6c], bench: 0x3e3226,
+    map: { wall: 0x3a3448, mortar: 0x241f30, acc: 0xd9a441, pipe: 0xa8743a, pipeD: 0x6a4420, glow: 0xffd98a, gear: 0xb08a4a, kind: 'steel', panel: 0x4a4260, rivet: 0xd9a441, lamps: true, clocks: true } },
 ];
 export const areaOf = (n) => { const a = AREAS.findIndex(A => n <= A.to); return a < 0 ? AREAS.length - 1 : a; };
 export const CHAPTER = 20;

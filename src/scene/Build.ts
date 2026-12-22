@@ -14,7 +14,7 @@ import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
-import { SimCore, isCold, mixin } from '../sim/core';
+import { SHIFT, SimCore, isCold, mixin } from '../sim/core';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
 import { PlacementPart } from './placement';
@@ -25,6 +25,7 @@ import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 import { AutoPart } from './auto';
 import { FusePart } from './fuse';
 import { WallPart } from './wall';
+import { ShiftPart } from './shift';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
 import { drawHall } from './hallbg';
@@ -101,7 +102,7 @@ export class Build extends Phaser.Scene {
     this.buildHud();
     this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
-    this.gridG = this.add.graphics(); this.tileK = null; this.tileBg = null; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
+    this.gridG = this.add.graphics(); this.tileK = null; this.tileBg = null; this.shiftV = null; this.shiftKey = ''; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
     this.hl = this.add.graphics().setDepth(5);
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
@@ -651,7 +652,7 @@ export class Build extends Phaser.Scene {
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
-    this.drawWalls();
+    this.drawWalls(); this.drawShift();
     this.drawAuto();
     this.drawFuse();
     this.wrenchTick(dt);
@@ -721,7 +722,7 @@ export class Build extends Phaser.Scene {
     // sabit kareler en son: ana hat kablosu komşu karelerin üstüne taşabilsin
     for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const tt = this.tileAt(r * COLS + c);
-      if (tt) this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
+      if (tt && !SHIFT[tt]) this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]
       .forEach(([x, y]) => rivet(g, x, y, 3.5 * D));
@@ -781,6 +782,7 @@ export class Build extends Phaser.Scene {
     const i = +k, t = tiles[i];
     META.tileSeen[t] = true; saveMeta();
     this.popWord(TILES[t].name, '#ffffff', '#1f3b6e', 800, i);
+    if (SHIFT[t]) { META.tileSeen.hotcool = META.tileSeen.coolhot = true; saveMeta(); this.tileHint = { until: 0, ms: 3600, g: this.shiftGuide(i) }; return; }
     const c = this.cellCenter(i);
     this.tileHint = { until: this.time.now + 2600, g: { key: 'tile' + i, tap: { x: c.x - this.cell * 0.3, y: c.y + this.cell * 0.2 }, angle: 35 } };
   }
@@ -1147,4 +1149,4 @@ export class Build extends Phaser.Scene {
 }
 
 // kural çekirdeği ve parçalar sahneye eklenir; parçalar çekirdeğin boş fx* kancalarının üstüne yazar
-mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, WallPart, DailyPart, WrenchPart, ContPart);
+mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, WallPart, ShiftPart, DailyPart, WrenchPart, ContPart);

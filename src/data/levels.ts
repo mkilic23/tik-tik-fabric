@@ -23,7 +23,7 @@ import pack3 from './packs/pack-003.json';
 export { AREAS };
 
 const PACKS: any[] = [pack1, pack2, pack3];
-const TILE = { c: 'cool', h: 'hot', m: 'main' };
+const TILE = { c: 'cool', h: 'hot', m: 'main', s: 'hotcool', r: 'coolhot' };   // s, r: Vardiya Karosu, koşunun yarısında değişir
 
 // paketteki kayıttan oyunun kullandığı level nesnesi
 export function buildLevel(d): any {
@@ -41,6 +41,7 @@ export const levelIndex = (id) => LEVELS.findIndex(L => L && L.id === id);
 export const AUTO_LV = levelIndex('p1-19');   // 🔧 Otomaton tanıtım leveli
 export const FUSE_LV = levelIndex('p1-21');   // 🛡 Sigorta Kutusu tanıtım leveli
 
+export const SHIFT_LV = levelIndex('p3-31');  // 🕐 Vardiya Karosu tanıtım leveli
 export const WALL_LV = levelIndex('p3-11');   // 🧱 Yalıtım Bölmesi tanıtım leveli
 
 // ✨ Altın saat: levelin 'gold' aralığında rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
@@ -59,7 +60,7 @@ export function levelTags(L) {
   if (L.race) t.push('🏁 Rıza yarışı');
   if (L.steam) t.push('💨 x' + L.steam);
   if (L.gold) t.push('✨ Altın saat');
-  const tl = { cool: '❄', hot: '🔥', main: '⚡' };
+  const tl = { cool: '❄', hot: '🔥', main: '⚡', hotcool: '🔥›❄', coolhot: '❄›🔥' };
   Object.values(L.tiles || {}).forEach((x: any) => t.push(tl[x]));
   return t.join('   ');
 }
