@@ -2,12 +2,11 @@
 // Oyuna girmez; tools/uret.mjs iş parçacıklarında çağırır. Üretilen paket elle gözden geçirilir ve dosyada sabit durur.
 import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
-import { MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, playOnce, playRates } from './measure';
+import { MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, playOnce, playRates } from './measure';
 import { idleCells } from './bot';
 import { Headless, rng } from './headless';
 
 export const MIN_IMPORTANCE = 0.18;   // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı)
-export const MIN_GAP = 0.2;           // N, H, P: akıllı ve saf botun kazanma oranı farkı en az bu kadar
 export const MAX_SAME = 0.8;          // son 30 levelden birine bu kadar benzeyen aday tekrar sayılır
 const SAME_GRID = 8;                 // aynı ızgara bu kadar level içinde bir daha gelmez
 export const MAX_IDLE = 2;            // yardım düzeninde en çok bu kadar üretici boşta kalabilir
@@ -24,6 +23,8 @@ const MASKS = [
   ['#...#', '.....', '..#..', '.....', '#...#'], ['....##', '....##', '......', '##....'], ['.#.#.', '.....', '.....', '.....', '#.#.#'],
   ['#####', '.....', '.....', '.....', '##.##'], ['...#', '....', '....', '....', '#...'], ['......', '#....#', '#....#', '......'],
   ['...#..', '...#..', '......', '..#...', '..#...'], ['##...', '#....', '.....', '....#', '...##'], ['.....', '....#', '...##', '....#', '.....'],
+  ['##..##', '......', '......', '##..##', '##..##'], ['..#..', '.....', '.....', '..#..'], ['#...', '....', '....', '...#', '..##'], ['.....', '.....', '##.##', '.....', '.....'],
+  ['..##..', '......', '#....#', '......'], ['#..#', '....', '....', '....', '....', '#..#'], ['...##', '....#', '.....', '#....', '##...'], ['.....', '#...#', '#...#', '.....', '..#..'],
   // küçükler (bulmaca)
   ['...', '...', '#.#', '...', '...'], ['##.##', '#...#', '.....', '#...#', '##.##'], ['....', '.##.', '.##.', '....'], ['.....', '.#.#.', '.....'],
   ['..##', '....', '....', '##..'], ['..#..', '..#..', '.....', '#...#'], ['.....', '.....', '#...#'], ['....', '...#', '..##', '...#', '....'],
@@ -50,6 +51,12 @@ export function similarity(a, b) {
 export function nearest(d, prev) {
   const last = prev.slice(-30);
   return last.map((p, i) => ({ id: p.id, v: i >= last.length - SAME_GRID && maskSame(d.grid, p.grid) > 0.9 ? 1 : similarity(d, p) })).sort((a, b) => b.v - a.v)[0] || { id: '-', v: 0 };
+}
+
+// leveli araya koyunca ne o öncekilerin tekrarı olmalı ne de sonrakiler onun; tekrar varsa kimliği döner
+export function clash(d, before, later = []) {
+  const near = nearest(d, before); if (near.v > MAX_SAME) return near.id;
+  const q = later.find((x, i) => nearest(x, [...before, d, ...later.slice(0, i)]).v > MAX_SAME); return q ? q.id : null;
 }
 
 // ---------- aday: plan satırı + tohum -> ızgara, kit, ısı ----------
@@ -94,11 +101,11 @@ function setTask(d, type, boss) {
   else d.task = { type };
 }
 // bir adayı ayarla ve ölç; elenirse { why }, geçerse { level, stats }
-export function tryCandidate(slot, seed, prev = LEVELS) {
+export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const { n = seed, ...plan } = slot, d: any = candidate(plan, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null;   // n: level sırası, ölçüm tohumları kalibre ile aynı olsun
   const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items;
   if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
-  const near = nearest(d, prev); if (near.v > MAX_SAME) return { why: 'tekrar ' + near.id };
+  const same = clash(d, before, later); if (same) return { why: 'tekrar ' + same };
   // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm
   const raw = { ...d, order: null, race: 0 }, imp = (m) => 1 - m.saf.s10 / m.akilli.s10;
   const both = (seeds, runs) => ({ saf: measureLevel(buildLevel(raw), 'saf', { boss, n, seeds, runs }), akilli: measureLevel(buildLevel(raw), 'akilli', { boss, n, seeds, runs }) });
@@ -134,5 +141,5 @@ export function tryCandidate(slot, seed, prev = LEVELS) {
   if (d.kind !== 'B' && gap < MIN_GAP) return { why: 'fark az' };
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
   const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: 'yardım' };
-  return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, near } };
+  return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help } };
 }

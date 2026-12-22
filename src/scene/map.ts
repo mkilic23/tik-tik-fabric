@@ -256,7 +256,7 @@ function drawWindow(M, lo, hi) {
     }
     // duvar geri itilir (borular, vanalar, dişliler bunun üstünde, daha açık kalır)
     bg.fillStyle(0x000000, 0.3).fillRect(0, sg.y1, W, h);
-    if (T2.ember) { const c = T2.ember; bg.fillGradientStyle(c, c, c, c, 0.45, 0, 0.45, 0).fillRect(0, sg.y1, W * 0.3, h); bg.fillGradientStyle(c, c, c, c, 0, 0.45, 0, 0.45).fillRect(W * 0.7, sg.y1, W * 0.3, h); }
+    if (T2.ember) { const c = T2.ember; bg.fillGradientStyle(c, c, c, c, 0.5, 0, 0.5, 0).fillRect(0, sg.y1, W * 0.36, h); bg.fillGradientStyle(c, c, c, c, 0, 0.5, 0, 0.5).fillRect(W * 0.64, sg.y1, W * 0.36, h); }
     // tema geçişi: alttaki temanın rengi 160D'de yumuşakça biter
     if (sg.prev != null) { const P = AREAS[sg.prev].map, c = mix(P.panel || P.wall, 0x000000, 0.3); bg.fillGradientStyle(c, c, c, c, 0, 0, 1, 1).fillRect(0, sg.y0 - 160 * D, W, 160 * D); }
     // yan borular, flanşlar, koyu vanalar

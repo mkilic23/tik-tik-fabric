@@ -57,6 +57,7 @@ export const BANDS = {
   P: { saf: [0, 0.3], akilli: [0.7, 1] },
 };
 export const MAX_BOOM = 0.2;
+export const MIN_GAP = 0.2;    // N, H, P: akıllı ve saf botun kazanma oranı farkı (yerleşim önemli mi)
 export const MIN_HELP = 0.8;   // yardım düzeni en az bu oranda kazandırmalı
 // levelin kendi hedefiyle kazanma oranları
 export function playRates(L, { boss = null, n = 0, seeds = 8, runs = 6 } = {}) {

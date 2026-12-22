@@ -10,7 +10,7 @@
 {"id":"p2-07","kind":"N","area":3,"time":90,"cells":[18,24],"tiles":"ch","auto":1,"task":["pressure","money"],"idea":"Serin ve sıcak kare yan yana: hangi makine nereye?"},
 {"id":"p2-08","kind":"N","area":3,"time":60,"cells":[17,20],"race":0.95,"task":["perfect","pressure"],"idea":"Rıza limana indi: ondan önce bitir."},
 {"id":"p2-09","kind":"B","area":3,"time":60,"cells":[19,24],"gold":20,"auto":1,"task":["money","perfect"],"idea":"Patrondan önce nefes: Altın saatli kısa level."},
-{"id":"p2-10","kind":"H","area":3,"time":120,"grid":["...###","...###","......","###...","###..."],"kit":{"crank":5,"press":7,"mint":1,"fan":3,"auto":1},"hard":true,"boss":"jolt","gold":45,"task":["perfect","pressure"],"idea":"Patron: vidalar gevşek, iki rıhtım dar bir geçitle bağlı."},
+{"id":"p2-10","kind":"H","area":3,"time":120,"cells":[17,21],"auto":1,"hard":true,"boss":"jolt","gold":45,"task":["perfect","pressure"],"idea":"Patron: vidalar gevşek, Altın saat geç geliyor."},
 {"id":"p2-11","kind":"B","area":4,"time":60,"cells":[16,24],"tiles":"m","task":["perfect","cool"],"idea":"Dökümhaneye giriş: ana hatlı rahat level."},
 {"id":"p2-12","kind":"N","area":4,"time":90,"cells":[18,28],"tiles":"hh","fuse":1,"task":["pressure","money"],"idea":"İki sıcak kare var: Fan'ların yeri önemli."},
 {"id":"p2-13","kind":"N","area":4,"time":90,"cells":[17,21],"steam":3,"task":["maxRep","perfect"],"idea":"Üç sızıntı ızgarayı bölüyor."},
@@ -20,6 +20,6 @@
 {"id":"p2-17","kind":"N","area":4,"time":75,"cells":[18,22],"gold":30,"steam":1,"fuse":1,"task":["money","pressure"],"idea":"Altın saat gelince bütün makineler hazır olsun."},
 {"id":"p2-18","kind":"P","area":4,"time":75,"cells":[12,14],"gold":25,"tiles":"m","task":["maxRep","perfect","pressure"],"idea":"Bulmaca: ana hat tek, yan yana koymak her şey."},
 {"id":"p2-19","kind":"N","area":4,"time":90,"cells":[20,24],"tiles":"ch","fuse":1,"auto":1,"race":0.95,"task":["perfect","money"],"idea":"Rıza ocağı da istiyor: serin kareyi iyi kullan."},
-{"id":"p2-20","kind":"H","area":4,"time":120,"grid":["..##..","......","#.h..#","......",".#..#."],"kit":{"crank":6,"press":8,"mint":1,"fan":3,"fuse":1},"hard":true,"steam":2,"task":["pressure","perfect"],"idea":"Zor: ocağın ortası sıcak, iki sızıntı var, Otomaton yok."}
+{"id":"p2-20","kind":"H","area":4,"time":120,"cells":[20,26],"tiles":"h","fuse":1,"hard":true,"steam":2,"task":["pressure","perfect"],"idea":"Zor: ocakta bir sıcak kare ve iki sızıntı var, Otomaton yok."}
 ]
 }

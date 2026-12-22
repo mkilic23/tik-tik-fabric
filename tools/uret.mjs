@@ -14,7 +14,7 @@ import { listPacks, packPath, savePack } from './paket.mjs';
 
 if (!isMainThread) {
   const { tryCandidate } = await import(workerData.mod);
-  parentPort.on('message', ({ slot, seed }) => parentPort.postMessage({ slot, seed, r: tryCandidate(slot, seed, workerData.prev) }));
+  parentPort.on('message', ({ slot, seed }) => parentPort.postMessage({ slot, seed, r: tryCandidate(slot, seed, workerData.around[slot.id].before, workerData.around[slot.id].later) }));
 } else {
   const a = process.argv.slice(2), num = (f, d) => (a.includes(f) ? +a[a.indexOf(f) + 1] : d), t0 = Date.now();
   const no = +a[0], plan = JSON.parse(readFileSync(new URL(`uret/pack-${String(no).padStart(3, '0')}.json`, import.meta.url), 'utf8')), file = packPath(no);
@@ -23,13 +23,16 @@ if (!isMainThread) {
   const prev = listPacks().filter(p => p.file < file).flatMap(p => p.data.levels);
   const dir = mkdtempSync(join(tmpdir(), 'tiktik-uret-')), out = join(dir, 'uret.mjs');
   await build({ entryPoints: [fileURLToPath(new URL('../src/sim/uret.ts', import.meta.url))], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });
-  const mod = pathToFileURL(out).href, { nearest, MAX_SAME } = await import(mod);
+  const mod = pathToFileURL(out).href, { clash, nearest } = await import(mod);
   const S = plan.levels.map((s, i) => ({ ...s, n: prev.length + i })).filter(s => !only || only.includes(s.id)).map(slot => ({ slot, next: first, pass: [], why: {}, run: 0 }));
+  // her satırın önünde ve arkasında yerinde kalacak leveller: aday baştan bunlara göre elenir
+  const kept = x => (S.some(y => y.slot.id === x.id) ? null : old.find(L => L.id === x.id)), around = {};
+  plan.levels.forEach((x, i) => { around[x.id] = { before: [...prev, ...plan.levels.slice(0, i).map(kept).filter(Boolean)], later: plan.levels.slice(i + 1).map(kept).filter(Boolean) }; });
   // sıradaki iş: en az adayı olan satırdan; elle yapılmış ızgarada tohum sadece ısıyı değiştirir, 1 aday yeter
   const need = s => (s.slot.grid ? 1 : want), open = s => s.pass.length < need(s) && s.next < first + tries;
   const take = () => { const s = S.filter(open).sort((x, y) => x.run - y.run || x.pass.length - y.pass.length)[0]; if (!s) return null; s.run++; return { slot: s.slot, seed: s.next++ }; };
   await Promise.all(Array.from({ length: availableParallelism() }, () => new Promise((ok, bad) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { mod, prev } });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { mod, around } });
     const next = () => { const j = take(); if (j) w.postMessage(j); else { w.terminate(); ok(); } };
     w.on('message', ({ slot, seed, r }) => { const s = S.find(x => x.slot.id === slot.id); s.run--; if (r.level) s.pass.push({ seed, ...r }); else { const k = r.why.split(' ')[0]; s.why[k] = (s.why[k] || 0) + 1; } next(); });
     w.on('error', bad); next();
@@ -39,11 +42,8 @@ if (!isMainThread) {
   const levels = [], rows = [];
   for (const { id } of plan.levels) {
     const s = S.find(x => x.slot.id === id), keep = old.find(L => L.id === id), before = [...prev, ...levels];
-    // arkadan gelip yerinde kalacak levellere de bakılır: aday onları tekrar durumuna düşürmesin
-    const later = plan.levels.slice(plan.levels.findIndex(x => x.id === id) + 1).filter(x => !S.some(y => y.slot.id === x.id)).map(x => old.find(L => L.id === x.id)).filter(Boolean);
-    const clash = L => later.some((q, i) => nearest(q, [...before, L, ...later.slice(0, i)]).v > MAX_SAME);
     if (!s) { if (keep) levels.push(keep); continue; }
-    const c = s.pass.sort((x, y) => y.stats.importance - x.stats.importance || x.seed - y.seed).map(x => ({ ...x, near: nearest(x.level, before) })).find(x => x.near.v <= MAX_SAME && !clash(x.level));
+    const c = s.pass.sort((x, y) => y.stats.importance - x.stats.importance || x.seed - y.seed).map(x => ({ ...x, near: nearest(x.level, before) })).find(x => !clash(x.level, before, around[id].later));
     const elenen = Object.entries(s.why).map(([k, v]) => `${k} ${v}`).join(', ') || '-';
     if (!c) { console.log(`${id}  ✗ aday yok (denenen ${s.next - first}; elenen: ${elenen}; geçen ${s.pass.length})`); if (keep) levels.push(keep); continue; }
     levels.push(c.level);
