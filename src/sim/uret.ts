@@ -157,6 +157,14 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
     if (rates.akilli.win < (d.kind === 'N' ? 0.85 : 0.7) || rates.saf.win < (easy ? 0.9 : 0)) k *= 0.95; else if (!easy) k *= 1.04; else break;
   }
   if (issues.length) return { why: issues[0].includes('çözüm') ? 'çözüm' : 'bant' };
+  if (solved) {   // bandın kenarında durmasın: çözüm sayısı ortaya (4-6) en yakın hedefi seç, eşitlikte ilk bulunana yakın olan
+    const g0 = d.goal, mid = (SOLVED[0] + SOLVED[1] - 1) / 2; let best = { g: g0, s: solved };
+    for (let g = Math.round(g0 * 0.98); g <= Math.round(g0 * 1.02); g++) {
+      const s = solutions(buildLevel({ ...d, goal: g }), { boss, n }), a = Math.abs(s.won - mid), b = Math.abs(best.s.won - mid);
+      if (a < b || (a === b && Math.abs(g - g0) < Math.abs(best.g - g0))) best = { g, s };
+    }
+    d.goal = best.g; solved = best.s;
+  }
   d.par = measurePar(buildLevel(d), { boss, n });
   let ok = false;
   for (const type of [d.task.type, ...slot.task.filter(x => x !== d.task.type)]) {

@@ -31,7 +31,7 @@
 {"id": "p3-28", "kind": "N", "area": 5, "time": 75, "cells": [17, 22], "race": 0.95, "wall": 1, "hot": 1.5, "task": ["maxRep", "pressure"], "idea": "Rıza yarışı kızıştı, bölme blokun yanına."},
 {"id": "p3-29", "kind": "B", "area": 5, "time": 60, "cells": [14, 17], "gold": 20, "tiles": "m", "task": ["perfect", "cool"], "idea": "Patrondan önce son nefes."},
 {"id": "p3-30", "kind": "H", "area": 5, "time": 120, "hard": true, "boss": "jolt", "grid": ["##.h.", "#....", "m...m", "....#", ".h.##"], "kit": {"crank": 5, "press": 6, "mint": 1, "fan": 3, "fuse": 1, "wall": 1}, "heat": 0.65, "task": ["perfect", "pressure"], "idea": "Bölüm patronu: vidalar gevşek. Bölme sıcağı keser, sarsıntıyı kesmez."},
-{"id": "p3-31", "kind": "T", "area": 6, "time": 60, "flip": 0.25, "cells": [14, 20], "tiles": "s", "task": ["cool", "money", "perfect"], "idea": "Tanıtım: bu kare ilk yarıda sıcak, sonra serin."},
+{"id": "p3-31", "kind": "T", "area": 6, "time": 60, "flip": 0.25, "cells": [14, 20], "tiles": "s", "task": ["cool", "money", "perfect"], "idea": "Tanıtım: bu kare önce sıcak, sonra serin."},
 {"id": "p3-32", "kind": "N", "area": 6, "time": 90, "cells": [16, 22], "tiles": "sr", "task": ["cool", "maxRep", "pressure", "perfect"], "idea": "Biri sıcak başlar, öteki serin: ikisi yarıda yer değiştirir."},
 {"id": "p3-33", "kind": "N", "area": 6, "time": 90, "cells": [16, 22], "tiles": "r", "wall": 1, "hot": 1.4, "task": ["maxRep", "pressure"], "idea": "İkinci yarıda ısınan karenin yanına bölme koy."},
 {"id": "p3-34", "kind": "N", "area": 6, "time": 90, "cells": [16, 22], "tiles": "s", "order": 1, "task": ["perfect", "money"], "idea": "Sıralı sipariş: 💎 sırası geldiğinde kareler değişmiş olacak."},

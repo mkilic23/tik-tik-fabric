@@ -68,6 +68,6 @@ export class ShiftPart {
   // L81 tanıtımı: el sağ alttan üst hapın alt kenarını gösterir, hapı örtmez
   shiftGuide(i) {
     const { x, y, w } = this.shiftBox(i);
-    return { key: 'shift' + i, tap: { x: x + w / 2 + (SET.left ? -1 : 1) * 14 * D, y: y + 18 * D }, angle: -35, bubble: state.round === SHIFT_LV ? 'Bu karo yarıda değişir.' : undefined, by: y - 10 * D };   // balon karonun hemen üstünde
+    return { key: 'shift' + i, tap: { x: x + w / 2 + (SET.left ? -1 : 1) * 14 * D, y: y + 18 * D }, angle: -35, bubble: state.round === SHIFT_LV ? 'Bu karo koşuda değişir.' : undefined, by: y - 10 * D };   // balon karonun hemen üstünde
   }
 }
