@@ -7,6 +7,7 @@ import { C, D, FONT, FS } from '../theme';
 import { icon as uiIcon } from '../ui';
 import { assetImage } from '../assets';
 import { yazi } from '../dil';
+import { hintPill } from './mgpanel';
 
 // Build sahnesinin bir parçası: 🛡 Sigorta Kutusu. Çalıştıkça tüpü dolar; doluyken (ve kızgın değilken)
 // kazan %100'e varınca geri sayım başlamadan sigorta atar: basınç %70'e iner.
@@ -104,8 +105,7 @@ export class FusePart {
     const r = 36 * D, gap = 20 * D;
     mg.btn = [0, 1, 2].map(k => ({ x: mg.cx + (k - 1) * (r * 2 + gap), y: mg.ph * 0.55, r }));
     mg.nums = first ? mg.btn.map(() => { const t = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setVisible(false); mg.panel.add(t); return t; }) : null;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, yazi('mini.sigorta.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
-    mg.panel.add(mg.hint);
+    mg.hint = hintPill(this, mg, yazi('mini.sigorta.ipucu'));
   }
   mgStep_fuse(mg, dt) {
     mg.sc += dt;
