@@ -54,10 +54,9 @@ sh('settings put global hide_error_dialogs 1');
 sh('wm size 480x1066; wm density 186');
 for (let i = 0; i < 30 && +sh('cat /proc/loadavg').split(' ')[0] > 3; i++) await bekle(3000);
 console.log('yük: ' + sh('cat /proc/loadavg'));
-sh('svc wifi disable; svc data disable');
-// ağ gerçekten kesilmeden açılırsa uygulama canlı sürümü hemen indirir ve paketteki derleme görülmez
+// ağ gerçekten kesilmeden açılırsa uygulama canlı sürümü hemen indirir ve paketteki derleme görülmez; açılıştan hemen sonra komut tutmayabilir
 const agVar = () => / 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true'));
-for (let i = 0; i < 20 && (sh('ip route show table all | grep default || true') || agVar()); i++) await bekle(1500);
+for (let i = 0; i < 15; i++) { sh('cmd connectivity airplane-mode enable; svc wifi disable; svc data disable'); await bekle(2000); if (!agVar()) break; }
 say('internet kapalı', !agVar());
 adb('install', '-r', APK);
 ac();
@@ -114,7 +113,7 @@ ac();
 say('üstüne kurulumda ilerleme kalır', await olana(`${MENU} && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
 
 // 6. internet gelince canlı sürüme geçiş (canlı sayfa sınama sırasında değişebilir; paketinkinden farklı olması yeter)
-sh('svc wifi enable; svc data enable');
+sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable');
 for (let i = 0; i < 30 && !agVar(); i++) await bekle(2000);
 sh(`am force-stop ${ID}`);
 ac();
