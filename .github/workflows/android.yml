@@ -9,10 +9,6 @@ jobs:
   sinama:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        tur: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,7 +35,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ekran-${{ matrix.tur }}
+          name: ekran
           path: ekran
       # indirme adresine ulaşamayan ortamlar için küçük kopyalar: "RESIM ad" ile "SON" arası base64 JPEG
       - name: Ekranlar (log)
