@@ -218,12 +218,12 @@ export const EN: Record<Anahtar, string> = {
   'makine.sigorta.baslik': 'Fuse: stops 1 explosion',
   'makine.sigorta.bilgi': 'Fills up while it runs.\nWhen full, it drops pressure to 70%.',
   'makine.bolme.baslik': 'Insulating Wall',
-  'makine.bolme.bilgi': 'Machines touching it take no heat.\nThe speed bonus stays.',
+  'makine.bolme.bilgi': 'Machines touching it get no neighbor heat.\nThe speed bonus stays.',
   'makine.fan.tarif': '❄3',
   'makine.fan.baslik': 'Fan: cools 3 tiles',
   'makine.fan.bilgi': 'Cools the 3 blue tiles it faces.\nTap to turn.',
   'makine.cakili.tanitim': 'This machine is bolted down. It can\'t move.',
-  'makine.bolme.tanitim': 'Machines touching the Wall take no heat.',
+  'makine.bolme.tanitim': 'Machines touching it catch no heat from neighbors.',
 
   // Modüller
   'modul.halka.ad': 'Ring',
