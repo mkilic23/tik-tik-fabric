@@ -312,6 +312,8 @@ export const EN: Record<Anahtar, string> = {
   'egitim.krank': 'The *Crank* makes power, drag it in',
   'egitim.pres': 'Put it in front of a *blue arrow*',
   'egitim.cevir': 'Blocked! *Tap* to turn it',
+  'egitim.krankCevir': '*Tap* to turn blue arrows to a free tile',
+  'egitim.tasi': 'Stuck here! *Drag* it to a free spot',
   'egitim.baslat': 'Ready! Press *Start*',
   'egitim.hedef': 'Fill the *✦ bar* before time runs out',
   'egitim.dokun': 'It is hot! *Tap* it now',

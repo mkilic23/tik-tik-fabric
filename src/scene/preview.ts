@@ -347,7 +347,7 @@ export class BadgeIntroPart {
   }
   // sürükleme başladı (Pres): lejant gelir, altın çerçeve bir kez büyüyüp küçülür
   biDragStart(type) {
-    if (!this.bi || type === 'fan') return;
+    if (!this.bi || this.bi.step > 2 || type === 'fan') return;   // tanıtım bittiyse (kapanış balonu) kart yeniden açılmaz
     this.bi.step = 2;
     this.setGuide(null);   // sürüklerken el gizlenir; iptal edilirse geri gelir
     this.biLegend();

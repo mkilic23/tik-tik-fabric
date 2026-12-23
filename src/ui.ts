@@ -440,12 +440,15 @@ export function timeBadge(scene, x, y, d, secs, ring = UI.alt) {
 
 // yuvarlak Kart-düğme (56D): kart zemini, ortada çizilmiş ikon; sağ üstte hap (k.setPill)
 export function roundBtn(scene, x, y, d, ic, onTap) {
-  const k: any = scene.add.container(x, y), g = scene.add.graphics(), r = d / 2;
-  g.fillStyle(UI.ink, 1).fillCircle(0, 4 * D, r + 2 * D).fillCircle(0, 0, r + 2 * D);
-  g.fillStyle(UI.card, 1).fillCircle(0, 0, r);
-  g.fillStyle(UI.cardHi, 1).fillEllipse(0, -r * 0.62, r * 1.1, 6 * D);
-  const i = typeof ic === 'string' ? icon(scene, ic, d * 0.56) : ic;
-  k.add([g, i]); k.ic = i;
+  const k: any = scene.add.container(x, y), g = scene.add.graphics(), r = d / 2, face = assetImage(scene, 'btn_round', d + 8 * D);
+  if (face) g.fillStyle(UI.ink, 0.5).fillCircle(0, 4 * D, r + 3 * D);   // pirinç halkalı düğme görseli: altında yalnız gölge
+  else {
+    g.fillStyle(UI.ink, 1).fillCircle(0, 4 * D, r + 2 * D).fillCircle(0, 0, r + 2 * D);
+    g.fillStyle(UI.card, 1).fillCircle(0, 0, r);
+    g.fillStyle(UI.cardHi, 1).fillEllipse(0, -r * 0.62, r * 1.1, 6 * D);
+  }
+  const i = typeof ic === 'string' ? icon(scene, ic, d * (face ? 0.52 : 0.56)) : ic;
+  k.add(face ? [g, face, i] : [g, i]); k.ic = i;
   let p = null;
   // o.up: fiyat arttı işareti (solda küçük ▲, sarı rakam); o.flash: zemin uyarı renginde
   k.setPill = (val, o: any = {}) => {

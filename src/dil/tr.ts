@@ -310,6 +310,8 @@ export const TR = {
   'egitim.krank': '*Krank* enerji verir, ızgaraya sürükle',
   'egitim.pres': 'Makineyi *mavi okun* önüne koy',
   'egitim.cevir': 'Önü dolu! *Dokun*, çevir',
+  'egitim.krankCevir': '*Dokun*, mavi oku boş kareye çevir',
+  'egitim.tasi': 'Burada sıkıştı, *boş yere* taşı',
   'egitim.baslat': 'Hazır! *Başlat\'a* bas',
   'egitim.hedef': 'Süre bitmeden *✦ çubuğunu* doldur',
   'egitim.dokun': 'Makine ısındı! Hemen *dokun*',

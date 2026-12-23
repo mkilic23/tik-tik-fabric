@@ -10,3 +10,4 @@ android/app/src/main/assets/oyun
 *.jks
 *.keystore
 ekran
+!public/tik-tik-fabrika.apk

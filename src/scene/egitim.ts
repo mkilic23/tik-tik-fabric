@@ -100,6 +100,31 @@ export class EgitimPart {
     });
     return best;
   }
+  // hiçbir mavi okun önü boş değil: Krank'ı çevirt, çevirmek yetmiyorsa taşıt. Her adım durumu iyileştirir (beslenen makine + boş ok), yoksa null
+  krankAc() {
+    const mk = (j) => state.grid[j] === 'press' || state.grid[j] === 'mint';
+    // i karesinde r yönünde duran Krank'ın değeri; from: taşınırsa boşalacak kare
+    const deger = (i, r, from) => { let bes = 0, bos = 0; this.crankPorts(i, r).forEach(d => { const j = this.nb(i, d); if (j < 0) return; if (j === from || this.free(j)) bos = 0.5; else if (mk(j) && (j !== from) && !this.suppliers(j).some(c => c !== from)) bes++; }); return bes + bos; };
+    let g: any = null, art = 0;
+    state.grid.forEach((t, i) => {
+      if (t !== 'crank' || this.isFixed(i)) return;
+      const simdi = deger(i, this.rotOf(i), i);
+      for (let r = 0; r < 4; r++) { const a = deger(i, r, i) - simdi; if (a > art) { art = a; g = { key: 'krankD' + i, adim: 'krankAc', tap: this.cellCenter(i), cells: [i], red: i, say: yazi('egitim.krankCevir') }; } }
+    });
+    if (g) return g;
+    state.grid.forEach((t, i) => {
+      if (t !== 'crank' || this.isFixed(i)) return;
+      const r = this.rotOf(i), simdi = deger(i, r, i);
+      for (let j = 0; j < COLS * ROWS; j++) { if (!this.free(j)) continue; const a = deger(j, r, i) - simdi; if (a > art) { art = a; g = { key: 'krankT' + i + '>' + j, adim: 'krankAc', drag: [this.cellCenter(i), this.cellCenter(j)], cells: [j], red: i, say: yazi('egitim.tasi') }; } }
+    });
+    return g;
+  }
+  // önü kapalı makine: bir yanı açıksa çevirt, dört yanı da doluysa taşıt
+  onuAc(i) {
+    if ([0, 1, 2, 3].some(d => { const j = this.nb(i, d); return j < 0 || !state.grid[j]; })) return { key: 'blk' + i, tap: this.cellCenter(i), red: i, say: yazi('egitim.cevir') };
+    const j = this.isFixed(i) ? -1 : this.portCell();
+    return j < 0 ? null : { key: 'blkT' + i + '>' + j, drag: [this.cellCenter(i), this.cellCenter(j)], cells: [j], red: i, say: yazi('egitim.tasi') };
+  }
   slotPos(t) { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; }
   // Fan'ı nişanlat: koy → çevir. puan(i, r): i karesindeki Fan r yönündeyken ne kadar iyi (1 ve üstü: işe yarıyor)
   fanAdim(adim, puan, sayKoy, sayCevir) {
@@ -132,21 +157,24 @@ export class EgitimPart {
     if (state.grid.includes('crank')) this.egOgren('krank');
     if (state.grid.some((t, i) => t === 'press' && this.suppliers(i).length)) this.egOgren('pres');
     if (state.grid.includes('mint')) this.egOgren('basici');
+    ['ring', 'plate'].forEach(m => { if (state.mod.includes(m)) this.egOgren(m); });
     // Fan sürüklenirken levhası kalır, el çekilir
     const fan = () => (n === 2 ? this.fanAdim('fan', (i, r) => this.fanArea(i, r).filter(j => j !== i && state.grid[j] && state.grid[j] !== 'fan' && !isCold(state.grid[j])).length, yazi('egitim.fanKoy'), yazi('egitim.fanCevir')) : null);
     if (this.drag) return fan() || this.buharAdim();
     if (this.pickMod || (n === 4 && this.modChips)) { const m = this.modAdim(); if (m || this.pickMod) return m; }
     // sorunlar önce: enerji almayan ya da çıkışı kapalı makine
     const bak = (n <= 5 && yeni), dead = prods.find(i => !this.suppliers(i).length), blk = prods.find(i => this.outputBlocked(i));
-    if (dead != null && (bak || (!this.egBildi('enerjiYok') && !this.kitLeft()))) { const j = this.portCell(); if (j >= 0) return { key: 'dead' + dead + '>' + j, drag: [this.cellCenter(dead), this.cellCenter(j)], cells: [j], red: dead, say: yazi('egitim.pres') }; }
-    if (blk != null && (bak || (!this.egBildi('onuDolu') && !this.kitLeft()))) return { key: 'blk' + blk, tap: this.cellCenter(blk), red: blk, say: yazi('egitim.cevir') };
+    if (dead != null && (bak || (!this.egBildi('enerjiYok') && !this.kitLeft()))) { const j = this.isFixed(dead) ? -1 : this.portCell(); if (j >= 0) return { key: 'dead' + dead + '>' + j, drag: [this.cellCenter(dead), this.cellCenter(j)], cells: [j], red: dead, say: yazi('egitim.pres') }; if (!(k.crank > 0)) { const q = this.krankAc(); if (q) return q; } }
+    if (blk != null && (bak || (!this.egBildi('onuDolu') && !this.kitLeft()))) { const q = this.onuAc(blk); if (q) return q; }
     // sıradaki makine: el ilk üç levelde hep, sonra yalnız yeni makinede. Yazı yalnız ilk görüşte
     const el = (t, adim) => yeni && (k[t] || 0) > 0 && (n <= 2 || !this.egBildi(adim)), next = el('press', 'pres') ? 'press' : el('mint', 'basici') ? 'mint' : null, pc = next ? this.portCell() : -1;
     if (next && pc >= 0) { const adim = next === 'press' ? 'pres' : 'basici'; return { key: next + pc, adim, drag: [this.slotPos(next), this.cellCenter(pc)], cells: [pc], ring: next, say: this.egBildi(adim) ? null : next === 'press' ? yazi('egitim.pres') : yazi('egitim.basici') }; }
+    if (next && pc < 0 && !(k.crank > 0)) { const q = this.krankAc(); if (q) return q; }
     if (el('crank', 'krank')) { const c = this.suggestCrank(); if (c >= 0) return { key: 'crank' + c, adim: 'krank', drag: [this.slotPos('crank'), this.cellCenter(c)], cells: [c], ring: 'crank', say: this.egBildi('krank') ? null : yazi('egitim.krank') }; }
     if (!((k.crank || 0) + (k.press || 0) + (k.mint || 0))) { const f = fan(); if (f) return f; }
     { const b = this.buharAdim(); if (b) return b; }
     if (n > 5 || this.kitLeft() || !state.grid.some(Boolean)) return null;
+    if (bak && (dead != null || blk != null)) return null;   // sorun sürerken görev ve Başlat gösterilmez
     // 3. yıldız: görev çipi (L1'de çok şey var, L2'de anlatılır)
     if (n === 1 && this.tc && this.taskChip.visible && this.egSure('gorev', 4500)) return { key: 'gorev', adim: 'gorev', tap: { x: this.taskChip.x + (SET.left ? 14 * D : this.tc.hit.width - 14 * D), y: this.taskChip.y + this.tc.h / 2 - 4 * D }, up: true, say: yazi('egitim.gorev') };
     // bilgi kartına nasıl bakılır
@@ -157,7 +185,6 @@ export class EgitimPart {
   }
   // L5: Halka, sonra Plaka. Önce düğme, sonra makine; Halka'nın hızlandıracağı komşular da çevrelenir
   modAdim() {
-    ['ring', 'plate'].forEach(m => { if (state.mod.includes(m)) this.egOgren(m); });
     const k = state.kit, pick = this.pickMod, m = pick || ['ring', 'plate'].find(x => (k[x] || 0) > 0 && !this.egBildi(x));
     if (!m || this.egBildi(m)) return null;
     const ok = state.grid.map((t, i) => (t && t !== 'crank' && !isCold(t) && !state.mod[i] ? i : -1)).filter(i => i >= 0);
@@ -233,6 +260,7 @@ export class EgitimPart {
     (g.cells || []).forEach(j => halka(j, 3 * D, PAL.warn, 1, 2 * D));
     if (g.red != null) halka(g.red, 4 * D, PAL.bad, 1, 0);
     if (!g.drag && !g.tap) return;
+    if (g.tap && g.up && this.lev && g.tap.y < this.lev.y && this.lev.y - g.tap.y < 56 * D) return;   // kısa ekran: el levhanın yazısını örterdi, levhanın oku yeter
     const h = this.guideHand = guideHandIcon(this, 0, 0, Math.round(Math.min(this.W * 0.12, 48 * D)), !!SET.left).setDepth(120);   // Solak: sol el
     if (g.drag && g.drag[0] && g.drag[1]) {
       const [a, b] = g.drag;
@@ -276,7 +304,7 @@ export class EgitimPart {
       if (row.n <= max && row.h <= h - 8 * D) break;
     }
     row.k.setPosition(x0, h / 2 - row.h / 2); k.add(row.k);
-    this.lev = { k, say, px, adim: g.adim, h, x: m + w };
+    this.lev = { k, y, say, px, adim: g.adim, h, x: m + w };
     if (SET.motion !== false && !same) { k.setAlpha(0).setY(y - 14 * D); this.tweens.add({ targets: k, y, alpha: 1, duration: 180, ease: 'Quad.out' }); }
   }
   levhaYazi(words, size, room) {
