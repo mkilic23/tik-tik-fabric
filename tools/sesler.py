@@ -65,7 +65,7 @@ FX = {
     'sigorta': (0.95, [('mechanical-switch-heavy', 0, 0, 0.8), ('digital-power-down', 0.06, -5, 1.1)], ''),
     'karo': (0.40, [('appear-flip-quick', 0, 0, 0.9), ('mechanical-latch-heavy', 0.1, -1, 0.9)], ''),
     'buz': (0.32, [('foley-glass-touch', 0, 0, 1.6), ('foley-glass-touch', 0.05, -3, 2.1), ('click-snap-firm', 0, -4, 1.6), ('foley-glass-touch', 0.12, -6, 2.5)], 'highpass=f=900'),
-    'cakili': (0.22, [('impact-heavy-firm', 0, 0, 0.9), ('foley-wood-touch', 0, -3, 0.8)], 'lowpass=f=2500'),
+    'cakili': (0.22, [('impact-heavy-firm', 0, -4, 1.3), ('impact-medium-hard', 0, 0, 0.9), ('foley-wood-touch', 0, 0, 0.9)], 'highpass=f=140,lowpass=f=2500'),
     'siren': (0.60, [('time-alarm', 0, 0, 1)], ''),
     'patla': (2.4, [('boom-hit-strong', 0, 0, 1), ('cinematic-metal-big', 0.03, -5, 1), ('impact-heavy-hard', 0, -2, 0.8)], ''),
     'nabiz': (0.40, [('impact-deep-soft', 0, 0, 1.6)], ''),
