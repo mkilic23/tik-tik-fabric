@@ -49,12 +49,20 @@ export function idleWinRate(L, lay, { boss = null, runs = 24 } = {}) {
   let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); while (s.st.phase === 'run') s.step(0.1); w += +s.stars().goal; }
   return w / runs;
 }
-// ⛓ Zincir Karosu işe yarıyor mu: zinciri düz kare yapınca akıllı botun ya da yavaş oyuncunun kazanması en az CHAIN_GAIN düşmeli
+// ⛓ Zincir Karosu işe yarıyor mu: sınırdaki oyuncu (❄ kullanmaz, yardım düzeniyle yaklaşık %60 kazanacak kadar yavaş) zincir düz kare olunca en az CHAIN_GAIN kaybetmeli
 export const CHAIN_GAIN = 0.15;
-export function chainGain(L, { boss = null, n = 0 } = {}) {
-  const P = { ...L, tiles: Object.fromEntries(Object.entries(L.tiles).filter(([, t]) => t !== 'chain')) }; let w = 0;
-  for (let sd = 0; sd < 8; sd++) { const { lay } = layoutFor(L, 'akilli', sd, n, boss); for (let r = 0; r < 4; r++) { const o = { boss, goal: L.goal, seed: sd * 31 + r }; w += +playOnce(L, lay, o).stars.goal - +playOnce(P, lay, o).stars.goal; } }
-  return Math.max(w / 32, slowRate(L, L.help, { boss, runs: 24 }) - slowRate(P, L.help, { boss, runs: 24 }));
+export function reactRate(L, lay, react, { boss = null, runs = 48 } = {}) {
+  let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); playHuman(s, s.R, undefined, 0.1, { react }); w += +s.stars().goal; }
+  return w / runs;
+}
+export function chainGain(L, { boss = null } = {}) {
+  const P = { ...L, tiles: Object.fromEntries(Object.entries(L.tiles).filter(([, t]) => t !== 'chain')) };
+  // tepki 0,1 sn'lik adımlarla yavaşlar; kazanma %60'ın altına indiği yerde iki adımın arası ölçülür
+  const at = (r) => ({ react: r, win: reactRate(L, L.help, r, { boss }), plain: reactRate(P, L.help, r, { boss }) });
+  let a = at(0.2), b = a;
+  for (let r = 3; r <= 60 && b.win >= 0.6; r += r < 14 ? 1 : 2) { a = b; b = at(r / 10); }
+  const k = a.win > b.win ? (a.win - 0.6) / (a.win - b.win) : 0, mix = (x, y) => x + (y - x) * Math.min(1, Math.max(0, k));
+  return { react: mix(a.react, b.react), win: mix(a.win, b.win), gain: mix(a.win - a.plain, b.win - b.plain) };
 }
 // eski tarayıcı ölçümüyle aynı satır: hedefsiz koşu, ✦ sürenin %80'inde ve sonunda (ortanca)
 export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, runs = 1 } = {}) {

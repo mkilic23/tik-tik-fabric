@@ -41,9 +41,9 @@ export class RailPart {
       // hat rozeti (hangi tren) ve yanında sayaç: kurulumda ilk trenin saniyesi, koşuda gelmesine ya da gitmesine kalan
       const top = this.add.container(0, 0).setDepth(27), px = a.x + 12 * D, py = a.y + 12 * D, pill = this.add.graphics();
       R.sig = this.add.graphics(); R.txt = this.add.text(px + 13 * D, py, '', { fontFamily: FONT, fontSize: Math.round(FS.s * 0.8) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-      pill.fillStyle(0x0b0f1c, 0.9).fillRoundedRect(px, py - 9 * D, 47 * D, 18 * D, 9 * D);
+      R.one = R.cells.length === 1; pill.fillStyle(0x0b0f1c, 0.9).fillRoundedRect(px, py - 9 * D, (R.one ? 30 : 47) * D, 18 * D, 9 * D);
       const b = this.add.graphics().fillStyle(INK, 1).fillCircle(px, py, 11.5 * D).fillStyle(L.col, 1).fillCircle(px, py, 10 * D);
-      top.add([R.sig, pill, R.txt, b, uiIcon(this, L.icon, 14 * D).setPosition(px, py)]);
+      R.tag = [pill, b, uiIcon(this, L.icon, 14 * D).setPosition(px, py)]; top.add([R.sig, pill, R.txt, R.tag[1], R.tag[2]]);
       R.badge = { x: px, y: py }; R.key = ''; R.car = null; R.top = top;
     });
   }
@@ -51,11 +51,13 @@ export class RailPart {
   tickRails() {
     if (!this.rails) { this.drawRails(); this.drawChains(); }
     const run = state.phase === 'run';
+    this.chains.forEach(o => { const a = state.grid[o.i] ? 0.85 : 1; if (o.g.alpha !== a) { o.g.setAlpha(a); o.ic.y = a < 1 ? o.up : 0; } });   // makine varken halkalar geri çekilir, ikon üste çıkar (altta durum lambası var)
     this.rails.forEach(R => {
       const t = this.train(R.k), here = run && t.here, st = here ? 'peron' : run && t.left <= SOON ? 'geliyor' : 'bos', secs = run ? Math.ceil(t.left) : RULES.trainFirst + (R.k === 2 ? RULES.trainStay : 0);
-      if (state.phase === 'build' || run) R.txt.setText(secs + ' sn');
+      if (state.phase === 'build' || run) R.txt.setText(R.one ? String(secs) : secs + ' sn');   // tek karelik rayda yer dar
       if (st === R.key) return;
       const was = R.key; R.key = st; this.railSignal(R, st);
+      if (R.one) { R.tag.forEach(o => o.setVisible(!here)); R.txt.x = R.badge.x + (here ? -7 : 13) * D; R.txt.setStroke('#0b0f1c', here ? 5 * D : 0); }   // tren tek karedeyse üstünü örtmesin: yalnız sayı kalır
       if (st === 'geliyor') this.railOnce(R, () => sfx.train());
       if (here) { this.trainIn(R); this.railOnce(R, () => { sfx.trainIn(); this.trainWord(R); }); } else if (was === 'peron') this.trainOut(R);
     });
@@ -109,29 +111,33 @@ export class RailPart {
   trainPort(g, i) {
     if (this.trainMult(i) <= 1) return false;
     const L = LINE[this.trackOf(i)], s = this.cell, a = s * 0.12, o = this.cellCenter(i), [dx, dy] = DIRS[this.rotOf(i)], px = -dy, py = dx;
-    const ex = o.x + dx * s * 0.44, ey = o.y + dy * s * 0.44, hw = s * 0.36;
-    g.lineStyle(3 * D, L.col, 0.8).lineBetween(ex - px * hw, ey - py * hw, ex + px * hw, ey + py * hw);
+    const ex = o.x + dx * s * 0.47, ey = o.y + dy * s * 0.47, hw = s * 0.4;
+    g.lineStyle(5 * D, INK, 0.9).lineBetween(ex - px * hw, ey - py * hw, ex + px * hw, ey + py * hw).lineStyle(3 * D, L.col, 1).lineBetween(ex - px * hw, ey - py * hw, ex + px * hw, ey + py * hw);
     const tri = (cx, cy, q, c, al) => g.fillStyle(c, al).fillTriangle(cx + dx * q, cy + dy * q, cx - dx * q * 0.5 + px * q * 0.9, cy - dy * q * 0.5 + py * q * 0.9, cx - dx * q * 0.5 - px * q * 0.9, cy - dy * q * 0.5 - py * q * 0.9);
-    [0.3, 0.44].forEach(d => { const cx = o.x + dx * s * d, cy = o.y + dy * s * d; tri(cx, cy, a * 1.45, 0xffffff, 1); tri(cx, cy, a, L.col, 1); });
+    [0.24, 0.39].forEach(d => { const cx = o.x + dx * s * d, cy = o.y + dy * s * d; tri(cx, cy, a * 1.5, INK, 1); tri(cx, cy, a * 1.15, L.col, 1); });
     return true;
   }
 
   // ---------- ⛓ zincir karosu ----------
   drawChains() {
-    const T = LEVELS[state.round].tiles || {}, link = (g, x, y, vert) => { const a = vert ? 5 * D : 8 * D, b = vert ? 8 * D : 5 * D; g.lineStyle(4 * D, INK, 1).strokeEllipse(x, y, a, b).lineStyle(2 * D, BRASS, 1).strokeEllipse(x, y, a, b); };
+    const T = LEVELS[state.round].tiles || {}, link = (g, x, y, an) => {   // 10x6D halka, an açısında
+      const P: any = Array.from({ length: 16 }, (_, k) => { const t = k * Math.PI / 8, a = Math.cos(t) * 5 * D, b = Math.sin(t) * 3 * D; return { x: x + a * Math.cos(an) - b * Math.sin(an), y: y + a * Math.sin(an) + b * Math.cos(an) }; });
+      g.lineStyle(4 * D, INK, 1).strokePoints(P, true, true).lineStyle(2 * D, BRASS, 1).strokePoints(P, true, true);
+    };
+    this.chains = [];
     Object.keys(T).filter(k => T[k] === 'chain').map(Number).forEach(i => {
       const { x, y, w } = this.shiftBox(i), c = this.cellCenter(i), g = this.add.graphics().setDepth(27), m = 3 * D;
       this.add.graphics().setDepth(this.gridG.depth + 0.1).fillStyle(0x3e4452, 0.6).fillRoundedRect(x, y, w, w, w * 0.14);
-      const n = Math.max(4, Math.round((w - m * 2) / (7 * D)));
-      for (let k = 1; k < n; k++) { const q = (w - m * 2) * k / n + m, v = k % 2 === 1; link(g, x + q, y + m, v); link(g, x + q, y + w - m, v); link(g, x + m, y + q, !v); link(g, x + w - m, y + q, !v); }
+      g.lineStyle(3 * D, INK, 1).strokeRect(x + m, y + m, w - m * 2, w - m * 2).lineStyle(1.5 * D, BRASS, 1).strokeRect(x + m, y + m, w - m * 2, w - m * 2);
       // yan karelere kısa zincir: serinlik dört komşuya gider
-      DIRS.forEach(([dx, dy], d) => { const j = this.nb(i, d); if (j < 0 || this.isSteam(j)) return; [0.5, 0.58].forEach((q, k) => link(g, c.x + dx * this.cell * q, c.y + dy * this.cell * q, dx ? !!k : !k)); });
+      DIRS.forEach(([dx, dy], d) => { const j = this.nb(i, d); if (j < 0 || this.isSteam(j)) return; [0.5, 0.58].forEach((q, k) => link(g, c.x + dx * this.cell * q, c.y + dy * this.cell * q, (dx ? 0 : Math.PI / 2) + k * Math.PI / 2)); });
       const L = this.cell * 0.2, th = 3.5 * D;
       [[INK, 1.5 * D], [BRASS, 0]].forEach(([col, e]) => [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + w, 1, -1], [x + w, y + w, -1, -1]].forEach(([cx, cy, sx, sy]) => {
         g.fillStyle(col, 1).fillRect((sx > 0 ? cx : cx - L) - e, (sy > 0 ? cy : cy - th) - e, L + e * 2, th + e * 2).fillRect((sx > 0 ? cx : cx - th) - e, (sy > 0 ? cy : cy - L) - e, th + e * 2, L + e * 2);
       }));
-      const ix = x + 12 * D, iy = y + w - 12 * D; g.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
-      uiIcon(this, 'chain', FS.s).setPosition(ix, iy).setDepth(27.1);
+      [[m, w / 2, Math.PI / 2], [w - m, w / 2, Math.PI / 2], [w / 2, m, 0], [w / 2, w - m, 0], [m, m, Math.PI / 4], [w - m, w - m, Math.PI / 4], [w - m, m, -Math.PI / 4]].forEach(([a, b, an]) => link(g, x + a, y + b, an));   // sol alt köşe ikonun yeri
+      const ix = x + 12 * D, iy = y + w - 12 * D, dot = this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
+      this.chains.push({ i, g, up: 24 * D - w, ic: this.add.container(0, 0, [dot, uiIcon(this, 'chain', 15 * D).setPosition(ix, iy)]).setDepth(27.1) });
     });
   }
   // tamir zincire yayıldı: kenar bir kez parlar, dört yana serinlik gider
@@ -179,7 +185,14 @@ export class RailPart {
     if (state.round === TRAIN_LV && !META.trainTaught) {
       if (state.grid.some((t, i) => t && this.trackOf(i))) { META.trainTaught = true; saveMeta(); return null; }
       const R = this.rails && this.rails[0]; if (!R) return null;
+      const by = this.gy - 10 * D, turn = state.grid.findIndex((t, i) => t && [0, 1, 2, 3].some(d => this.trackOf(i, d)));   // rayın yanında ama başka yöne bakıyor
+      if (turn >= 0) return { key: 'cevir' + turn, tap: this.cellCenter(turn), cells: [turn], bubble: 'Dokun, okunu raya çevir.', by };
       return { key: 'ray', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: 'Tren gelince bakan makine iki kat üretir.', by: this.gy - 10 * D };
+    }
+    if (state.round === TRAIN2_LV && !META.train2Taught) {
+      const R = this.rails && this.rails.find(x => x.k === 2); if (!R) return null;
+      this.fixT += 250; if (this.fixT > 5000) { META.train2Taught = true; saveMeta(); return null; }   // tutorial() 0,25 sn'de bir sorar
+      return { key: 'ray2', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: `Bu tren ${RULES.trainFirst + RULES.trainStay}. saniyede gelir.`, by: R.y - 6 * D };
     }
     if (state.round === CHAIN_LV && !META.chainTaught) {
       const T = LEVELS[CHAIN_LV].tiles, z = Object.keys(T).map(Number).filter(i => T[i] === 'chain');

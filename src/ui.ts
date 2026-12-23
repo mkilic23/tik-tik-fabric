@@ -47,8 +47,8 @@ export function icon(scene, name, s, grey = false) {
     g.fillStyle(G(0x6a3a1e), 1).fillEllipse(-r * 0.42, -r * 0.2, r * 0.26, r * 0.18).fillEllipse(r * 0.4, r * 0.26, r * 0.28, r * 0.2).fillEllipse(-r * 0.12, r * 0.5, r * 0.22, r * 0.14);
     g.fillStyle(ink, 1).fillCircle(0, 0, r * 0.26);
   } else if (name === 'chain') {   // iç içe iki pirinç halka, 45° eğik
-    const el = (q) => { const P = []; for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12, x = Math.cos(a) * r * 0.5 + q * r * 0.4, y = Math.sin(a) * r * 0.32; P.push(V((x - y) * 0.7071, (x + y) * 0.7071)); } return P; };
-    [-1, 1].forEach(q => g.lineStyle(lw * 2.8, ink, 1).strokePoints(el(q), true).lineStyle(lw * 1.4, G(0xd9a441), 1).strokePoints(el(q), true));
+    const el = (q) => { const P = []; for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12, x = Math.cos(a) * r * 0.54 + q * r * 0.42, y = Math.sin(a) * r * 0.4; P.push(V((x - y) * 0.7071, (x + y) * 0.7071)); } return P; };
+    [-1, 1].forEach(q => g.lineStyle(s * 0.3, ink, 1).strokePoints(el(q), true).lineStyle(s * 0.17, G(0xd9a441), 1).strokePoints(el(q), true));
   } else if (name === 'train' || name === 'train2') {   // önden lokomotif; train2: ikinci tren, turuncu
     g.fillStyle(ink, 1).fillCircle(-r * 0.48, r * 0.74, r * 0.24).fillCircle(r * 0.48, r * 0.74, r * 0.24);
     g.fillStyle(G(name === 'train2' ? 0xe08a3a : 0x2e6a8a), 1).fillRoundedRect(-r * 0.76, -r * 0.92, r * 1.52, r * 1.56, r * 0.4).lineStyle(lw, ink, 1).strokeRoundedRect(-r * 0.76, -r * 0.92, r * 1.52, r * 1.56, r * 0.4);

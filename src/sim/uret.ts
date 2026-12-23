@@ -185,6 +185,6 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
   const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: help < MIN_HELP ? 'yardım' : 'boşta' };
   if (!easy && iceRate(L, d.help, { boss }) > MAX_ICE) return { why: 'sadece ❄' };
-  const odd = [...kitIssues(d), ...helpIssues(L, d.help), ...playIssues(L, { boss, n }), ...(n >= 150 ? newTileIssues(buildLevel(d), { boss, n }) : [])]; if (odd.length) return { why: 'mantık: ' + odd[0] };
+  const odd = [...kitIssues(d), ...helpIssues(L, d.help), ...playIssues(L, { boss, n }), ...(n >= 150 ? newTileIssues(buildLevel(d), { boss }) : [])]; if (odd.length) return { why: 'mantık: ' + odd[0] };
   return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved, wallGain } };
 }

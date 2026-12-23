@@ -38,7 +38,7 @@ export function job(key: string, { goals = false, help = false, par = false, tas
     const lay = out.help || L.help;
     out.helpWin = lay ? layoutWinRate(L, lay, { boss }) : 0;
     if (n >= 60 && lay) out.issues.push(...kitIssues(L), ...helpIssues(L, lay), ...playIssues(L, { boss, n }));   // oyuncu gözüyle saçmalık (mantik.ts)
-    if (n >= 150 && lay) out.issues.push(...newTileIssues({ ...L, help: lay }, { boss, n }));   // ray ve zincir süs kalmasın
+    if (n >= 150 && lay) out.issues.push(...newTileIssues({ ...L, help: lay }, { boss }));   // ray ve zincir süs kalmasın
     if (n >= 10 && lay && !'TB'.includes(cls) && !ICE_OK[L.id]) { const x = iceRate(L, lay, { boss }); if (x > MAX_ICE) out.issues.push(`sadece ❄ ile kazanma ${x.toFixed(2)}`); }
     if (L.id === 'p1-10' && lay) { const x = slowRate(L, lay, { boss }); if (x < MIN_SLOW) out.issues.push(`yavaş oyuncu ${x.toFixed(2)}`); }   // ilk patron
     if (n >= (cls === 'P' ? 60 : 100) && !'TB'.includes(cls)) {   // akıllı düzen saf düzenden belirgin fazla üretmeli

@@ -40,9 +40,9 @@ export function helpIssues(L, lay) {
   return out;
 }
 // L151+: ray ve zincir levelleri dokunmadan kazanılmasın, zincir süs kalmasın
-export function newTileIssues(L, { boss = null, n = 0 } = {}) {
+export function newTileIssues(L, { boss = null } = {}) {
   const out = [], idle = 'TB'.includes(L.kind) ? 0 : idleWinRate(L, L.help, { boss }); if (idle > MAX_IDLE_WIN) out.push(`dokunmadan kazanılıyor ${idle.toFixed(2)}`);
-  if (!'TB'.includes(L.kind) && Object.values(L.tiles).includes('chain')) { const c = chainGain(L, { boss, n }); if (c < CHAIN_GAIN) out.push(`zincir önemsiz ${c.toFixed(2)}`); }
+  if (!'TB'.includes(L.kind) && Object.values(L.tiles).includes('chain')) { const c = chainGain(L, { boss }); if (c.gain < CHAIN_GAIN) out.push(`zincir önemsiz ${c.gain.toFixed(2)}`); }
   return out;
 }
 // oynatarak: tamir temposu, Sigorta'nın işe yarayıp yaramadığı, tamir sınırının mümkün olup olmadığı
