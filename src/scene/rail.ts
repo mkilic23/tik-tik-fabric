@@ -1,3 +1,4 @@
+import { assetImage, hasAsset } from '../assets';
 import { SET, buzz, sfx } from '../audio';
 import { CHAIN_LV, LEVELS, TRAIN2_LV, TRAIN_LV } from '../data/levels';
 import { DIRS, RULES } from '../data/rules';
@@ -30,15 +31,15 @@ export class RailPart {
       const a = this.shiftBox(R.cells[0]), w = a.w, x1 = this.shiftBox(R.cells[R.cells.length - 1]).x + w, cy = a.y + w / 2, L = LINE[R.k];
       Object.assign(R, { x: a.x, y: a.y, w, x1, cy });
       const g = this.add.graphics().setDepth(this.gridG.depth + 0.1);
-      g.fillStyle(0x3a3436, 1).fillRoundedRect(a.x, a.y, x1 - a.x, w, w * 0.14);
-      for (let n = 0; n < R.cells.length * 14; n++) { const q = (n * 0.618034) % 1, z = (n * 0.754878 + 0.31) % 1; g.fillStyle(0x6a6266, 0.5).fillCircle(a.x + 5 * D + q * (x1 - a.x - 10 * D), a.y + 5 * D + z * (w - 10 * D), (1 + n % 2) * D); }
-      const n = R.cells.length * 3, st = (x1 - a.x) / n;
-      for (let k = 0; k < n; k++) g.fillStyle(0x7a5232, 1).fillRect(a.x + st * (k + 0.5) - w * 0.07, cy - w * 0.36, w * 0.14, w * 0.72).lineStyle(1.5 * D, INK, 1).strokeRect(a.x + st * (k + 0.5) - w * 0.07, cy - w * 0.36, w * 0.14, w * 0.72);
-      [-1, 1].forEach(q => { const y = cy + q * w * 0.22; g.fillStyle(INK, 1).fillRect(a.x, y - 3 * D, x1 - a.x, 6 * D).fillStyle(0x9aa4b4, 1).fillRect(a.x, y - 2 * D, x1 - a.x, 4 * D).fillStyle(0xffffff, 0.9).fillRect(a.x, y - 2 * D, x1 - a.x, 1 * D); });
+      const box = this.add.container(0, 0).setDepth(g.depth), cw = (x1 - a.x) / R.cells.length, tiled = hasAsset(this, 'tile_rail');
+      if (tiled) box.setMask(this.make.graphics({}).fillStyle(0xffffff, 1).fillRoundedRect(a.x, a.y, x1 - a.x, w, w * 0.14).createGeometryMask());   // hattın köşeleri plakalar gibi yuvarlak
+      if (tiled) R.cells.forEach((_, c) => box.add(assetImage(this, 'tile_rail', w).setDisplaySize(cw + 1, w).setPosition(a.x + cw * (c + 0.5), cy)));   // kare boşluğunun üstünden kesintisiz
+      else this.railBed(g, R.cells.length, a, x1, cy);
+      const cap = this.add.graphics().setDepth(g.depth + 0.01);
       // çıkış ucunda kırmızı-beyaz tampon
       const bw = 7 * D, bh = w * 0.6, bx = x1 - bw - 1 * D;
-      for (let k = 0; k < 4; k++) g.fillStyle(k % 2 ? 0xffffff : 0xd8402e, 1).fillRect(bx, cy - bh / 2 + bh * k / 4, bw, bh / 4);
-      g.lineStyle(1.5 * D, INK, 1).strokeRect(bx, cy - bh / 2, bw, bh);
+      for (let k = 0; k < 4; k++) cap.fillStyle(k % 2 ? 0xffffff : 0xd8402e, 1).fillRect(bx, cy - bh / 2 + bh * k / 4, bw, bh / 4);
+      cap.lineStyle(1.5 * D, INK, 1).strokeRect(bx, cy - bh / 2, bw, bh);
       // hat rozeti (hangi tren) ve yanında sayaç: kurulumda ilk trenin saniyesi, koşuda gelmesine ya da gitmesine kalan
       const top = this.add.container(0, 0).setDepth(27), px = a.x + 12 * D, py = a.y + 12 * D, pill = this.add.graphics();
       R.sig = this.add.graphics(); R.txt = this.add.text(px + 13 * D, py, '', { fontFamily: FONT, fontSize: Math.round(FS.s * 0.8) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
@@ -47,6 +48,15 @@ export class RailPart {
       R.tag = [pill, b, uiIcon(this, L.icon, 14 * D).setPosition(px, py)]; top.add([R.sig, pill, R.txt, R.tag[1], R.tag[2]]);
       R.badge = { x: px, y: py }; R.key = ''; R.car = null; R.top = top;
     });
+  }
+  // görsel yoksa: çakıl, traversler ve iki ray
+  railBed(g, len, a, x1, cy) {
+    const w = a.w;
+    g.fillStyle(0x3a3436, 1).fillRoundedRect(a.x, a.y, x1 - a.x, w, w * 0.14);
+    for (let n = 0; n < len * 14; n++) { const q = (n * 0.618034) % 1, z = (n * 0.754878 + 0.31) % 1; g.fillStyle(0x6a6266, 0.5).fillCircle(a.x + 5 * D + q * (x1 - a.x - 10 * D), a.y + 5 * D + z * (w - 10 * D), (1 + n % 2) * D); }
+    const n = len * 3, st = (x1 - a.x) / n;
+    for (let k = 0; k < n; k++) g.fillStyle(0x7a5232, 1).fillRect(a.x + st * (k + 0.5) - w * 0.07, cy - w * 0.36, w * 0.14, w * 0.72).lineStyle(1.5 * D, INK, 1).strokeRect(a.x + st * (k + 0.5) - w * 0.07, cy - w * 0.36, w * 0.14, w * 0.72);
+    [-1, 1].forEach(q => { const y = cy + q * w * 0.22; g.fillStyle(INK, 1).fillRect(a.x, y - 3 * D, x1 - a.x, 6 * D).fillStyle(0x9aa4b4, 1).fillRect(a.x, y - 2 * D, x1 - a.x, 4 * D).fillStyle(0xffffff, 0.9).fillRect(a.x, y - 2 * D, x1 - a.x, 1 * D); });
   }
   // her karede: hal değişmediyse iş yok
   tickRails() {
@@ -78,6 +88,13 @@ export class RailPart {
     if (R.car) R.car.destroy();
     const k = this.add.container(0, 0).setDepth(9), n = R.cells.length, h = R.w * 0.8, L = LINE[R.k]; R.car = k;
     R.cells.forEach((i, c) => {
+      const im = assetImage(this, c === n - 1 ? 'train_loco' : 'train_wagon', 1);
+      if (im) {   // açık gri görsel trenin rengine boyanır; vagonun beyaz dairesine trenin ikonu
+        const last = c === n - 1, x = this.shiftBox(i).x + R.w / 2, s = R.w * 1.06, y = R.cy + (last ? -0.06 : 0.04) * R.w;
+        k.add(im.setScale(s / im.width).setPosition(x, y).setTint(mix(L.col, 0xffffff, 0.3)));
+        if (!last) { const cy = y - im.displayHeight * 0.14; k.add([this.add.graphics().fillStyle(0xffffff, 1).fillCircle(x, cy, R.w * 0.14), uiIcon(this, L.icon, R.w * 0.24).setPosition(x, cy)]); }
+        return;
+      }
       const loco = c === n - 1, g = this.add.graphics(), cx = this.shiftBox(i).x + R.w / 2, w = R.w * (loco ? 0.8 : 0.92), x = cx - w / 2 - (loco ? R.w * 0.04 : 0), y = R.cy - h / 2, r = loco ? { tl: 6 * D, bl: 6 * D, tr: h * 0.46, br: h * 0.46 } : 6 * D;
       if (c) g.fillStyle(INK, 1).fillRect(x - R.w * 0.2, R.cy - 3 * D, R.w * 0.24, 6 * D);
       g.fillStyle(L.col, 1).fillRoundedRect(x, y, w, h, r).lineStyle(2.5 * D, INK, 1).strokeRoundedRect(x, y, w, h, r);
