@@ -5,7 +5,8 @@ import { BTN_BRASS, BTN_GO, makeButton, rivet } from '../draw';
 import { META, saveRun, state } from '../state';
 import { LEVELS, goalText } from '../data/levels';
 import { compBadge } from './companion';
-import { C, COLS, D, FONT } from '../theme';
+import { C, COLS, D, FONT, FRAME, UI } from '../theme';
+import { modIcon } from './modart';
 import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
@@ -24,17 +25,7 @@ export class ShopPart {
     if (!state.offers.some(o => SHOP[o.key].mod)) state.offers[0].key = Math.random() < 0.5 ? 'ring' : 'plate';
   }
   drawShopIcon(g, key, x, y, r) {
-    if (key === 'ring') {
-      g.lineStyle(r * 0.34, C.brassDark, 1).strokeCircle(x, y + r * 0.08, r * 0.62);
-      g.lineStyle(r * 0.3, C.brass, 1).strokeCircle(x, y, r * 0.62);
-      g.lineStyle(r * 0.1, C.brassHi, 1).beginPath().arc(x, y, r * 0.66, Math.PI * 1.1, Math.PI * 1.6).strokePath();
-      [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + Math.PI / 4; rivet(g, x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.09); });
-    } else if (key === 'plate') {
-      g.fillStyle(0x4a5878, 1).fillRoundedRect(x - r * 0.75, y - r * 0.5 + r * 0.1, r * 1.5, r * 1.0, r * 0.2);
-      g.fillStyle(0x9fb0c8, 1).fillRoundedRect(x - r * 0.75, y - r * 0.5, r * 1.5, r * 1.0, r * 0.2);
-      g.fillStyle(0xc9d6e8, 1).fillRect(x - r * 0.55, y - r * 0.12, r * 1.1, r * 0.08).fillRect(x - r * 0.55, y + r * 0.08, r * 1.1, r * 0.08);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => rivet(g, x + a * r * 0.58, y + b * r * 0.33, r * 0.08));
-    } else if (key === 'place') {
+    if (key === 'place') {
       g.fillStyle(C.cellLo, 1).fillRoundedRect(x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4, r * 0.25);
       g.lineStyle(r * 0.1, 0x5fd38a, 1).strokeRoundedRect(x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4, r * 0.25);
       g.fillStyle(0x5fd38a, 1).fillRect(x - r * 0.4, y - r * 0.08, r * 0.8, r * 0.16).fillRect(x - r * 0.08, y - r * 0.4, r * 0.16, r * 0.8);
@@ -86,7 +77,8 @@ export class ShopPart {
       g.lineStyle(2 * D, o.sold ? 0x2c3654 : it.color, 1).strokeRoundedRect(pad, cy, cw, cardH, 16 * D);
       const ir = Math.min(cardH * 0.3, 30 * D);
       const ig = this.add.graphics().setAlpha(o.sold ? 0.3 : 1);
-      this.drawShopIcon(ig, o.key, pad + 14 * D + ir, cy + cardH / 2, ir);
+      if (it.mod) k.add(modIcon(this, o.key, ir * 2).setPosition(pad + 14 * D + ir, cy + cardH / 2).setAlpha(o.sold ? 0.3 : 1));
+      else this.drawShopIcon(ig, o.key, pad + 14 * D + ir, cy + cardH / 2, ir);
       const bw = Math.min(100 * D, cw * 0.27), bx = pad + cw - 12 * D - bw / 2;
       const txL = pad + 28 * D + ir * 2, txW = bx - bw / 2 - 10 * D - txL;
       const name = this.add.text(txL, cy + cardH * 0.18, it.name, { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: o.sold ? '#6c7594' : C.cream, wordWrap: { width: txW } });
@@ -166,7 +158,7 @@ export class ShopPart {
   }
   drawMods(g) {
     // modül rozetleri (sol üst köşe) ve Halka etki alanı
-    const s = this.cell;
+    const s = this.cell, at = []; let key = '';
     state.grid.forEach((t, i) => {
       const m = t && state.mod[i]; if (!m || !this.cells[i]) return;
       const c = this.cellCenter(i);
@@ -177,9 +169,14 @@ export class ShopPart {
           this.linkG.fillStyle(0xffa040, 0.13).fillRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14);
         }
       }
-      g.fillStyle(0x0b0f1c, 0.92).fillCircle(c.x - s * 0.34, c.y - s * 0.34, s * 0.16);
-      this.drawShopIcon(g, m, c.x - s * 0.34, c.y - s * 0.34, s * 0.125);
+      const x = c.x - s * 0.32, y = c.y - s * 0.32;
+      g.fillStyle(UI.ink, 1).fillCircle(x, y, s * 0.19).fillStyle(FRAME.cream, 1).fillCircle(x, y, s * 0.165);
+      key += `${i}${m}|`; at.push([m, x, y]);
     });
+    if (key === this.modKey && this.modIc && this.modIc.scene) { this.modIc.setVisible(true); return; }   // ikonlar yalnız takılı modüller değişince yeniden kurulur
+    if (this.modIc) this.modIc.destroy();
+    this.modKey = key; this.modIc = this.add.container(0, 0).setDepth(28.5);
+    at.forEach(([m, x, y]) => this.modIc.add(modIcon(this, m, s * 0.27).setPosition(x, y)));
   }
 
 }
