@@ -6,6 +6,7 @@ import { META, saveRun, state } from '../state';
 import { LEVELS, goalText } from '../data/levels';
 import { compBadge } from './companion';
 import { C, COLS, D, FONT } from '../theme';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class ShopPart {
@@ -65,15 +66,15 @@ export class ShopPart {
     const og = compBadge(this, pad + os * 0.5, y + os * 0.5, os * 0.86, undefined, { tag: false });
     k.add(og);
     const tx = pad + os * 1.15;
-    k.add(this.add.text(tx, y + os * 0.1, 'Dükkan', { fontFamily: FONT, fontSize: fsT + 'px', fontStyle: '700', color: '#f0a76a' }));
+    k.add(this.add.text(tx, y + os * 0.1, yazi('sekme.dukkan'), { fontFamily: FONT, fontSize: fsT + 'px', fontStyle: '700', color: '#f0a76a' }));
     const next = state.round + 1;
-    k.add(this.add.text(tx, y + os * 0.1 + fsT * 1.3, `Level ${next} öncesi alışveriş · Hedef ${goalText(LEVELS[state.round])}`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: C.dim, wordWrap: { width: W - tx - pad } }));
+    k.add(this.add.text(tx, y + os * 0.1 + fsT * 1.3, yazi('dukkan.altYazi', { n: next, hedef: goalText(LEVELS[state.round]) }), { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: C.dim, wordWrap: { width: W - tx - pad } }));
     y += os * 1.6;
     // para ve haklar
     const chipH = Math.max(34 * D, fs * 2.1);
     g.fillStyle(0x0b0f1c, 0.6).fillRoundedRect(pad, y, W - pad * 2, chipH, chipH / 2);
     k.add(this.add.text(pad + 16 * D, y + chipH / 2, `💎 ${state.res.money}`, { fontFamily: FONT, fontSize: Math.round(fs * 1.15) + 'px', fontStyle: '700', color: '#7fd47a' }).setOrigin(0, 0.5));
-    k.add(this.add.text(W - pad - 16 * D, y + chipH / 2, `Yerleştirme hakkı: ${state.places}`, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '700', color: '#c9d2ee' }).setOrigin(1, 0.5));
+    k.add(this.add.text(W - pad - 16 * D, y + chipH / 2, yazi('dukkan.yerHakki', { n: state.places }), { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '700', color: '#c9d2ee' }).setOrigin(1, 0.5));
     y += chipH + 14 * D;
     // teklifler: alt alta geniş kartlar
     const n = state.offers.length, bottomH = Math.min(130 * D, H * 0.19);
@@ -92,7 +93,7 @@ export class ShopPart {
       const desc = this.add.text(txL, name.y + name.height + 3 * D, it.desc, { fontFamily: FONT, fontSize: fsS + 'px', fontStyle: '500', color: C.dim, wordWrap: { width: txW } });
       k.add([ig, name, desc]);
       const bh = Math.min(42 * D, cardH * 0.5);
-      if (o.sold) k.add(this.add.text(bx, cy + cardH / 2, 'Alındı ✓', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#7fe3a5' }).setOrigin(0.5));
+      if (o.sold) k.add(this.add.text(bx, cy + cardH / 2, yazi('dukkan.alindi'), { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '700', color: '#7fe3a5' }).setOrigin(0.5));
       else {
         const can = state.res.money >= this.price(o.key);
         k.add(makeButton(this, bx, cy + cardH / 2, bw, bh, `${this.price(o.key)} 💎`, can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' }, () => this.buy(i)));
@@ -101,10 +102,10 @@ export class ShopPart {
     // alt: yenile ve fabrikaya dön
     const by = H - bottomH + 16 * D, bw2 = (W - pad * 2 - gap) / 2, bh2 = Math.min(52 * D, bottomH * 0.4);
     const rc = RULES.rerollCost + (state.rerolls || 0);
-    const rb = makeButton(this, pad + bw2 / 2, by + bh2 / 2, bw2, bh2, `↻ Yenile ${rc}💎`, { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.reroll());
+    const rb = makeButton(this, pad + bw2 / 2, by + bh2 / 2, bw2, bh2, yazi('dukkan.yenile', { n: rc }), { base: 0x8fb4ff, dark: 0x3e62b0, text: '#0d1a33' }, () => this.reroll());
     rb.setAlpha(state.res.money >= rc ? 1 : 0.5);
-    const cb = makeButton(this, W - pad - bw2 / 2, by + bh2 / 2, bw2, bh2, 'Fabrikaya  ▶', BTN_BRASS, () => this.closeShop());
-    const inv = this.add.text(W / 2, by + bh2 + 10 * D, 'Modül alınca fabrikaya geçersin: takacağın makineye dokun.', { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '500', color: C.dim, align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5, 0);
+    const cb = makeButton(this, W - pad - bw2 / 2, by + bh2 / 2, bw2, bh2, yazi('dukkan.fabrikaya'), BTN_BRASS, () => this.closeShop());
+    const inv = this.add.text(W / 2, by + bh2 + 10 * D, yazi('dukkan.modulBilgi'), { fontFamily: FONT, fontSize: Math.round(fsS * 0.92) + 'px', fontStyle: '500', color: C.dim, align: 'center', wordWrap: { width: W - pad * 2 } }).setOrigin(0.5, 0);
     k.add([rb, cb, inv]);
     k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 160 });
     this.shop = k;
@@ -138,7 +139,7 @@ export class ShopPart {
       // modül: dükkanı kapat, makine seçtir
       if (this.shop) { this.shop.destroy(); this.shop = null; }
       this.pickMod = o.key;
-      this.setBanner(`${it.name}: bir makineye dokun`, it.desc, it.color);
+      this.setBanner(yazi('modul.dokunUzun', { ad: it.name }), it.desc, it.color);
       this.infoUntil = this.time.now + 1e9;
     }
     this.updateHud(true);
@@ -159,7 +160,7 @@ export class ShopPart {
     this.sparks.explode(9, c.x, c.y); sfx.place();
     const v = this.cells[i];
     this.tweens.add({ targets: v, scale: 1.12, duration: 90, yoyo: true });
-    this.popWord('TAKILDI ✓', '#7fe3a5', '#1d4a2e', 600);
+    this.popWord(yazi('modul.takildi'), '#7fe3a5', '#1d4a2e', 600);
     this.time.delayedCall(700, () => { if (state.phase === 'build' && state.shopOpen) this.openShop(); });
     this.refreshPhase();
   }

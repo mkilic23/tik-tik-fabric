@@ -2,6 +2,7 @@ import { sfx } from '../audio';
 import { D, FONT, FS } from '../theme';
 import { compId, fillLine } from '../data/companion';
 import { compBadge } from './companion';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class DialogPart {
@@ -48,7 +49,7 @@ export class DialogPart {
     const name = this.add.container(0, 0);
     const bw = W - pad * 2, fs = Math.round(FS.l);
     const txt = this.add.text(pad + 18 * D, 0, '', { fontFamily: FONT, fontSize: fs + 'px', fontStyle: '600', color: '#3a2205', wordWrap: { width: bw - 36 * D }, lineSpacing: 4 * D });
-    const more = this.add.text(W - pad - 16 * D, 0, 'Dokun ▶', { fontFamily: FONT, fontSize: Math.round(fs * 0.75) + 'px', fontStyle: '700', color: '#9a7424' }).setOrigin(1, 1);
+    const more = this.add.text(W - pad - 16 * D, 0, yazi('hikaye.dokun'), { fontFamily: FONT, fontSize: Math.round(fs * 0.75) + 'px', fontStyle: '700', color: '#9a7424' }).setOrigin(1, 1);
     const bub = this.add.graphics();
     k.add([dim, g, name, bub, txt, more]);
     let li = 0, shown = 0, full = '';

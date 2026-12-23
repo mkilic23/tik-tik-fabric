@@ -16,6 +16,7 @@ import { hasEmoji, icon as uiIcon, iconText, pano, tip as uiTip } from '../ui';
 import { drawGear } from '../draw';
 import { drawBigChest } from './dailyui';
 import { Stage } from './bake';
+import { yazi } from '../dil';
 
 const NCH = Math.ceil(NLEV / CHAPTER);
 const starSum = (c) => { let s = 0; for (let n = c * CHAPTER; n < Math.min(NLEV, (c + 1) * CHAPTER); n++) s += META.stars[n] || 0; return s; };
@@ -52,7 +53,7 @@ function themeBadge(scene, A, d, grey = false) {
 export function pageMap(M) {
   const W = M.W, H = M.H;
   M.pageBg(0x2a1a14, 0x120c10);
-  const hh = M.header('Harita');
+  const hh = M.header(yazi('sekme.harita'));
   // başlığın altında ikaz şeridi (başlık ve alt bar opak, harita altlarında kalır: maske yok)
   const hz = M.add.graphics().setDepth(149), hzH = 9 * D;
   hz.fillStyle(0x1a1010, 1).fillRect(0, hh, W, hzH);
@@ -120,7 +121,7 @@ function drawPill(M, c) {
   const mv = M.mapView; if (mv.pill) mv.pill.destroy();
   const k = mv.pill = M.add.container(M.W / 2, mv.pillY).setDepth(16), g = M.add.graphics(), h = 44 * D; k.add(g);
   const f = (s, size, col) => M.add.text(0, 0, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color: col }).setOrigin(0, 0.5);
-  const a = f(`Bölüm ${c + 1}`, FS.l, '#3a2205'), b = f(`/${NCH}`, FS.s, '#7a5a3a'), w = 14 * D + 28 * D + 8 * D + a.width + 4 * D + b.width + 8 * D + 14 * D + 16 * D;
+  const a = f(yazi('genel.bolum', { n: c + 1 }), FS.l, '#3a2205'), b = f(`/${NCH}`, FS.s, '#7a5a3a'), w = 14 * D + 28 * D + 8 * D + a.width + 4 * D + b.width + 8 * D + 14 * D + 16 * D;
   let x = -w / 2;
   g.fillStyle(0x000000, 0.3).fillRoundedRect(x, -h / 2 + 3 * D, w, h, h / 2);
   g.fillStyle(FRAME.dark, 1).fillRoundedRect(x, -h / 2, w, h, h / 2).fillStyle(FRAME.brass, 1).fillRoundedRect(x + 2 * D, -h / 2 + 2 * D, w - 4 * D, h - 4 * D, h / 2 - 2 * D).fillStyle(0xfff3d6, 1).fillRoundedRect(x + 5 * D, -h / 2 + 5 * D, w - 10 * D, h - 10 * D, h / 2 - 5 * D);
@@ -137,7 +138,7 @@ export function openChapters(M) {
   const cur = M.curLevel(), ch = chapterOf(cur), gap = 8 * D, hh = 124 * D, n = NCH + 1, rows = Math.ceil(n / 3), pw = Math.min(M.W * 0.92, 360 * D), cw = Math.min(100 * D, (pw - 24 * D - 2 * gap) / 3);
   const viewH = Math.min(rows, Math.max(1, Math.floor(M.H * 0.58 / (hh + gap))) + 0) * (hh + gap) - gap;
   const close = () => { if (P.scene) P.close(); M.popup = null; };
-  const P = pano(M, { title: 'Bölümler', w: pw, onClose: () => { M.popup = null; }, build: (body, y) => {
+  const P = pano(M, { title: yazi('harita.bolumler'), w: pw, onClose: () => { M.popup = null; }, build: (body, y) => {
     y += 4 * D;
     const list = M.add.container(0, y); body.add(list);
     const maxS = Math.max(0, rows * (hh + gap) - gap - viewH); let sc = Phaser.Math.Clamp(Math.floor(ch / 3) * (hh + gap) - (viewH - hh) / 2, 0, maxS), drag = null;
@@ -150,10 +151,10 @@ export function openChapters(M) {
       else g.fillStyle(0x000000, 0.25).fillRoundedRect(x0, y0 + 4 * D, cw, hh, 16 * D);
       g.fillStyle(open ? UI.card : 0x4a4458, open ? 1 : 0.8).fillRoundedRect(x0, y0, cw, hh, 16 * D);
       const t = (yy, s, size, col) => { const q: any = hasEmoji(s) ? iconText(M, 0, yy, s, size, col) : M.add.text(0, yy, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color: col }).setOrigin(0.5); k.add(q); return q; };
-      if (soon) { k.setAlpha(0.7); { const gg = M.add.graphics(); drawGear(gg, 0, y0 + 42 * D, 22 * D, 0xb8b4c8, 0x6a6480); k.add(gg); } t(y0 + 88 * D, 'Yakında', FS.s, '#cfc8e0'); }
+      if (soon) { k.setAlpha(0.7); { const gg = M.add.graphics(); drawGear(gg, 0, y0 + 42 * D, 22 * D, 0xb8b4c8, 0x6a6480); k.add(gg); } t(y0 + 88 * D, yazi('harita.yakinda'), FS.s, '#cfc8e0'); }
       else {
         k.add(themeBadge(M, A, 56 * D, !open).setPosition(0, y0 + 38 * D));
-        t(y0 + 80 * D, `Bölüm ${i + 1}`, FS.s, open ? '#ffffff' : '#b8b4c8');
+        t(y0 + 80 * D, yazi('genel.bolum', { n: i + 1 }), FS.s, open ? '#ffffff' : '#b8b4c8');
         if (open) {
           const s = starSum(i), all = s === starMax(i);
           g.fillStyle(all ? 0xffd84a : 0x2a2050, 1).fillRoundedRect(x0 + 10 * D, y0 + 93 * D, cw - 20 * D, 24 * D, 12 * D);
@@ -172,16 +173,13 @@ export function openChapters(M) {
     z.on('pointerup', (p, lx, ly) => {
       const d = drag; drag = null; if (!d || d.moved) return;
       const col = Math.round((lx - z.width / 2) / (cw + gap)), row = Math.floor((ly + sc) / (hh + gap)), c = cards[row * 3 + col + 1]; if (!c || c.soon || Math.abs(col) > 1) return;
-      if (!c.open) { sfx.bad(); uiTip(M, M.W / 2, p.y - 30 * D, `🔒 Bölüm ${c.i}'${ek(c.i)} bitir`); return; }
+      if (!c.open) { sfx.bad(); uiTip(M, M.W / 2, p.y - 30 * D, yazi('harita.kilit', { n: c.i })); return; }
       sfx.tap(); close(); jumpTo(M, c.i);
     });
     return y + viewH;
   } });
   M.popup = P;
 }
-// sayının belirtme eki: 1'i, 2'yi, 3'ü, 6'yı...
-function ek(n) { return n % 10 ? ['', 'i', 'yi', 'ü', 'ü', 'i', 'yı', 'yi', 'i', 'u'][n % 10] : ({ 10: 'u', 20: 'yi', 30: 'u', 40: 'ı', 50: 'yi' }[n % 100] || 'ı'); }
-
 const mix = (a, b, t) => { const A = Phaser.Display.Color.IntegerToColor(a), B = Phaser.Display.Color.IntegerToColor(b); return Phaser.Display.Color.GetColor(A.red + (B.red - A.red) * t, A.green + (B.green - A.green) * t, A.blue + (B.blue - A.blue) * t); };
 
 // c bölümünün kemer kapısı (merkez 0,0; 120D yüksek): iki tuğla sütun, üstte kavisli pirinç tabela, yanlarda vurgu renginde flama
@@ -208,9 +206,9 @@ function gate(M, c, soon) {
   sign(g, 0x2a2430, -4 * D); sign(g, FRAME.brassLo, 0); sign(g, soon ? 0x9a9aa8 : 0xe8bc5c, 4 * D);
   g.fillStyle(FRAME.brassLo, 1); [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([a, b]) => g.fillCircle(a * (sw / 2 - 11 * D), top + (b ? sh - 11 * D : 11 * D), 3 * D));
   const t = (y, s, size) => { const q: any = M.add.text(0, y, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5); if (q.width > sw - 34 * D) q.setScale((sw - 34 * D) / q.width); k.add(q); };
-  if (soon) t(top + 26 * D, 'Yakında', FS.l);
-  else { t(top + 14 * D, `Bölüm ${c + 1}`, FS.s); 
-    const nm = A.short === 'Festival' ? 'Festival' : A.name, cut = nm.indexOf(' ');
+  if (soon) t(top + 26 * D, yazi('harita.yakinda'), FS.l);
+  else { t(top + 14 * D, yazi('genel.bolum', { n: c + 1 }), FS.s); 
+    const nm = A.sign || A.name, cut = nm.indexOf(' ');
     if (nm.length > 20 && cut > 0) { t(top + 29 * D, nm.slice(0, cut), FS.s); t(top + 44 * D, nm.slice(cut + 1), FS.s); }   // uzun ad iki satır
     else t(top + 38 * D, nm, FS.l);
   }
@@ -447,7 +445,7 @@ function drawWindow(M, lo, hi) {
     txt(cx, y0 + cardH - 21 * D, A.name, 16 * D, '#ffffff', { stroke: '#2a2430', strokeThickness: 5 * D });
     const tagW = 96 * D;
     g.fillStyle(0x2a2430, 1).fillRoundedRect(cx - tagW / 2, y0 + cardH + 2 * D, tagW, 22 * D, 11 * D);
-    txt(cx, y0 + cardH + 13 * D, 'Bölüm 1', FS.s, '#ffe3a8');
+    txt(cx, y0 + cardH + 13 * D, yazi('genel.bolum', { n: 1 }), FS.s, '#ffe3a8');
     if (chapterDone(0)) {
       g.fillStyle(0x2e8a52, 1).fillCircle(x0 + cardW - 8 * D, y0 + 8 * D, 18 * D); g.fillStyle(0x5fd38a, 1).fillCircle(x0 + cardW - 8 * D, y0 + 6 * D, 18 * D);
       txt(x0 + cardW - 8 * D, y0 + 6 * D, '✓', 20 * D, '#ffffff');
@@ -486,8 +484,8 @@ function drawWindow(M, lo, hi) {
       ov.fillStyle(0xffd84a, 1).fillRoundedRect(px, it.y - ph / 2, pw, ph, 12 * D);
       ov.fillStyle(0xffffff, 0.35).fillRoundedRect(px + 10 * D, it.y - ph / 2 + 4 * D, pw - 20 * D, 5 * D, 2.5 * D);
       rivets(ov, px, it.y - ph / 2, pw, ph, 0x9a7424);
-      txt(px + pw / 2, it.y - ph * 0.13, 'OYNA ▶', ph * 0.32, '#3a2205');
-      txt(px + pw / 2, it.y + ph * 0.25, BOSS[n] ? '👑 ' + BOSS[n].name : `⏱ ${L.time} sn`, ph * (BOSS[n] ? 0.18 : 0.22), '#3a2205');
+      txt(px + pw / 2, it.y - ph * 0.13, yazi('harita.oyna'), ph * 0.32, '#3a2205');
+      txt(px + pw / 2, it.y + ph * 0.25, BOSS[n] ? '👑 ' + BOSS[n].name : yazi('sayi.sureSn', { n: L.time }), ph * (BOSS[n] ? 0.18 : 0.22), '#3a2205');
       it.plate = { x: px + pw / 2, w: pw, h: ph };
     } else if (BOSS[n]) {
       // sığmazsa iki satıra kırılır (düğümün üstüne binmesin, W*0.15-0.85 içinde kalsın)
@@ -564,7 +562,7 @@ function drawWindow(M, lo, hi) {
   const gz = M.add.zone(cx, ghost.y, 210 * D, GATE_H).setInteractive(); k.add(gz); tap(gz);
   if (!ghost.soon) k.add(M.add.text(cx + 84 * D, ghost.y - GATE_H / 2 + 14 * D, '🔒', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
   if (lo > 0) {
-    const t = M.add.text(cx, -22 * D, '◀ Önceki bölümler', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5), w = t.width + 36 * D, pg = M.add.graphics();
+    const t = M.add.text(cx, -22 * D, yazi('harita.onceki'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0.5), w = t.width + 36 * D, pg = M.add.graphics();
     pg.fillStyle(0x000000, 0.3).fillRoundedRect(cx - w / 2, -41 * D, w, 44 * D, 22 * D).fillStyle(0x2a2430, 1).fillRoundedRect(cx - w / 2, -44 * D, w, 44 * D, 22 * D).lineStyle(2 * D, FRAME.brass, 1).strokeRoundedRect(cx - w / 2, -44 * D, w, 44 * D, 22 * D);
     const z = M.add.zone(cx, -22 * D, w, 48 * D).setInteractive(); k.add([pg, t, z]); tap(z);
   }

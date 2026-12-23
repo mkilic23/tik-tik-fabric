@@ -6,6 +6,7 @@ import { assetImage } from '../assets';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
 import { GW, META, PW, saveMeta, state } from '../state';
 import { C, D, FONT, PAL, ROWS, FS } from '../theme';
+import { yazi } from '../dil';
 // Renk körü: Mükemmel bölgesine noktalı desen
 function dots(g, x, y, w, h) { const r = Math.max(1.2 * D, Math.min(w, h) * 0.12); g.fillStyle(0x0b0f1c, 0.75); for (let yy = y + r * 2; yy < y + h - r; yy += r * 3.2) for (let xx = x + r * 2; xx < x + w - r; xx += r * 3.2) g.fillCircle(xx, yy, r); }
 
@@ -162,7 +163,7 @@ export class MinigamePart {
   mgBadge(mg) {
     const b = mg.pBadge; if (!b) return;
     const p = Math.floor(state.pressure || 0), cd = p >= 100 && this.lastCount != null;
-    const key = cd ? `⚠ ${this.lastCount}` : `%${p}`;
+    const key = cd ? `⚠ ${this.lastCount}` : yazi('sayi.yuzde', { n: p });
     if (key === b.key) return;
     const first = !b.key; b.key = key;
     b.bt.setText(key).setColor(cd ? '#ffffff' : p > 85 ? '#ff8a7c' : p > 65 ? '#ffb36b' : '#7cc8ff');
@@ -198,7 +199,7 @@ export class MinigamePart {
     mg.wheel = assetImage(this, 'mg_wheel', mg.R * 2.04); if (mg.wheel) mg.panel.addAt(mg.wheel.setPosition(mg.wx, mg.wy), mg.panel.getIndex(mg.gfx));
     mg.bolt = assetImage(this, 'mg_bolt', mg.R * 0.95); if (mg.bolt) mg.panel.add(mg.bolt.setOrigin(0.5, 0.98).setPosition(mg.wx, mg.wy + mg.R * 1.75).setRotation(Math.PI));   // cıvatanın ucu (altta) = (0,0)
     mg.kStart = mg.wy + mg.R * 1.75;                           // bıçak ucu başlangıçta
-    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Yeşil alta gelince fırlat', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
+    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, yazi('mini.krank.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
     mg.panel.add(mg.hint);
   }
   drawKnife(g, tx, ty, a, R) {
@@ -262,7 +263,7 @@ export class MinigamePart {
     mg.bw = mg.pw * 0.8; mg.bx = (mg.pw - mg.bw) / 2; mg.bh = Math.min(44 * D, mg.ph * 0.2);
     mg.zone = Phaser.Math.FloatBetween(0.28, 0.72);
     mg.speed = 1 / 1.1; mg.pos = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, PAL.cb ? 'İbre mavi bölgedeyken dokun' : 'İbre yeşil bölgedeyken dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, PAL.cb ? yazi('mini.pres.ipucuMavi') : yazi('mini.pres.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_press(mg) {
@@ -291,7 +292,7 @@ export class MinigamePart {
     mg.T = 1.2; mg.gv = 2 * (mg.floor - mg.dy0) / (mg.T * mg.T);
     mg.mold = assetImage(this, 'mg_mold', mg.mw); if (mg.mold) { mg.mold.setDisplaySize(mg.mw, mg.mw * 0.56); mg.panel.addAt(mg.mold.setPosition(mg.cx, mg.floor + mg.mw * 0.23), mg.panel.getIndex(mg.gfx)); }
     mg.locked = false; mg.landed = false; mg.mx = mg.cx;
-    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, 'Kalıp elmasın altına gelince dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
+    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, yazi('mini.basici.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
     mg.panel.add(mg.hint);
   }
   drawGem(g, x, y, r, a = 1) {
@@ -342,7 +343,7 @@ export class MinigamePart {
   // --- Fan: 5 hızlı dokunuş ---
   mgInit_fan(mg) {
     mg.taps = 0; mg.need = 5; mg.spin = 0; mg.rot = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'Hızlıca 5 kez dokun', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, yazi('mini.fan.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_fan(mg, dt) {

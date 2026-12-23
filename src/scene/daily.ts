@@ -9,6 +9,7 @@ import { RIB, panoFrame, panoX } from '../alert';
 import { iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { drawPieces } from './cosui';
 import { chestPreview, drawBigChest, drawCalBox, drawCalStrip } from './dailyui';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: 📅 Günlük Vardiya sonucu. Can gitmez; hurda günün en iyi yıldızına göre artış kadar;
 // günün ilk vardiyası seri noktasını doldurur, 7. günde sandık açılır.
@@ -32,7 +33,7 @@ export class DailyPart {
     const st = good ? R.stars : 0;
     const t2 = this.add.text(0, y, '★'.repeat(st) + '☆'.repeat(3 - st), { fontFamily: FONT, fontSize: Math.round(44 * D) + 'px', fontStyle: '700', color: good ? '#f2b234' : '#b8ab90', stroke: good ? '#7a4a05' : undefined, strokeThickness: good ? 4 * D : 0 }).setOrigin(0.5, 0);
     card.add(t2); y += t2.height + 2 * D;
-    if (!good) { const lt: any = iconText(this, 0, y + FS.l * 0.6, R.boom ? 'Patladı!' : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`, FS.l, '#7a5a3a', { stroke: undefined, strokeThickness: 0 }); lt.height = FS.l * 1.2; card.add(lt); y += lt.height + 4 * D; }
+    if (!good) { const lt: any = iconText(this, 0, y + FS.l * 0.6, R.boom ? yazi('sonuc.patladi') : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`, FS.l, '#7a5a3a', { stroke: undefined, strokeThickness: 0 }); lt.height = FS.l * 1.2; card.add(lt); y += lt.height + 4 * D; }
     // kazanılan hurda (artış yoksa gri +0)
     const sc: any = uiPill(this, 0, y + 4 * D + 17 * D, 'scrap', `+${R.dScrap}`, { h: 34 * D, size: FS.l, alpha: R.dScrap > 0 ? 1 : 0.5 }); sc.height = 34 * D;
     card.add(sc); y += sc.height + 14 * D;
@@ -52,16 +53,16 @@ export class DailyPart {
     const cBot = y + 6 * D;
     y = cBot + 16 * D;
     const bh = 52 * D;
-    card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, '↻  Tekrar', BTN_GO, () => this.afterDaily('retry')));
+    card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, yazi('vardiya.tekrar'), BTN_GO, () => this.afterDaily('retry')));
     y += bh + 10 * D;
-    card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.44, bh * 0.8, '⌂  Atölye', BTN_BRASS, () => this.afterDaily('home')));
+    card.add(makeButton(this, 0, y + bh * 0.4, cw * 0.44, bh * 0.8, yazi('vardiya.atolye'), BTN_BRASS, () => this.afterDaily('home')));
     y += bh * 0.8;
     const ch = y + 24 * D;
     panoFrame(frame, L0, 0, cw, ch);
     frame.fillStyle(UI.creamLo, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
     frame.fillStyle(UI.cream, 1).fillRoundedRect(-iw / 2, cTop + 2 * D, iw, cBot - cTop - 2 * D, 16 * D);
     const th = 56 * D;
-    card.add(uiRibbon(this, 0, 0, cw * 0.8, 'Vardiya bitti', th, RIB.daily[0], RIB.daily[1], FS.h));
+    card.add(uiRibbon(this, 0, 0, cw * 0.8, yazi('vardiya.bitti'), th, RIB.daily[0], RIB.daily[1], FS.h));
     card.add(panoX(this, -L0 - 10 * D, 6 * D, () => this.afterDaily('home')));
     card.y = Math.max(th / 2 + 8 * D, H * 0.46 - ch / 2);
     k.add([dim, card]);
@@ -122,7 +123,7 @@ export class DailyPart {
           const g2 = drawPieces(this, P.id, P.n, 16 * D).setPosition(gauge.x, gauge.y); card.add(g2); gauge.destroy();
           if (P.unlocked) {
             g2.merge();
-            const ok = this.add.text(g2.x + 6 * D, g2.y - 30 * D, 'Açıldı!', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2e8a52', strokeThickness: 5 * D }).setOrigin(0.5).setScale(0.4);
+            const ok = this.add.text(g2.x + 6 * D, g2.y - 30 * D, yazi('vardiya.acildi'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#2e8a52', strokeThickness: 5 * D }).setOrigin(0.5).setScale(0.4);
             card.add(ok); this.tweens.add({ targets: ok, scale: 1, duration: 200, delay: 200, ease: 'Back.out' });
           }
         } });

@@ -1,17 +1,18 @@
+import { yazi } from '../dil';
 export const UPG = {
-  money:  { name: 'Kumbara',       desc: 'Her levele +1 💎 ile başlarsın',        cost: [8, 14, 20] },
-  place:  { name: 'Fazla Tezgâh',  desc: 'Her levelde kite +1 Fan',       cost: [12, 24] },
-  shield: { name: 'Sigorta',       desc: 'Patlama geri sayımı +2 saniye',    cost: [15] },
-  offer:  { name: 'Ucuz Vana',     desc: 'İlk ❄ 3 💎',               cost: [20] },
+  money:  { name: yazi('yukseltme.kumbara.ad'),       desc: yazi('yukseltme.kumbara.bilgi'),        cost: [8, 14, 20] },
+  place:  { name: yazi('yukseltme.tezgah.ad'),  desc: yazi('yukseltme.tezgah.bilgi'),       cost: [12, 24] },
+  shield: { name: yazi('yukseltme.sigorta.ad'),       desc: yazi('yukseltme.sigorta.bilgi'),    cost: [15] },
+  offer:  { name: yazi('yukseltme.vana.ad'),     desc: yazi('yukseltme.vana.bilgi'),               cost: [20] },
 };
 export const ENG = {
-  cirak:   { name: 'Çırak',        cost: 0,  color: 0xcf7a3e, desc: 'Özel yeteneği yok. Herkes bir yerden başlar.' },
-  tamirci: { name: 'Usta Tamirci', cost: 15, color: 0x5fd38a, desc: 'Mini oyunlarda Mükemmel alanı %60 daha geniş.' },
-  tuccar:  { name: 'Tüccar',       cost: 15, color: 0xe0b450, desc: 'Her levele +5 💎 ile başlarsın, ama makineler %15 yavaş.' },
+  cirak:   { name: yazi('kisi.cirak.ad'),        cost: 0,  color: 0xcf7a3e, desc: yazi('usta.cirak.bilgi') },
+  tamirci: { name: yazi('kisi.tamirci.ad'), cost: 15, color: 0x5fd38a, desc: yazi('usta.tamirci.bilgi') },
+  tuccar:  { name: yazi('kisi.tuccar.ad'),       cost: 15, color: 0xe0b450, desc: yazi('usta.tuccar.bilgi') },
 };
 // level öncesi güçlendiriciler: level penceresinde seçilir, o levelin denemesinde kullanılır
 export const BOOST = {
-  time: { name: '+15 sn',     icon: '⏱', color: 0x8fb4ff, desc: 'Level süresi 15 saniye uzar.', cost: 3 },
-  cool: { name: 'Soğuk', icon: '❄', color: 0x7fd4e0, desc: 'Bu levelde makineler %25 yavaş ısınır.', cost: 3 },
-  cash: { name: '+5 💎',      icon: '💎', color: 0x7fd47a, desc: 'Levele 5 💎 fazla parayla başlarsın.', cost: 3 },
+  time: { name: yazi('sayi.artiSn', { n: 15 }),     icon: '⏱', color: 0x8fb4ff, desc: yazi('guclendirici.sure.bilgi'), cost: 3 },
+  cool: { name: yazi('guclendirici.soguk.ad'), icon: '❄', color: 0x7fd4e0, desc: yazi('guclendirici.soguk.bilgi'), cost: 3 },
+  cash: { name: yazi('guclendirici.para.ad'),      icon: '💎', color: 0x7fd47a, desc: yazi('guclendirici.para.bilgi'), cost: 3 },
 };

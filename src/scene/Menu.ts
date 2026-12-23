@@ -26,14 +26,15 @@ import { pageShelf, upgImage } from './shelf';
 import { hexBadge, mapScrolled, mapSettle, pageMap } from './map';
 import { assetImage, hasAsset } from '../assets';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
+import { yazi } from '../dil';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
 const TABS = [
-  { key: 'shop',  label: 'Dükkan' },
-  { key: 'eng',   label: 'Ustalar' },
-  { key: 'home',  label: 'Atölye' },
-  { key: 'map',   label: 'Harita' },
-  { key: 'stats', label: 'Rekorlar' },
+  { key: 'shop',  label: yazi('sekme.dukkan') },
+  { key: 'eng',   label: yazi('sekme.ustalar') },
+  { key: 'home',  label: yazi('sekme.atolye') },
+  { key: 'map',   label: yazi('sekme.harita') },
+  { key: 'stats', label: yazi('sekme.rekorlar') },
 ];
 const PURPLE = { bar: 0x4a2f9a, barHi: 0x6a4ac8, head: 0x5a3fb0, tab: 0xe0b450, tabDark: 0x9a7424 };
 const BTN_OFF = { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' };
@@ -60,7 +61,7 @@ export class Menu extends Phaser.Scene {
     state.menuTab = this.tab;
     this.drawPage();
     this.drawBar();
-    if (TEST) this.add.text(W / 2, 4 * D, 'TEST MODU · kayıt tutulmaz', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
+    if (TEST) this.add.text(W / 2, 4 * D, yazi('test.uyari'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
     this.scale.once('resize', () => this.scene.restart({ tab: this.tab }));
     // can bitince oyundan gelindiyse ya da can dolduruldaysa level penceresini aç
     const ro = this.reopen != null ? this.reopen : state.lifeAsk;
@@ -90,7 +91,7 @@ export class Menu extends Phaser.Scene {
       if (this.tab !== 'home') return;
       news.remove();
       if (!newVersion(META.seenIntro)) return;
-      const t = uiTip(this, W / 2, 64 * D, `✨ Yeni sürüm · ${VERSION}`, 600, true, 2500);
+      const t = uiTip(this, W / 2, 64 * D, yazi('menu.yeniSurum', { v: VERSION }), 600, true, 2500);
       this.input.once('pointerdown', () => { if (t.scene) t.destroy(); });
     } });
   }
@@ -107,8 +108,8 @@ export class Menu extends Phaser.Scene {
     const cd = this.add.text(0, 0, `⏱ ${fmtMs(lifeWait())}`, { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#3a2205' }).setOrigin(0.5);
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${LIFE.refill}`, { h: 28 * D, size: FS.s, alpha: 1 });
     alertCard(this, {
-      title: META.lives > 0 ? 'Can doldur' : 'Canlar bitti', art: (sc, sz) => artNoLives(sc, sz), lineObj: cd, line: ' ',
-      primary: `❤ Doldur · 🔩 ${LIFE.refill}`, style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
+      title: META.lives > 0 ? yazi('can.doldur') : yazi('can.bitti'), art: (sc, sz) => artNoLives(sc, sz), lineObj: cd, line: ' ',
+      primary: yazi('can.doldurDugme', { n: LIFE.refill }), style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
       extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => {
         if (!refillLives()) { this.cameras.main.shake(80, 0.004); sfx.bad(); return; }
@@ -120,7 +121,7 @@ export class Menu extends Phaser.Scene {
     this.lifeCd = cd; this.lifeCdN = n;
   }
   scrapAlert(cost) {
-    alertCard(this, { title: 'Hurda az', art: (sc, sz) => artScrap(sc, sz, cost - META.scrap), line: `🔩 ${META.scrap}/${cost}`, primary: 'Tamam', style: BTN_GO, onPrimary: (close) => close() });
+    alertCard(this, { title: yazi('hurda.az'), art: (sc, sz) => artScrap(sc, sz, cost - META.scrap), line: `🔩 ${META.scrap}/${cost}`, primary: yazi('genel.tamam'), style: BTN_GO, onPrimary: (close) => close() });
   }
 
   // ---------- alt çubuk ----------
@@ -257,9 +258,9 @@ export class Menu extends Phaser.Scene {
       lifeBadge.add([bg, hi, uiTxt(this, 11 * D, 6 * D, '−1', FS.s).setOrigin(0.5)]);
     }
     const P = pano(this, {
-      title: `Level ${n + 1}`, ribbonKind: hard ? 'hard' : 'normal', ribbonIcon: hard ? 'skull' : null, noAnim,
+      title: yazi('genel.level', { n: n + 1 }), ribbonKind: hard ? 'hard' : 'normal', ribbonIcon: hard ? 'skull' : null, noAnim,
       onClose: () => this.closeLevel(),
-      primary: { label: TEST ? 'Test et' : 'Oyna', kind: 'go', onTap: () => this.startLevel(), badge: lifeBadge },
+      primary: { label: TEST ? yazi('test.dugme') : yazi('genel.oyna'), kind: 'go', onTap: () => this.startLevel(), badge: lifeBadge },
       build: (b, y, pw) => {
         const iw = pw - 32 * D, x0 = -iw / 2;
         // 1) hedef kutusu: solda süre rozeti, ortada büyük hedef, sağ üstte olay ikonları
@@ -280,13 +281,13 @@ export class Menu extends Phaser.Scene {
           b.add(uiTxt(this, gx - 8 * D, gy, String(L.goal), FS.h, UI.dark).setOrigin(0, 0.5));
         }
         const ev = [];
-        if (L.race) ev.push(['🏁', 'Rıza ile yarış']);
-        if (L.steam) ev.push(['💨', `Buhar sızıntısı x${L.steam}`]);
-        if (L.gold) ev.push(['✨', 'Altın saat']);
-        if (Object.keys(L.track || {}).length) ev.push(['🚂', 'Ray karosu']);
+        if (L.race) ev.push(['🏁', yazi('levelPencere.riza')]);
+        if (L.steam) ev.push(['💨', yazi('levelPencere.buhar', { n: L.steam })]);
+        if (L.gold) ev.push(['✨', yazi('levelPencere.altin')]);
+        if (Object.keys(L.track || {}).length) ev.push(['🚂', yazi('levelPencere.ray')]);
         Object.values(L.tiles || {}).forEach((t: any) => { if (!ev.some(e => e[2] === t)) ev.push([TILES[t].icon, TILES[t].title.replace(/^\S+\s/, ''), t]); });
         if (boss) ev.push(['☠', boss.name]);
-        if (SET.easy) ev.push(['🐢', 'Kolay mod']);
+        if (SET.easy) ev.push(['🐢', yazi('levelPencere.kolay')]);
         ev.forEach(([ic, tt], i) => {
           const ex = x0 + iw - 18 * D - i * 30 * D, ey = y + 18 * D, eg = this.add.graphics();
           eg.fillStyle(UI.ink, 0.85).fillCircle(ex, ey, 13 * D);
@@ -308,11 +309,11 @@ export class Menu extends Phaser.Scene {
           } else m = drawMachine(this, t, ks * 0.9).setPosition(x, yy);
           b.add([m, uiPill(this, x + ks * 0.42, yy - ks * 0.38, null, 'x' + L.kit[t], { h: 22 * D, size: FS.s, fill: UI.ink, alpha: 1 })]);
           const z = this.add.zone(x, yy, ks, ks).setInteractive(); b.add(z);
-          z.on('pointerup', () => { const mm = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, mm.tx, mm.ty - ks / 2, (MACHINES[t] && MACHINES[t].name) || (t === 'ring' ? 'Halka' : 'Plaka')); });
+          z.on('pointerup', () => { const mm = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, mm.tx, mm.ty - ks / 2, (MACHINES[t] && MACHINES[t].name) || (t === 'ring' ? yazi('modul.halka.ad') : yazi('modul.plaka.ad'))); });
         });
         y += ks + 16 * D;
         // 3) yıldız satırı: 3 yıldız, altında tek ikon; dokununca ipucu
-        const tips = ['Hedefi tut', `⏱ ${L.par} sn içinde bitir`, taskText(L.task)];
+        const tips = [yazi('levelPencere.hedef'), yazi('levelPencere.sure', { n: L.par }), taskText(L.task)];
         const under = ['✦', 'clock', null];
         const ss = 40 * D, sp3 = Math.min(96 * D, iw / 3);
         for (let i = 0; i < 3; i++) {
@@ -343,7 +344,7 @@ export class Menu extends Phaser.Scene {
     // canın gittiği ilk level: tek seferlik ipucu rozetin üstünde
     if (lifeBadge && n === LIFE.freeUntil && !META.lifeSeen && !TEST && !noAnim) {
       this.lifeHint = true;
-      this.time.delayedCall(350, () => { if (!lifeBadge.scene) return; const m = lifeBadge.getWorldTransformMatrix(); uiTip(this, m.tx, m.ty - 18 * D, 'Kaybedersen ❤ gider'); });
+      this.time.delayedCall(350, () => { if (!lifeBadge.scene) return; const m = lifeBadge.getWorldTransformMatrix(); uiTip(this, m.tx, m.ty - 18 * D, yazi('levelPencere.canGider')); });
     }
     this.popup = P;
   }
@@ -453,10 +454,10 @@ export class Menu extends Phaser.Scene {
 
     // ana düğme: birincil yeşil, tek satır 'Level N', nabız yok
     if (this.allDone()) {
-      uiButton(this, lx, ly, lw, bh2, 'Hepsi bitti! ★', 'go', () => this.play()).setDepth(30);
+      uiButton(this, lx, ly, lw, bh2, yazi('menu.hepsiBitti'), 'go', () => this.play()).setDepth(30);
     } else {
       const hard = !!(BOSS[n] || L.hard);   // zor/boss: kırmızı düğme + altında ortalı 40D altıgen rozet (kafatası / taç)
-      const btn = uiButton(this, lx, by2, lw, bh2, `Level ${n + 1}`, hard ? 'danger' : 'go', () => this.play()).setDepth(31);
+      const btn = uiButton(this, lx, by2, lw, bh2, yazi('genel.level', { n: n + 1 }), hard ? 'danger' : 'go', () => this.play()).setDepth(31);
       btn.label.setFontSize(Math.round(40 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
       if (hard) {
         hexBadge(this, 26 * D, !!BOSS[n]).setPosition(lx, by2 + bh2 / 2).setDepth(32);   // 52D, alt kenara yarı yarıya biner
@@ -547,7 +548,7 @@ export class Menu extends Phaser.Scene {
     mk(1, 'star', this.totalStars());
     const hp = mk(2, 'heart', '', () => {   // can doldurma Pano'su
       if (this.popup || this.alert) return; sfx.tap();
-      if (META.lives >= LIFE.max || infLeft() > 0) { uiTip(this, hp.x, cy + U(24), 'Canlar dolu', 600, true); return; }
+      if (META.lives >= LIFE.max || infLeft() > 0) { uiTip(this, hp.x, cy + U(24), yazi('can.dolu'), 600, true); return; }
       this.noLivesAlert(null);
     }, U(18));
     this.heartPill = hp; this.lifeTxt = hp.t;
@@ -566,11 +567,11 @@ export class Menu extends Phaser.Scene {
     const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META), d = 64 * D;
     const cal = drawCalendar(this, 0, 0, d * 0.52, new Date().getDate(), locked);
     uiRoundBtn(this, x, y, d, cal, () => {
-      if (locked) { sfx.bad(); uiTip(this, x, y + d / 2 + 26 * D, `Level ${DAILY_UNLOCK}'da açılır`); return; }
+      if (locked) { sfx.bad(); uiTip(this, x, y + d / 2 + 26 * D, yazi('menu.vardiyaKilit', { n: DAILY_UNLOCK })); return; }
       sfx.tap(); this.openDaily();
     }).setDepth(30);
     this.dailyCd = null;
-    if (locked) uiPill(this, x, y + d / 2 + 10 * D, null, `🔒 Lv ${DAILY_UNLOCK}`, { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
+    if (locked) uiPill(this, x, y + d / 2 + 10 * D, null, yazi('genel.lvKilit', { n: DAILY_UNLOCK }), { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
     else {
       const p = uiPill(this, x, y + d / 2 + 10 * D, 'clock', '0:00', { h: 24 * D, size: FS.s, w: 74 * D, alpha: 1 }).setDepth(31);
       this.dailyCd = p.t; this.updateDailyCd();
@@ -581,7 +582,7 @@ export class Menu extends Phaser.Scene {
   openCalendar() {
     const info = dailyInfo(META);
     alertCard(this, {
-      title: 'Vardiya takvimi', line: '7. gün 🎁  🔩5  ❄  💎  🧩', primary: 'Tamam', style: BTN_GO, onPrimary: (c) => c(),
+      title: yazi('takvim.baslik'), line: yazi('takvim.odul'), primary: yazi('genel.tamam'), style: BTN_GO, onPrimary: (c) => c(),
       art: (sc, s) => {
         const k = sc.add.container(0, 0), bw = 44 * D, bh = s / 2 - 3 * D, gap = 6 * D;
         const top = drawCalStrip(sc, 0, 0, info, bw, bh, gap), boxes = top.boxes;
@@ -606,9 +607,9 @@ export class Menu extends Phaser.Scene {
     if (this.popup) this.popup.destroy();
     const W = this.W, L = makeDaily(), info = dailyInfo(META);
     const P = pano(this, {
-      title: 'Günlük Vardiya', ribbonKind: 'daily', w: Math.min(W * 0.9, 360 * D),
+      title: yazi('vardiya.ad'), ribbonKind: 'daily', w: Math.min(W * 0.9, 360 * D),
       onClose: () => { this.popup = null; },
-      primary: { label: 'Oyna', kind: 'go', onTap: () => this.startDaily(), badge: artHeart(this, 44 * D, 'full', true) },
+      primary: { label: yazi('genel.oyna'), kind: 'go', onTap: () => this.startDaily(), badge: artHeart(this, 44 * D, 'full', true) },
       build: (k, y, pw) => {
         const cw = pw - 32 * D, cx = 0;
         // mini harita (20D kareler): kapalı kareler koyu, sabit kareler kendi renginde
@@ -681,7 +682,7 @@ export class Menu extends Phaser.Scene {
     if (!this.lifeTxt || !this.lifeTxt.scene) return;
     const inf = infLeft(), w = lifeWait();
     this.lifeNum.setText(inf > 0 ? '∞' : String(META.lives));
-    this.heartPill.setVal(TEST ? 'Test' : inf > 0 ? `∞ ${fmtMs(inf)}` : w > 0 ? fmtMs(w) : 'DOLU');
+    this.heartPill.setVal(TEST ? yazi('test.kisa') : inf > 0 ? `∞ ${fmtMs(inf)}` : w > 0 ? fmtMs(w) : yazi('can.doluBuyuk'));
     if (this.lifeCd && this.lifeCd.scene) {
       if (canPlay(this.lifeCdN)) { if (this.alert) this.alert.close(true); this.lifeCd = null; this.sel = this.lifeCdN; this.openLevel(); }
       else this.lifeCd.setText(`⏱ ${fmtMs(w)}`);
@@ -708,7 +709,7 @@ export class Menu extends Phaser.Scene {
     } else if (key === 'cb') {
       const a = on ? [0x56b4e9, 0xe69f00] : [0x5fd38a, 0xe0564a];
       g.fillStyle(a[0], 1).fillRoundedRect(-w * 0.3, -7 * D, w * 0.22, 14 * D, 7 * D).fillStyle(a[1], 1).fillRoundedRect(w * 0.08, -7 * D, w * 0.22, 14 * D, 7 * D);
-      k.add([this.add.text(-w * 0.19, 0, 'İyi', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5), this.add.text(w * 0.19, 0, 'Kötü', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5)]);
+      k.add([this.add.text(-w * 0.19, 0, yazi('ayar.iyi'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5), this.add.text(w * 0.19, 0, yazi('ayar.kotu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#0b0f1c' }).setOrigin(0.5)]);
     } else {
       const pw = 46 * D, ph = h - 6 * D;
       g.lineStyle(2 * D, 0xc9bde8, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 5 * D);
@@ -726,9 +727,9 @@ export class Menu extends Phaser.Scene {
     const W = this.W, re = () => { saveSet(); this.openSettings(); };
     let aPrev = null;
     const P = pano(this, {
-      title: 'Ayarlar', w: Math.min(W * 0.9, 360 * D), noAnim: !!this.setNoAnim,
+      title: yazi('genel.ayarlar'), w: Math.min(W * 0.9, 360 * D), noAnim: !!this.setNoAnim,
       onClose: () => { this.popup = null; },
-      primary: { label: 'Tamam', kind: 'go', onTap: () => { P.close(); this.popup = null; } },
+      primary: { label: yazi('genel.tamam'), kind: 'go', onTap: () => { P.close(); this.popup = null; } },
       build: (b, y, pw) => {
         const ib = Math.min(pw * 0.19, 64 * D);
         y += 8 * D + ib / 2;
@@ -756,7 +757,7 @@ export class Menu extends Phaser.Scene {
         y += ph + 16 * D;
         // ♿ Erişilebilirlik: Kolay, Renk körü, Solak (açık yeşil + ✓, kapalı gri)
         const ab = Math.min(60 * D, ib), aby = y + ab / 2;
-        [['easy', 'Kolay'], ['cb', 'Renk körü'], ['left', 'Solak']].forEach(([key, lab], i) => {
+        [['easy', yazi('ayar.kolay')], ['cb', yazi('ayar.renkKoru')], ['left', yazi('ayar.solak')]].forEach(([key, lab], i) => {
           const x = (i - 1) * ab * 1.6, on = !!SET[key];
           const c = this.add.container(x, aby).setSize(ab, ab).setInteractive();
           const bg = this.add.graphics();
@@ -779,16 +780,16 @@ export class Menu extends Phaser.Scene {
         if (this.devOpen) {
           const bw = pw * 0.7, bh = 44 * D;
           y += 12 * D;
-          b.add(uiButton(this, 0, y + bh / 2, bw, bh, 'Kurulumu temizle', 'off', () => {
-            alertCard(this, { title: 'Temizlensin mi?', art: (sc, sz) => artClear(sc, sz), line: 'Düzen silinir', primary: 'Temizle', depth: 500,
+          b.add(uiButton(this, 0, y + bh / 2, bw, bh, yazi('ayar.temizle'), 'off', () => {
+            alertCard(this, { title: yazi('ayar.temizle.soru'), art: (sc, sz) => artClear(sc, sz), line: yazi('ayar.temizle.bilgi'), primary: yazi('ayar.temizle.dugme'), depth: 500,
               onPrimary: (close) => { close(true); setupLevel(state.round); saveRun(); sfx.pick(); this.scene.restart({ tab: 'home' }); } });
           }));
           y += bh + 14 * D;
-          b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? 'Test modu: Açık' : 'Test modu: Kapalı', TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
+          b.add(uiButton(this, 0, y + bh / 2, bw, bh, TEST ? yazi('test.acik') : yazi('test.kapali'), TEST ? 'danger' : 'off', () => { setTestMode(!TEST); location.reload(); }));
           y += bh + 14 * D;
           const cy = y + bh / 2;
-          b.add(uiButton(this, 0, cy, bw, bh, 'Sonuçları kopyala', 'off', () => {
-            copyText(funnelText(VERSION)).then(ok => { ok ? sfx.pick() : sfx.bad(); if (this.popup === P) uiTip(this, this.W / 2, this.H * 0.4, ok ? 'Kopyalandı ✓' : 'Kopyalanamadı'); });
+          b.add(uiButton(this, 0, cy, bw, bh, yazi('sonuclar.kopyala'), 'off', () => {
+            copyText(funnelText(VERSION)).then(ok => { ok ? sfx.pick() : sfx.bad(); if (this.popup === P) uiTip(this, this.W / 2, this.H * 0.4, ok ? yazi('sonuclar.kopyalandi') : yazi('sonuclar.kopyalanamadi')); });
           }));
           y += bh + 8 * D;
         }
@@ -815,11 +816,11 @@ export class Menu extends Phaser.Scene {
 
   // ===================== DÜKKAN: hurda ile kalıcı yükseltmeler =====================
   pageShop() { pageShelf(this); }
-  lockTip(lv) { sfx.bad(); uiTip(this, this.W / 2, this.H * 0.4, `Level ${lv}'de açılır`); }
+  lockTip(lv) { sfx.bad(); uiTip(this, this.W / 2, this.H * 0.4, yazi('dukkan.kilit', { n: lv })); }
   pageShopOld() {
     const W = this.W, H = this.H, pad = this.pad;
     this.pageBg(0x5a3fb0, 0x2e2270);
-    const top = this.header('Dükkan'), bot = H - this.barH;
+    const top = this.header(yazi('sekme.dukkan')), bot = H - this.barH;
     const sc = this.add.container(0, 0), A = (o) => { sc.add(o); return o; };
     // kaydırırken ya da görünüm dışında dokunma sayılmaz
     const ok = () => { const p = this.input.activePointer; return !((this.drag && this.drag.moved) || p.y < top || p.y > bot); };
@@ -833,7 +834,7 @@ export class Menu extends Phaser.Scene {
     // 1) Bugün: tek geniş kart, arkada statik ışık hüzmesi; eski fiyat çizili + yeşil fiyat düğmesi
     const off = dailyOffer(META, dayKey());
     if (off) {
-      y = rib(y, 'Bugün');
+      y = rib(y, yazi('dukkan.bugun'));
       const h = 112 * D, cs = COSMETICS[off.id], g = A(this.add.graphics());
       g.fillStyle(UI.ink, 0.5).fillRoundedRect(pad, y + 4 * D, fw, h, 18 * D);
       g.fillStyle(UI.card, 1).fillRoundedRect(pad, y, fw, h, 18 * D);
@@ -850,12 +851,12 @@ export class Menu extends Phaser.Scene {
     }
 
     // 2) Güçlendirici: 4 kart (❄ ⏱ 🔧 Paket), altta fiyat hapı, sağ üstte sahip olunan sayı
-    y = rib(y, 'Güçlendirici');
+    y = rib(y, yazi('dukkan.guclendirici'));
     const cw4 = (fw - 24 * D) / 4, ch4 = cw4 + 30 * D;
     const pack = () => { const k = this.add.container(0, 0); [['snow', -0.28, -0.18], ['clock', 0.28, -0.18], ['gem', 0, 0.22]].forEach(([n, fx, fy]: any) => { const i = uiIcon(this, n, cw4 * 0.36); i.setPosition(fx * cw4 * 0.9, fy * cw4 * 0.9); k.add(i); }); return k; };
     const items = [
-      { k: 'cool', ic: () => uiIcon(this, 'snow', cw4 * 0.5), n: META.boost.cool || 0, cost: BOOST.cool.cost, fx: [['snow', '%25']] },
-      { k: 'time', ic: () => uiIcon(this, 'clock', cw4 * 0.5), n: META.boost.time || 0, cost: BOOST.time.cost, fx: [['clock', '+15 sn']] },
+      { k: 'cool', ic: () => uiIcon(this, 'snow', cw4 * 0.5), n: META.boost.cool || 0, cost: BOOST.cool.cost, fx: [['snow', yazi('sayi.yuzde', { n: 25 })]] },
+      { k: 'time', ic: () => uiIcon(this, 'clock', cw4 * 0.5), n: META.boost.time || 0, cost: BOOST.time.cost, fx: [['clock', yazi('sayi.artiSn', { n: 15 })]] },
       { k: 'wrench', ic: () => uiIcon(this, 'wrench', cw4 * 0.5), n: META.wrench || 0, cost: WRENCH_COST, fx: [['wrench', 'x1']] },
       { k: 'pack', ic: pack, n: 0, cost: PACK_COST, fx: [['snow', '1'], ['clock', '1'], ['gem', '1']] },
     ];
@@ -864,17 +865,17 @@ export class Menu extends Phaser.Scene {
       A(uiCard(this, x, cy, cw4, ch4, it.ic(), 'scrap', it.cost, { isz: cw4 * 0.5 }));
       if (it.n) A(uiPill(this, x + cw4 / 2 - 10 * D, cy - ch4 / 2 + 4 * D, null, `x${it.n}`, { h: 22 * D, size: FS.s, alpha: 1 }));
       if (it.k === 'pack') A(badge(this, x + cw4 / 2 - 8 * D, cy - ch4 / 2 + 6 * D, '−1', 12 * D, UI.danger).setText('−1'));
-      tapZone(x, cy, cw4, ch4, () => { sfx.tap(); this.buyAsk(it.k === 'pack' ? 'Paket' : it.k === 'wrench' ? 'İngiliz anahtarı' : BOOST[it.k].name, (sc2, s2) => { const o = it.ic(); o.setScale(s2 / (cw4 * 0.6)); return o; }, it.fx, it.cost, () => this.buyItem(it.k, it.cost)); });
+      tapZone(x, cy, cw4, ch4, () => { sfx.tap(); this.buyAsk(it.k === 'pack' ? yazi('dukkan.paket') : it.k === 'wrench' ? yazi('dukkan.anahtar') : BOOST[it.k].name, (sc2, s2) => { const o = it.ic(); o.setScale(s2 / (cw4 * 0.6)); return o; }, it.fx, it.cost, () => this.buyItem(it.k, it.cost)); });
     });
     y += ch4 + 14 * D;
 
     // 3) Görünüm: 3 sütun; hapta fiyat / parça n/4 / Takılı ✓; parça göstergesi sol üstte
-    y = rib(y, 'Görünüm');
+    y = rib(y, yazi('dukkan.gorunum'));
     const ids = Object.keys(COSMETICS), ch3 = cw3 + 30 * D;
     ids.forEach((id, i) => {
       const cs = COSMETICS[id], x = col(i), cy = y + Math.floor(i / 3) * (ch3 + 12 * D) + ch3 / 2;
       const own = !!c.own[id], on = own && c[cs.kind] === id, n = c.parts[id] || 0;
-      const val = on ? 'Takılı' : own ? 'Tak' : n > 0 ? `${n}/${PIECES}` : cs.cost, pic = on ? 'check' : own ? null : n > 0 ? '🧩' : 'scrap';
+      const val = on ? yazi('dukkan.takili') : own ? yazi('dukkan.tak') : n > 0 ? `${n}/${PIECES}` : cs.cost, pic = on ? 'check' : own ? null : n > 0 ? '🧩' : 'scrap';
       A(uiCard(this, x, cy, cw3, ch3, drawCosArt(this, id, cw3 * 0.62), pic, val, { sel: on, isz: cw3 * 0.62 }));
       if (!own && n > 0) A(drawPieces(this, id, n, 9 * D, false).setPosition(x - cw3 / 2 + 18 * D, cy - ch3 / 2 + 18 * D));
       tapZone(x, cy, cw3, ch3, () => { if (own) this.equipCos(id, !on); else { sfx.tap(); this.buyCosAsk(id, cs.cost); } });
@@ -882,11 +883,11 @@ export class Menu extends Phaser.Scene {
     y += Math.ceil(ids.length / 3) * (ch3 + 12 * D) + 2 * D;
 
     // 4) Atölye yükseltmeleri: 3 sütun; ikon, seviye noktaları, fiyat hapı; dokununca Pano
-    y = rib(y, 'Atölye');
+    y = rib(y, yazi('sekme.atolye'));
     const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
     Object.keys(UPG).forEach((key, i) => {
       const u = UPG[key], lv = META.lv[key], max = u.cost.length, full = lv >= max, x = col(i), cy = y + Math.floor(i / 3) * (ch3 + 12 * D) + ch3 / 2;
-      A(uiCard(this, x, cy, cw3, ch3, uiIcon(this, UPI[key], cw3 * 0.44), full ? 'check' : 'scrap', full ? 'Tam' : u.cost[lv], { sel: full, isz: cw3 * 0.44 }));
+      A(uiCard(this, x, cy, cw3, ch3, uiIcon(this, UPI[key], cw3 * 0.44), full ? 'check' : 'scrap', full ? yazi('dukkan.tam') : u.cost[lv], { sel: full, isz: cw3 * 0.44 }));
       const dg = A(this.add.graphics()), dr = 5 * D, dy = cy + ch3 / 2 - 46 * D;
       for (let j = 0; j < max; j++) { const dx = x + (j - (max - 1) / 2) * dr * 3; dg.fillStyle(UI.ink, 1).fillCircle(dx, dy, dr + 1.5 * D).fillStyle(j < lv ? UI.alt : UI.card, 1).fillCircle(dx, dy, dr); }
       tapZone(x, cy, cw3, ch3, () => { sfx.tap(); this.upgAsk(key); });
@@ -914,14 +915,14 @@ export class Menu extends Phaser.Scene {
     const ps = fx.map(([ic, v]) => uiPill(this, 0, 0, ic, v, { h: 30 * D, size: FS.l, fill: UI.ink, alpha: 1 })), gp = 8 * D, tw = ps.reduce((a, p) => a + p.pw, 0) + gp * (ps.length - 1);
     let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, 0); px += p.pw + gp; row.add(p); });
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
-    alertCard(this, { title, art, artS: 124 * D, lineObj: row, line: ' ', primary: `🔩 ${cost} Al`, style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
+    alertCard(this, { title, art, artS: 124 * D, lineObj: row, line: ' ', primary: yazi('dukkan.al', { n: cost }), style: can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => { if (!can) { sfx.bad(); return; } close(true); onBuy(); } });
   }
   upgAsk(key) {
     const u = UPG[key], lv = META.lv[key];
     const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
-    const fx = { money: [['gem', '+1']], place: [[drawMachine(this, 'fan', 26 * D), '+1']], shield: [['clock', '+2 sn']], offer: [['snow', 'İlk 3 💎']] }[key];
-    if (lv >= u.cost.length) { alertCard(this, { title: u.name, art: (sc2, s2) => this.upgArt(sc2, key, s2, UPI), lineObj: uiPill(this, 0, 0, 'check', 'Tam', { h: 30 * D, size: FS.l, alpha: 1 }), line: ' ', primary: 'Tamam', style: 'go', onPrimary: (cl) => cl() }); return; }
+    const fx = { money: [['gem', '+1']], place: [[drawMachine(this, 'fan', 26 * D), '+1']], shield: [['clock', yazi('sayi.artiSn', { n: 2 })]], offer: [['snow', yazi('yukseltme.vana.kisa')]] }[key];
+    if (lv >= u.cost.length) { alertCard(this, { title: u.name, art: (sc2, s2) => this.upgArt(sc2, key, s2, UPI), lineObj: uiPill(this, 0, 0, 'check', yazi('dukkan.tam'), { h: 30 * D, size: FS.l, alpha: 1 }), line: ' ', primary: yazi('genel.tamam'), style: 'go', onPrimary: (cl) => cl() }); return; }
     this.buyAsk(u.name, (sc2, s2) => this.upgArt(sc2, key, s2, UPI), fx, u.cost[lv], () => this.buyUpg(key));
   }
   // yükseltmenin Pano resmi: görsel (ortalı) ya da çizilmiş ikon
@@ -973,7 +974,7 @@ export class Menu extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(0x1a1030, 1).fillRoundedRect(W / 2 - cw / 2, y + 3 * D, cw, ch, ch / 2);
     g.fillStyle(0xf6ecdb, 1).fillRoundedRect(W / 2 - cw / 2, y, cw, ch, ch / 2);
-    this.add.text(W / 2, y + ch / 2, `🔩 ${META.scrap} hurda`, { fontFamily: FONT, fontSize: Math.round(ch * 0.45) + 'px', fontStyle: '700', color: '#3a2760' }).setOrigin(0.5);
+    this.add.text(W / 2, y + ch / 2, yazi('hurda.sayi', { n: META.scrap }), { fontFamily: FONT, fontSize: Math.round(ch * 0.45) + 'px', fontStyle: '700', color: '#3a2760' }).setOrigin(0.5);
     return y + ch + 14 * D;
   }
 
@@ -991,12 +992,12 @@ export class Menu extends Phaser.Scene {
   pageEng() {
     const W = this.W, pad = this.pad;
     this.pageBg(0x5a3fb0, 0x2e2270);
-    const y = this.header('Ustalar') + 20 * D, fw = W - pad * 2, cw = (fw - 20 * D) / 3, ps = cw * 0.8, ch = ps + 66 * D;
+    const y = this.header(yazi('sekme.ustalar')) + 20 * D, fw = W - pad * 2, cw = (fw - 20 * D) / 3, ps = cw * 0.8, ch = ps + 66 * D;
     Object.keys(ENG).forEach((key, i) => {
       const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key || (!META.pick && key === 'cirak');
       const x = pad + i * (cw + 10 * D) + cw / 2, cy = y + ch / 2;
       const pic = avatarBadge(this, 0, 0, ps, key, 'copper');
-      const c = uiCard(this, x, cy, cw, ch, pic, sel ? 'check' : owned ? null : 'scrap', sel ? 'Seçili' : owned ? 'Seç' : e.cost, { sel, isz: ps });
+      const c = uiCard(this, x, cy, cw, ch, pic, sel ? 'check' : owned ? null : 'scrap', sel ? yazi('usta.secili') : owned ? yazi('usta.sec') : e.cost, { sel, isz: ps });
       pic.setPosition(0, -ch / 2 + 7 * D + ps / 2); pic.syncMask();
       c.add(uiTxt(this, 0, -ch / 2 + 7 * D + ps + 14 * D, e.name, FS.s).setOrigin(0.5));
       const z = this.add.zone(x, cy, cw, ch).setInteractive();
@@ -1006,9 +1007,9 @@ export class Menu extends Phaser.Scene {
   // usta Pano'su: büyük portre, ▲ artı ve ▼ eksi (ikon + sayı), düğme Seç ya da fiyat
   engAsk(key) {
     const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key || (!META.pick && key === 'cirak');
-    const FX = { cirak: [], tamirci: [['up', 'check', 'Mükemmel x1.6']], tuccar: [['up', 'gem', '+5'], ['down', 'clock', 'makine %15 yavaş']] }[key];
+    const FX = { cirak: [], tamirci: [['up', 'check', yazi('usta.tamirci.kisa')]], tuccar: [['up', 'gem', '+5'], ['down', 'clock', yazi('usta.tuccar.kisa')]] }[key];
     const rows = this.add.container(0, 0);
-    if (!FX.length) rows.add(uiPill(this, 0, 0, 'star', 'Herkes buradan başlar', { h: 30 * D, size: FS.s, alpha: 1 }));
+    if (!FX.length) rows.add(uiPill(this, 0, 0, 'star', yazi('usta.cirak.kisa'), { h: 30 * D, size: FS.s, alpha: 1 }));
     FX.forEach(([d, ic, v], i) => {
       const yy = (i - (FX.length - 1) / 2) * 36 * D, ar = this.add.graphics(), up = d === 'up', ax = -96 * D;
       ar.fillStyle(up ? UI.go : UI.danger, 1).fillTriangle(ax - 10 * D, yy + (up ? 7 : -7) * D, ax + 10 * D, yy + (up ? 7 : -7) * D, ax, yy + (up ? -9 : 9) * D);
@@ -1019,7 +1020,7 @@ export class Menu extends Phaser.Scene {
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${e.cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
     const a = alertCard(this, {
       title: e.name, art: (sc2, s2) => avatarBadge(sc2, 0, 0, s2, key, 'copper'), lineObj: rows, line: ' ', lineH: Math.max(1, FX.length) * 36 * D,
-      primary: sel ? 'Seçili' : owned ? 'Seç' : `Aç · ${e.cost}`, style: sel ? 'off' : can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
+      primary: sel ? yazi('usta.secili') : owned ? yazi('usta.sec') : yazi('usta.ac', { n: e.cost }), style: sel ? 'off' : can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => { if (sel) { close(); return; } if (!can) { sfx.bad(); return; } close(true); this.pickEng(key); },
     });
     // portre maskesi Pano açılırken yerinde kalsın
@@ -1043,19 +1044,19 @@ export class Menu extends Phaser.Scene {
   pageStats() {
     const W = this.W, H = this.H, pad = this.pad, fw = W - pad * 2;
     this.pageBg(0x5a3fb0, 0x2e2270);
-    const top = this.header('Rekorlar'), bot = H - this.barH;
+    const top = this.header(yazi('sekme.rekorlar')), bot = H - this.barH;
     const sc = this.add.container(0, 0), A = (o) => { sc.add(o); return o; };
     let y = top + 14 * D;
     // profil satırı: portre + isim
     const AS = 64 * D, av = A(avatarBadge(this, pad + AS / 2, y + AS / 2, AS));
-    A(uiTxt(this, pad + AS + 14 * D, y + AS / 2, profile().name, FS.h).setOrigin(0, 0.5));
+    A(uiTxt(this, pad + AS + 14 * D, y + AS / 2, profile().name || yazi('isim.varsayilan'), FS.h).setOrigin(0, 0.5));
     y += AS + 18 * D;
     // istatistik kartları: büyük ikon + büyük sayı, altında tek kelime
     const st = META.st || {}, cw = (fw - 12 * D) / 2, ch = 76 * D;
     const stats = [
-      ['star', this.totalStars(), 'Yıldız'], ['🔥', (META.daily && META.daily.maxStreak) || 0, 'Seri'],
-      ['check', st.perfect || 0, 'Mükemmel'], ['💥', st.boom || 0, 'Patlama'],
-      ['✦', st.spark || 0, 'Üretim'], ['calendar', st.daily || 0, 'Vardiya'],
+      ['star', this.totalStars(), yazi('rekor.yildiz')], ['🔥', (META.daily && META.daily.maxStreak) || 0, yazi('rekor.seri')],
+      ['check', st.perfect || 0, yazi('genel.mukemmel')], ['💥', st.boom || 0, yazi('rekor.patlama')],
+      ['✦', st.spark || 0, yazi('rekor.uretim')], ['calendar', st.daily || 0, yazi('rekor.vardiya')],
     ];
     stats.forEach(([ic, n, w]: any, i) => {
       const x = pad + (i % 2) * (cw + 12 * D), yy = y + Math.floor(i / 2) * (ch + 12 * D), g = A(this.add.graphics());
@@ -1068,7 +1069,7 @@ export class Menu extends Phaser.Scene {
     });
     y += Math.ceil(stats.length / 2) * (ch + 12 * D) + 4 * D;
     // level rekorları: kalkan + 3 yıldız + en iyi süre (🐢 Kolay modda)
-    A(uiRibbon(this, W / 2, y + 22 * D, fw, 'Leveller', 44 * D)); y += 56 * D;
+    A(uiRibbon(this, W / 2, y + 22 * D, fw, yazi('rekor.leveller'), 44 * D)); y += 56 * D;
     const rh = 52 * D, last = Math.min(NLEV, Math.max(1, (META.unlocked || 0) + 1));
     for (let n = 0; n < last; n++) {
       const g = A(this.add.graphics()), yy = y + n * (rh + 8 * D), cy = yy + rh / 2, hard = !!(BOSS[n] || LEVELS[n].hard);
@@ -1081,7 +1082,7 @@ export class Menu extends Phaser.Scene {
       for (let j = 0; j < 3; j++) A(uiIcon(this, j < s3 ? 'star' : 'starOff', 26 * D).setPosition(sx + 46 * D + j * 30 * D, cy));
       const best = META.best && META.best[n];
       if (best != null) {
-        const p = A(uiPill(this, 0, cy, 'clock', `${best} sn`, { h: 30 * D, size: FS.s, alpha: 1 })); p.x = W - pad - 10 * D - p.pw / 2;
+        const p = A(uiPill(this, 0, cy, 'clock', yazi('sayi.sn', { n: best }), { h: 30 * D, size: FS.s, alpha: 1 })); p.x = W - pad - 10 * D - p.pw / 2;
         if ((META.bestEasy || {})[n]) { A(a11yIcon(this, 'easy', p.x - p.pw / 2 - 18 * D, cy, 24 * D)); }
       }
     }

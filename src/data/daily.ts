@@ -4,6 +4,7 @@
 // Can harcamaz, sınırsız denenir. Hurda: günün en iyi yıldızına göre, sadece artış kadar.
 import { LEVELS } from './levels';
 import { CALENDAR, giveReward } from './rewards';
+import { yazi } from '../dil';
 
 export const DAILY = 9999;                       // sabit yuva: LEVELS[DAILY] = bugünün vardiyası (oynanırken kurulur); level sayısı artınca kaymaz
 export const DAILY_UNLOCK = 10;                  // L10 (ilk patron) geçilince açılır
@@ -12,11 +13,11 @@ const POOL = [10, 11, 12, 13, 14, 16, 17];       // L11-L18 (bulmaca ve Otomaton
 export const DAILY_SCRAP = [0, 1, 2, 3];         // ★ sayısına göre toplam hurda
 // günün bükülmesi: tabana tek kural değişikliği (her gün tohumla biri). goal = hedef çarpanı: 7 taban x 2 mod x 2 tohum bot ölçümünde bükülmesiz hâle göre üretim oranının medyanı (2026-11-30)
 export const TWISTS = {
-  gold:  { icon: '✨', name: 'Sık altın saat', goal: 1.12 },
-  steam: { icon: '💨', name: '1 buhar sızıntısı', goal: 0.96 },
-  tile:  { icon: '', name: 'Sabit kare', goal: 1 },
-  press: { icon: '+1', name: '+1 Pres, ısı +%10', goal: 1.1 },
-  rush:  { icon: '⏱', name: 'Süre ve hedef −%15', goal: 0.84 },
+  gold:  { icon: '✨', name: yazi('vardiya.altin.uzun'), goal: 1.12 },
+  steam: { icon: '💨', name: yazi('vardiya.buhar.uzun'), goal: 0.96 },
+  tile:  { icon: '', name: yazi('vardiya.kare.uzun'), goal: 1 },
+  press: { icon: '+1', name: yazi('vardiya.pres.uzun'), goal: 1.1 },
+  rush:  { icon: '⏱', name: yazi('vardiya.acele.uzun'), goal: 0.84 },
 };
 // ★2 süresi: bükülme hedefe varış süresini tabana göre değiştirir, o yüzden ayrı ölçüldü (sim/measure.ts measurePar, 2026-12-22).
 // Taban levelin hedefi ya da süresi değişirse yeniden ölç: npm run kalibre -- d10:gold par aralığını kontrol eder. Sabit kare tabanla aynı.
@@ -30,10 +31,11 @@ const TW_PAR = {
   17: { gold: 91, steam: 80, rush: 71 },
 };
 const TW_KEYS = Object.keys(TWISTS);
-const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const AY = [yazi('ay.1'), yazi('ay.2'), yazi('ay.3'), yazi('ay.4'), yazi('ay.5'), yazi('ay.6'), yazi('ay.7'), yazi('ay.8'), yazi('ay.9'), yazi('ay.10'), yazi('ay.11'), yazi('ay.12')];
 
 export function dayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-export function dayLabel(d = new Date()) { return `${d.getDate()} ${AY[d.getMonth()]}`; }
+export const monthShort = (d = new Date()) => AY[d.getMonth()];
+export function dayLabel(d = new Date()) { return yazi('ay.gun', { gun: d.getDate(), ay: monthShort(d) }); }
 function prevKey(key) { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); }
 // gece yarısına kalan ms
 export function msToMidnight(now = new Date()) { const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); return t.getTime() - now.getTime(); }
@@ -41,7 +43,7 @@ function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(
 
 // bugünün levelini LEVELS[DAILY]'ye kurar
 export function twistIcon(L) { if (!L.twist) return ''; if (L.twist === 'tile') return ({ cool: '❄', hot: '🔥', main: '⚡' })[L.twistTile]; return TWISTS[L.twist].icon; }
-export function twistWord(L) { if (L.twist === 'tile') return ({ cool: 'Serin', hot: 'Sıcak', main: 'Ana hat' })[L.twistTile]; return ({ gold: 'Altın saat', steam: 'Buhar', press: '+1 Pres', rush: 'Acele' })[L.twist] || ''; }
+export function twistWord(L) { if (L.twist === 'tile') return ({ cool: yazi('karo.serin.ad'), hot: yazi('karo.sicak.ad'), main: yazi('karo.anaHat.ad') })[L.twistTile]; return ({ gold: yazi('vardiya.altin.kisa'), steam: yazi('vardiya.buhar.kisa'), press: yazi('vardiya.pres.kisa'), rush: yazi('vardiya.acele.kisa') })[L.twist] || ''; }
 export function makeDaily(key = dayKey()) {
   if (LEVELS[DAILY] && LEVELS[DAILY].daily === key) return LEVELS[DAILY];
   const h = hash('vardiya' + key), base = POOL[h % POOL.length], flip = (h >>> 8) & 1;

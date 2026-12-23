@@ -1,34 +1,36 @@
 // ---------- 🧑‍🔧 Eşlikçi: profilde seçilen resim oyuncunun yanındaki usta (arastirma/eslikci-karakter.md) ----------
 // Metinlerde {ad} = oyuncunun ismi (yalnız hitap, virgülle, ek almaz), {ben} = konuşan eşlikçinin adı, {win} = kazanma ünlemi
 import { META } from '../state';
+import { buyuk, yazi } from '../dil';
 
 export const COMP = {
-  nuri:    { ben: 'Nuri Usta',     hitap: 'evlat', boom: 'Eyvah!',                win: 'Helal olsun!' },
-  cirak:   { ben: 'Çırak',         hitap: 'ustam', boom: 'Ben bir şey yapmadım!', win: 'Süperdi ustam!' },
-  tamirci: { ben: 'Usta Tamirci',  hitap: '',      boom: 'Contası gitti!',        win: 'Tıkır tıkır!' },
-  tuccar:  { ben: 'Tüccar',        hitap: 'ortak', boom: 'Zarar yazdım!',         win: 'Kâr bu işte!' },
-  auto:    { ben: 'Otomaton',      hitap: '',      boom: 'BİP... HATA',           win: 'BİP BİP ✓' },
-  gear:    { ben: 'Dişli',         hitap: '',      boom: 'Dişim kırıldı!',        win: 'Tam oturdu!' },
-  boiler:  { ben: 'Kazan',         hitap: '',      boom: 'Ben değildim!',         win: 'Buharım tam!' },
-  cat:     { ben: 'Atölye kedisi', hitap: '',      boom: 'Miyaaav!',              win: 'Mır mır!' },
-  riza:    { ben: 'Paslı Rıza',    hitap: 'rakip', boom: 'Bu sefer ben değilim!', win: 'Fena değil…' },
+  nuri:    { ben: yazi('kisi.nuri.ad'),     hitap: yazi('kisi.nuri.hitap'), boom: yazi('kisi.nuri.patladi'),                win: yazi('kisi.nuri.kazandi') },
+  cirak:   { ben: yazi('kisi.cirak.ad'),         hitap: yazi('kisi.cirak.hitap'), boom: yazi('kisi.cirak.patladi'), win: yazi('kisi.cirak.kazandi') },
+  tamirci: { ben: yazi('kisi.tamirci.ad'),  hitap: '',      boom: yazi('kisi.tamirci.patladi'),        win: yazi('kisi.tamirci.kazandi') },
+  tuccar:  { ben: yazi('kisi.tuccar.ad'),        hitap: yazi('kisi.tuccar.hitap'), boom: yazi('kisi.tuccar.patladi'),         win: yazi('kisi.tuccar.kazandi') },
+  auto:    { ben: yazi('kisi.otomaton.ad'),      hitap: '',      boom: yazi('kisi.otomaton.patladi'),           win: yazi('kisi.otomaton.kazandi') },
+  gear:    { ben: yazi('kisi.disli.ad'),         hitap: '',      boom: yazi('kisi.disli.patladi'),        win: yazi('kisi.disli.kazandi') },
+  boiler:  { ben: yazi('kisi.kazan.ad'),         hitap: '',      boom: yazi('kisi.kazan.patladi'),         win: yazi('kisi.kazan.kazandi') },
+  cat:     { ben: yazi('kisi.kedi.ad'), hitap: '',      boom: yazi('kisi.kedi.patladi'),              win: yazi('kisi.kedi.kazandi') },
+  riza:    { ben: yazi('kisi.riza.ad'),    hitap: yazi('kisi.riza.hitap'), boom: yazi('kisi.riza.patladi'), win: yazi('kisi.riza.kazandi') },
 };
 // Paslı Rıza eşlikçiyken tekrar oynanan levellerde kendi ağzından (level numarası 0'dan)
 export const RIZA_LINES = {
-  14: 'Dün gece atölyenin önünde dolaşan... bendim. Söylemesi zor.',
-  16: 'Yarış mı? Kırmızı çubuk hâlâ benim. Alışkanlık işte!',
-  17: 'O vidalar... tornavidam kaydı diyelim. Üç kere kaydı.',
-  26: 'Özür dilemiştim, hâlâ geçerli. Bir level daha, {ad}!',
+  14: yazi('kisi.riza.level15'),
+  16: yazi('kisi.riza.level17'),
+  17: yazi('kisi.riza.level18'),
+  26: yazi('kisi.riza.level27'),
 };
 
+// oyuncu isim girmediyse kayıtta '' durur; eski sürümler 'Usta' yazıyordu, o da boş sayılır
+export const cleanName = (n) => { const s = (n || '').trim(); return s === 'Usta' ? '' : s; };
 export const compId = () => (META.profile && META.profile.avatar) || 'nuri';
 export const comp = (who = compId()) => COMP[who] || COMP.nuri;
-// oyuncunun ismi; boşsa ya da varsayılan 'Usta' ise eşlikçinin hitabı ('' olabilir)
+// oyuncunun ismi; boşsa eşlikçinin hitabı ('' olabilir)
 export function playerName(who = compId()) {
-  const n = ((META.profile && META.profile.name) || '').trim();
-  return n && n !== 'Usta' ? n : comp(who).hitap;
+  return cleanName(META.profile && META.profile.name) || comp(who).hitap;
 }
-export const hasName = () => { const n = ((META.profile && META.profile.name) || '').trim(); return !!n && n !== 'Usta'; };
+export const hasName = () => !!cleanName(META.profile && META.profile.name);
 // yer tutucuları doldur; hitap yoksa "{ad}, " / ", {ad}" kısmı cümleden düşer
 export function fillLine(line, who = compId()) {
   if (!line) return line;
@@ -37,5 +39,5 @@ export function fillLine(line, who = compId()) {
   if (!ad) s = s.replace(/\{ad\},\s*/g, '').replace(/,\s*\{ad\}/g, '').replace(/\s*\{ad\}/g, '');
   else s = s.replace(/\{ad\}/g, ad);
   s = s.trim();
-  return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+  return buyuk(s.charAt(0)) + s.slice(1);
 }

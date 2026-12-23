@@ -5,6 +5,7 @@ import { META, saveMeta, state } from '../state';
 import { COLS, D, FONT, FS, PAL } from '../theme';
 import { icon as uiIcon } from '../ui';
 import { mix } from './gridart';
+import { yazi } from '../dil';
 
 const INK = 0x1c1440, BRASS = 0xd9a441, SOON = 2.5, SLIDE = 400;   // SOON: gelmeden bu kadar sn önce sinyal sarıya döner
 const LINE = { 1: { col: 0x2e6a8a, light: 0x8cc4e4, icon: 'gift' }, 2: { col: 0xe08a3a, light: 0xffd0a0, icon: 'gem' } };
@@ -54,7 +55,7 @@ export class RailPart {
     this.chains.forEach(o => { const a = state.grid[o.i] ? 0.85 : 1; if (o.g.alpha !== a) { o.g.setAlpha(a); o.ic.y = a < 1 ? o.up : 0; } });   // makine varken halkalar geri çekilir, ikon üste çıkar (altta durum lambası var)
     this.rails.forEach(R => {
       const t = this.train(R.k), here = run && t.here, st = here ? 'peron' : run && t.left <= SOON ? 'geliyor' : 'bos', secs = run ? Math.ceil(t.left) : RULES.trainFirst + (R.k === 2 ? RULES.trainStay : 0);
-      if (state.phase === 'build' || run) R.txt.setText(R.one ? String(secs) : secs + ' sn');   // tek karelik rayda yer dar
+      if (state.phase === 'build' || run) R.txt.setText(R.one ? String(secs) : yazi('sayi.sn', { n: secs }));   // tek karelik rayda yer dar
       if (st === R.key) return;
       const was = R.key; R.key = st; this.railSignal(R, st);
       if (R.one) { R.tag.forEach(o => o.setVisible(!here)); R.txt.x = R.badge.x + (here ? -7 : 13) * D; R.txt.setStroke('#0b0f1c', here ? 5 * D : 0); }   // tren tek karedeyse üstünü örtmesin: yalnız sayı kalır
@@ -100,12 +101,12 @@ export class RailPart {
   // ilk tren ve ilk ikinci tren: bir kez kısa yazı
   trainWord(R) {
     const two = R.k === 2, key = two ? 'train2Seen' : 'trainSeen'; if (META[key]) return;
-    META[key] = true; saveMeta(); this.popWord(two ? '🚋 Yeni tren' : '🚂 ×2', '#ffffff', '#1f3b6e', 800, R.cells[0]);
+    META[key] = true; saveMeta(); this.popWord(two ? yazi('ray.yeniTren') : '🚂 ×2', '#ffffff', '#1f3b6e', 800, R.cells[0]);
   }
   trackAt(x, y) { return (this.rails || []).find(R => x >= R.x && x <= R.x1 && y >= R.y && y <= R.y + R.w); }
   trackInfo(R) {
     const s = RULES.trainStay, f = RULES.trainFirst + (R.k === 2 ? s : 0);
-    this.setBanner(R.k === 2 ? '🚋 Ray' : '🚂 Ray', `Tren ${f}. saniyede gelir, ${s} sn kalır. Bakan makine iki kat üretir.`, LINE[R.k].col); this.infoUntil = this.time.now + 2800;
+    this.setBanner(R.k === 2 ? yazi('ray.ad2') : yazi('ray.ad'), yazi('ray.bilgi', { n: f, s }), LINE[R.k].col); this.infoUntil = this.time.now + 2800;
   }
   // tren perondayken ona bakan makine: çift ok ve raya bakan kenarda şerit, trenin renginde
   trainPort(g, i) {
@@ -186,13 +187,13 @@ export class RailPart {
       if (state.grid.some((t, i) => t && this.trackOf(i))) { META.trainTaught = true; saveMeta(); return null; }
       const R = this.rails && this.rails[0]; if (!R) return null;
       const by = this.gy - 10 * D, turn = state.grid.findIndex((t, i) => t && [0, 1, 2, 3].some(d => this.trackOf(i, d)));   // rayın yanında ama başka yöne bakıyor
-      if (turn >= 0) return { key: 'cevir' + turn, tap: this.cellCenter(turn), cells: [turn], bubble: 'Dokun, okunu raya çevir.', by };
-      return { key: 'ray', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: 'Tren gelince bakan makine iki kat üretir.', by: this.gy - 10 * D };
+      if (turn >= 0) return { key: 'cevir' + turn, tap: this.cellCenter(turn), cells: [turn], bubble: yazi('ray.cevir'), by };
+      return { key: 'ray', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: yazi('ray.tanitim'), by: this.gy - 10 * D };
     }
     if (state.round === TRAIN2_LV && !META.train2Taught) {
       const R = this.rails && this.rails.find(x => x.k === 2); if (!R) return null;
       this.fixT += 250; if (this.fixT > 5000) { META.train2Taught = true; saveMeta(); return null; }   // tutorial() 0,25 sn'de bir sorar
-      return { key: 'ray2', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: `Bu tren ${RULES.trainFirst + RULES.trainStay}. saniyede gelir.`, by: R.y - 6 * D };
+      return { key: 'ray2', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: yazi('ray.ikinci', { n: RULES.trainFirst + RULES.trainStay }), by: R.y - 6 * D };
     }
     if (state.round === CHAIN_LV && !META.chainTaught) {
       const T = LEVELS[CHAIN_LV].tiles, z = Object.keys(T).map(Number).filter(i => T[i] === 'chain');
@@ -200,7 +201,7 @@ export class RailPart {
       const h = this.helpBase().find(x => z.includes(x[0]) && state.kit[x[1]] > 0), i = h ? h[0] : z[0], sl = this.slots.find(x => (h ? x.type === h[1] : state.kit[x.type] > 0));
       if (i == null || !sl) return null;
       const c = this.cellCenter(i);
-      return { key: 'zincir' + i, drag: [{ x: sl.x, y: sl.y }, c], cells: [i], ring: sl.type, bubble: 'Bunu tamir et, komşular serinler.', tap: c, by: this.gy - 10 * D };
+      return { key: 'zincir' + i, drag: [{ x: sl.x, y: sl.y }, c], cells: [i], ring: sl.type, bubble: yazi('karo.zincir.tanitim'), tap: c, by: this.gy - 10 * D };
     }
     return null;
   }

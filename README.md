@@ -1,4 +1,4 @@
-# Tık Tık Fabric
+# Tık Tık Fabrika
 
 Mobil, dokunmatik mini oyunlarla çalışan fabrika roguelike'ı. Phaser 3 + TypeScript + Vite ile web üzerinde geliştirilir, telefona uygulama (PWA) olarak kurulabilir; mağaza için ileride Capacitor ile paketlenir.
 
@@ -24,7 +24,7 @@ npm run build    # dist/index.html: tek dosya, her yerde çalışır
 | `src/data/levels.ts` | **30 level**: bölgeler, süreler (60/90/120), hedefler, patronlar |
 | `src/data/rules.ts` | **Denge değerleri**: `RULES`, `PROD`, `SHOP`, `BOSS`, `GRADES` |
 | `src/data/machines.ts` | Makine türleri, renkler, tarifler |
-| `src/data/story.ts` | Nuri Usta'nın konuşmaları |
+| `src/dil/tr.ts` | Oyundaki bütün yazılar (Nuri Usta'nın konuşmaları `hikaye` bölümünde) |
 | `src/data/progress.ts` | Atölye yükseltmeleri (`UPG`) ve mühendisler (`ENG`) |
 | `src/state.ts` | Oyun durumu, kalıcı ilerleme (`META`), kayıt/yükleme, `newRun` |
 | `src/audio.ts` | Ayarlar, titreşim, ses kayıtları ve efektler (`src/sesler`, lisanslar orada) |

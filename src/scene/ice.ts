@@ -4,6 +4,7 @@ import { FIXED_LV, ICE_LV, LEVELS } from '../data/levels';
 import { META, saveMeta, state } from '../state';
 import { COLS, D, FS } from '../theme';
 import { icon as uiIcon, iconText } from '../ui';
+import { yazi } from '../dil';
 
 const INK = 0x1c1440, CRACKS = [[[0.3, 0], [0.42, 0.24], [0.34, 0.46], [0.5, 0.7], [0.44, 1]], [[1, 0.2], [0.74, 0.34], [0.8, 0.58], [0.58, 0.72], [0.62, 1]]];
 
@@ -138,14 +139,14 @@ export class IcePart {
       const h = this.helpBase().find(x => ice.includes(x[0]) && state.kit[x[1]] > 0), i = h ? h[0] : ice[0], sl = this.slots.find(x => (h ? x.type === h[1] : state.kit[x.type] > 0));
       if (i == null || !sl) return null;
       const c = this.cellCenter(i);
-      return { key: 'ice' + i, drag: [{ x: sl.x, y: sl.y }, c], cells: [i], ring: sl.type, bubble: 'Buz erir, makine hızlanır.', tap: c, by: this.gy - 10 * D };
+      return { key: 'ice' + i, drag: [{ x: sl.x, y: sl.y }, c], cells: [i], ring: sl.type, bubble: yazi('karo.buz.tanitim'), tap: c, by: this.gy - 10 * D };
     }
     if (state.round === FIXED_LV && !META.fixedTaught) {
       const i = LEVELS[FIXED_LV].fixed[0][0], c = this.cellCenter(i);
       const was = this.fixT; this.fixT += 250;   // tutorial() 0,25 sn'de bir sorar; sahne açılırken saat sıçradığı için saate bakılmaz
       if (was < 1000 && this.fixT >= 1000) this.fixedShake(i);
       if (this.fixT > 4500) { META.fixedTaught = true; saveMeta(); return null; }
-      return { key: 'fix' + i, tap: { x: c.x + (SET.left ? -1 : 1) * this.cell * 0.15, y: c.y + this.cell * 0.25 }, angle: -20, bubble: 'Bu makine çakılı, yerinden oynamaz.', by: this.gy + Math.floor(i / COLS) * this.cell - 6 * D };
+      return { key: 'fix' + i, tap: { x: c.x + (SET.left ? -1 : 1) * this.cell * 0.15, y: c.y + this.cell * 0.25 }, angle: -20, bubble: yazi('makine.cakili.tanitim'), by: this.gy + Math.floor(i / COLS) * this.cell - 6 * D };
     }
     return null;
   }

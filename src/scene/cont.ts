@@ -7,6 +7,7 @@ import { BTN_BRASS, BTN_GO, makeButton, noTimeBadge } from '../draw';
 import { META, saveMeta, state } from '../state';
 import { D, FONT, FS } from '../theme';
 import { pill as uiPill } from '../ui';
+import { yazi } from '../dil';
 
 // "Az kaldı!" kartı için çizilmiş kronometre + yeşil "+15" + hedef çubuğu (şu an / hedef)
 function artWatch(scene, s, f, now, goal) {
@@ -64,15 +65,15 @@ export class ContPart {
     const ex = this.add.container(0, 0);
     if (!can) ex.add(uiPill(this, 0, -6 * D, 'scrap', `${META.scrap}/${CONT_COST}`, { h: 28 * D, size: FS.s, alpha: 1 }));
     let api;
-    const give = makeButton(this, 0, can ? 6 * D : 26 * D, 120 * D, 36 * D, 'Bırak', BTN_BRASS, () => { sfx.tap(); api.close(); });
+    const give = makeButton(this, 0, can ? 6 * D : 26 * D, 120 * D, 36 * D, yazi('devam.birak'), BTN_BRASS, () => { sfx.tap(); api.close(); });
     give.label.setFontSize(Math.round(16 * D));
     ex.add(give);
     ex.add(noTimeBadge(this, 118 * D, can ? 6 * D : 26 * D, 26 * D));   // süre yıldızı gider
     api = alertCard(this, {
-      title: 'Az kaldı!', depth: 120,
+      title: yazi('devam.baslik'), depth: 120,
       art: (sc, s) => artWatch(sc, s, now / tgt, now, tgt),
-      line: `${sym} ${miss} eksik`,
-      primary: `Devam · 🔩 ${CONT_COST}`, style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
+      line: yazi('devam.eksik', { ikon: sym, n: miss }),
+      primary: yazi('devam.dugme', { n: CONT_COST }), style: can ? BTN_GO : { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' },
       extra: ex, extraH: can ? 48 * D : 68 * D,
       onPrimary: (close) => {
         if (META.scrap < CONT_COST) { sfx.bad(); return; }

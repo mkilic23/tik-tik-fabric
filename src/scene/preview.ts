@@ -9,6 +9,7 @@ import { compBadge } from './companion';
 import { sfx } from '../audio';
 import { KIT_TYPES, addMachines, idleCells } from '../sim/bot';
 import { isCold } from '../sim/core';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: kurulumda canlı önizleme (tahmin çubuğu, sürükleme rozetleri, komşuluk bağları, ısı boyası)
 export const BADGE_LV = 8;   // rozetlerin Nuri Usta ile tanıtıldığı level (L9, nefes leveli)
@@ -130,7 +131,7 @@ export class PreviewPart {
       const bw = 108 * D, bh = 22 * D;
       const rx = this.goBtn.x + bw / 2;   // Başlat'ın üstünde ortalı
       const y = this.goBtn.y - this.goBh / 2 - 6 * D - bh / 2;
-      this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, '💡 Hepsini koy', { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(28);
+      this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, yazi('yardim.hepsiniKoy'), { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(28);
       this.helpBtn.add(noTimeBadge(this, bw / 2 - 4 * D, -bh / 2 + 2 * D, 16 * D));   // bedeli: süre yıldızı yok
     }
     this.helpBtn.setVisible(left > 0 && ((META.loseRow || {})[state.round] || 0) >= 6);
@@ -275,7 +276,7 @@ export class BadgeIntroPart {
       this.refreshPhase();
     }
     this.bi = { step: 1, bub: null, leg: null };
-    this.biBubble('Makineyi tut, kareler sana yol gösterir.');
+    this.biBubble(yazi('kurulum.tut'));
   }
   // üst bant: HUD'un altı ile ızgaranın üstü arası (ızgarayı örtmez)
   biBand() {
@@ -319,7 +320,7 @@ export class BadgeIntroPart {
   }
   legendArt(scene, helpTag = false) {
     const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(FS.s) + 'px';
-    const rows: any[] = [['g', 'daha çok ✦'], ['gold', 'en iyi kare'], ['r', 'zarar'], ['f', 'ısınır']];
+    const rows: any[] = [['g', yazi('rozet.coklu')], ['gold', yazi('rozet.enIyi')], ['r', 'zarar'], ['f', yazi('rozet.isinir')]];
     let mw = 0;
     rows.forEach(([kind, word], n) => {
       const y = n * rh + rh / 2, g = scene.add.graphics(); k.add(g);
@@ -335,7 +336,7 @@ export class BadgeIntroPart {
       }
       const t = scene.add.text(44 * D, y, word, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: '#2a1a05' }).setOrigin(0, 0.5);
       k.add(t); mw = Math.max(mw, 44 * D + t.width);
-      if (helpTag && kind === 'gold') { const tg = scene.add.text(t.x + t.width + 6 * D, y + 1 * D, 'yardımda', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#8a8fa0' }).setOrigin(0, 0.5); k.add(tg); mw = Math.max(mw, tg.x + tg.width); }
+      if (helpTag && kind === 'gold') { const tg = scene.add.text(t.x + t.width + 6 * D, y + 1 * D, yazi('rozet.yardimda'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#8a8fa0' }).setOrigin(0, 0.5); k.add(tg); mw = Math.max(mw, tg.x + tg.width); }
     });
     return { k, w: mw, h: rows.length * rh };
   }
@@ -362,11 +363,11 @@ export class BadgeIntroPart {
     this.bi.step = 3;
     const s = this.cell;
     if (i === goldI) {
-      this.biBubble('Usta işi!', 2000);
+      this.biBubble(yazi('kurulum.ustaIsi'), 2000);
       const p = this.cellCenter(i), f = this.add.graphics().setDepth(26).fillStyle(0x5fd38a, 0.6).fillRoundedRect(p.x - s / 2 + 2 * D, p.y - s / 2 + 2 * D, s - 4 * D, s - 4 * D, s * 0.14);
       this.tweens.add({ targets: f, alpha: 0, duration: 300, onComplete: () => f.destroy() });
     } else {
-      this.biBubble('Olur. Yeşil kare daha iyiydi.', 2000);
+      this.biBubble(yazi('kurulum.dahaIyi'), 2000);
       if (goldI >= 0) {
         const p = this.cellCenter(goldI), gap = Math.max(2, s * 0.04);
         const f = this.add.graphics().setDepth(26).lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(p.x - s / 2 + gap, p.y - s / 2 + gap, s - gap * 2, s - gap * 2, s * 0.14).setAlpha(0);

@@ -7,6 +7,7 @@ import { creamBox, pano, txt } from '../ui';
 import { avatarBadge, drawHead, porSoot, sootOverlay } from './profile';
 import { assetImage } from '../assets';
 import { DialogPart } from './dialog';
+import { yazi } from '../dil';
 
 // maskeli portre her karede dünya konumuna eşitlenir (kart büyüme tween'i, kayma); nesne yok olunca dinleyici kalkar
 function keepMask(scene, badge) {
@@ -189,18 +190,18 @@ export function askName(scene, done) {
   const P: any = pano(scene, {
     title: comp(who).ben, w: Math.min(scene.W * 0.92, 360 * D), depth: 320,
     onClose: () => { sfx.tap(); finish(false); },
-    primary: { label: 'Tamam', kind: 'go', onTap: () => { if (!val) { sfx.bad(); return; } sfx.pick(); finish(true); } },
+    primary: { label: yazi('genel.tamam'), kind: 'go', onTap: () => { if (!val) { sfx.bad(); return; } sfx.pick(); finish(true); } },
     build: (b, y, pw) => {
       const iw = pw - 32 * D, x0 = -iw / 2, bh = 120 * D;
       b.add(creamBox(scene, x0, y, iw, bh));
       const av = compBadge(scene, x0 + 12 * D + 48 * D, y + bh / 2, 96 * D, who, { tag: false }); b.add(av);
-      b.add(txt(scene, x0 + 120 * D + (iw - 120 * D) / 2, y + bh / 2, 'Adın ne?', FS.h, '#3a2205').setOrigin(0.5));
+      b.add(txt(scene, x0 + 120 * D + (iw - 120 * D) / 2, y + bh / 2, yazi('isim.soru'), FS.h, '#3a2205').setOrigin(0.5));
       y += bh + 14 * D;
       const fh = 56 * D, g = scene.add.graphics();
       g.fillStyle(0x1c1440, 1).fillRoundedRect(x0 - 2 * D, y - 2 * D, iw + 4 * D, fh + 4 * D, 16 * D);
       g.fillStyle(0xffffff, 1).fillRoundedRect(x0, y, iw, fh, 14 * D);
       b.add(g);
-      ph = txt(scene, 0, y + fh / 2, 'Usta', FS.l, '#9a95a8').setOrigin(0.5); b.add(ph);
+      ph = txt(scene, 0, y + fh / 2, yazi('isim.varsayilan'), FS.l, '#9a95a8').setOrigin(0.5); b.add(ph);
       vt = txt(scene, 0, y + fh / 2, '', FS.l, '#3a2205').setOrigin(0.5); b.add(vt);
       zone = scene.add.zone(0, y + fh / 2, iw, fh).setInteractive(); b.add(zone);
       zone.on('pointerup', () => openInput());
@@ -222,7 +223,7 @@ export function askName(scene, done) {
   const openInput = () => {
     if (el) { el.focus(); return; }
     el = document.createElement('input'); INP = el;
-    el.maxLength = 12; el.value = val; el.placeholder = 'Usta'; el.setAttribute('aria-label', 'İsim');
+    el.maxLength = 12; el.value = val; el.placeholder = yazi('isim.varsayilan'); el.setAttribute('aria-label', yazi('isim.etiket'));
     Object.assign(el.style, { position: 'fixed', color: '#3a2205', background: '#ffffff', border: '2px solid #1c1440', borderRadius: '14px', padding: '0 12px', boxSizing: 'border-box', zIndex: '50', outline: 'none', textAlign: 'center' });
     place(); document.body.appendChild(el);
     vt.setVisible(false); ph.setVisible(false);
@@ -246,5 +247,5 @@ export function askName(scene, done) {
   return P;
 }
 // isim kaydedilince eşlikçi hemen isimle hitap eder
-export const NAME_HELLO = '{win} Memnun oldum, {ad}!';
+export const NAME_HELLO = yazi('isim.merhaba');
 export { fillLine };

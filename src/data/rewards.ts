@@ -1,12 +1,13 @@
 // ---------- ödüller: vardiya takvimi, harita sandıkları, kozmetikler, dükkan malzemeleri ----------
 // GDD §14: ganimet kutusu yok. Bütün sandıkların içeriği açılmadan önce görünür; çeşitlilik takvimden gelir.
 import { BOOST } from './progress';
+import { yazi } from '../dil';
 
 // kozmetikler: oyunun gücünü değiştirmez. Her biri hurdayla alınır ya da 4 parça toplanınca açılır.
 export const COSMETICS = {
-  chrome:   { name: 'Krom',            kind: 'skin', cost: 30, icon: '✨' },
-  confetti: { name: 'Konfeti patlama', kind: 'boom', cost: 15, icon: '🎉' },
-  festival: { name: 'Festival',        kind: 'skin', cost: 40, icon: '🏮' },
+  chrome:   { name: yazi('gorunum.krom'),            kind: 'skin', cost: 30, icon: '✨' },
+  confetti: { name: yazi('gorunum.konfeti'), kind: 'boom', cost: 15, icon: '🎉' },
+  festival: { name: yazi('gorunum.festival'),        kind: 'skin', cost: 40, icon: '🏮' },
 };
 export const PIECES = 4;
 const PIECE_ORDER = ['chrome', 'confetti', 'festival'];   // parça her zaman sıradaki açılmamış kozmetiğe gider (önceden belli)
@@ -37,9 +38,9 @@ export function giveReward(META, r) {
   const out: any = [];
   if (r.scrap) { META.scrap += r.scrap; out.push(`🔩 +${r.scrap}`); }
   if (r.boost) Object.keys(r.boost).forEach(k => { META.boost[k] = (META.boost[k] || 0) + r.boost[k]; out.push(`${BOOST[k].icon} +${r.boost[k]}`); });
-  if (r.inf) { META.infUntil = Math.max(Date.now(), META.infUntil || 0) + r.inf * 60000; out.push(`❤️ ∞ ${r.inf} dk`); }
+  if (r.inf) { META.infUntil = Math.max(Date.now(), META.infUntil || 0) + r.inf * 60000; out.push(yazi('odul.sinirsizCan', { n: r.inf })); }
   if (r.wrench) { META.wrench = (META.wrench || 0) + r.wrench; out.push(`🔧 +${r.wrench}`); }
-  if (r.piece) { const p = givePiece(META); out.piece = p; out.push(p.id ? `🧩 ${COSMETICS[p.id].name} ${p.n}/${PIECES}` : `🔩 +${p.scrap}`); if (p.unlocked) out.push(`${COSMETICS[p.id].icon} ${COSMETICS[p.id].name} açıldı!`); }
+  if (r.piece) { const p = givePiece(META); out.piece = p; out.push(p.id ? `🧩 ${COSMETICS[p.id].name} ${p.n}/${PIECES}` : `🔩 +${p.scrap}`); if (p.unlocked) out.push(yazi('odul.acildi', { ikon: COSMETICS[p.id].icon, ad: COSMETICS[p.id].name })); }
   return out;
 }
 // ödülün kısa ikonu (takvimde gösterilir)

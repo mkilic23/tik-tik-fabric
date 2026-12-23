@@ -9,6 +9,8 @@ import { META, saveMeta } from '../state';
 import { D, FONT, FS, UI } from '../theme';
 import { DialogPart } from './dialog';
 import { card, creamBox, hideTip, icon, pano, pill, tip, txt } from '../ui';
+import { yazi } from '../dil';
+import { cleanName } from '../data/companion';
 
 const owner = (g, x, y, s) => DialogPart.prototype.drawOwner.call(null, g, x, y, s);
 const totalStars = () => (META.stars || []).reduce((a, b) => a + (b || 0), 0);
@@ -16,26 +18,26 @@ const passed = (n) => (META.stars[n] || 0) > 0;
 const allHard = () => LEVELS.slice(0, NLEV).every((L, i) => !(L.hard || BOSS[i]) || passed(i));
 // resimler: açılma koşulu ve kilitli hapı
 export const AVATARS = [
-  { id: 'nuri',    name: 'Nuri Usta',     ok: () => true },
-  { id: 'cirak',   name: 'Çırak',         ok: () => true },
-  { id: 'tamirci', name: 'Usta Tamirci',  ok: () => !!(META.eng && META.eng.tamirci), lock: '🔧', hint: "Ustalar'da aç" },
-  { id: 'tuccar',  name: 'Tüccar',        ok: () => !!(META.eng && META.eng.tuccar), lock: '💎', hint: "Ustalar'da aç" },
-  { id: 'auto',    name: 'Otomaton',      ok: () => passed(18), lock: 'Lv19', hint: 'Level 19\'u geç' },
-  { id: 'gear',    name: 'Dişli',         ok: () => totalStars() >= 30, lock: '★30', hint: '30 yıldız topla' },
-  { id: 'boiler',  name: 'Kazan',         ok: () => totalStars() >= 60, lock: '★60', hint: '60 yıldız topla' },
-  { id: 'cat',     name: 'Atölye kedisi', ok: () => passed(9), lock: 'Lv10', hint: 'Level 10\'u geç' },
-  { id: 'riza',    name: 'Paslı Rıza',    ok: () => passed(29), lock: 'Lv30', hint: 'Level 30\'u geç' },
+  { id: 'nuri',    name: yazi('kisi.nuri.ad'),     ok: () => true },
+  { id: 'cirak',   name: yazi('kisi.cirak.ad'),         ok: () => true },
+  { id: 'tamirci', name: yazi('kisi.tamirci.ad'),  ok: () => !!(META.eng && META.eng.tamirci), lock: '🔧', hint: yazi('profil.ustalardaAc') },
+  { id: 'tuccar',  name: yazi('kisi.tuccar.ad'),        ok: () => !!(META.eng && META.eng.tuccar), lock: '💎', hint: yazi('profil.ustalardaAc') },
+  { id: 'auto',    name: yazi('kisi.otomaton.ad'),      ok: () => passed(18), lock: yazi('genel.lvBitisik', { n: 19 }), hint: yazi('profil.level19') },
+  { id: 'gear',    name: yazi('kisi.disli.ad'),         ok: () => totalStars() >= 30, lock: '★30', hint: yazi('profil.yildizTopla', { n: 30 }) },
+  { id: 'boiler',  name: yazi('kisi.kazan.ad'),         ok: () => totalStars() >= 60, lock: '★60', hint: yazi('profil.yildizTopla', { n: 60 }) },
+  { id: 'cat',     name: yazi('kisi.kedi.ad'), ok: () => passed(9), lock: yazi('genel.lvBitisik', { n: 10 }), hint: yazi('profil.level10') },
+  { id: 'riza',    name: yazi('kisi.riza.ad'),    ok: () => passed(29), lock: yazi('genel.lvBitisik', { n: 30 }), hint: yazi('profil.level30') },
 ];
 export const FRAMES = [
-  { id: 'copper',   name: 'Bakır',    ok: () => true, c: [0xb8733a, 0x7a4520] },
-  { id: 'chrome',   name: 'Krom',     ok: () => totalStars() >= 20, lock: '★20', hint: '20 yıldız topla', c: [0xc9d2de, 0x7e8aa0] },
-  { id: 'gold',     name: 'Altın',    ok: () => totalStars() >= 45, lock: '★45', hint: '45 yıldız topla', c: [0xffd84a, 0xb88a12] },
-  { id: 'festival', name: 'Festival', ok: () => ((META.daily && META.daily.maxStreak) || 0) >= 7, lock: '🔥7', hint: '7 gün vardiya serisi', c: [0x6a3fa0, 0xffd84a] },
-  { id: 'hard',     name: 'Zor Usta', ok: () => allHard(), lock: '☠', hint: 'Bütün zor levelleri geç', c: [0xa8303a, 0x5a1a24] },
+  { id: 'copper',   name: yazi('cerceve.bakir'),    ok: () => true, c: [0xb8733a, 0x7a4520] },
+  { id: 'chrome',   name: yazi('cerceve.krom'),     ok: () => totalStars() >= 20, lock: '★20', hint: yazi('profil.yildizTopla', { n: 20 }), c: [0xc9d2de, 0x7e8aa0] },
+  { id: 'gold',     name: yazi('cerceve.altin'),    ok: () => totalStars() >= 45, lock: '★45', hint: yazi('profil.yildizTopla', { n: 45 }), c: [0xffd84a, 0xb88a12] },
+  { id: 'festival', name: yazi('cerceve.festival'), ok: () => ((META.daily && META.daily.maxStreak) || 0) >= 7, lock: '🔥7', hint: yazi('cerceve.festival.sart', { n: 7 }), c: [0x6a3fa0, 0xffd84a] },
+  { id: 'hard',     name: yazi('cerceve.zor'), ok: () => allHard(), lock: '☠', hint: yazi('cerceve.zor.sart'), c: [0xa8303a, 0x5a1a24] },
 ];
 export function profile() {
   META.profile = META.profile || {};
-  const p = META.profile; p.avatar = p.avatar || 'nuri'; p.frame = p.frame || 'copper'; p.name = p.name || 'Usta';
+  const p = META.profile; p.avatar = p.avatar || 'nuri'; p.frame = p.frame || 'copper'; p.name = cleanName(p.name);
   return p;
 }
 
@@ -138,9 +140,9 @@ export function openProfile(scene, tab = 'avatar', draft?) {
   let nameBox = null;
   const reopen = (t) => { removeInput(); hideTip(); openProfile(scene, t, dr); };
   const P = pano(scene, {
-    title: 'Profil', w: Math.min(scene.W * 0.94, 380 * D), noAnim: !!draft,
+    title: yazi('profil.baslik'), w: Math.min(scene.W * 0.94, 380 * D), noAnim: !!draft,
     onClose: () => { removeInput(); scene.popup = null; scene.scene.restart({ tab: scene.tab }); },
-    primary: { label: 'Kaydet', kind: changed ? 'go' : 'off', onTap: () => {
+    primary: { label: yazi('profil.kaydet'), kind: changed ? 'go' : 'off', onTap: () => {
       if (!changed) { sfx.bad(); return; }
       Object.assign(p, dr); saveMeta(); removeInput(); sfx.pick(); scene.popup = null; scene.scene.restart({ tab: scene.tab });
     } },
@@ -150,18 +152,18 @@ export function openProfile(scene, tab = 'avatar', draft?) {
       const av = avatarBadge(scene, x0 + 44 * D, y + 44 * D, 88 * D, dr.avatar, dr.frame); b.add(av);
       const nx = x0 + 100 * D, nw = iw - 100 * D, nh = 40 * D;
       b.add(creamBox(scene, nx, y + 4 * D, nw, nh));
-      const nt = txt(scene, nx + 12 * D, y + 4 * D + nh / 2, dr.name, FS.l, UI.dark).setOrigin(0, 0.5); b.add(nt);
+      const nt = txt(scene, nx + 12 * D, y + 4 * D + nh / 2, dr.name || yazi('isim.varsayilan'), FS.l, UI.dark).setOrigin(0, 0.5); b.add(nt);
       const pe = pencil(scene, nx + nw - 18 * D, y + 4 * D + nh / 2, 24 * D); b.add(pe);
       const nz = scene.add.zone(nx + nw / 2, y + 4 * D + nh / 2, nw, nh).setInteractive(); b.add(nz);
       nameBox = { nt, nz };
       nz.on('pointerup', () => editName(scene, nz, dr, (v) => { dr.name = v; reopen(tab); }));
       const best = (META.unlocked || 0) + 1, streak = (META.daily && META.daily.maxStreak) || 0;
-      const sp = [pill(scene, 0, 0, 'star', totalStars(), { h: 30 * D, size: FS.s }), pill(scene, 0, 0, null, `Lv ${best}`, { h: 30 * D, size: FS.s }), pill(scene, 0, 0, null, `🔥 ${streak}`, { h: 30 * D, size: FS.s })];
+      const sp = [pill(scene, 0, 0, 'star', totalStars(), { h: 30 * D, size: FS.s }), pill(scene, 0, 0, null, yazi('genel.lv', { n: best }), { h: 30 * D, size: FS.s }), pill(scene, 0, 0, null, `🔥 ${streak}`, { h: 30 * D, size: FS.s })];
       let px = nx; sp.forEach(q => { q.setPosition(px + q.pw / 2, y + 68 * D); b.add(q); px += q.pw + 6 * D; });
       y += 96 * D;
       // sekmeler: Resim / Çerçeve
       const tw = iw / 2 - 4 * D;
-      [['avatar', 'Resim'], ['frame', 'Çerçeve']].forEach(([id, lb], i) => {
+      [['avatar', yazi('profil.resim')], ['frame', yazi('profil.cerceve')]].forEach(([id, lb], i) => {
         const on = tab === id, x = x0 + i * (tw + 8 * D) + tw / 2, g = scene.add.graphics();
         g.fillStyle(on ? UI.ribbonLo : UI.ink, 1).fillRoundedRect(x - tw / 2, y + 3 * D, tw, 40 * D, 20 * D);
         g.fillStyle(on ? UI.ribbon : UI.ink, on ? 1 : 0.8).fillRoundedRect(x - tw / 2, y, tw, 40 * D, 20 * D);
@@ -207,7 +209,7 @@ function editName(scene, zone, dr, done) {
   removeInput();
   const cv = scene.game.canvas.getBoundingClientRect(), m = zone.getWorldTransformMatrix(), sx = cv.width / scene.scale.width, sy = cv.height / scene.scale.height;
   const el = document.createElement('input');
-  el.maxLength = 12; el.value = dr.name; el.setAttribute('aria-label', 'İsim');
+  el.maxLength = 12; el.value = dr.name; el.setAttribute('aria-label', yazi('isim.etiket'));
   Object.assign(el.style, { position: 'fixed', left: (cv.left + (m.tx - zone.width / 2) * sx) + 'px', top: (cv.top + (m.ty - zone.height / 2) * sy) + 'px', width: (zone.width * sx) + 'px', height: (zone.height * sy) + 'px', font: `700 ${Math.round(FS.l * sy)}px Fredoka, sans-serif`, color: '#3a2205', background: '#fffaf0', border: '3px solid #e0b450', borderRadius: '14px', padding: '0 12px', boxSizing: 'border-box', zIndex: '50', outline: 'none' });
   document.body.appendChild(el); INPUT = el;
   el.focus(); el.select();

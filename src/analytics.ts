@@ -2,6 +2,7 @@
 // Veri sadece bu cihazda durur, hiçbir yere gönderilmez. İleride bir sunucu seçilirse setSink ile bağlanır
 // (o zaman önce oyuncuya sorulmalı). Test modunda gerçek kayda yazılmaz (bkz. store.ts).
 import { lsGet, lsSet } from './store';
+import { yazi } from './dil';
 
 export type LevelRef = { id: string; n: number };           // id kalıcı level kimliği, n oynandığı andaki sıra (0'dan)
 export type LoseReason = 'time' | 'boom' | 'rival';
@@ -52,6 +53,6 @@ export function funnel() {
 export function events() { return S.ev.slice(); }
 // paylaşmak için düz yazı (geliştirici menüsü "Sonuçları kopyala"); oyuncu kendisi yapıştırır, oyun bir yere göndermez
 export function funnelText(ver: string) {
-  return [`Tık Tık Fabric ${ver}`, 'level: başladı / geçti / süre bitti / patladı / Rıza geçti / bıraktı / ilk geçiş kaçıncı denemede',
-    ...funnel().map(r => `L${r.level}: ${r.start} / ${r.win} / ${r.time} / ${r.boom} / ${r.rival} / ${r.quit} / ${r.triesToClear ?? '-'}${r.fuse ? ` (sigorta ${r.fuse} kez attı)` : ''}${r.vent ? ` (❄ ${r.vent} kez${r.iceOnly ? `, ${r.iceOnly} kez sadece ❄ ile geçildi` : ''})` : ''}`)].join('\n');
+  return [`${yazi('app.name')} ${ver}`, yazi('sonuclar.baslik'),
+    ...funnel().map(r => `L${r.level}: ${r.start} / ${r.win} / ${r.time} / ${r.boom} / ${r.rival} / ${r.quit} / ${r.triesToClear ?? '-'}${r.fuse ? yazi('sonuclar.sigorta', { n: r.fuse }) : ''}${r.vent ? yazi('sonuclar.soguk', { n: r.vent, ek: r.iceOnly ? yazi('sonuclar.sadeceSoguk', { n: r.iceOnly }) : '' }) : ''}`)].join('\n');
 }

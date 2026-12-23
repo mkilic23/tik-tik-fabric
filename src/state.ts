@@ -6,6 +6,7 @@ import { migrateMeta, packMeta } from './data/migrate';
 import { TEST, lsDel, lsGet, lsSet, setTestMode } from './store';
 import { COLS, ROWS, savedTheme } from './theme';
 import { SKIN } from './draw';
+import { yazi } from './dil';
 
 // Oyun durumu (ekran döndürülünce korunur)
 export const state: any = { theme: savedTheme };
@@ -112,7 +113,7 @@ export function newRun() { setupLevel(Math.min(META.unlocked || 0, NLEV - 1)); }
 export function setupDaily() {
   const L = makeDaily(); RULES.goals[DAILY] = L.goal;
   setupLevel(DAILY);
-  state.storyLines = META.dailySeen ? [] : ['Her gün yeni iş!'];
+  state.storyLines = META.dailySeen ? [] : [yazi('vardiya.selam')];
   META.dailySeen = true; saveMeta();
 }
 

@@ -1,12 +1,13 @@
 
+import { yazi } from '../dil';
 export const MACHINES = {
-  crank: { name: 'Krank',  sym: '⚡', color: 0x4fd6e0, dark: 0x1f8a93 },
-  press: { name: 'Pres',   sym: '✦', color: 0xffd84a, dark: 0xb88a12 },
-  mint:  { name: 'Basıcı', sym: '💎', color: 0x7fd47a, dark: 0x3d8a3a },
-  fan:   { name: 'Fan',    sym: '',  color: 0x8fb4ff, dark: 0x3e62b0 },
-  auto:  { name: 'Otomaton', sym: '🔧', color: 0xb48cff, dark: 0x6a48b0 },
-  fuse:  { name: 'Sigorta', sym: '⚡', color: 0xff5fa8, dark: 0xa8306a },
-  wall:  { name: 'Bölme', sym: '', color: 0xe8e2d4, dark: 0x6a7080 },
+  crank: { name: yazi('makine.krank.ad'),  sym: '⚡', color: 0x4fd6e0, dark: 0x1f8a93 },
+  press: { name: yazi('makine.pres.ad'),   sym: '✦', color: 0xffd84a, dark: 0xb88a12 },
+  mint:  { name: yazi('makine.basici.ad'), sym: '💎', color: 0x7fd47a, dark: 0x3d8a3a },
+  fan:   { name: yazi('makine.fan.ad'),    sym: '',  color: 0x8fb4ff, dark: 0x3e62b0 },
+  auto:  { name: yazi('makine.otomaton.ad'), sym: '🔧', color: 0xb48cff, dark: 0x6a48b0 },
+  fuse:  { name: yazi('makine.sigorta.ad'), sym: '⚡', color: 0xff5fa8, dark: 0xa8306a },
+  wall:  { name: yazi('makine.bolme.ad'), sym: '', color: 0xe8e2d4, dark: 0x6a7080 },
 };
 export const ORDER = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'];
 // her türün gövde rengi: acele anında makineler rengiyle ayırt edilir
@@ -22,25 +23,25 @@ export const BODY = {
 export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: '❄', auto: '🔧', fuse: '⚡', wall: '' };
 // oyuncuya gösterilen tarif ve açıklama
 export const INFO = {
-  crank: { recipe: '→ ⚡ (2 yön)', title: 'Krank: enerji üretir',     body: 'Enerjiyi sadece mavi okların gösterdiği 2 komşuya verir. Dokun: döndür.\nAynı tür yan komşu: +%20 hız / +%15 ısı.' },
-  press: { recipe: '⚡ → ✦',   title: 'Pres: kıvılcım yapar',          body: 'Krank\'ın okundan enerji alır. ✦ sarı oktan çıkar; ok boş kareyi göstermeli.\nAynı tür yan komşu: +%20 hız / +%15 ısı.' },
-  mint:  { recipe: '⚡ → 💎',   title: 'Basıcı: para yapar',            body: 'Krank\'ın okundan enerji alır. 💎 yeşil oktan çıkar; ok boş kareyi göstermeli.\nAynı tür yan komşu: +%20 hız / +%15 ısı.' },
-  auto:  { recipe: '🔧 → komşu', title: 'Otomaton: komşusunu tamir eder', body: 'Mor okun gösterdiği komşu ısınınca onu kendisi tamir eder. Isınmaz, mini oyunu yok. Dokun: döndür.' },
-  fuse:  { recipe: '→ 🛡', title: 'Sigorta: patlamayı 1 kez önler', body: 'Çalıştıkça tüpü dolar. Doluyken kazan %100 olursa sigorta atar, basınç %70\'e iner. Kızgınken çalışmaz.' },
-  wall:  { recipe: '', title: 'Yalıtım Bölmesi', body: 'Bölmeye değen makine komşularından ısı kapmaz, hız bonusu kalır. Isınmaz, tamir istemez.' },
-  fan:   { recipe: '2×2 soğutur', title: 'Fan: 2×2 alanı soğutur',     body: 'Mavi noktanın köşesindeki 2×2 alan yarı hızda ısınır. Dokun: alanı döndür.' },
+  crank: { recipe: yazi('makine.krank.tarif'), title: yazi('makine.krank.baslik'),     body: yazi('makine.krank.bilgi') },
+  press: { recipe: '⚡ → ✦',   title: yazi('makine.pres.baslik'),          body: yazi('makine.pres.bilgi') },
+  mint:  { recipe: '⚡ → 💎',   title: yazi('makine.basici.baslik'),            body: yazi('makine.basici.bilgi') },
+  auto:  { recipe: yazi('makine.otomaton.tarif'), title: yazi('makine.otomaton.baslik'), body: yazi('makine.otomaton.bilgi') },
+  fuse:  { recipe: '→ 🛡', title: yazi('makine.sigorta.baslik'), body: yazi('makine.sigorta.bilgi') },
+  wall:  { recipe: '', title: yazi('makine.bolme.baslik'), body: yazi('makine.bolme.bilgi') },
+  fan:   { recipe: yazi('makine.fan.tarif'), title: yazi('makine.fan.baslik'),     body: yazi('makine.fan.bilgi') },
 };
 
 // sabit kareler (Y4): zemin sanatı + bilgi
 export const TILES = {
-  cool: { name: 'Serin', icon: '❄', color: 0x9fd8ff, title: '❄ Serin kare', body: 'Üstündeki makine %40 yavaş ısınır.' },
-  hot:  { name: 'Sıcak', icon: '🔥', color: 0xff8a3c, title: '🔥 Sıcak kare', body: 'Üstündeki makine %40 hızlı ısınır.' },
-  main: { name: 'Ana hat', icon: '⚡', color: 0x4fd6e0, title: '⚡ Ana hat', body: 'Üstündeki Krank %50 fazla enerji verir.' },
+  cool: { name: yazi('karo.serin.ad'), icon: '❄', color: 0x9fd8ff, title: yazi('karo.serin.baslik'), body: yazi('karo.serin.bilgi') },
+  hot:  { name: yazi('karo.sicak.ad'), icon: '🔥', color: 0xff8a3c, title: yazi('karo.sicak.baslik'), body: yazi('karo.sicak.bilgi') },
+  main: { name: yazi('karo.anaHat.ad'), icon: '⚡', color: 0x4fd6e0, title: yazi('karo.anaHat.baslik'), body: yazi('karo.anaHat.bilgi') },
   // Vardiya Karosu: koşunun ortasında (level flip) ilk hali ikinciye döner (sim/core.ts tileNow)
-  hotcool: { name: 'Vardiya', icon: '⏱', color: 0xff8a3c, title: '⏱ Vardiya karosu', body: 'Önce sıcak, sonra serin.', shift: ['hot', 'cool'] },
-  coolhot: { name: 'Vardiya', icon: '⏱', color: 0x9fd8ff, title: '⏱ Vardiya karosu', body: 'Önce serin, sonra sıcak.', shift: ['cool', 'hot'] },
-  ice: { name: 'Buz', icon: '🧊', color: 0xbfe8ff, title: '🧊 Buz karosu', body: 'Donmuş başlar, eriyince hızlanır. Yanında çalışan makine buzu eritir.' },
-  chain: { name: 'Zincir', icon: '⛓', color: 0xd9a441, title: '⛓ Zincir karosu', body: 'Isınınca tamir et, yanındaki makineler de serinler.' },
+  hotcool: { name: yazi('karo.vardiya.ad'), icon: '⏱', color: 0xff8a3c, title: yazi('karo.vardiya.baslik'), body: yazi('karo.vardiya.onceSicak'), shift: ['hot', 'cool'] },
+  coolhot: { name: yazi('karo.vardiya.ad'), icon: '⏱', color: 0x9fd8ff, title: yazi('karo.vardiya.baslik'), body: yazi('karo.vardiya.onceSerin'), shift: ['cool', 'hot'] },
+  ice: { name: yazi('karo.buz.ad'), icon: '🧊', color: 0xbfe8ff, title: yazi('karo.buz.baslik'), body: yazi('karo.buz.bilgi') },
+  chain: { name: yazi('karo.zincir.ad'), icon: '⛓', color: 0xd9a441, title: yazi('karo.zincir.baslik'), body: yazi('karo.zincir.bilgi') },
 };
 
 // 🎞 Makine hareketi (05-hareketli-makineler.md): sadece çalışırken, tek update() döngüsünde transform hesaplanır (tween yok)
