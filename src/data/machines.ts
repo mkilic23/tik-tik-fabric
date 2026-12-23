@@ -40,6 +40,7 @@ export const TILES = {
   hotcool: { name: 'Vardiya', icon: '⏱', color: 0xff8a3c, title: '⏱ Vardiya karosu', body: 'Önce sıcak, sonra serin.', shift: ['hot', 'cool'] },
   coolhot: { name: 'Vardiya', icon: '⏱', color: 0x9fd8ff, title: '⏱ Vardiya karosu', body: 'Önce serin, sonra sıcak.', shift: ['cool', 'hot'] },
   ice: { name: 'Buz', icon: '🧊', color: 0xbfe8ff, title: '🧊 Buz karosu', body: 'Donmuş başlar, eriyince hızlanır. Yanında çalışan makine buzu eritir.' },
+  chain: { name: 'Zincir', icon: '⛓', color: 0xd9a441, title: '⛓ Zincir karosu', body: 'Isınınca tamir et, yanındaki makineler de serinler.' },
 };
 
 // 🎞 Makine hareketi (05-hareketli-makineler.md): sadece çalışırken, tek update() döngüsünde transform hesaplanır (tween yok)

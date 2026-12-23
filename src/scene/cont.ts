@@ -96,8 +96,8 @@ export class ContPart {
     this.tweens.add({ targets: ic, x: tt.x, y: tt.y, scale: 0.5, duration: 300, ease: 'Quad.in', onComplete: () => ic.destroy() });
     const o = { t: 0 };
     this.choice = ic;   // sayma bitene kadar oyun durur
-    this.tweens.add({ targets: o, t: CONT_SECS, duration: 300, delay: 300, onUpdate: () => { state.time = o.t; this.updateHud(false); }, onComplete: () => {
-      state.time = CONT_SECS; this.choice = null; sfx.star();
+    this.tweens.add({ targets: o, t: CONT_SECS, duration: 300, delay: 300, onUpdate: () => { state.time = state.contT = o.t; this.updateHud(false); }, onComplete: () => {
+      state.time = CONT_SECS; state.contT = CONT_SECS; this.choice = null; sfx.star();
       tt.setScale(1.3); this.tweens.add({ targets: tt, scale: 1, duration: 160 });
     } });
     sfx.pick();

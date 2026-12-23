@@ -18,6 +18,7 @@ export class PlacementPart {
       g.fillStyle(col, 1).fillTriangle(cx + dx * a, cy + dy * a, cx - dx * a * 0.4 + px * a * 0.8, cy - dy * a * 0.4 + py * a * 0.8, cx - dx * a * 0.4 - px * a * 0.8, cy - dy * a * 0.4 - py * a * 0.8);
     };
     if (type === 'crank') this.crankPorts(i).forEach(d => arrow(d, 0x4fd6e0));
+    else if (this.trainPort(g, i)) return;   // 🚂 tren perondayken çift ok
     else if (type === 'press') arrow(this.rotOf(i), 0xffd84a);
     else if (type === 'mint') arrow(this.rotOf(i), 0x7fd47a);
     else if (type === 'auto') arrow(this.rotOf(i), 0xb48cff);

@@ -273,6 +273,7 @@ export class Menu extends Phaser.Scene {
         if (L.race) ev.push(['🏁', 'Rıza ile yarış']);
         if (L.steam) ev.push(['💨', `Buhar sızıntısı x${L.steam}`]);
         if (L.gold) ev.push(['✨', 'Altın saat']);
+        if (Object.keys(L.track || {}).length) ev.push(['🚂', 'Ray karosu']);
         Object.values(L.tiles || {}).forEach((t: any) => { if (!ev.some(e => e[2] === t)) ev.push([TILES[t].icon, TILES[t].title.replace(/^\S+\s/, ''), t]); });
         if (boss) ev.push(['☠', boss.name]);
         if (SET.easy) ev.push(['🐢', 'Kolay mod']);

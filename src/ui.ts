@@ -11,7 +11,7 @@ export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {})
 
 // ===== çizilmiş ikonlar (s = boy). 3D koyu kontur, düz renk + 1 parlama =====
 // emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
-export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause', '👑': 'crown', '🧊': 'ice', '⏩': 'fast' };
+export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause', '👑': 'crown', '🧊': 'ice', '⏩': 'fast', '🚂': 'train', '🚋': 'train2', '⛓': 'chain' };
 // görseli olmayan ikonun yerine geçen başka görsel (ör. kumbara)
 const ALIAS = { piggy: 'shop_bank', boom: 'fx_boom' };
 export function icon(scene, name, s, grey = false) {
@@ -46,12 +46,28 @@ export function icon(scene, name, s, grey = false) {
     g.fillStyle(G(0x9a5a34), 1).fillPoints(pts, true).lineStyle(lw, ink, 1).strokePoints(pts, true, true);
     g.fillStyle(G(0x6a3a1e), 1).fillEllipse(-r * 0.42, -r * 0.2, r * 0.26, r * 0.18).fillEllipse(r * 0.4, r * 0.26, r * 0.28, r * 0.2).fillEllipse(-r * 0.12, r * 0.5, r * 0.22, r * 0.14);
     g.fillStyle(ink, 1).fillCircle(0, 0, r * 0.26);
-  } else if (name === 'train') {   // önden lokomotif
+  } else if (name === 'chain') {   // iç içe iki pirinç halka, 45° eğik
+    const el = (q) => { const P = []; for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12, x = Math.cos(a) * r * 0.54 + q * r * 0.42, y = Math.sin(a) * r * 0.4; P.push(V((x - y) * 0.7071, (x + y) * 0.7071)); } return P; };
+    [-1, 1].forEach(q => g.lineStyle(s * 0.3, ink, 1).strokePoints(el(q), true).lineStyle(s * 0.17, G(0xd9a441), 1).strokePoints(el(q), true));
+  } else if (name === 'train' || name === 'train2') {   // önden lokomotif; train2: ikinci tren, turuncu
     g.fillStyle(ink, 1).fillCircle(-r * 0.48, r * 0.74, r * 0.24).fillCircle(r * 0.48, r * 0.74, r * 0.24);
-    g.fillStyle(G(0x2e6a8a), 1).fillRoundedRect(-r * 0.76, -r * 0.92, r * 1.52, r * 1.56, r * 0.4).lineStyle(lw, ink, 1).strokeRoundedRect(-r * 0.76, -r * 0.92, r * 1.52, r * 1.56, r * 0.4);
+    g.fillStyle(G(name === 'train2' ? 0xe08a3a : 0x2e6a8a), 1).fillRoundedRect(-r * 0.76, -r * 0.92, r * 1.52, r * 1.56, r * 0.4).lineStyle(lw, ink, 1).strokeRoundedRect(-r * 0.76, -r * 0.92, r * 1.52, r * 1.56, r * 0.4);
     g.fillStyle(0xffffff, 0.35).fillEllipse(-r * 0.3, -r * 0.7, r * 0.5, r * 0.14);
     g.fillStyle(G(0xffe066), 1).fillCircle(0, -r * 0.3, r * 0.3).lineStyle(lw, ink, 1).strokeCircle(0, -r * 0.3, r * 0.3);
     g.fillStyle(G(0xd8402e), 1).fillRoundedRect(-r * 0.92, r * 0.28, r * 1.84, r * 0.34, r * 0.12).lineStyle(lw, ink, 1).strokeRoundedRect(-r * 0.92, r * 0.28, r * 1.84, r * 0.34, r * 0.12);
+  } else if (name === 'candy') {   // ambalajlı şeker
+    [-1, 1].forEach(q => { const P = [V(q * r * 0.45, 0), V(q * r * 0.98, -r * 0.5), V(q * r * 0.84, 0), V(q * r * 0.98, r * 0.5)]; g.fillStyle(G(0xffb0cc), 1).fillPoints(P, true).lineStyle(lw, ink, 1).strokePoints(P, true, true); });
+    g.fillStyle(G(0xff7aa8), 1).fillCircle(0, 0, r * 0.58);
+    const pts = []; for (let i = 0; i <= 30; i++) { const a = i * 0.36, q = r * 0.46 * i / 30; pts.push(V(Math.cos(a) * q, Math.sin(a) * q)); }
+    g.lineStyle(lw * 0.9, 0xffffff, 1).strokePoints(pts).lineStyle(lw, ink, 1).strokeCircle(0, 0, r * 0.58);
+  } else if (name === 'trophy') {   // altın kupa
+    [-1, 1].forEach(q => g.lineStyle(lw * 2.6, ink, 1).strokeCircle(q * r * 0.58, -r * 0.42, r * 0.26).lineStyle(lw * 1.2, G(0xffd84a), 1).strokeCircle(q * r * 0.58, -r * 0.42, r * 0.26));
+    g.fillStyle(G(0xc98a12), 1).fillRect(-r * 0.12, r * 0.1, r * 0.24, r * 0.5).lineStyle(lw, ink, 1).strokeRect(-r * 0.12, r * 0.1, r * 0.24, r * 0.5);
+    g.fillStyle(G(0xc98a12), 1).fillRoundedRect(-r * 0.46, r * 0.56, r * 0.92, r * 0.34, r * 0.08).strokeRoundedRect(-r * 0.46, r * 0.56, r * 0.92, r * 0.34, r * 0.08);
+    const cup = [V(-r * 0.6, -r * 0.88), V(r * 0.6, -r * 0.88), V(r * 0.54, -r * 0.3), V(r * 0.3, r * 0.12), V(0, r * 0.26), V(-r * 0.3, r * 0.12), V(-r * 0.54, -r * 0.3)];
+    g.fillStyle(G(0xffd84a), 1).fillPoints(cup, true).strokePoints(cup, true, true);
+    const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.13 : r * 0.29; st.push(V(Math.cos(a) * q, -r * 0.4 + Math.sin(a) * q)); }
+    g.fillStyle(0xffffff, 1).fillPoints(st, true);
   } else if (name === 'scrap') {   // 🔩 somun: altıgen + delik
     const pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(V(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9)); }
     g.fillStyle(G(0x9aa6b8), 1).fillPoints(pts.map(p => V(p.x, p.y + r * 0.12)), true);

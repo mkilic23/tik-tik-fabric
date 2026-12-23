@@ -81,7 +81,7 @@ export class FlowPart {
     if (this.tileHint && this.tileHint.ms) { this.tileHint.until = this.time.now + this.tileHint.ms; this.tileHint.ms = 0; }   // süre, el ilk göründüğünde başlar
     if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
     if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
-    { const fg = this.fuseGuide() || this.wallGuide() || this.iceGuide(); if (fg) return fg; }
+    { const fg = this.fuseGuide() || this.wallGuide() || this.iceGuide() || this.railGuide(); if (fg) return fg; }
     if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
     const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {
@@ -709,7 +709,8 @@ export class FlowPart {
     }
     const fz = Math.round(s * 0.15), pt = this.add.text(0, 0, `+${mult}`, { fontFamily: FONT, fontSize: fz + 'px', fontStyle: '700', color: RES[p.out].color, stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(1, 0.5);
     const pi = iconImg(this, RES[p.out].sym, fz * 1.1).setOrigin(0, 0.5).setX(2 * D);   // çizilmiş ikon (önbellekli doku)
-    const pop = this.add.container(px, py, [pt, pi]).setDepth(60);
+    const pop = this.add.container(px, py, [pt, pi]).setDepth(60), tr = this.trainMult(i) > 1 && mult === RULES.trainMult ? this.trackOf(i) : 0;
+    if (tr) pop.add(iconImg(this, tr === 2 ? 'train2' : 'train', fz * 1.1).setOrigin(0, 0.5).setX(4 * D + fz * 1.1));   // 🚂 iki kat üretim
     this.tweens.add({ targets: pop, x: px + dx * s * 0.3, y: py + dy * s * 0.3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => pop.destroy() });
     this.pulse(v, 1.08, 60);   // üretim vuruşu: tek seferlik 1→1.08→1 (120 ms)
     Music.note(v.type, i);
