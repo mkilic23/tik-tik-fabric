@@ -109,16 +109,16 @@ adb('install', '-r', APK);
 ac();
 say('üstüne kurulumda ilerleme kalır', await olana(`${MENU} && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
 
-// 6. internet gelince canlı sürüme geçiş (bu derlemenin kimliği canlıdan farklıysa)
-const canli = (await (await fetch('https://mkilic23.github.io/tik-tik-fabric/surum.json')).json()).build;
+// 6. internet gelince canlı sürüme geçiş (canlı sayfa sınama sırasında değişebilir; paketinkinden farklı olması yeter)
 sh('svc wifi enable; svc data enable');
 for (let i = 0; i < 30 && !agVar(); i++) await bekle(2000);
 sh(`am force-stop ${ID}`);
 ac();
-say('yeni sürüm iner', await olana(`${DERLEME}.then(b => b === '${canli}')`, 90), canli);
+const inen = await olana(`${DERLEME}.then(b => b !== '${paket}' && b)`, 90);
+say('yeni sürüm iner', !!inen, inen);
 sh(`am force-stop ${ID}`);
 ac();
-say('yeni sürüm açılır, ilerleme durur', await olana(`${MENU} && document.documentElement.innerHTML.includes('${canli}') && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
+say('yeni sürüm açılır, ilerleme durur', await olana(`${MENU} && !document.documentElement.innerHTML.includes('${paket}') && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
 await bekle(4000);
 foto('5_yeni_surum');
 const cokme = sh(`logcat -d -b crash | grep -A3 ${ID} || true`);
