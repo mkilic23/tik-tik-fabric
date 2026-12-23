@@ -16,6 +16,12 @@ export const AREAS: any[] = [
     map: { wall: 0x2a4a34, mortar: 0x18301f, acc: 0xff7aa8, pipe: 0xb89a48, pipeD: 0x6e5a24, glow: 0xf6f0a0, gear: 0x6f9a6a, kind: 'steel', panel: 0x35604a, rivet: 0xb8d8b0, plants: true } },
   { from: 80, to: 99, name: 'Saat Kulesi', short: 'Kule', icon: 'clock', sky: 0x4a4a7c, glow: 0xffd98a, wall: [0xb0a898, 0x857c6c], bench: 0x3e3226,
     map: { wall: 0x463e58, mortar: 0x241f30, acc: 0xd9a441, pipe: 0xa8743a, pipeD: 0x6a4420, glow: 0xffd98a, gear: 0xb08a4a, kind: 'steel', panel: 0x564c6e, rivet: 0xd9a441, lamps: true, clocks: true } },
+  { from: 100, to: 119, name: 'Buz Fabrikası', short: 'Buz', icon: 'ice', sky: 0x5a9ad0, glow: 0xe6f6ff, wall: [0xc8dcea, 0x98b4c8], bench: 0x3e5a70,
+    map: { wall: 0x4e6e8c, mortar: 0xc8dcea, acc: 0x7fe0ff, pipe: 0xa8c4d8, pipeD: 0x5e7a90, glow: 0xe6f6ff, gear: 0x7a9ab4, kind: 'brick', icicles: true } },
+  { from: 120, to: 139, name: "Rıza'nın Eski Fabrikası", short: 'Rıza', icon: 'rustgear', sky: 0x6a5a3a, glow: 0xffc070, wall: [0xa89070, 0x7a6448], bench: 0x3a2e20,
+    map: { wall: 0x3e3428, mortar: 0x241c14, acc: 0xc8582a, pipe: 0x8a5a34, pipeD: 0x5a3a20, glow: 0xffc070, gear: 0x8a6a4a, kind: 'steel', panel: 0x4e4234, rivet: 0xb07040, crates: true, plaques: true } },
+  { from: 140, to: 159, name: 'Tren Garı', short: 'Gar', icon: 'train', sky: 0x3a4a6a, glow: 0xffe0a0, wall: [0xd8d0b8, 0xa8a088], bench: 0x2e3a34,
+    map: { wall: 0x3a3a44, mortar: 0x1c1c22, acc: 0xd8402e, pipe: 0x6a6a74, pipeD: 0x3e3e46, glow: 0xffe0a0, gear: 0x7a7a84, kind: 'steel', panel: 0x4a4a54, rivet: 0xc8a040, lamps: true, signals: true } },
 ];
 export const areaOf = (n) => { const a = AREAS.findIndex(A => n <= A.to); return a < 0 ? AREAS.length - 1 : a; };
 export const CHAPTER = 20;

@@ -64,7 +64,7 @@ export function animMachines(sc, dtMs) {
   sc.cells.forEach((v, i) => {
     if (!v || !v.img || !v.base) return;
     const heat = state.heat[i] || 0;
-    const on = SET.motion !== false && run && v.svc !== 'broken' && heat < 1 && !v.stalled && (!allow || allow.has(i));
+    const on = SET.motion !== false && run && v.svc !== 'broken' && heat < 1 && !v.stalled && !sc.frozen(i) && (!allow || allow.has(i));
     if (!on) { if (v.animOn) reset(v); return; }
     const gold = state.goldI === i && state.goldLeft > 0 ? 1.3 : 1;
     const busy = v.type === 'auto' && state.autoP && state.autoP[i] != null;

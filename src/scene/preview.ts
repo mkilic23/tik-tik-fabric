@@ -96,7 +96,7 @@ export class PreviewPart {
     if (state.helpLay[n]) return state.helpLay[n];
     const g0 = state.grid.slice(), r0 = state.rot.slice(), m0 = state.mod.slice();
     const lay = LEVELS[n].help.map(x => [...x]), extra = [];
-    KIT_TYPES.forEach(t => { const c = (state.kit[t] || 0) + g0.filter(x => x === t).length - lay.filter(x => x[1] === t).length; for (let k = 0; k < c; k++) extra.push(t); });
+    KIT_TYPES.forEach(t => { const c = (state.kit[t] || 0) + g0.filter((x, i) => x === t && !this.isFixed(i)).length - lay.filter(x => x[1] === t).length; for (let k = 0; k < c; k++) extra.push(t); });
     state.mod.fill(null);
     const best = addMachines(this, lay, extra);
     (state.helpIdle = state.helpIdle || {})[n] = idleCells(this, best);
@@ -157,7 +157,7 @@ export class PreviewPart {
       state.grid[i] = null; state.rot[i] = null; state.mod[i] = null; state.heat[i] = 0;
     };
     // hayalet yerinde olmayan makineler kite döner
-    state.grid.forEach((t, i) => { if (t && want[i] !== t && this.cells[i]) lift(i); });
+    state.grid.forEach((t, i) => { if (t && want[i] !== t && this.cells[i] && !this.isFixed(i)) lift(i); });
     lay.forEach(([i, t, r]) => {
       if (state.grid[i] === t) { state.rot[i] = r; return; }
       if (!(state.kit[t] > 0)) return;

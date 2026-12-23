@@ -80,3 +80,13 @@ test('❄ fiyatı her basışta artar, yeni koşuda başa döner, bedava ❄ say
   s.st.phase = 'build'; s.start(); assert.equal(s.ventPrice(), 5); s.ventAll(false); assert.equal(s.ventPrice(), 5);
   s.isEasy = () => true; s.ventAll(); assert.equal(s.ventPrice(), 8);
 });
+test('Buz Karosu: makine donmuş başlar, çalışan komşu buzu hızlandırır, eriyince makine hızlı çalışır', () => {
+  const s = make(PAIR, { tiles: { 15: 'ice' }, time: 60, heat: 0 }), full = Math.min(RULES.iceMax, 60 * RULES.iceTime);
+  const v = s.cells[15]; s.start(); assert.equal(s.iceUnits(), full); assert.equal(s.speedOf(v, 15), 0);
+  run(s, 1); assert.ok(Math.abs(full - s.st.ice[15] - 2) < 0.3, 'Krank yanında: saniyede 2 birim'); assert.equal(s.st.res.spark, 0);
+  run(s, full / 2); assert.equal(s.frozen(15), false); assert.ok(Math.abs(s.speedOf(v, 15) - RULES.iceFast) < 1e-9);
+});
+test('Çakılı Makine: baştan yerinde durur ve komşusunu besler', () => {
+  const s = make([[15, 'press', 0]], { fixed: [[14, 'crank', 1]] });
+  assert.equal(s.st.grid[14], 'crank'); assert.deepEqual(s.suppliers(15), [14]);
+});

@@ -44,7 +44,7 @@ export class PlacementPart {
     const g = v.heatG; if (!g) return;
     const h = state.heat[i] || 0, s = this.cell;
     // durum lambası (sol alt köşe, statik; sadece durum değişince yeniden çizilir): çalışıyor / boşta / bozuk-kızgın
-    const run = state.phase === 'run', st = !run ? 'off' : (v.svc === 'broken' || h >= 1) ? 'bad' : v.stalled ? (this.waiting(v, i) ? 'wait' : 'off') : 'on';
+    const run = state.phase === 'run', ice = this.iced(i), st = ice ? 'frozen' : !run ? 'off' : (v.svc === 'broken' || h >= 1) ? 'bad' : v.stalled ? (this.waiting(v, i) ? 'wait' : 'off') : 'on';
     const key = st + (PAL.cb ? 'c' : '');
     if (v.lampSt !== key) {
       if (st === 'wait' && v.lampSt) this.waitFx(v);
@@ -53,14 +53,15 @@ export class PlacementPart {
       const L = v.lampG, cb = !!PAL.cb, r = (cb ? 7 : 5) * D, lx = -s * 0.5 + r + 6 * D, ly = s * 0.5 - r - 6 * D;
       L.clear();
       L.fillStyle(0x1c1440, 1).fillCircle(lx, ly, r + 3 * D).fillStyle(0xd9a441, 1).fillCircle(lx, ly, r + 1.5 * D);
-      L.fillStyle(st === 'on' ? PAL.good : st === 'bad' ? PAL.bad : st === 'wait' ? PAL.warn : 0x4a4458, 1).fillCircle(lx, ly, r);
+      L.fillStyle(st === 'on' ? PAL.good : st === 'bad' ? PAL.bad : st === 'wait' ? PAL.warn : ice ? 0x5aa8dc : 0x4a4458, 1).fillCircle(lx, ly, r);
       if (st === 'on' && !cb) L.fillStyle(0xffffff, 0.9).fillCircle(lx - r * 0.35, ly - r * 0.35, r * 0.3);
       if (cb && st === 'on') L.fillStyle(0xffffff, 1).fillTriangle(lx - r * 0.35, ly - r * 0.5, lx - r * 0.35, ly + r * 0.5, lx + r * 0.5, ly);
       if (st === 'wait') { const bw = (cb ? 1.8 : 1.3) * D, bh = (cb ? 6 : 4.4) * D, gp = (cb ? 1 : 0.8) * D; L.fillStyle(0x1c1440, 1).fillRect(lx - gp - bw, ly - bh / 2, bw, bh).fillRect(lx + gp, ly - bh / 2, bw, bh); }   // duraklat işareti
+      if (ice) { L.lineStyle(1.4 * D, 0xffffff, 1); for (let n = 0; n < 3; n++) { const a = n * Math.PI / 3, x = Math.cos(a) * r * 0.75, y = Math.sin(a) * r * 0.75; L.lineBetween(lx - x, ly - y, lx + x, ly + y); } }   // kar yıldızı
       if (cb && st === 'bad') L.lineStyle(1.8 * D, 0xffffff, 1).lineBetween(lx - r * 0.4, ly - r * 0.4, lx + r * 0.4, ly + r * 0.4).lineBetween(lx - r * 0.4, ly + r * 0.4, lx + r * 0.4, ly - r * 0.4);
     }
     // görsel: enerjisizken soluk, değilse ısıyla kırmızımsı ton
-    if (v.img) { const f = Math.min(1, h); [v.img, v.part].forEach(o => o && o.setTint(run && v.stalled === 'power' ? (st === 'wait' ? 0xd8cfb0 : 0x8a86a0) : 0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f))); }
+    if (v.img) { const f = Math.min(1, h); [v.img, v.part].forEach(o => o && o.setTint(ice ? 0xa8d4f0 : run && v.stalled === 'power' ? (st === 'wait' ? 0xd8cfb0 : 0x8a86a0) : 0xff0000 | (Math.round(255 - 117 * f) << 8) | Math.round(255 - 149 * f))); }
     if (v.type === 'auto') { g.clear(); return; }   // Otomaton ısınmaz: çubuk yok   // görsel: ısıyla kırmızımsı ton
     const w = s * 0.56, bh = s * 0.075, x = -w / 2 + 7 * D, y = s * 0.29;   // lambaya yer: çubuk biraz sağda
     g.clear();

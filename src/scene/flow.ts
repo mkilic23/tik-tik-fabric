@@ -81,7 +81,7 @@ export class FlowPart {
     if (this.tileHint && this.tileHint.ms) { this.tileHint.until = this.time.now + this.tileHint.ms; this.tileHint.ms = 0; }   // süre, el ilk göründüğünde başlar
     if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
     if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
-    { const fg = this.fuseGuide() || this.wallGuide(); if (fg) return fg; }
+    { const fg = this.fuseGuide() || this.wallGuide() || this.iceGuide(); if (fg) return fg; }
     if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
     const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
     if (state.phase === 'build') {
@@ -396,7 +396,7 @@ export class FlowPart {
         this.tweens.add({ targets: v, x: v.x + Math.cos(a) * dist, y: v.y + Math.sin(a) * dist - H * 0.2, angle: Phaser.Math.Between(-540, 540), scale: 1.4, duration: 1100, ease: 'Quad.easeOut' });
       });
       smoke.explode(18, cx, cy);
-      this.gridG.setAlpha(0.5);
+      this.gridG.setAlpha(0.5); if (this.cellBg) this.cellBg.setAlpha(0.5);
       this.boomRoof();
       this.time.delayedCall(1500, () => this.showDialog([META.cos && META.cos.boom === 'confetti' && compId() === 'nuri' ? 'Eyvah… ama güzel!' : comp().boom], () => this.showResult(), { soot: true }));
     });

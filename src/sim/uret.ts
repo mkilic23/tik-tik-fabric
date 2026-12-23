@@ -4,7 +4,7 @@ import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
 import { MAX_ICE, WALL_GAIN, heatLoad, iceRate, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
 import { idleCells, powerShort } from './bot';
-import { MAX_DEMAND, demandRatio, helpIssues, kitIssues, playIssues } from './mantik';
+import { MAX_DEMAND, fullKit, demandRatio, helpIssues, kitIssues, playIssues } from './mantik';
 import { Headless, rng } from './headless';
 
 // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
@@ -50,7 +50,7 @@ function maskSame(a, b) {
   for (const t of [b, turn(b)]) for (const v of [t, flipV(t)]) for (const w of [v, flipH(v)]) { const B = cells(w); let k = 0; A.forEach(c => { k += +B.has(c); }); best = Math.max(best, k / (A.size + B.size - k)); }
   return best;
 }
-const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, ...['c', 'h', 'm', 's', 'r'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
+const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, (d.fixed || []).length && 'fixed', ...['c', 'h', 'm', 's', 'r', 'i'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
 export function similarity(a, b) {
   const K = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'], n = (d, k) => d.kit[k] || 0;
   const diff = K.reduce((s, k) => s + Math.abs(n(a, k) - n(b, k)), 0), all = K.reduce((s, k) => s + Math.max(n(a, k), n(b, k)), 0);
@@ -98,15 +98,16 @@ export function candidate(slot, seed) {
     const crank = Math.max(Math.round(work * (0.38 + R() * 0.08)), Math.ceil((work + mint) / 3));   // her Krank iki makine besler
     kit = { crank, press: work - crank, mint, fan, ...(auto ? { auto: 1 } : {}), ...(fuse ? { fuse: 1 } : {}), ...(wall ? { wall } : {}) };
   }
-  const hot = kit.crank + kit.press + kit.mint;   // ısınan makine arttıkça tek tek daha yavaş ısınırlar
-  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit) / (hot + kit.fan)).toFixed(3);
+  const F = fullKit({ ...slot, kit }), hot = F.crank + F.press + (F.mint || 0);   // ısınan makine arttıkça tek tek daha yavaş ısınırlar
+  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit, slot.kind) / (hot + (F.fan || 0))).toFixed(3);
   return { ...rest, grid, kit, money: 5, heat, boom: 4, goal: 1, task: { type: pick(task), n: 1 } };
 }
 
 const mid = (x, q = 0.5) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) * q)];
-function setOrder(d, base, k) {   // ✦ → 💎 → ✦; her adım aynı süreyi alacak gibi
+function setOrder(d, base, k, rev = false) {   // ✦ → 💎 → ✦ (planda order: 2 ise 💎 → ✦ → 💎); her adım aynı süreyi alacak gibi
   const a = Math.max(5, Math.round(base.spark / 3 * k)), b = Math.max(3, Math.round(base.money / 3 * k));
-  d.order = [{ res: 'spark', n: a }, { res: 'money', n: b }, { res: 'spark', n: a }]; d.goal = 2 * a + b;
+  const S = { res: 'spark', n: a }, M = { res: 'money', n: b };
+  d.order = rev ? [M, S, { ...M }] : [S, M, { ...S }]; d.goal = d.order.reduce((t, x) => t + x.n, 0);
 }
 // ★3 görevini akıllı botun yaptığından ayarla
 function setTask(d, type, boss) {
@@ -121,13 +122,13 @@ function setTask(d, type, boss) {
 // bir adayı ayarla ve ölç; elenirse { why }, geçerse { level, stats }
 export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const { n = seed, ...plan } = slot, d: any = candidate(plan, seed), boss = slot.boss ? BOSS_KIND[slot.boss] : null;   // n: level sırası, ölçüm tohumları kalibre ile aynı olsun
-  const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items;
-  if (powerShort(d.kit)) return { why: 'enerji yetmez' };
+  const items = Object.values(d.kit as Record<string, number>).reduce((a, b) => a + b, 0), room = free(d.grid) - (d.steam || 0) - items - (d.fixed || []).length, F = fullKit(d);
+  if (powerShort(F)) return { why: 'enerji yetmez' };
   if (demandRatio(d) > MAX_DEMAND[d.kind] + 0.005) return { why: 'enerji yetmez' };
-  if (d.kit.crank < 2 || d.kit.press < 3 || room < 1) return { why: 'kit' };
+  if (F.crank < 2 || F.press < 3 || room < 1) return { why: 'kit' };
   const hand = !!slot.grid, same = hand ? null : clash(d, before, later); if (same) return { why: 'tekrar ' + same };
-  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level muaf, bulmaca değil: bulmacada yerleşim hep önemli olmalı
-  const min = hand && d.kind !== 'P' ? -1 : MIN_IMPORTANCE[d.kind];
+  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış nefes ve tanıtım leveli muaf
+  const min = hand && 'TB'.includes(d.kind) ? -1 : MIN_IMPORTANCE[d.kind];
   const raw = { ...d, order: null, race: 0 }, imp = (m) => 1 - m.saf.s10 / m.akilli.s10;
   const both = (seeds, runs) => ({ saf: measureLevel(buildLevel(raw), 'saf', { boss, n, seeds, runs }), akilli: measureLevel(buildLevel(raw), 'akilli', { boss, n, seeds, runs }) });
   if (imp(both(4, 1)) < min - 0.06) return { why: 'yerleşim önemsiz' };
@@ -139,7 +140,7 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
     for (let sd = 0; sd < 8; sd++) w.push(playOnce(O, layoutFor(O, 'saf', sd, n, boss).lay, { seed: sd + 1 }));
     base = { spark: mid(w.map(x => x.s10)), money: mid(w.map(x => x.done.earned || 0)) };
   }
-  const apply = () => { if (d.order) setOrder(d, base, k); else d.goal = Math.round(m[mode as string].s10 * k); };
+  const apply = () => { if (d.order) setOrder(d, base, k, slot.order === 2); else d.goal = Math.round(m[mode as string].s10 * k); };
   let issues, solved = null;
   if (d.order) {   // siparişin formülü yok: saf botun yarı yarıya kazandığı boyu ikiye bölerek ara
     let lo = 0.6, hi = 2.4;

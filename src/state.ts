@@ -44,7 +44,7 @@ export function loadRun() {
     o.round = runRound(o); if (o.steamR >= 0) o.steamR = o.round;
     setupLevel(o.round);
     // levelin kiti güncellemeyle değiştiyse (kayıttaki makine eksikse) eski kurulum geçmez, level yeni kitle baştan kurulur
-    const K = LEVELS[o.round].kit; if (Object.keys(K).some(t => (o.kit?.[t] || 0) + o.grid.filter(x => x === t).length < K[t])) return true;
+    const K = LEVELS[o.round].kit, F = LEVELS[o.round].fixed; if (F.some(([i, t]) => o.grid[i] !== t) || Object.keys(K).some(t => (o.kit?.[t] || 0) + o.grid.filter((x, i) => x === t && !F.some(f => f[0] === i)).length < K[t])) return true;
     RUN_KEYS.forEach(k => { if (o[k] !== undefined && k !== 'v') state[k] = JSON.parse(JSON.stringify(o[k])); });
     state.res.spark = 0; state.res.energy = 0;
     return true;
@@ -58,6 +58,7 @@ export function setupLevel(n) {
   state.phase = 'build';
   state.grid = new Array(N).fill(null);
   state.rot = new Array(N).fill(null);     // makine yönleri
+  L.fixed.forEach(([i, t, r]) => { state.grid[i] = t; state.rot[i] = r; });   // 🔩 çakılı makineler baştan yerinde
   state.heat = new Array(N).fill(0);       // makine ısıları (0-1)
   state.buf = new Array(N).fill(0);        // Krank'ta biriken enerji
   state.mod = new Array(N).fill(null);     // takılı modüller
