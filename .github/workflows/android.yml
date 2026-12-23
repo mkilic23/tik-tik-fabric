@@ -35,3 +35,9 @@ jobs:
         with:
           name: ekran
           path: ekran
+      # indirme adresine ulaşamayan ortamlar için küçük kopyalar: "RESIM ad" ile "SON" arası base64 JPEG
+      - name: Ekranlar (log)
+        if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick > /dev/null
+          for f in ekran/*.png; do echo "RESIM $(basename "$f" .png)"; convert "$f" -resize 400x -quality 72 jpg:- | base64; echo SON; done

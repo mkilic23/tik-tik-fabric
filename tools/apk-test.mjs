@@ -82,7 +82,7 @@ await bekle(3000);
 foto('4_tasindi');
 
 // 4. geri tuşu: başka sekmeden Atölye'ye, Atölye'den dışarı; ilerleme kapanıp açılınca durur
-await js("__menu.scene.restart({ tab: 'shop' })");
+await js("__menu.scene.restart({ tab: 'shop' }); 0");
 await bekle(2500);
 sh('input keyevent 4');
 await bekle(2500);
