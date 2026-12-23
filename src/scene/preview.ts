@@ -320,7 +320,7 @@ export class BadgeIntroPart {
   }
   legendArt(scene, helpTag = false) {
     const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(FS.s) + 'px';
-    const rows: any[] = [['g', yazi('rozet.coklu')], ['gold', yazi('rozet.enIyi')], ['r', 'zarar'], ['f', yazi('rozet.isinir')]];
+    const rows: any[] = [['g', yazi('rozet.coklu')], ['gold', yazi('rozet.enIyi')], ['r', yazi('rozet.zarar')], ['f', yazi('rozet.isinir')]];
     let mw = 0;
     rows.forEach(([kind, word], n) => {
       const y = n * rh + rh / 2, g = scene.add.graphics(); k.add(g);

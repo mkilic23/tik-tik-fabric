@@ -96,6 +96,8 @@ export const TR = {
   'sayi.artiYuzde': '+%{n}',
   'sayi.sn': '{n} sn',
   'sayi.sureSn': '⏱ {n} sn',
+  'sayi.bin': '{n}B',
+  'sayi.virgul': ',',
 
   // Ay kısaltmaları
   'ay.1': 'Oca',
@@ -315,6 +317,7 @@ export const TR = {
   // Yerleştirme rozetlerinin anlamı
   'rozet.coklu': 'daha çok ✦',
   'rozet.enIyi': 'en iyi kare',
+  'rozet.zarar': 'zarar',
   'rozet.isinir': 'ısınır',
   'rozet.yardimda': 'yardımda',
 
@@ -518,6 +521,8 @@ export const TR = {
   'ayar.kotu': 'Kötü',
   'ayar.kolay': 'Kolay',
   'ayar.renkKoru': 'Renk körü',
+  'ayar.turkce': 'Türkçe',
+  'ayar.ingilizce': 'English',
   'ayar.solak': 'Solak',
   'ayar.temizle': 'Kurulumu temizle',
   'ayar.temizle.soru': 'Temizlensin mi?',

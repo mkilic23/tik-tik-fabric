@@ -2,7 +2,7 @@ import { avatarBadge } from './profile';
 import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
-import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
+import { fit, hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, inPar, taskState, taskText, tookSecs } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
@@ -25,13 +25,17 @@ export class FlowPart {
 
   // ---------- açıklama kartı ----------
   setBanner(title, body, accent) {
-    const { w, h } = this.bannerSize, g = this.bannerG;
+    const { w, h: h0, y, top } = this.bannerSize, g = this.bannerG, t1 = this.bannerT1, t2 = this.bannerT2;
+    t1.setFontSize(Math.round(Math.min(this.W * 0.042, 17 * D))).setText(title); fit(t1, w - 28 * D);
+    t2.setText(body);
+    // uzun açıklama başlığa binmesin: kutu yukarı doğru büyür
+    const need = t1.height + t2.height + 18 * D, h = Math.max(h0, need);
+    t1.setY(need > h0 ? 8 * D + t1.height / 2 : h0 * 0.3); t2.setY(need > h0 ? h - 8 * D - t2.height / 2 : h0 * 0.66);
+    this.banner.setY(Math.max(top, y - (h - h0)));
     g.clear();
     g.fillStyle(0x000000, 0.35).fillRoundedRect(0, 4 * D, w, h, 16 * D);
     g.fillStyle(0x232c4a, 0.97).fillRoundedRect(0, 0, w, h, 16 * D);
     g.lineStyle(2 * D, accent || C.brass, 1).strokeRoundedRect(0, 0, w, h, 16 * D);
-    this.bannerT1.setText(title);
-    this.bannerT2.setText(body);
     this.banner.setVisible(true);
   }
   showInfo(type) {
@@ -170,6 +174,7 @@ export class FlowPart {
     if (!g) return;
     if (g.bubble) {   // tek kısa satır balon
       const t = this.add.text(0, 0, g.bubble, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
+      fit(t, this.W - 44 * D, 2);
       const w = t.width + 24 * D, h = t.height + 12 * D, bx = Phaser.Math.Clamp(g.tap.x, w / 2 + 8 * D, this.W - w / 2 - 8 * D);
       const bg = this.add.graphics().fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h + 3 * D, w, h, h / 2).fillStyle(0xfff3d6, 1).fillRoundedRect(-w / 2, -h, w, h, h / 2).fillTriangle(g.tap.x - bx - 7 * D, -1, g.tap.x - bx + 7 * D, -1, g.tap.x - bx, 8 * D);
       t.setY(-h / 2);
@@ -473,7 +478,7 @@ export class FlowPart {
       const ig = this.add.graphics(); k.add(ig);
       const lx = bx - 62 * D, s3 = 4 * D;
       for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) ig.fillStyle(0x5b6b9a, 1).fillRect(lx + c2 * (s3 + 1 * D), y + h / 2 - 6.5 * D + a * (s3 + 1 * D), s3, s3);
-      k.add(this.add.text(lx + 16 * D, y + h / 2, yazi('sonuc.duzen'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
+      k.add(fit(this.add.text(lx + 16 * D, y + h / 2, yazi('sonuc.duzen'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5), 43 * D));
       if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 0.5));
       y += h;
     }

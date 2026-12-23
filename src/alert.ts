@@ -3,7 +3,8 @@ import { orTap, sfx } from './audio';
 import { drawGear, makeButton } from './draw';
 import { assetImage, hasAsset } from './assets';
 import { D, FONT, FS, UI } from './theme';
-import { button, creamBox, hasEmoji, iconText, kindOf, ribbon, txt } from './ui';
+import { DIL } from './dil';
+import { button, creamBox, fit, hasEmoji, iconText, kindOf, ribbon, txt } from './ui';
 
 // ---------- ortak uyarı kartı: büyük çizilmiş görsel + tek kısa satır + tek büyük düğme ----------
 // Karta dokunmayan tık kapatmaz; kapatma X ya da geri tuşuyla. Tek seferlik açılış, sürekli tween yok.
@@ -41,7 +42,8 @@ export function alertCard(scene, o) {
   const k = scene.add.container(0, 0).setDepth(o.depth || 450);
   const dim = scene.add.rectangle(0, 0, W, H, 0x05070d, 0.72).setOrigin(0).setInteractive().setAlpha(0);
   scene.tweens.add({ targets: dim, alpha: 1, duration: 150 });
-  const cw = Math.min(W * 0.86, 340 * D), art = o.artS || 96 * D, ln = o.lineH || (o.line ? 26 * D : 0), ex = o.extraH || 0;
+  const cw = Math.min(W * 0.86, 340 * D), art = o.artS || 96 * D, lineT: any = !o.line ? null : fit(hasEmoji(o.line) ? iconText(scene, 0, 0, o.line, FS.l, UI.dark) : txt(scene, 0, 0, o.line, FS.l, UI.dark).setOrigin(0.5), cw - 48 * D, 2);
+  const ln = o.lineH || (o.line ? Math.max(26 * D, DIL === 'tr' || lineT.tw != null ? 0 : lineT.height) : 0), ex = o.extraH || 0;
   const inH = art + 24 * D + ln + 12 * D, bh = 64 * D;
   const ch = 44 * D + inH + 18 * D + bh + 6 * D + ex + 24 * D;
   const cx = W / 2, cy = H * 0.47, x0 = cx - cw / 2, y0 = cy - ch / 2;
@@ -53,7 +55,7 @@ export function alertCard(scene, o) {
   card.add([g, creamBox(scene, -iw / 2, iy, iw, inH)]);
   const artK = o.art ? o.art(scene, art) : null;
   if (artK) { artK.setPosition(0, iy + 14 * D + art / 2); card.add(artK); }
-  if (o.line) card.add(hasEmoji(o.line) ? iconText(scene, 0, iy + 14 * D + art + 10 * D + ln / 2, o.line, FS.l, UI.dark) : txt(scene, 0, iy + 14 * D + art + 10 * D + ln / 2, o.line, FS.l, UI.dark).setOrigin(0.5));
+  if (lineT) { lineT.setY(iy + 14 * D + art + 10 * D + ln / 2); card.add(lineT); }
   if (o.lineObj) { o.lineObj.setPosition(0, iy + 14 * D + art + 10 * D + ln / 2); card.add(o.lineObj); }
   const rc = RIB[o.ribbon || 'normal'] || RIB.normal;
   card.add(ribbon(scene, 0, T, cw * 0.8, o.title, 56 * D, rc[0], rc[1], FS.h));
@@ -64,9 +66,9 @@ export function alertCard(scene, o) {
   card.add(panoX(scene, -L - 10 * D, T + 6 * D, () => close()));
   k.add([dim, card]);
   // kısa ekranda sığdır
-  const fit = Math.min(1, (H - 60 * D) / (ch + 40 * D));
-  card.setScale(fit * 0.85);
-  scene.tweens.add({ targets: card, scale: fit, duration: 160, ease: 'Back.out' });
+  const kucult = Math.min(1, (H - 60 * D) / (ch + 40 * D));
+  card.setScale(kucult * 0.85);
+  scene.tweens.add({ targets: card, scale: kucult, duration: 160, ease: 'Back.out' });
   sfx.pick();
   let closed = false;
   function close(silent = false) {
