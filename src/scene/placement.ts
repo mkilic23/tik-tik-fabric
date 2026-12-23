@@ -80,7 +80,7 @@ export class PlacementPart {
   drawLinks() {
     const g = this.linkG; g.clear();
     this.portL.clear();
-    if (state.phase !== 'build' && state.phase !== 'run') return;
+    if (state.phase !== 'build' && state.phase !== 'run') { if (this.modIc && this.modIc.scene) this.modIc.setVisible(false); return; }
     state.grid.forEach((t, i) => { if (t && this.cells[i]) this.drawPorts(this.portL, i); });
     this.drawMods(this.portL); this.drawCooled(this.portL);
     if (this.fanHov != null) this.drawFanArea(g, this.portL, this.fanHov, (this.drag && this.drag.rot) || 0);   // sürüklenen Fan: bırakılırsa soğutacağı kareler
@@ -89,7 +89,7 @@ export class PlacementPart {
     state.grid.forEach((t, i) => {
       if (!t) return;
       if (t === 'fan' && state.phase === 'build') {
-        this.drawFanArea(g, this.portL, i, this.rotOf(i));
+        this.drawFanTurn(g, i);
       }
       if (t === 'press' || t === 'mint') {
         const sup = this.suppliers(i);

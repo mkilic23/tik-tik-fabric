@@ -287,8 +287,9 @@ export const TR = {
   'mini.sigorta.baslik': 'Sigorta: sırayı bas!',
   'mini.sigorta.ipucu': 'Yanan sırayla bas',
   'mini.krank.ipucu': 'Yeşil alta gelince fırlat',
-  'mini.pres.ipucuMavi': 'İbre mavi bölgedeyken dokun',
-  'mini.pres.ipucu': 'İbre yeşil bölgedeyken dokun',
+  'mini.krank.ipucuMavi': 'Mavi alta gelince fırlat',
+  'mini.pres.ipucuMavi': 'Parça mavi bölgedeyken dokun',
+  'mini.pres.ipucu': 'Parça yeşil bölgedeyken dokun',
   'mini.basici.ipucu': 'Kalıp elmasın altına gelince dokun',
   'mini.fan.ipucu': 'Hızlıca 5 kez dokun',
 

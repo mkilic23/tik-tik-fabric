@@ -5,8 +5,9 @@ import { ALERT_SYM, MACHINES } from '../data/machines';
 import { assetImage } from '../assets';
 import { GRADES, MG_TEXT, RULES } from '../data/rules';
 import { GW, META, PW, saveMeta, state } from '../state';
-import { C, D, FONT, PAL, ROWS, FS } from '../theme';
+import { C, D, FONT, PAL, ROWS, FS, UI } from '../theme';
 import { yazi } from '../dil';
+import { hintPill, lamp, panelStyle, pressBelt, stampStar, steelPanel, titlePlate } from './mgpanel';
 // Renk körü: Mükemmel bölgesine noktalı desen
 function dots(g, x, y, w, h) { const r = Math.max(1.2 * D, Math.min(w, h) * 0.12); g.fillStyle(0x0b0f1c, 0.75); for (let yy = y + r * 2; yy < y + h - r; yy += r * 3.2) for (let xx = x + r * 2; xx < x + w - r; xx += r * 3.2) g.fillCircle(xx, yy, r); }
 
@@ -62,6 +63,7 @@ export class MinigamePart {
   // ---------- mini oyun paneli ----------
   openMinigame(i) {
     if (this.mg) return;
+    if (this.mgLast) { this.mgLast(); this.mgLast = null; }   // biten oyunun paneli hâlâ sönüyorsa hemen kalksın, oyuncu beklemesin
     const v = this.cells[i];
     const W = this.W, s = this.cell;
     // panel her levelde aynı boyda ve her zaman makinenin ÜSTÜNDE (ok aşağı). Normalde HUD'un 8D altında;
@@ -79,34 +81,32 @@ export class MinigamePart {
     const vDepth = v.depth; v.setDepth(79.5);
     const panel = this.add.container(this.pad, py).setDepth(80);
     const g = this.add.graphics();
-    const m = MACHINES[v.type];
+    const PS = panelStyle();
     // ok ucu makineye
     const tipX = mc.x - this.pad, up = mc.y < py, covers = mc.y + s * 0.4 > py && mc.y - s * 0.4 < py + ph;
-    g.fillStyle(0x2a3456, 1);
+    g.fillStyle(PS.edge, 1);
     if (covers) { /* panel makinenin üstünde: ok yok */ }
     else if (up) g.fillTriangle(tipX - 14 * D, 2, tipX + 14 * D, 2, tipX, -14 * D);
     else g.fillTriangle(tipX - 14 * D, ph - 2, tipX + 14 * D, ph - 2, tipX, ph + 14 * D);
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(0, 6 * D, pw, ph, 20 * D);
-    g.fillStyle(0x232c4a, 1).fillRoundedRect(0, 0, pw, ph, 20 * D);
-    g.lineStyle(3 * D, 0x2a3456, 1).strokeRoundedRect(0, 0, pw, ph, 20 * D);
-    g.lineStyle(2 * D, m.color, 0.9).strokeRoundedRect(3 * D, 3 * D, pw - 6 * D, ph - 6 * D, 17 * D);
-    const title = this.add.text(16 * D, 20 * D, MG_TEXT[v.type], { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
-    const timer = this.add.graphics();
-    if (title.width > pw - 200 * D) title.setScale((pw - 200 * D) / title.width);
-    if (SET.left) title.setOrigin(1, 0.5).setX(pw - 16 * D);   // Solak: başlık sağda, süre ve kazan solda
-    panel.add([g, title, timer]);
+    steelPanel(g, pw, ph, PS);
+    const timer = this.add.graphics(), low = ph < 240 * D, tw = pw * 0.22, side = 22 * D;   // low: kısa ekranda başlık daha alçak
+    const plH = low ? 30 * D : 36 * D, plY = low ? 8 * D : 12 * D;
+    panel.add(g);
+    titlePlate(this, panel, MG_TEXT[v.type], SET.left ? pw - side : side, plY, plH, pw - side * 2 - tw - 12 * D, SET.left);   // Solak: başlık sağda, süre ve kazan solda
+    panel.add(timer);
     const mg: any = {
-      i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime * (SET.easy ? 1.5 : 1), done: false, dim, vDepth,
+      i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime * (SET.easy ? 1.5 : 1), done: false, dim, vDepth, low,
+      tm: { x: SET.left ? side : pw - side - tw, y: low ? 10 * D : 14 * D, w: tw },
       cx: pw / 2, cy: ph * 0.58, gfx: this.add.graphics(), parts: {},
       local: (p) => ({ x: p.x - this.pad, y: p.y - py }),
     };
     panel.add(mg.gfx);
-    // panel HUD'u örtüyorsa kazanın yüzdesi / patlama geri sayımı başlıkta küçük rozet olarak
+    // panel HUD'u örtüyorsa kazanın yüzdesi / patlama geri sayımı süre çubuğunun altında küçük rozet olarak
     if (py < hudBottom) {
       const bg = this.add.graphics(), bt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
-      const bk = this.add.container(0, 20 * D, [bg, bt]);
+      const bk = this.add.container(0, mg.tm.y + 27 * D, [bg, bt]);
       panel.add(bk);
-      mg.pBadge = { bg, bt, bk, right: pw - 16 * D - pw * 0.3 - 8 * D, left: SET.left ? 16 * D + pw * 0.3 + 8 * D : null, key: '' };
+      mg.pBadge = { bg, bt, bk, right: mg.tm.x + tw, left: SET.left ? mg.tm.x : null, key: '' };
       this.mgBadge(mg);
     }
     this.mg = mg;
@@ -147,18 +147,20 @@ export class MinigamePart {
     this.applyGrade(i, grade); this.setAlert(v, null);
     if (v.type === 'fan' && R.mult > 1) this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) { const nc = this.cellCenter(j); this.sparks.explode(4, nc.x, nc.y); } });
 
-    const panel = mg.panel;
-    this.tweens.add({ targets: panel, alpha: 0, scale: 0.9, duration: 140, delay: 120, onComplete: () => panel.destroy() });
-    this.mgCleanup(mg, true);
+    // sonuç hemen işlendi; panel yalnız görüntü olarak kısa süre kalır (Pres'in vuruşu, Fan'ın rüzgârı görünsün)
+    const panel = mg.panel, end = mg.gfx && this['mgEnd_' + mg.type], wait = end ? end.call(this, mg, grade) : 120;
+    this.tweens.add({ targets: panel, alpha: 0, scale: 0.9, duration: 140, delay: wait, onComplete: () => panel.destroy() });
+    this.mgCleanup(mg, true, wait);
+    this.mgLast = () => { [panel, mg.dim].forEach(o => { if (o && o.scene) { this.tweens.killTweensOf(o); o.destroy(); } }); };
     this.mg = null;
   }
 
   // karartmayı kaldır, makinenin katmanını geri ver
-  mgCleanup(mg, fade = false) {
+  mgCleanup(mg, fade = false, wait = 120) {
     if (!mg) return;
     if (mg.v && mg.v.scene) mg.v.setDepth(mg.vDepth);
     const d = mg.dim; if (!d || !d.scene) return;
-    if (fade) this.tweens.add({ targets: d, alpha: 0, duration: 140, delay: 120, onComplete: () => d.destroy() });
+    if (fade) this.tweens.add({ targets: d, alpha: 0, duration: 140, delay: wait, onComplete: () => d.destroy() });
     else d.destroy();
   }
 
@@ -181,9 +183,9 @@ export class MinigamePart {
     this.mgBadge(mg);
     const f = Math.max(0, 1 - mg.t / mg.limit);
     const tg = mg.timer; tg.clear();
-    const tx = SET.left ? 16 * D : mg.pw - 16 * D - mg.pw * 0.3;
-    tg.fillStyle(0x0b0f1c, 1).fillRoundedRect(tx, 14 * D, mg.pw * 0.3, 10 * D, 5 * D);
-    tg.fillStyle(f > 0.35 ? PAL.good : PAL.bad, 1).fillRoundedRect(tx, 14 * D, Math.max(10 * D, mg.pw * 0.3 * f), 10 * D, 5 * D);
+    const { x: tx, y: ty, w } = mg.tm;
+    tg.fillStyle(UI.ink, 1).fillRoundedRect(tx - 2 * D, ty - 2 * D, w + 4 * D, 14 * D, 7 * D);
+    tg.fillStyle(f > 0.35 ? PAL.good : PAL.bad, 1).fillRoundedRect(tx, ty, Math.max(10 * D, w * f), 10 * D, 5 * D);
     this['mgStep_' + mg.type](mg, dt);
     if (this.mg === mg && mg.t >= mg.limit) this.closeMinigame('bad');
   }
@@ -201,8 +203,7 @@ export class MinigamePart {
     mg.wheel = assetImage(this, 'mg_wheel', mg.R * 2.04); if (mg.wheel) mg.panel.addAt(mg.wheel.setPosition(mg.wx, mg.wy), mg.panel.getIndex(mg.gfx));
     mg.bolt = assetImage(this, 'mg_bolt', mg.R * 0.95); if (mg.bolt) mg.panel.add(mg.bolt.setOrigin(0.5, 0.98).setPosition(mg.wx, mg.wy + mg.R * 1.75).setRotation(Math.PI));   // cıvatanın ucu (altta) = (0,0)
     mg.kStart = mg.wy + mg.R * 1.75;                           // bıçak ucu başlangıçta
-    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, yazi('mini.krank.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
-    mg.panel.add(mg.hint);
+    mg.hint = hintPill(this, mg, PAL.cb ? yazi('mini.krank.ipucuMavi') : yazi('mini.krank.ipucu'), true);
   }
   drawKnife(g, tx, ty, a, R) {
     // a: uçtan sapa doğru yön
@@ -260,25 +261,64 @@ export class MinigamePart {
     mg.thrown = true; sfx.throw();
   }
 
-  // --- Pres: ritim çubuğu ---
+  // --- Pres: bantta gidip gelen metal parça, bölge pres başının altındayken dokun ---
   mgInit_press(mg) {
-    mg.bw = mg.pw * 0.8; mg.bx = (mg.pw - mg.bw) / 2; mg.bh = Math.min(44 * D, mg.ph * 0.2);
+    mg.bw = mg.pw * 0.8; mg.bx = (mg.pw - mg.bw) / 2; mg.bh = Math.min(56 * D, mg.ph * 0.2);
     mg.zone = Phaser.Math.FloatBetween(0.28, 0.72);
     mg.speed = 1 / 1.1; mg.pos = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, PAL.cb ? yazi('mini.pres.ipucuMavi') : yazi('mini.pres.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
-    mg.panel.add(mg.hint);
+    const zx = mg.bx + mg.bw * mg.zone, top = mg.ph - (mg.low ? 50 : 58) * D - mg.bh, roof = (mg.low ? 47 : 58) * D;
+    mg.by = top;
+    // sabit parçalar bir kez çizilir: tavana giden çubuk ve bant
+    const st = this.add.graphics(); mg.panel.addAt(st, mg.panel.getIndex(mg.gfx));
+    pressBelt(st, 24 * D, top, mg.pw - 48 * D, mg.bh, { x: zx, good: mg.bw * 0.12 * GW(), perfect: mg.bw * 0.045 * PW() });
+    if (PAL.cb) dots(st, zx - mg.bw * 0.045 * PW(), top, mg.bw * 0.09 * PW(), mg.bh);
+    const k = Math.min(1.15, mg.bh / (56 * D)), pw = Math.min(40 * D * k, mg.bw * 0.24 * GW() * 0.6);   // parça bölgeyi örtmesin: en çok %60'ı
+    mg.piece = this.add.container(0, top + mg.bh / 2); mg.panel.add(mg.piece);
+    mg.pieceW = pw;
+    const im = assetImage(this, 'mg_blank', pw);
+    if (im) mg.piece.add(im); else mg.piece.add(this.add.graphics().fillStyle(UI.ink, 1).fillRoundedRect(-pw / 2 - 2 * D, -13 * D, pw + 4 * D, 26 * D, 6 * D).fillStyle(0xb8c0cc, 1).fillRoundedRect(-pw / 2, -11 * D, pw, 22 * D, 4 * D));
+    mg.pieceIm = im;
+    mg.line = this.add.graphics(); mg.panel.add(mg.line);   // ölçüm çizgisi: ölçülen nokta tam burası
+    const lb = top + mg.bh;   // altta da eş ok
+    mg.line.fillStyle(UI.ink, 1).fillTriangle(-9 * D, lb + 15 * D, 9 * D, lb + 15 * D, 0, lb + 1 * D).fillRect(-3 * D, top - 5 * D, 6 * D, mg.bh + 10 * D).fillTriangle(-9 * D, top - 15 * D, 9 * D, top - 15 * D, 0, top - 1 * D);
+    mg.line.fillStyle(PAL.warn, 1).fillTriangle(-6 * D, lb + 13 * D, 6 * D, lb + 13 * D, 0, lb + 4 * D).fillRect(-1.5 * D, top - 4 * D, 3 * D, mg.bh + 8 * D).fillTriangle(-6 * D, top - 13 * D, 6 * D, top - 13 * D, 0, top - 4 * D);
+    // pres başı: bölgenin tam üstünde, bandın 18D yukarısında bekler
+    const room = top - 18 * D - roof - 8 * D, hw = Math.min(80 * D, room / 0.88);
+    mg.head = this.add.container(zx, top - 18 * D); mg.headY = mg.head.y; mg.panel.add(mg.head);
+    const rod = mg.rod = this.add.graphics().setPosition(zx, roof); mg.panel.addAt(rod, mg.panel.getIndex(mg.gfx));
+    mg.drawRod = () => { if (!rod.scene) return; const L = mg.head.y - hw * 0.6 - roof; rod.clear().fillStyle(UI.ink, 1).fillRect(-7 * D, 0, 14 * D, L).fillStyle(0x6a7080, 1).fillRect(-5 * D, 0, 10 * D, L).fillStyle(0xaab2c4, 1).fillRect(-3 * D, 0, 3 * D, L); };
+    mg.drawRod();
+    const hd = assetImage(this, 'mg_press', hw);
+    if (hd) mg.head.add(hd.setOrigin(0.5, 1)); else mg.head.add(this.add.graphics().fillStyle(UI.ink, 1).fillRoundedRect(-hw / 2 - 2 * D, -hw * 0.62, hw + 4 * D, hw * 0.62, 6 * D).fillStyle(0xf2c044, 1).fillRoundedRect(-hw / 2, -hw * 0.6, hw, hw * 0.58, 5 * D));
+    const cap = this.add.graphics(); mg.panel.addAt(cap, mg.panel.getIndex(mg.gfx));   // tavan mesnedi
+    cap.fillStyle(UI.ink, 1).fillRoundedRect(zx - 18 * D, roof - 6 * D, 36 * D, 12 * D, 4 * D).fillStyle(0xd9a441, 1).fillRoundedRect(zx - 16 * D, roof - 4 * D, 32 * D, 8 * D, 3 * D);
+    mg.hint = hintPill(this, mg, PAL.cb ? yazi('mini.pres.ipucuMavi') : yazi('mini.pres.ipucu'));
+    this.mgStep_press(mg);
   }
   mgStep_press(mg) {
     mg.pos = (Math.sin(mg.t * Math.PI * 2 * mg.speed - Math.PI / 2) + 1) / 2;
-    const g = mg.gfx, y = mg.cy - mg.bh / 2;
-    g.clear();
-    g.fillStyle(0x0b0f1c, 1).fillRoundedRect(mg.bx, y, mg.bw, mg.bh, mg.bh * 0.3);
-    g.fillStyle(PAL.goodDark, 1).fillRect(mg.bx + mg.bw * (mg.zone - 0.12 * GW()), y + 4 * D, mg.bw * 0.24 * GW(), mg.bh - 8 * D);
-    g.fillStyle(PAL.goodLight, 1).fillRect(mg.bx + mg.bw * (mg.zone - 0.045 * PW()), y + 4 * D, mg.bw * 0.09 * PW(), mg.bh - 8 * D);
-    if (PAL.cb) dots(g, mg.bx + mg.bw * (mg.zone - 0.045 * PW()), y + 4 * D, mg.bw * 0.09 * PW(), mg.bh - 8 * D);
-    const nx = mg.bx + mg.bw * mg.pos;
-    g.fillStyle(0xffd84a, 1).fillTriangle(nx - 10 * D, y - 14 * D, nx + 10 * D, y - 14 * D, nx, y + 2 * D);
-    g.fillStyle(0xffffff, 1).fillRect(nx - 2 * D, y, 4 * D, mg.bh);
+    mg.piece.x = mg.line.x = mg.bx + mg.bw * mg.pos;
+  }
+  // vuruş (yalnız görüntü): 90 ms iner, damgalar, 140 ms çıkar
+  mgEnd_press(mg, grade) {
+    const y1 = mg.by + mg.bh / 2 - 4 * D, hx = mg.head.x, miss = grade === 'bad';
+    mg.line.setVisible(false);
+    this.tweens.add({ targets: mg.head, y: y1, duration: 90, ease: 'Quad.easeIn', onUpdate: mg.drawRod, onComplete: () => {
+      if (!mg.panel.scene) return;
+      const s = this.add.graphics(); mg.piece.add(s);
+      if (miss) {
+        mg.piece.setAngle(12); if (mg.pieceIm) mg.pieceIm.setTint(0x8a86a0);
+        const f = this.add.graphics(); mg.panel.add(f);
+        [-150, -120, -60, -30].forEach(a => { const c = Math.cos(a * Math.PI / 180), n = Math.sin(a * Math.PI / 180); f.lineStyle(3 * D, C.spark, 1).lineBetween(hx + c * 30 * D, y1 + n * 8 * D, hx + c * 46 * D, y1 + n * 24 * D); });
+        this.tweens.add({ targets: f, alpha: 0, duration: 200 });
+      } else if (grade === 'perfect') {
+        stampStar(s, 11 * D, C.spark);
+        const o = this.add.graphics().setPosition(mg.piece.x, mg.piece.y).lineStyle(4 * D, 0xffffff, 1).strokeCircle(0, 0, 24 * D).setScale(0.5); mg.panel.add(o);
+        this.tweens.add({ targets: o, scale: 1.6, alpha: 0, duration: 220 });
+      } else s.fillStyle(0x5a6478, 1).fillRoundedRect(-7 * D, -7 * D, 14 * D, 14 * D, 3 * D).fillStyle(0x3e4658, 1).fillRoundedRect(-5 * D, -5 * D, 10 * D, 10 * D, 2 * D);
+      this.tweens.add({ targets: mg.head, y: mg.headY, duration: 140, ease: 'Quad.easeOut', onUpdate: mg.drawRod });
+    } });
+    return 210;
   }
   mgDown_press(mg) {
     const d = Math.abs(mg.pos - mg.zone);
@@ -287,15 +327,14 @@ export class MinigamePart {
 
   // --- Basıcı: elmas düşerken kayan kalıbı tam altında durdur (tek dokunuş) ---
   mgInit_mint(mg) {
-    mg.floor = mg.ph * 0.7; mg.dy0 = 50 * D;
+    mg.floor = mg.ph * (mg.low ? 0.6 : 0.66); mg.dy0 = 50 * D;
     mg.fx = mg.cx + Phaser.Math.FloatBetween(-0.22, 0.22) * mg.pw;   // elmasın düştüğü yer
     mg.mw = Math.min(100 * D, mg.pw * 0.28);
     mg.A = mg.pw * 0.28; mg.om = Math.PI * 2 / 1.4; mg.ph0 = Phaser.Math.FloatBetween(0, 6);
     mg.T = 1.2; mg.gv = 2 * (mg.floor - mg.dy0) / (mg.T * mg.T);
     mg.mold = assetImage(this, 'mg_mold', mg.mw); if (mg.mold) { mg.mold.setDisplaySize(mg.mw, mg.mw * 0.56); mg.panel.addAt(mg.mold.setPosition(mg.cx, mg.floor + mg.mw * 0.23), mg.panel.getIndex(mg.gfx)); }
     mg.locked = false; mg.landed = false; mg.mx = mg.cx;
-    mg.hint = this.add.text(16 * D, mg.ph - 18 * D, yazi('mini.basici.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0, 0.5);
-    mg.panel.add(mg.hint);
+    mg.hint = hintPill(this, mg, yazi('mini.basici.ipucu'));
   }
   drawGem(g, x, y, r, a = 1) {
     g.fillStyle(0x1f8a93, a).fillTriangle(x - r, y - r * 0.25, x + r, y - r * 0.25, x, y + r);
@@ -342,32 +381,63 @@ export class MinigamePart {
     mg.locked = true; sfx.clamp();
   }
 
-  // --- Fan: 5 hızlı dokunuş ---
+  // --- Fan: 5 hızlı dokunuş; kafesin arkasındaki pervane her dokunuşta hızlanır ---
   mgInit_fan(mg) {
-    mg.taps = 0; mg.need = 5; mg.spin = 0; mg.rot = 0;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, yazi('mini.fan.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
-    mg.panel.add(mg.hint);
+    mg.taps = 0; mg.need = 5; mg.rps = 0.3; mg.rot = 0; mg.lit = -1;
+    // kısa ekranda lambalar fanın altına değil sağına dizilir, fan küçülmesin
+    const top = (mg.low ? 42 : 52) * D, bot = mg.ph - (mg.low ? 42 : 76) * D, s = mg.fs = Math.min(160 * D, bot - top);
+    mg.fx = mg.cx + s * 0.05; mg.fy = (top + bot) / 2;
+    const at = mg.panel.getIndex(mg.gfx);
+    mg.blades = assetImage(this, 'mg_blades', s * 0.75);
+    const cage = assetImage(this, 'mg_cage', s);
+    if (mg.blades && cage) { mg.panel.addAt(mg.blades.setPosition(mg.fx, mg.fy), at); mg.panel.addAt(cage.setOrigin(0.55, 0.492).setPosition(mg.fx, mg.fy), at + 1); }
+    else { if (mg.blades) mg.blades.destroy(); if (cage) cage.destroy(); mg.blades = null; }
+    mg.lamps = this.add.graphics(); mg.panel.add(mg.lamps);
+    mg.hint = hintPill(this, mg, yazi('mini.fan.ipucu'));
+    this.mgStep_fan(mg, 0);
+  }
+  drawLamps(mg, lit) {
+    if (mg.lit === lit) return; mg.lit = lit;
+    const g = mg.lamps.clear(), n = mg.need;
+    for (let k = 0; k < n; k++) {
+      const q = k - (n - 1) / 2;
+      if (mg.low) lamp(g, mg.fx + mg.fs * 0.5 + 34 * D, mg.fy - q * Math.min(24 * D, mg.fs / n), 7 * D, k < lit);
+      else lamp(g, mg.cx + q * 30 * D, mg.ph - 58 * D, 8 * D, k < lit);
+    }
   }
   mgStep_fan(mg, dt) {
-    mg.spin = Math.max(0, mg.spin - dt * 6); mg.rot += (1 + mg.spin * 3) * dt * 4;
-    const g = mg.gfx, R = Math.min(mg.ph * 0.3, mg.pw * 0.25);
+    mg.rps += (0.3 + 2.7 * mg.taps / mg.need - mg.rps) * Math.min(1, dt * 12);
+    mg.rot += mg.rps * Math.PI * 2 * dt;
+    this.drawLamps(mg, mg.taps);
+    if (mg.blades) { mg.blades.setRotation(mg.rot); return; }
+    const g = mg.gfx, R = mg.fs / 2, x = mg.fx, y = mg.fy;   // görsel yoksa kod çizimi
     g.clear();
-    g.fillStyle(C.brassDark, 1).fillCircle(mg.cx, mg.cy + 3 * D, R);
-    g.fillStyle(C.brass, 1).fillCircle(mg.cx, mg.cy, R);
-    g.fillStyle(0x10162a, 1).fillCircle(mg.cx, mg.cy, R * 0.86);
+    g.fillStyle(C.brassDark, 1).fillCircle(x, y + 3 * D, R).fillStyle(C.brass, 1).fillCircle(x, y, R).fillStyle(0x10162a, 1).fillCircle(x, y, R * 0.86);
     for (let k = 0; k < 4; k++) {
       const a = mg.rot + k * Math.PI / 2;
-      g.fillStyle(0x8fb4ff, 1).fillTriangle(mg.cx, mg.cy, mg.cx + Math.cos(a - 0.35) * R * 0.78, mg.cy + Math.sin(a - 0.35) * R * 0.78, mg.cx + Math.cos(a + 0.45) * R * 0.78, mg.cy + Math.sin(a + 0.45) * R * 0.78);
+      g.fillStyle(0x8fb4ff, 1).fillTriangle(x, y, x + Math.cos(a - 0.35) * R * 0.78, y + Math.sin(a - 0.35) * R * 0.78, x + Math.cos(a + 0.45) * R * 0.78, y + Math.sin(a + 0.45) * R * 0.78);
     }
-    g.fillStyle(C.brass, 1).fillCircle(mg.cx, mg.cy, R * 0.16);
-    // dokunuş noktaları
-    for (let k = 0; k < mg.need; k++) {
-      const x = mg.cx + (k - (mg.need - 1) / 2) * 22 * D, y = mg.cy + R + 18 * D;
-      g.fillStyle(k < mg.taps ? 0x8fb4ff : 0x2a3456, 1).fillCircle(x, y, 7 * D);
-    }
+    g.fillStyle(C.brass, 1).fillCircle(x, y, R * 0.16);
+  }
+  // kapanış (yalnız görüntü): Mükemmel'de rüzgâr, süre bitince pervane durur ve lambalar söner
+  mgEnd_fan(mg, grade) {
+    const bad = mg.taps < mg.need;
+    this.drawLamps(mg, bad ? 0 : mg.need);
+    if (mg.blades) this.tweens.add({ targets: mg.blades, rotation: mg.rot + (bad ? 0.5 : Math.PI * 2), duration: 340, ease: 'Quad.easeOut' });
+    if (grade !== 'perfect') return 160;
+    const dir = mg.low ? -1 : 1;   // kısa ekranda sağda lambalar var: rüzgâr sola eser
+    const w = this.add.graphics().setPosition(mg.fx + (mg.low ? -mg.fs * 0.6 : mg.fs * 0.36), mg.fy - (mg.low ? mg.fs * 0.12 : 0)); mg.panel.addAt(w, mg.panel.getIndex(mg.lamps));
+    [-1, 0, 1].forEach(k => {
+      const y = k * mg.fs * 0.2, L = mg.fs * (k ? 0.3 : 0.4);
+      w.lineStyle(5 * D, 0xffffff, 1).beginPath().moveTo(0, y);
+      for (let i = 1; i <= 12; i++) w.lineTo(dir * L * i / 12, y + Math.sin(i / 12 * Math.PI * 2) * 6 * D);
+      w.strokePath();
+    });
+    this.tweens.add({ targets: w, x: w.x + dir * 34 * D, alpha: { value: 0, ease: 'Cubic.easeIn' }, duration: 300 });
+    return 210;
   }
   mgDown_fan(mg) {
-    mg.taps++; mg.spin = 1; sfx.fan(mg.taps); buzz(8);
+    mg.taps++; sfx.fan(mg.taps); buzz(8);
     if (mg.taps >= mg.need) this.closeMinigame(this.grade(mg, 1.1 * PW(), 1.9 * GW()));
   }
 

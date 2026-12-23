@@ -289,8 +289,9 @@ export const EN: Record<Anahtar, string> = {
   'mini.sigorta.baslik': 'Fuse: press in order!',
   'mini.sigorta.ipucu': 'Press in the order they light',
   'mini.krank.ipucu': 'Throw when green is at the bottom',
-  'mini.pres.ipucuMavi': 'Tap when the needle is in the blue',
-  'mini.pres.ipucu': 'Tap when the needle is in the green',
+  'mini.krank.ipucuMavi': 'Throw when blue is at the bottom',
+  'mini.pres.ipucuMavi': 'Tap when the part is in the blue',
+  'mini.pres.ipucu': 'Tap when the part is in the green',
   'mini.basici.ipucu': 'Tap when the mold is under the gem',
   'mini.fan.ipucu': 'Tap 5 times, fast',
 

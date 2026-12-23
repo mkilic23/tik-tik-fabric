@@ -41,7 +41,7 @@ export function karRozeti(g, x, y, r) {
 export class EgitimPart {
   [key: string]: any;
 
-  egReset() { this.lev = null; this.egT = {}; this.fanHov = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; }
+  egReset() { this.lev = null; this.egT = {}; this.fanHov = null; this.fanSon = {}; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; }
   egBildi(k) { return !!(META.eg || {})[k]; }
   // adım yapıldı: bir daha gösterilmez, levha ✓ ile kapanır
   egOgren(k) { if (this.egBildi(k)) return; (META.eg = META.eg || {})[k] = 1; saveMeta(); if (this.lev && this.lev.adim === k) this.lev.ok = true; }
@@ -148,7 +148,7 @@ export class EgitimPart {
     { const b = this.buharAdim(); if (b) return b; }
     if (n > 5 || this.kitLeft() || !state.grid.some(Boolean)) return null;
     // 3. yıldız: görev çipi (L1'de çok şey var, L2'de anlatılır)
-    if (n === 1 && this.tc && this.taskChip.visible && this.egSure('gorev', 4500)) return { key: 'gorev', adim: 'gorev', tap: { x: this.taskChip.x + 21 * D, y: this.taskChip.y - 6 * D }, up: true, say: yazi('egitim.gorev') };
+    if (n === 1 && this.tc && this.taskChip.visible && this.egSure('gorev', 4500)) return { key: 'gorev', adim: 'gorev', tap: { x: this.taskChip.x + (SET.left ? 14 * D : this.tc.hit.width - 14 * D), y: this.taskChip.y + this.tc.h / 2 - 4 * D }, up: true, say: yazi('egitim.gorev') };
     // bilgi kartına nasıl bakılır
     if (n === 5 && !META.holdTipSeen) { const i = prods[0] ?? state.grid.findIndex(Boolean); if (this.egSure('basili', 5000)) return { key: 'basili' + i, adim: 'basili', tap: this.cellCenter(i), cells: [i], say: yazi('egitim.basiliTut') }; }
     if (!yeni) return null;
@@ -304,6 +304,22 @@ export class EgitimPart {
 
   // ---------- ❄ Fan'ın soğuttuğu üç kare ----------
   // g: makinelerin altı, top: üstü. Fan'ın kendi karesi boyanmaz (kendini soğutmaz)
+  // çevrilince yeni kareler hemen yanar, eski kareler kısa sürede söner: "çevirdim, soğuttuğu yer değişti"
+  drawFanTurn(g, i) {
+    const r = this.rotOf(i), o = this.fanSon[i] || (this.fanSon[i] = { r, eski: r, t: -1e9 });
+    if (o.r !== r) { o.eski = o.r; o.r = r; o.t = this.time.now; }
+    const a = 1 - (this.time.now - o.t) / 350;
+    if (a > 0) this.drawFanFade(g, i, o.eski, r, a);
+    this.drawFanArea(g, this.portL, i, r);
+  }
+  drawFanFade(g, i, eski, r, a) {
+    const s = this.cell, gap = Math.max(2, s * 0.04), w = s - gap * 2, yeni = this.fanArea(i, r);
+    this.fanArea(i, eski).forEach(j => {
+      if (j === i || yeni.includes(j)) return;
+      const x = this.gx + (j % COLS) * s + gap, y = this.gy + Math.floor(j / COLS) * s + gap;
+      g.fillStyle(ICE, 0.3 * a).fillRoundedRect(x, y, w, w, s * 0.14).lineStyle(2 * D, ICE, 0.9 * a).strokeRoundedRect(x + 1 * D, y + 1 * D, w - 2 * D, w - 2 * D, s * 0.14);
+    });
+  }
   drawFanArea(g, top, i, r) {
     const s = this.cell, gap = Math.max(2, s * 0.04), w = s - gap * 2;
     this.fanArea(i, r).forEach(j => {
