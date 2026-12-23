@@ -3,7 +3,7 @@ import { saveSet } from './audio';
 import Phaser from 'phaser';
 import { ANIM, BODY, MACHINES } from './data/machines';
 import { state } from './state';
-import { C, D, FONT, PAL } from './theme';
+import { C, D, FONT, PAL, UI } from './theme';
 import { button as uiButton, kindOf } from './ui';
 import { yazi } from './dil';
 
@@ -446,7 +446,8 @@ export function taskIcon(scene, type, x, y, s, grey = false) {
 // bedel rozeti: gri ⏱ yıldız + kırmızı çapraz çizgi (süre yıldızı yok)
 export function noTimeBadge(scene, x, y, s = 16 * D) {
   const k = scene.add.container(x, y), g = scene.add.graphics();
-  drawTaskStar(g, 0, 0, s * 0.62, 'grey');
+  const st = emptyStar(scene, s * 0.62);
+  if (st) k.add(st); else drawTaskStar(g, 0, 0, s * 0.62, 'grey');
   // küçük saat (çizim): beyaz kadran + iki akrep
   const r = s * 0.2, cy = s * 0.06;
   g.fillStyle(0xffffff, 1).fillCircle(0, cy, r).lineStyle(1.2 * D, 0x2a2f40, 1).strokeCircle(0, cy, r);
@@ -455,6 +456,19 @@ export function noTimeBadge(scene, x, y, s = 16 * D) {
   const l = scene.add.graphics().lineStyle(2 * D, 0xe0564a, 1).lineBetween(-s * 0.55, s * 0.4, s * 0.55, -s * 0.4);
   k.add([g, l]);
   return k;
+}
+// kazanılmamış yıldız: kazan ekranındaki yıldızla aynı görsel, soluk mor-gri; görsel yoksa null
+export function emptyStar(scene, R) {
+  const im = assetImage(scene, 'ic_star', R * 2.1);
+  return im && paintStar(im, false);
+}
+export const paintStar = (im, on) => on ? im.clearTint().setAlpha(1) : im.setTint(0x6a6480).setAlpha(0.6);
+// kaçan görev işareti: kırmızı çizgi, Renk körü modunda ✗
+export function failMark(g, x, y, R) {
+  for (const [w, c] of [[5, UI.ink], [2.5, PAL.bad]]) {   // koyu kontur, üstüne renk
+    g.lineStyle(w * D, c, 1).lineBetween(x - R * 0.7, y + R * 0.6, x + R * 0.7, y - R * 0.6);
+    if (PAL.cb) g.lineBetween(x - R * 0.7, y - R * 0.6, x + R * 0.7, y + R * 0.6);
+  }
 }
 export function drawTaskStar(g, x, y, R, mode) {
   const pts = [];
@@ -466,9 +480,8 @@ export function drawTaskStar(g, x, y, R, mode) {
   else if (mode === 'grey') g.fillStyle(0x8a8fa0, 1).fillPoints(pts, true);
   else if (mode === 'fail') {
     g.fillStyle(0x6a6f80, 1).fillPoints(pts, true);
-    if (PAL.cb) g.lineStyle(3 * D, PAL.bad, 1).lineBetween(x - R * 0.6, y - R * 0.6, x + R * 0.6, y + R * 0.6).lineBetween(x - R * 0.6, y + R * 0.6, x + R * 0.6, y - R * 0.6);   // Renk körü: ✗
-    else g.lineStyle(3 * D, 0xe0564a, 1).lineBetween(x - R * 0.8, y + R * 0.6, x + R * 0.8, y - R * 0.6);
-  } else { g.fillStyle(0x1a1030, 1).fillPoints(pts, true); g.lineStyle(2.5 * D, 0xf2b234, 1).strokePoints(pts, true); }
+    failMark(g, x, y, R);
+  } else g.lineStyle(2 * D, 0xd9a441, 1).strokePoints(pts, true);
 }
 
 // ---------- erişilebilirlik ikonları (kodla çizilir) ----------

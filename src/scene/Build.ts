@@ -11,7 +11,7 @@ import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { AREAS } from '../data/areas';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, failMark, paintStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
@@ -40,6 +40,7 @@ import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel, monthShort } from '../data/daily';
 import { yazi } from '../dil';
 
+const WIN = { x: 0.11, y: 0.46, w: 0.79, h: 0.41 }, CHIM = { x: 0.09, y: 0.075, w: 0.155, h: 0.265 };
 const CHIP_TXT = '#fff4df';   // görev çipinin zemini iki temada da koyu: yazı hep krem
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -314,19 +315,21 @@ export class Build extends Phaser.Scene {
     // kazan (sağ): yükseklik sayaçla dengeli
     const fh = tD, fw = Math.min(W * 0.2, fh * 0.92);
     const fx = W - pad - fw, fy = row1 - fh / 2;
-    this.fac = { x: fx, y: fy, w: fw, h: fh };
+    const facIm = assetImage(this, 'hud_boiler', 1);
+    this.fac = { x: fx, y: fy, w: fw, h: fh, im: facIm };
     const pts = this.factoryPts(fx, fy, fw, fh);
     const back = this.add.graphics();
-    back.fillStyle(0x000000, 0.3).fillPoints(pts.map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
-    back.fillStyle(UI.ink, 1).fillPoints(pts, true);
+    if (facIm) this.facHoles(back.fillStyle(UI.ink, 1));   // görselin camı ve bacası şeffaf: arkası koyu, su oradan görünür
+    else back.fillStyle(0x000000, 0.3).fillPoints(pts.map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
+    if (!facIm) back.fillStyle(UI.ink, 1).fillPoints(pts, true);
     this.facFill = this.add.graphics();
     const maskG = this.make.graphics({ add: false } as any);
-    maskG.fillStyle(0xffffff, 1).fillPoints(pts, true);
+    maskG.fillStyle(0xffffff, 1); if (facIm) this.facHoles(maskG); else maskG.fillPoints(pts, true);
     const fmask = maskG.createGeometryMask();
     this.facFill.setMask(fmask);
     const line = this.add.graphics();
-    line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true);
-    line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
+    if (facIm) facIm.setDisplaySize(fw, fh).setPosition(fx + fw / 2, fy + fh / 2);
+    else line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true).lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2 + fs * 0.3, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
     this.pFlame = uiIcon(this, 'flame', fs * 0.75).setPosition(fx + fw / 2 - fs * 0.3, fy + fh * 0.52).setVisible(false);   // 🔥 çizilmiş alev + sıcak makine sayısı
     this.pMark = this.add.graphics().setDepth(2);
@@ -505,10 +508,13 @@ export class Build extends Phaser.Scene {
     });
   }
 
+  // fabrika görselinin (hud_boiler) şeffaf yerleri: cam ve baca (oran, tools/gorseller.py boiler())
+  facHoles(g) { const f = this.fac; [WIN, CHIM].forEach(o => g.fillRect(f.x + f.w * o.x, f.y + f.h * o.y, f.w * o.w, f.h * o.h)); }
   // kazandaki sıvının yüksekliği: %0-85 fabrikanın gövdesini, son %15 bacayı doldurur
   facLevel(pf) {
-    const fa = this.fac, roof = fa.y + fa.h * 0.25, bottom = fa.y + fa.h;
+    const fa = this.fac, roof = fa.y + fa.h * (fa.im ? WIN.y : 0.25), bottom = fa.y + fa.h * (fa.im ? WIN.y + WIN.h : 1);
     if (pf <= 0.85) return bottom - (pf / 0.85) * (bottom - roof);
+    if (fa.im) { const b = fa.y + fa.h * (CHIM.y + CHIM.h); return b - ((pf - 0.85) / 0.15) * fa.h * CHIM.h; }   // cam doldu: su bacada yükselir
     return roof - ((pf - 0.85) / 0.15) * (roof - fa.y);
   }
   vent() {
@@ -936,17 +942,18 @@ export class Build extends Phaser.Scene {
   makeTaskChip(x, y) {
     const t = LEVELS[state.round].task, h = 40 * D;
     const k = this.add.container(x, y).setDepth(6);
-    const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0);
+    const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0), starIm = assetImage(this, 'ic_star', 24 * D);
     const icon = taskIcon(this, t.type, 0, 0, 22 * D);
     icon.x = 41 * D + icon.iw / 2;
     const txt = this.add.text(41 * D + icon.iw + 6 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: CHIP_TXT }).setOrigin(0, 0.5);
     const bar = this.add.graphics();
     k.add([bg, star, icon, txt, bar]);
+    if (starIm) k.addAt(starIm.setPosition(21 * D, 0), 1);
     const hit = this.add.zone(0, -h / 2, 10, h).setOrigin(0).setInteractive();
     k.add(hit);
     hit.on('pointerdown', () => { if (!this.mg && !this.dialog) this.showTaskBubble(2000); });
     this.taskChip = k;
-    this.tc = { k, bg, star, icon, txt, bar, hit, h, mode: '', key: '', y };
+    this.tc = { k, bg, star, starIm, icon, txt, bar, hit, h, mode: '', key: '', y };
     this.updateTaskChip();
   }
   updateTaskChip() {
@@ -982,14 +989,17 @@ export class Build extends Phaser.Scene {
     if (key !== c.key) {
       c.key = key;
       c.bg.clear().fillStyle(UI.ink, 0.9).fillRoundedRect(0, -h / 2, w, h, h / 2);   // Hap bileşeniyle aynı
-      c.star.clear().fillStyle(0x0b0f1c, 0.6).fillCircle(0, 0, 15 * D);
-      drawTaskStar(c.star, 0, 0, 11 * D, mode);
+      c.bg.fillStyle(0x0b0f1c, 0.6).fillCircle(21 * D, 0, 15 * D);
+      c.star.clear();
+      // boş altın kontur → kazanılınca dolu yıldız, kaçınca soluk yıldız + kırmızı çizgi
+      if (c.starIm) { paintStar(c.starIm, mode === 'done').setVisible(mode === 'done' || mode === 'fail'); if (mode === 'fail') failMark(c.star, 0, 0, 11 * D); }
+      if (!c.starIm || !c.starIm.visible) drawTaskStar(c.star, 0, 0, 11 * D, mode);
       c.hit.setSize(w, h); if (c.hit.input) c.hit.input.hitArea.setSize(w, h);
       c.w = w;
     }
     if (SET.left) c.k.x = this.W - this.pad - w;   // Solak: görev çipi sağa yaslı
     if (mode !== c.mode) {
-      if (c.mode && mode === 'done') this.tweens.add({ targets: c.star, scale: { from: 1.3, to: 1 }, duration: 180 });
+      if (c.mode && mode === 'done') this.tweens.add({ targets: c.starIm || c.star, scale: { from: 1.3 * (c.starIm ? c.starIm.scale : 1), to: c.starIm ? c.starIm.scale : 1 }, duration: 180 });
       c.mode = mode;
       c.icon.list.forEach(o => o.setAlpha(mode === 'fail' ? 0.5 : 1));
     }
