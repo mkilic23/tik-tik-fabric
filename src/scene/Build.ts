@@ -187,7 +187,7 @@ export class Build extends Phaser.Scene {
     this.banner = this.add.container(pad, Math.max(topH + 4 * D, this.gy - bnH - 10 * D)).setDepth(40).setVisible(false);
     this.bannerG = this.add.graphics();
     this.bannerT1 = this.add.text(14 * D, bnH * 0.3, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
-    this.bannerT2 = this.add.text(14 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.035, 14 * D)) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 28 * D } }).setOrigin(0, 0.5);
+    this.bannerT2 = this.add.text(14 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(Phaser.Math.Clamp(W * 0.035, 13 * D, 14 * D)) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 28 * D } }).setOrigin(0, 0.5);
     this.banner.add([this.bannerG, this.bannerT1, this.bannerT2]);
     this.bannerSize = { w: bnW, h: bnH, y: this.banner.y, top: topH + 4 * D };
     this.goRing = this.add.graphics().setDepth(4).setVisible(false);
@@ -926,8 +926,9 @@ export class Build extends Phaser.Scene {
   showInfoOnce(type) {
     if (META.infoSeen[type]) return;
     META.infoSeen[type] = true; saveMeta();
-    this.showInfo(type);
-    if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.setBanner(this.bannerT1.text, this.bannerT2.text + yazi('kurulum.basiliTut'), MACHINES[type].color); }
+    const hint = !META.holdTipSeen;   // ilk kartta hapların yerinde 'basılı tut' ipucu
+    if (hint) { META.holdTipSeen = true; saveMeta(); }
+    this.showInfo(type, hint);
   }
   // yardım alınan levelde 1 bedava ❄
   freeVent() { return state.helpVent === state.round; }

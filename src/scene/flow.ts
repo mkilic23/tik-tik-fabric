@@ -24,13 +24,17 @@ export class FlowPart {
   [key: string]: any;
 
   // ---------- açıklama kartı ----------
-  setBanner(title, body, accent) {
+  // row: açıklamanın altındaki satır (haplar ya da ipucu)
+  setBanner(title, body, accent, row = null) {
     const { w, h: h0, y, top } = this.bannerSize, g = this.bannerG, t1 = this.bannerT1, t2 = this.bannerT2;
     t1.setFontSize(Math.round(Math.min(this.W * 0.042, 17 * D))).setText(title); fit(t1, w - 28 * D);
     t2.setText(body);
     // uzun açıklama başlığa binmesin: kutu yukarı doğru büyür
-    const need = t1.height + t2.height + 18 * D, h = Math.max(h0, need);
-    t1.setY(need > h0 ? 8 * D + t1.height / 2 : h0 * 0.3); t2.setY(need > h0 ? h - 8 * D - t2.height / 2 : h0 * 0.66);
+    if (this.bannerRow) this.bannerRow.destroy();
+    this.bannerRow = row; if (row) this.banner.add(row);
+    const rh = row ? 28 * D : 0, need = t1.height + t2.height + rh + 18 * D, big = need > h0, h = Math.max(h0, need);
+    t1.setY(big ? 8 * D + t1.height / 2 : h0 * 0.3); t2.setY(big ? h - 8 * D - rh - t2.height / 2 : h0 * 0.66);
+    if (row) row.setPosition(14 * D, h - 8 * D - 12 * D);
     this.banner.setY(Math.max(top, y - (h - h0)));
     g.clear();
     g.fillStyle(0x000000, 0.35).fillRoundedRect(0, 4 * D, w, h, 16 * D);
@@ -38,9 +42,17 @@ export class FlowPart {
     g.lineStyle(2 * D, accent || C.brass, 1).strokeRoundedRect(0, 0, w, h, 16 * D);
     this.banner.setVisible(true);
   }
-  showInfo(type) {
-    const m = MACHINES[type], info = INFO[type];
-    this.setBanner(info.title + '   ' + info.recipe, info.body, m.color);
+  // aynı tür komşu etkisi: kısa yazı + hız ve ısı hapları
+  pairRow() {
+    const k = this.add.container(0, 0), t = this.add.text(0, 0, yazi('makine.ayniTur'), { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '500', color: C.cream }).setOrigin(0, 0.5);
+    k.add(t); let x = t.width + 8 * D;
+    [['fast', 20], ['flame', 15]].forEach(([ic, n]) => { const p = uiPill(this, 0, 0, ic, yazi('sayi.artiYuzde', { n }), { h: 24 * D, size: 13 * D, alpha: 1 }); p.setPosition(x + p.pw / 2, 0); x += p.pw + 6 * D; k.add(p); });
+    return k;
+  }
+  showInfo(type, hint = false) {
+    const m = MACHINES[type], info: any = INFO[type];
+    const row = hint ? this.add.text(0, 0, yazi('kurulum.basiliTut'), { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5) : info.pair ? this.pairRow() : null;
+    this.setBanner(info.title + '   ' + info.recipe, info.body, m.color, row);
     this.infoUntil = this.time.now + 2800;
   }
   tutorial() {
