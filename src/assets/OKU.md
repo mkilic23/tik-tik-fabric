@@ -21,4 +21,4 @@ Gemini'nin magenta zeminli 3x3 sayfası `tools/sayfa.py` ile parçalara ayrılı
 - `set_*` ayar düğmeleri, `chest_closed|open|big`, `tile_cool|hot|main`, `node|node_locked|node_boss` (harita için hazır, henüz bağlı değil)
 - `hud_level`, `hud_level_hard`, `hud_level_daily` (son ikisi otomatik renk çevirme), `hud_timer`
 - `mg_wheel`, `mg_bolt`, `mg_mold` mini oyun parçaları, `fx_boom`, `fx_confetti`, `ic_hand` öğretici el (parmak aşağı bakar, kod çevirir)
-- `bg_home` atölye odası (tezgâh çizgisi yüksekliğin %63'ünde), `bg_hall_<alan>` oyun salonu, alan = AREAS sırası: 5 Çiçek Serası, 6 Saat Kulesi (yoksa kod çizimi)
+- `bg_home` atölye odası (tezgâh çizgisi yüksekliğin %63'ünde), `bg_hall_<alan>` oyun salonu, alan = AREAS sırası: 5 Çiçek Serası, 6 Saat Kulesi, 7 Buz Fabrikası, 8 Rıza'nın Eski Fabrikası, 9 Tren Garı (yoksa kod çizimi)
