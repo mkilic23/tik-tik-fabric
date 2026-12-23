@@ -2,7 +2,7 @@ import { avatarBadge } from './profile';
 import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
-import { hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
+import { fit, hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
 import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, inPar, taskState, taskText, tookSecs } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
@@ -24,19 +24,35 @@ export class FlowPart {
   [key: string]: any;
 
   // ---------- açıklama kartı ----------
-  setBanner(title, body, accent) {
-    const { w, h } = this.bannerSize, g = this.bannerG;
+  // row: açıklamanın altındaki satır (haplar ya da ipucu)
+  setBanner(title, body, accent, row = null) {
+    const { w, h: h0, y, top } = this.bannerSize, g = this.bannerG, t1 = this.bannerT1, t2 = this.bannerT2;
+    t1.setFontSize(Math.round(Math.min(this.W * 0.042, 17 * D))).setText(title); fit(t1, w - 28 * D);
+    t2.setText(body);
+    // uzun açıklama başlığa binmesin: kutu yukarı doğru büyür
+    if (this.bannerRow) this.bannerRow.destroy();
+    this.bannerRow = row; if (row) this.banner.add(row);
+    const rh = row ? 28 * D : 0, need = t1.height + t2.height + rh + 18 * D, big = need > h0, h = Math.max(h0, need);
+    t1.setY(big ? 8 * D + t1.height / 2 : h0 * 0.3); t2.setY(big ? h - 8 * D - rh - t2.height / 2 : h0 * 0.66);
+    if (row) row.setPosition(14 * D, h - 8 * D - 12 * D);
+    this.banner.setY(Math.max(top, y - (h - h0)));
     g.clear();
     g.fillStyle(0x000000, 0.35).fillRoundedRect(0, 4 * D, w, h, 16 * D);
     g.fillStyle(0x232c4a, 0.97).fillRoundedRect(0, 0, w, h, 16 * D);
     g.lineStyle(2 * D, accent || C.brass, 1).strokeRoundedRect(0, 0, w, h, 16 * D);
-    this.bannerT1.setText(title);
-    this.bannerT2.setText(body);
     this.banner.setVisible(true);
   }
-  showInfo(type) {
-    const m = MACHINES[type], info = INFO[type];
-    this.setBanner(info.title + '   ' + info.recipe, info.body, m.color);
+  // aynı tür komşu etkisi: kısa yazı + hız ve ısı hapları
+  pairRow() {
+    const k = this.add.container(0, 0), t = this.add.text(0, 0, yazi('makine.ayniTur'), { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '500', color: C.cream }).setOrigin(0, 0.5);
+    k.add(t); let x = t.width + 8 * D;
+    [['fast', 20], ['flame', 15]].forEach(([ic, n]) => { const p = uiPill(this, 0, 0, ic, yazi('sayi.artiYuzde', { n }), { h: 24 * D, size: 13 * D, alpha: 1 }); p.setPosition(x + p.pw / 2, 0); x += p.pw + 6 * D; k.add(p); });
+    return k;
+  }
+  showInfo(type, hint = false) {
+    const m = MACHINES[type], info: any = INFO[type];
+    const row = hint ? this.add.text(0, 0, yazi('kurulum.basiliTut'), { fontFamily: FONT, fontSize: Math.round(13 * D) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5) : info.pair ? this.pairRow() : null;
+    this.setBanner(info.title + '   ' + info.recipe, info.body, m.color, row);
     this.infoUntil = this.time.now + 2800;
   }
   tutorial() {
@@ -170,6 +186,7 @@ export class FlowPart {
     if (!g) return;
     if (g.bubble) {   // tek kısa satır balon
       const t = this.add.text(0, 0, g.bubble, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
+      fit(t, this.W - 44 * D, 2);
       const w = t.width + 24 * D, h = t.height + 12 * D, bx = Phaser.Math.Clamp(g.tap.x, w / 2 + 8 * D, this.W - w / 2 - 8 * D);
       const bg = this.add.graphics().fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h + 3 * D, w, h, h / 2).fillStyle(0xfff3d6, 1).fillRoundedRect(-w / 2, -h, w, h, h / 2).fillTriangle(g.tap.x - bx - 7 * D, -1, g.tap.x - bx + 7 * D, -1, g.tap.x - bx, 8 * D);
       t.setY(-h / 2);
@@ -475,7 +492,7 @@ export class FlowPart {
       const ig = this.add.graphics(); k.add(ig);
       const lx = bx - 62 * D, s3 = 4 * D;
       for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) ig.fillStyle(0x5b6b9a, 1).fillRect(lx + c2 * (s3 + 1 * D), y + h / 2 - 6.5 * D + a * (s3 + 1 * D), s3, s3);
-      k.add(this.add.text(lx + 16 * D, y + h / 2, yazi('sonuc.duzen'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
+      k.add(fit(this.add.text(lx + 16 * D, y + h / 2, yazi('sonuc.duzen'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5), 43 * D));
       if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 0.5));
       y += h;
     }

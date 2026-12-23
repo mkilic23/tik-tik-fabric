@@ -96,6 +96,8 @@ export const TR = {
   'sayi.artiYuzde': '+%{n}',
   'sayi.sn': '{n} sn',
   'sayi.sureSn': '⏱ {n} sn',
+  'sayi.bin': '{n}B',
+  'sayi.virgul': ',',
 
   // Ay kısaltmaları
   'ay.1': 'Oca',
@@ -208,24 +210,25 @@ export const TR = {
   'makine.sigorta.ad': 'Sigorta',
   'makine.bolme.ad': 'Bölme',
   'makine.krank.tarif': '→ ⚡ (2 yön)',
+  'makine.ayniTur': 'Aynı tür yan yana:',
   'makine.krank.baslik': 'Krank: enerji üretir',
-  'makine.krank.bilgi': 'Enerjiyi sadece mavi okların gösterdiği 2 komşuya verir. Dokun: döndür.\nAynı tür yan komşu: +%20 hız / +%15 ısı.',
+  'makine.krank.bilgi': 'Enerjiyi sadece mavi okların gösterdiği 2 komşuya verir. Dokun: döndür.',
   'makine.pres.baslik': 'Pres: kıvılcım yapar',
-  'makine.pres.bilgi': 'Krank\'ın okundan enerji alır. ✦ sarı oktan çıkar; ok boş kareyi göstermeli.\nAynı tür yan komşu: +%20 hız / +%15 ısı.',
+  'makine.pres.bilgi': 'Krank\'ın okundan enerji alır. ✦ sarı oktan çıkar; ok boş kareyi göstermeli.',
   'makine.basici.baslik': 'Basıcı: para yapar',
-  'makine.basici.bilgi': 'Krank\'ın okundan enerji alır. 💎 yeşil oktan çıkar; ok boş kareyi göstermeli.\nAynı tür yan komşu: +%20 hız / +%15 ısı.',
-  'makine.otomaton.tarif': '🔧 → komşu',
+  'makine.basici.bilgi': 'Krank\'ın okundan enerji alır. 💎 yeşil oktan çıkar; ok boş kareyi göstermeli.',
+  'makine.otomaton.tarif': '🔧',
   'makine.otomaton.baslik': 'Otomaton: komşusunu tamir eder',
   'makine.otomaton.bilgi': 'Mor okun gösterdiği komşu ısınınca onu kendisi tamir eder. Isınmaz, mini oyunu yok. Dokun: döndür.',
   'makine.sigorta.baslik': 'Sigorta: patlamayı 1 kez önler',
   'makine.sigorta.bilgi': 'Çalıştıkça tüpü dolar. Doluyken kazan %100 olursa sigorta atar, basınç %70\'e iner. Kızgınken çalışmaz.',
   'makine.bolme.baslik': 'Yalıtım Bölmesi',
-  'makine.bolme.bilgi': 'Bölmeye değen makine komşularından ısı kapmaz, hız bonusu kalır. Isınmaz, tamir istemez.',
+  'makine.bolme.bilgi': 'Değen makine komşudan ısı kapmaz.\nHız bonusu kalır.',
   'makine.fan.tarif': '2×2 soğutur',
   'makine.fan.baslik': 'Fan: 2×2 alanı soğutur',
   'makine.fan.bilgi': 'Mavi noktanın köşesindeki 2×2 alan yarı hızda ısınır. Dokun: alanı döndür.',
   'makine.cakili.tanitim': 'Bu makine çakılı, yerinden oynamaz.',
-  'makine.bolme.tanitim': 'Bölmeye değen makine ısı kapmaz.',
+  'makine.bolme.tanitim': 'Değen makine komşudan ısı kapmaz.',
 
   // Modüller
   'modul.halka.ad': 'Halka',
@@ -286,7 +289,7 @@ export const TR = {
   'patron.final.soz': 'Final! Hem sıcak hem vidalar gevşek, Rıza da yarışıyor!',
 
   // Mini oyunlar
-  'mini.krank.baslik': 'Krank: bıçağı fırlat!',
+  'mini.krank.baslik': 'Krank: cıvatayı fırlat!',
   'mini.pres.baslik': 'Pres: zamanla!',
   'mini.basici.baslik': 'Basıcı: kalıbı durdur!',
   'mini.fan.baslik': 'Fan: hızlandır!',
@@ -307,7 +310,7 @@ export const TR = {
   // Kurulum ekranı
   'kurulum.baslat': '▶  Başlat',
   'kurulum.kaldir': '✕  Kaldırmak için buraya bırak',
-  'kurulum.basiliTut': '\nBilgi için makineye basılı tut.',
+  'kurulum.basiliTut': 'Bilgi için makineye basılı tut.',
   'kurulum.enerjiSirasi': '⏸ Enerji sırası',
   'kurulum.tut': 'Makineyi tut, kareler sana yol gösterir.',
   'kurulum.ustaIsi': 'Usta işi!',
@@ -316,6 +319,7 @@ export const TR = {
   // Yerleştirme rozetlerinin anlamı
   'rozet.coklu': 'daha çok ✦',
   'rozet.enIyi': 'en iyi kare',
+  'rozet.zarar': 'zarar',
   'rozet.isinir': 'ısınır',
   'rozet.yardimda': 'yardımda',
 
@@ -519,6 +523,8 @@ export const TR = {
   'ayar.kotu': 'Kötü',
   'ayar.kolay': 'Kolay',
   'ayar.renkKoru': 'Renk körü',
+  'ayar.turkce': 'Türkçe',
+  'ayar.ingilizce': 'English',
   'ayar.solak': 'Solak',
   'ayar.temizle': 'Kurulumu temizle',
   'ayar.temizle.soru': 'Temizlensin mi?',

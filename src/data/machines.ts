@@ -23,9 +23,9 @@ export const BODY = {
 export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: '❄', auto: '🔧', fuse: '⚡', wall: '' };
 // oyuncuya gösterilen tarif ve açıklama
 export const INFO = {
-  crank: { recipe: yazi('makine.krank.tarif'), title: yazi('makine.krank.baslik'),     body: yazi('makine.krank.bilgi') },
-  press: { recipe: '⚡ → ✦',   title: yazi('makine.pres.baslik'),          body: yazi('makine.pres.bilgi') },
-  mint:  { recipe: '⚡ → 💎',   title: yazi('makine.basici.baslik'),            body: yazi('makine.basici.bilgi') },
+  crank: { recipe: yazi('makine.krank.tarif'), title: yazi('makine.krank.baslik'),     body: yazi('makine.krank.bilgi'), pair: true },
+  press: { recipe: '⚡ → ✦',   title: yazi('makine.pres.baslik'),          body: yazi('makine.pres.bilgi'), pair: true },
+  mint:  { recipe: '⚡ → 💎',   title: yazi('makine.basici.baslik'),            body: yazi('makine.basici.bilgi'), pair: true },
   auto:  { recipe: yazi('makine.otomaton.tarif'), title: yazi('makine.otomaton.baslik'), body: yazi('makine.otomaton.bilgi') },
   fuse:  { recipe: '→ 🛡', title: yazi('makine.sigorta.baslik'), body: yazi('makine.sigorta.bilgi') },
   wall:  { recipe: '', title: yazi('makine.bolme.baslik'), body: yazi('makine.bolme.bilgi') },

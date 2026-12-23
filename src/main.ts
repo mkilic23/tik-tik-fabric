@@ -13,12 +13,17 @@ import { initUpdate } from './update';
 import { DAILY, dailyFor } from './data/daily';
 import { events, funnel } from './analytics';
 import { SET } from './audio';
-import { yazi } from './dil';
+import { DIL, yazi } from './dil';
 import { applyPal } from './theme';
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
 (window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, DAILY, SET, applyPal, huni: funnel, huniOlay: events, ses: { OUT, wire, clip, clips, sfx } };
 
 document.title = yazi('app.name');
+document.documentElement.lang = DIL;
+if (DIL !== 'tr') {   // ana ekrana eklenince görünen ad
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./manifest-${DIL}.webmanifest`);
+  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', yazi('app.short'));
+}
 initAudio();
 
 // ---------- başlat ----------
