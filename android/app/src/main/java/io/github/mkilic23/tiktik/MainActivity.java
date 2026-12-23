@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -61,6 +62,7 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);   // tools/apk-test.mjs
         web.addJavascriptInterface(new Kopru(), "Tik");
         web.setWebViewClient(new Istemci());
         // Dosyalar zaten uygulamada, güncellemeyi Oyun yapar: sayfanın çevrimdışı işçisi kurulmaz.
