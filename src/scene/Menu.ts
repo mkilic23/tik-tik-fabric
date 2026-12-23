@@ -51,6 +51,9 @@ export class Menu extends Phaser.Scene {
     Music.play('menu');
     this.W = W; this.H = H; this.pad = 16 * D;
     this.barH = Math.min(84 * D, H * 0.11);
+    // harita yenilenirse (can doldurma, profil) bakılan yerde kalır; başka sekmeden gelince oyuncunun leveline gider
+    const mv = this.mapView, same = mv && mv.center && state.menuTab === 'map' && this.tab === 'map' && this.keepCur === this.curLevel();
+    this.mapKeep = same ? { n: mv.center.n, y: mv.center.y + mv.k.y } : null; this.keepCur = this.curLevel();
     this.page = null; this.popup = null; this.drag = null; this.mapView = null;
     state.menuTab = this.tab;
     this.drawPage();
@@ -93,7 +96,7 @@ export class Menu extends Phaser.Scene {
   idle() { return !this.alert && !(this.popup && this.popup.scene) && !document.querySelector('input, textarea'); }
   onBack() {
     if (this.alert) { this.alert.close(); return; }
-    if (this.popup && this.popup.scene) { this.popup.destroy(); this.popup = null; this.lifeCd = null; sfx.tap(); return; }
+    if (this.popup && this.popup.scene) { this.popup.destroy(); this.popup = null; this.sel = null; this.lifeCd = null; sfx.tap(); return; }
     if (this.tab !== 'home') { sfx.tap(); this.scene.restart({ tab: 'home' }); }
   }
   // canlar bitti: boş kalp + saat, tek satır geri sayım, doldur düğmesi
@@ -234,10 +237,12 @@ export class Menu extends Phaser.Scene {
 
   openLevel(noAnim = false) {
     if (this.popup) this.popup.destroy();
+    if (!noAnim) this.scrap0 = META.scrap;
     const W = this.W, n = this.sel != null ? this.sel : this.curLevel(), L = LEVELS[n], boss = BOSS[n];
     if (!canPlay(n)) { this.popup = null; this.noLivesAlert(n); return; }
     const bits = starBits(n), again = TEST || n < this.curLevel(), hard = !!(boss || L.hard);
-    const close = () => { this.popup = null; this.sel = null; this.scene.restart({ tab: this.tab }); };
+    // kapatınca sayfa yerinde kalır; yalnız hurda harcandıysa üst bar için yenilenir
+    const close = () => { this.popup = null; this.sel = null; if (META.scrap !== this.scrap0) this.scene.restart({ tab: this.tab }); };
     // −1 kırık kalp rozeti: can gidecekse Oyna'nın sol üst köşesinde
     let lifeBadge = null;
     if (!lifeFree(n)) {
