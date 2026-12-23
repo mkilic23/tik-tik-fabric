@@ -9,7 +9,7 @@ const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2
 // Yerleşim hedefe ve süreye bağlı değildir: üretici hedefi ayarlarken aynı arama tekrarlanmasın diye saklanır
 const CACHE = new Map<string, any>();
 export function layoutFor(L, mode: Mode, seed, n = 0, boss = null) {
-  const key = JSON.stringify([L.grid, L.kit, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
+  const key = JSON.stringify([L.grid, L.kit, L.fixed, L.time, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
   let c = CACHE.get(key);
   if (!c) {
     const sim: any = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES); sim.gem = mode === 'gem'; sim.full = mode === 'tam';
@@ -92,7 +92,8 @@ export const BANDS = {
 };
 export const HEAT_LOAD = 8.5;   // (Krank + Pres + Basıcı + Fan) x ısınma çarpanı en fazla bu
 export const WALL_LOAD = 11;    // bölmeli levelde sınır: yalıtılan makineler komşudan ısı almadığı için biraz daha sıcak olabilir
-export const heatLoad = (kit) => (kit.wall ? WALL_LOAD : HEAT_LOAD);
+export const HARD_LOAD = 9.5;   // zor ve patron levelinde sınır (denetçi 2026-12-23); tamir temposu ve patlama bandı ayrıca aranır
+export const heatLoad = (kit, kind = 'N') => (kit.wall ? WALL_LOAD : kind === 'H' ? HARD_LOAD : HEAT_LOAD);
 export const WALL_GAIN = 0.15;  // bölme, akıllı botun patlamasını en az bu kadar düşürmeli (yoksa süs kalır). Tanıtım leveli hariç
 export const MAX_BOOM = 0.2;
 // kötü düzenin bedeli "yetişmedi" olmalı, "uçtu" değil: saf bot en çok bu oranda patlar

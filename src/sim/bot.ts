@@ -9,9 +9,10 @@ export const KIT_TYPES = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall
 export function lcg(seed) { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
 
 const isProd = (t) => t === 'press' || t === 'mint';
-export function applyLayout(sim, lay) { sim.st.grid.fill(null); sim.st.rot.fill(null); lay.forEach(([i, t, r]) => { sim.st.grid[i] = t; sim.st.rot[i] = r; }); }
+const full = (sim, lay) => { const f = sim.lvl().fixed; return f && f.length ? [...lay, ...f] : lay; };   // çakılı makineler her düzende var
+export function applyLayout(sim, lay) { sim.st.grid.fill(null); sim.st.rot.fill(null); full(sim, lay).forEach(([i, t, r]) => { sim.st.grid[i] = t; sim.st.rot[i] = r; }); }
 // düzende hiç çalışmayacak üreticiler: enerjisiz ya da çıkışı kapalı
-export function idleCells(sim, lay) { applyLayout(sim, lay); return lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).map(x => x[0]); }
+export function idleCells(sim, lay) { applyLayout(sim, lay); return full(sim, lay).filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).map(x => x[0]); }
 // Krank iki komşuyu besler: kitte bundan fazla enerji isteyen makine varsa fazlası hangi düzende olursa olsun çalışmaz
 export const powerShort = (kit) => Math.max(0, (kit.press || 0) + (kit.mint || 0) - 2 * (kit.crank || 0));
 export function freeCells(sim) { const f = []; for (let i = 0; i < sim.st.grid.length; i++) if (sim.free(i)) f.push(i); return f; }
@@ -40,7 +41,7 @@ export function scoreLayout(sim, lay) {
     if (t === 'fuse') side -= hot(i, t) * 0.2;                                                                    // serin köşede dursun
   });
   if (sim.gem && lay.some(([i, t]) => t === 'mint' && sim.suppliers(i).length && !sim.outputBlocked(i))) side += 1;   // 💎 görevine oynayan: en az bir Basıcı çalışsın
-  if (sim.full) side -= 0.5 * lay.filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).length;   // yardım düzeni: hiçbir makine boşa durmasın
+  if (sim.full) side -= 0.5 * full(sim, lay).filter(([i, t]) => isProd(t) && (!sim.suppliers(i).length || sim.outputBlocked(i))).length;   // yardım düzeni: hiçbir makine boşa durmasın
   if (sim.full) side -= 0.3 * lay.filter(([i, t]) => t === 'fan' && !sim.fanArea(i).some(j => ['crank', 'press', 'mint'].includes(sim.st.grid[j]))).length;   // Fan da birini soğutsun
   if (Array.isArray(o)) {
     let all = 0, secs = 0;
@@ -51,7 +52,7 @@ export function scoreLayout(sim, lay) {
 }
 // akıllı: puanı en yükseğe çıkaran tepe tırmanma
 export function smartLayout(sim, items, R, reps = 10, iters = 1500) {
-  const free = freeCells(sim); let best = [], bs = -1;
+  applyLayout(sim, []); const free = freeCells(sim); let best = [], bs = -1;
   if (!items.length || free.length < items.length) return best;
   for (let rep = 0; rep < reps; rep++) {
     let cur = randomLayout(items, free, R), cs = scoreLayout(sim, cur);
@@ -72,8 +73,8 @@ export function addMachines(sim, lay, extra) {
 }
 // saf: rastgele ama çalışan yerleşim (her üretici enerjili, çıkışı açık)
 export function naiveLayout(sim, items, R) {
-  const free = freeCells(sim), need = items.filter(isProd).length;
-  const working = (lay) => { applyLayout(sim, lay); return lay.filter(([i, t]) => isProd(t) && sim.suppliers(i).length && !sim.outputBlocked(i)).length; };
+  applyLayout(sim, []); const free = freeCells(sim), need = full(sim, items.map(t => [0, t, 0])).filter(x => isProd(x[1])).length;
+  const working = (lay) => { applyLayout(sim, lay); return full(sim, lay).filter(([i, t]) => isProd(t) && sim.suppliers(i).length && !sim.outputBlocked(i)).length; };
   let best = null, bw = -1;
   for (let k = 0; k < 4000; k++) { const l = randomLayout(items, free, R), w = working(l); if (w > bw) { bw = w; best = l; } if (w === need) break; }
   for (let it = 0; it < 3000 && bw < need; it++) { const nx = mutate(best, free, R), w = working(nx); if (w >= bw) { best = nx; bw = w; } }

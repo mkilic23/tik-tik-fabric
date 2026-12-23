@@ -40,9 +40,12 @@ export function job(key: string, { goals = false, help = false, par = false, tas
     if (n >= 60 && lay) out.issues.push(...kitIssues(L), ...helpIssues(L, lay), ...playIssues(L, { boss, n }));   // oyuncu gözüyle saçmalık (mantik.ts)
     if (n >= 10 && lay && !'TB'.includes(cls) && !ICE_OK[L.id]) { const x = iceRate(L, lay, { boss }); if (x > MAX_ICE) out.issues.push(`sadece ❄ ile kazanma ${x.toFixed(2)}`); }
     if (L.id === 'p1-10' && lay) { const x = slowRate(L, lay, { boss }); if (x < MIN_SLOW) out.issues.push(`yavaş oyuncu ${x.toFixed(2)}`); }   // ilk patron
-    if (n >= 60 && cls === 'P') {   // bulmaca: yerleşim önemli, çözüm dar ama bulunabilir
-      const raw = { ...L, order: null, race: 0 }, s10 = (mode) => measureLevel(raw, mode, { boss, n, seeds: 8, runs: 4 }).s10, imp = 1 - s10('saf') / s10('akilli'), { won, tries } = solutions(L, { boss, n });
-      if (imp < MIN_IMPORTANCE.P) out.issues.push(`yerleşim önemi ${imp.toFixed(2)}`);
+    if (n >= (cls === 'P' ? 60 : 100) && !'TB'.includes(cls)) {   // akıllı düzen saf düzenden belirgin fazla üretmeli
+      const raw = { ...L, order: null, race: 0 }, s10 = (mode) => measureLevel(raw, mode, { boss, n, seeds: 8, runs: 4 }).s10, imp = 1 - s10('saf') / s10('akilli');
+      if (imp < MIN_IMPORTANCE[cls]) out.issues.push(`yerleşim önemi ${imp.toFixed(3)}`);
+    }
+    if (n >= 60 && cls === 'P') {   // bulmaca: çözüm dar ama bulunabilir
+      const { won, tries } = solutions(L, { boss, n });
       if (solvedIssue(won)) out.issues.push(`${solvedIssue(won)} ${won}/${tries}`);
     }
     if (out.helpWin < MIN_HELP) out.issues.push(`yardım düzeni ${out.helpWin}`);

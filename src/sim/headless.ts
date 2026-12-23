@@ -33,6 +33,7 @@ export class Headless extends SimCore {
     const L = this.L, z = () => new Array(N).fill(null);
     this.st = { phase: 'build', grid: z(), rot: z(), mod: z(), heat: new Array(N).fill(0), buf: new Array(N).fill(0), kit: { ...L.kit }, eng: 'cirak', res: { spark: 0, energy: 0, money: L.money }, pressure: 0, time: L.time, steam: [] };
     this.cells = z(); this.mg = null; this.boom = false;
+    (L.fixed || []).forEach(([i, t, r]) => { this.st.grid[i] = t; this.st.rot[i] = r; this.cells[i] = { type: t }; });   // 🔩 çakılı makineler
     this.placeSteam(STEAM_SPOTS);
   }
   place(lay) {
