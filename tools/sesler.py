@@ -48,6 +48,7 @@ JINGLE = {
                + [(45, 0, .2, 48, 95), (45, .27, .2, 46, 95), (45, .54, .2, 45, 95), (45, .81, .5, 41, 105), (47, .81, .6, 41, 80)]),
     'patron': (1.6, [(47, i * .07, .1, 41, 50 + i * 7) for i in range(8)] + [(47, .6, .8, 38, 120)] + chord(58, [38, 45], .6, .8, 112) + chord(57, [50, 53, 57], .6, .7, 96)),
     'zil_uyari': (0.6, [(14, 0, .2, 81, 80), (14, .12, .4, 81, 90)]),
+    'tren': (0.35, [(9, 0, .3, 74, 105)]),
     'sayac': (0.7, [(14, 0, .6, 77, 115), (47, 0, .4, 41, 95)]),
     'kalp': (0.7, arp(70, [57, 50], 0.12, 0.3, 95) + arp(45, [57, 50], 0.12, 0.3, 105)),
 }
@@ -66,6 +67,7 @@ FX = {
     'karo': (0.40, [('appear-flip-quick', 0, 0, 0.9), ('mechanical-latch-heavy', 0.1, -1, 0.9)], ''),
     'buz': (0.32, [('foley-glass-touch', 0, 0, 1.6), ('foley-glass-touch', 0.05, -3, 2.1), ('click-snap-firm', 0, -4, 1.6), ('foley-glass-touch', 0.12, -6, 2.5)], 'highpass=f=900'),
     'cakili': (0.22, [('impact-heavy-firm', 0, -4, 1.3), ('impact-medium-hard', 0, 0, 0.9), ('foley-wood-touch', 0, 0, 0.9)], 'highpass=f=140,lowpass=f=2500'),
+    'zincir': (0.35, [('mechanical-ratchet-light', 0, 0, 1.5), ('money-coin-stack', 0.04, -5, 1.5)], 'highpass=f=1200'),
     'siren': (0.60, [('time-alarm', 0, 0, 1)], ''),
     'patla': (2.4, [('boom-hit-strong', 0, 0, 1), ('cinematic-metal-big', 0.03, -5, 1), ('impact-heavy-hard', 0, -2, 0.8)], ''),
     'nabiz': (0.40, [('impact-deep-soft', 0, 0, 1.6)], ''),
@@ -138,5 +140,7 @@ def main():
             run(*a, '-filter_complex', f, '-c:a', 'pcm_f32le', w); finish(w, k, dur, extra, '5', '44100')
         if want('buhar'):   # buhar: süzülmüş gürültü (kaynak yok, burada üretilir)
             run('ffmpeg', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=1.1:c=pink:r=44100:seed=7', '-af', 'highpass=f=1200,lowpass=f=8000,afade=t=in:d=0.03,afade=t=out:st=0.15:d=0.9:curve=exp', '-c:a', 'pcm_f32le', w); finish(w, 'buhar', 1.0)
+        if want('tren_gel'):   # iki yumuşak çuf: süzülmüş gürültü
+            run('ffmpeg', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=0.45:c=pink:r=44100:seed=3', '-af', "highpass=f=350,lowpass=f=3500,volume='if(lt(t,0.17),min(t/0.015,1)*exp(-t*16),0.7*min((t-0.17)/0.015,1)*exp(-(t-0.17)*13))':eval=frame", '-c:a', 'pcm_f32le', w); finish(w, 'tren_gel', 0.4)
     fs = glob.glob(os.path.join(OUT, '*.mp3')); print(len(fs), 'dosya', sum(map(os.path.getsize, fs)) // 1024, 'KB')
 main()
