@@ -112,8 +112,9 @@ export class WrenchPart {
     saveMeta();
     const c = this.cellCenter(i), b = this.wrB;
     const fly = drawWrench(this, b.r * 1.4).setPosition(b.k.x, b.k.y).setDepth(95);
+    this.wrFly = true;
     this.tweens.add({ targets: fly, x: c.x, y: c.y, angle: 360, duration: 200, ease: 'Quad.in', onComplete: () => {
-      fly.destroy();
+      fly.destroy(); this.wrFly = false;
       const t = state.task ? { r: state.task.repairs, p: state.task.perfect } : null;
       this.mg = { i, v, type: v.type, t: 0, done: false, panel: this.add.container(0, 0), dim: null, vDepth: v.depth };
       this.closeMinigame('perfect');
