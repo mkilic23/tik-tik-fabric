@@ -659,8 +659,9 @@ export class FlowPart {
     if ((action === 'retry' || action === 'again') && !canPlay(state.round)) { restoreStart(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
     if (action === 'retry' || action === 'again') { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); return; }
     if (!passed || action === 'map' || R.last) {
+      const at = R ? R.round : null;   // kazanınca açılan yeni level değil, eski level oynandıysa harita orada açılır
       restoreStart(); saveRun();
-      this.scene.start('menu', { tab: R && R.last && passed ? 'home' : 'map' });
+      this.scene.start('menu', { tab: R && R.last && passed ? 'home' : 'map', at });
       return;
     }
     // sonraki level: sıfırdan, Nuri Usta önce hikâyeyi anlatır

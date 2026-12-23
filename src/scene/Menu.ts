@@ -44,7 +44,7 @@ export class Menu extends Phaser.Scene {
   [key: string]: any;
   constructor() { super('menu'); }
 
-  init(data) { this.tab = (data && data.tab) || state.menuTab || 'home'; this.reopen = data && data.reopen != null ? data.reopen : null; }
+  init(data) { this.tab = (data && data.tab) || state.menuTab || 'home'; this.reopen = data && data.reopen != null ? data.reopen : null; this.mapAt = data && data.at != null ? data.at : null; }
 
   create() {
     const W = this.scale.width, H = this.scale.height;
@@ -53,7 +53,9 @@ export class Menu extends Phaser.Scene {
     this.barH = Math.min(84 * D, H * 0.11);
     // harita yenilenirse (can doldurma, profil) bakılan yerde kalır; başka sekmeden gelince oyuncunun leveline gider
     const mv = this.mapView, same = mv && mv.center && state.menuTab === 'map' && this.tab === 'map' && this.keepCur === this.curLevel();
-    this.mapKeep = same ? { n: mv.center.n, y: mv.center.y + mv.k.y } : null; this.keepCur = this.curLevel();
+    // eski bir level oynanıp dönüldüyse harita o levelde açılır
+    const at = this.mapAt != null && this.mapAt < this.curLevel() ? { n: this.mapAt } : null;
+    this.mapKeep = same ? { n: mv.center.n, y: mv.center.y + mv.k.y } : at; this.keepCur = this.curLevel();
     this.page = null; this.popup = null; this.drag = null; this.mapView = null;
     state.menuTab = this.tab;
     this.drawPage();
@@ -96,7 +98,7 @@ export class Menu extends Phaser.Scene {
   idle() { return !this.alert && !(this.popup && this.popup.scene) && !document.querySelector('input, textarea'); }
   onBack() {
     if (this.alert) { this.alert.close(); return; }
-    if (this.popup && this.popup.scene) { this.popup.destroy(); this.popup = null; this.sel = null; this.lifeCd = null; sfx.tap(); return; }
+    if (this.popup && this.popup.scene) { const lvl = this.sel != null; this.popup.destroy(); this.lifeCd = null; sfx.tap(); if (lvl) this.closeLevel(); else this.popup = null; return; }
     if (this.tab !== 'home') { sfx.tap(); this.scene.restart({ tab: 'home' }); }
   }
   // canlar bitti: boş kalp + saat, tek satır geri sayım, doldur düğmesi
@@ -235,14 +237,17 @@ export class Menu extends Phaser.Scene {
     this.openLevel();
   }
 
+  /** Level penceresi kapandı (X ya da geri tuşu): sayfa yerinde kalır; yalnız hurda harcandıysa üst bar için yenilenir. */
+  closeLevel() {
+    this.popup = null; this.sel = null;
+    if (META.scrap !== this.scrap0) this.scene.restart({ tab: this.tab });
+  }
   openLevel(noAnim = false) {
     if (this.popup) this.popup.destroy();
     if (!noAnim) this.scrap0 = META.scrap;
     const W = this.W, n = this.sel != null ? this.sel : this.curLevel(), L = LEVELS[n], boss = BOSS[n];
     if (!canPlay(n)) { this.popup = null; this.noLivesAlert(n); return; }
     const bits = starBits(n), again = TEST || n < this.curLevel(), hard = !!(boss || L.hard);
-    // kapatınca sayfa yerinde kalır; yalnız hurda harcandıysa üst bar için yenilenir
-    const close = () => { this.popup = null; this.sel = null; if (META.scrap !== this.scrap0) this.scene.restart({ tab: this.tab }); };
     // −1 kırık kalp rozeti: can gidecekse Oyna'nın sol üst köşesinde
     let lifeBadge = null;
     if (!lifeFree(n)) {
@@ -253,7 +258,7 @@ export class Menu extends Phaser.Scene {
     }
     const P = pano(this, {
       title: `Level ${n + 1}`, ribbonKind: hard ? 'hard' : 'normal', ribbonIcon: hard ? 'skull' : null, noAnim,
-      onClose: close,
+      onClose: () => this.closeLevel(),
       primary: { label: TEST ? 'Test et' : 'Oyna', kind: 'go', onTap: () => this.startLevel(), badge: lifeBadge },
       build: (b, y, pw) => {
         const iw = pw - 32 * D, x0 = -iw / 2;

@@ -134,7 +134,7 @@ function drawPill(M, c) {
 // ---------- bölüm seçici penceresi ----------
 export function openChapters(M) {
   if (M.popup && M.popup.scene) return;
-  const cur = M.curLevel(), ch = chapterOf(cur), cw = 100 * D, gap = 8 * D, hh = 124 * D, n = NCH + 1, rows = Math.ceil(n / 3), pw = Math.min(M.W * 0.92, 360 * D);
+  const cur = M.curLevel(), ch = chapterOf(cur), gap = 8 * D, hh = 124 * D, n = NCH + 1, rows = Math.ceil(n / 3), pw = Math.min(M.W * 0.92, 360 * D), cw = Math.min(100 * D, (pw - 24 * D - 2 * gap) / 3);
   const viewH = Math.min(rows, Math.max(1, Math.floor(M.H * 0.58 / (hh + gap))) + 0) * (hh + gap) - gap;
   const close = () => { if (P.scene) P.close(); M.popup = null; };
   const P = pano(M, { title: 'Bölümler', w: pw, onClose: () => { M.popup = null; }, build: (body, y) => {
