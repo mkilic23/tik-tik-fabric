@@ -111,7 +111,7 @@ export class SimCore {
   // levelin şeklindeki açık kare mi (kapalı kareler ve ızgara dışı yok sayılır)
   active(i) { const m = this.lvl().mask; return i >= 0 && !!m && !!m[i]; }
   rotOf(i) { return this.st.rot[i] ?? DEFAULT_ROT[this.st.grid[i]] ?? 0; }
-  crankPorts(i) { const r = this.rotOf(i); return [r, (r + 1) % 4]; }
+  crankPorts(i, r = this.rotOf(i)) { return [r, (r + 1) % 4]; }
   suppliers(i) {
     // bu makineye enerji veren Krank'lar: Krank'ın oku bu kareyi gösteriyor olmalı
     const out = [];
@@ -153,8 +153,7 @@ export class SimCore {
     for (const i of spots) { if (st.steam.length >= want) break; if (this.free(i) && far(i) && !this.tileAt(i)) st.steam.push(i); }
   }
   outputBlocked(i) { const n = this.nb(i, this.rotOf(i)); return n >= 0 && !!this.st.grid[n]; }
-  fanArea(i) {
-    const r = this.rotOf(i);
+  fanArea(i, r = this.rotOf(i)) {
     const sx = (r === 0 || r === 3) ? 1 : -1, sy = (r === 0 || r === 1) ? 1 : -1;
     const c0 = i % COLS, r0 = Math.floor(i / COLS), out = [];
     [[0, 0], [sx, 0], [0, sy], [sx, sy]].forEach(([dx, dy]) => {

@@ -133,7 +133,7 @@ export class MinigamePart {
       fontFamily: FONT, fontSize: Math.round(Math.min(this.W * 0.09, (grade === 'perfect' ? 34 : 28) * D)) + 'px', fontStyle: '700', color: R.color,
       stroke: '#0b0f1c', strokeThickness: 5 * D,
     }).setOrigin(0.5).setDepth(90).setScale(0.4);
-    pop.x = Phaser.Math.Clamp(c.x, pop.width / 2 + 4 * D, this.W - pop.width / 2 - 4 * D);   // kenar sütunda ekrandan taşmasın
+    pop.x = Phaser.Math.Clamp(c.x, pop.width / 2 + 8 * D, this.W - pop.width / 2 - 8 * D);   // kenardaki makinede ekrandan taşmasın
     this.tweens.add({ targets: pop, scale: 1, duration: 160, ease: 'Back.easeOut' });
     this.tweens.add({ targets: pop, y: pop.y - 40 * D, alpha: 0, delay: 650, duration: 400, onComplete: () => pop.destroy() });
     if (grade === 'perfect') {
