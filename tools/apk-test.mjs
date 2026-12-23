@@ -42,14 +42,18 @@ const odak = () => sh('dumpsys window | grep mCurrentFocus');
 // 1. internetsiz ilk açılış
 sh('settings put global hide_error_dialogs 1');
 sh('svc wifi disable; svc data disable');
-await bekle(3000);
+// ağ gerçekten kesilmeden açılırsa uygulama canlı sürümü hemen indirir ve paketteki derleme görülmez
+const agVar = () => / 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true'));
+for (let i = 0; i < 20 && (sh('ip route show table all | grep default || true') || agVar()); i++) await bekle(1500);
+say('internet kapalı', !agVar());
 adb('install', '-r', APK);
 ac();
 say('internetsiz açılış', await olana(MENU, 120));
 await bekle(4000);
 foto('1_ilk_acilis');
 const paket = JSON.parse(readFileSync('android/app/src/main/assets/oyun/surum.json')).build;
-say('paketteki derleme', await js(DERLEME) === paket, paket);
+const acilan = await js(DERLEME);
+say('paketteki derleme', acilan === paket, `${acilan} / ${paket}`);
 say('yazı tipi', await js("document.fonts.load('700 20px Fredoka', 'Aş').then(f => f.length)") === 2);
 
 // 2. kopyalama: telefonun panosuna yazar, yapıştırınca geri gelir
@@ -99,7 +103,7 @@ say('üstüne kurulumda ilerleme kalır', await olana(`${MENU} && JSON.parse(loc
 // 6. internet gelince canlı sürüme geçiş (bu derlemenin kimliği canlıdan farklıysa)
 const canli = (await (await fetch('https://mkilic23.github.io/tik-tik-fabric/surum.json')).json()).build;
 sh('svc wifi enable; svc data enable');
-for (let i = 0; i < 30 && !/ 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true')); i++) await bekle(2000);
+for (let i = 0; i < 30 && !agVar(); i++) await bekle(2000);
 sh(`am force-stop ${ID}`);
 ac();
 say('yeni sürüm iner', await olana(`${DERLEME}.then(b => b === '${canli}')`, 90), canli);
