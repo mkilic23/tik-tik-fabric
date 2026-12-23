@@ -39,6 +39,15 @@ const MENU = '!!(window.__menu && __menu.scene.isActive())';
 const DERLEME = "fetch('./surum.json').then(r => r.json()).then(v => v.build)";
 const odak = () => sh('dumpsys window | grep mCurrentFocus');
 
+// uygulama ortada kapanırsa nedeni loga yazılır (çökme, donma, bellek)
+process.on('uncaughtException', e => {
+  console.log('HATA  sınama yarıda kaldı: ' + e.message);
+  try { console.log(sh('logcat -d -b crash | tail -60')); } catch (x) { /* cihaz yok */ }
+  try { console.log(sh(`logcat -d -b events | grep -E 'am_(anr|crash|kill|proc_died|low_memory)' | tail -15`)); } catch (x) { /* yok */ }
+  try { console.log(sh(`logcat -d -b main,system | grep -E 'ANR in|Reason:|Load:|lowmemorykiller|chromium|TikTik|${ID}' | tail -60`)); } catch (x) { /* yok */ }
+  process.exit(1);
+});
+
 // 1. internetsiz ilk açılış
 sh('settings put global hide_error_dialogs 1');
 sh('svc wifi disable; svc data disable');
