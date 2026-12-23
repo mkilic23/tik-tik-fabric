@@ -62,6 +62,7 @@ export class MinigamePart {
   // ---------- mini oyun paneli ----------
   openMinigame(i) {
     if (this.mg) return;
+    if (this.mgLast) { this.mgLast(); this.mgLast = null; }   // biten oyunun paneli hâlâ sönüyorsa hemen kalksın, oyuncu beklemesin
     const v = this.cells[i];
     const W = this.W, s = this.cell;
     // panel her levelde aynı boyda ve her zaman makinenin ÜSTÜNDE (ok aşağı). Normalde HUD'un 8D altında;
@@ -149,6 +150,7 @@ export class MinigamePart {
     const panel = mg.panel, end = mg.gfx && this['mgEnd_' + mg.type], wait = end ? end.call(this, mg, grade) : 120;
     this.tweens.add({ targets: panel, alpha: 0, scale: 0.9, duration: 140, delay: wait, onComplete: () => panel.destroy() });
     this.mgCleanup(mg, true, wait);
+    this.mgLast = () => { [panel, mg.dim].forEach(o => { if (o && o.scene) { this.tweens.killTweensOf(o); o.destroy(); } }); };
     this.mg = null;
   }
 
@@ -263,26 +265,27 @@ export class MinigamePart {
     mg.bw = mg.pw * 0.8; mg.bx = (mg.pw - mg.bw) / 2; mg.bh = Math.min(56 * D, mg.ph * 0.2);
     mg.zone = Phaser.Math.FloatBetween(0.28, 0.72);
     mg.speed = 1 / 1.1; mg.pos = 0;
-    const zx = mg.bx + mg.bw * mg.zone, top = mg.ph - (mg.low ? 44 : 50) * D - mg.bh, roof = (mg.low ? 47 : 58) * D;
+    const zx = mg.bx + mg.bw * mg.zone, top = mg.ph - (mg.low ? 50 : 58) * D - mg.bh, roof = (mg.low ? 47 : 58) * D;
     mg.by = top;
     // sabit parçalar bir kez çizilir: tavana giden çubuk ve bant
     const st = this.add.graphics(); mg.panel.addAt(st, mg.panel.getIndex(mg.gfx));
     pressBelt(st, 24 * D, top, mg.pw - 48 * D, mg.bh, { x: zx, good: mg.bw * 0.12 * GW(), perfect: mg.bw * 0.045 * PW() });
     if (PAL.cb) dots(st, zx - mg.bw * 0.045 * PW(), top, mg.bw * 0.09 * PW(), mg.bh);
-    const k = Math.min(1.15, mg.bh / (56 * D)), pw = 48 * D * k;
+    const k = Math.min(1.15, mg.bh / (56 * D)), pw = Math.min(40 * D * k, mg.bw * 0.24 * GW() * 0.6);   // parça bölgeyi örtmesin: en çok %60'ı
     mg.piece = this.add.container(0, top + mg.bh / 2); mg.panel.add(mg.piece);
     mg.pieceW = pw;
     const im = assetImage(this, 'mg_blank', pw);
     if (im) mg.piece.add(im); else mg.piece.add(this.add.graphics().fillStyle(UI.ink, 1).fillRoundedRect(-pw / 2 - 2 * D, -13 * D, pw + 4 * D, 26 * D, 6 * D).fillStyle(0xb8c0cc, 1).fillRoundedRect(-pw / 2, -11 * D, pw, 22 * D, 4 * D));
     mg.pieceIm = im;
     mg.line = this.add.graphics(); mg.panel.add(mg.line);   // ölçüm çizgisi: ölçülen nokta tam burası
-    mg.line.fillStyle(UI.ink, 1).fillRect(-3 * D, top - 5 * D, 6 * D, mg.bh + 10 * D).fillTriangle(-9 * D, top - 15 * D, 9 * D, top - 15 * D, 0, top - 1 * D);
-    mg.line.fillStyle(PAL.warn, 1).fillRect(-1.5 * D, top - 4 * D, 3 * D, mg.bh + 8 * D).fillTriangle(-6 * D, top - 13 * D, 6 * D, top - 13 * D, 0, top - 4 * D);
+    const lb = top + mg.bh;   // altta da eş ok
+    mg.line.fillStyle(UI.ink, 1).fillTriangle(-9 * D, lb + 15 * D, 9 * D, lb + 15 * D, 0, lb + 1 * D).fillRect(-3 * D, top - 5 * D, 6 * D, mg.bh + 10 * D).fillTriangle(-9 * D, top - 15 * D, 9 * D, top - 15 * D, 0, top - 1 * D);
+    mg.line.fillStyle(PAL.warn, 1).fillTriangle(-6 * D, lb + 13 * D, 6 * D, lb + 13 * D, 0, lb + 4 * D).fillRect(-1.5 * D, top - 4 * D, 3 * D, mg.bh + 8 * D).fillTriangle(-6 * D, top - 13 * D, 6 * D, top - 13 * D, 0, top - 4 * D);
     // pres başı: bölgenin tam üstünde, bandın 18D yukarısında bekler
     const room = top - 18 * D - roof - 8 * D, hw = Math.min(80 * D, room / 0.88);
     mg.head = this.add.container(zx, top - 18 * D); mg.headY = mg.head.y; mg.panel.add(mg.head);
     const rod = mg.rod = this.add.graphics().setPosition(zx, roof); mg.panel.addAt(rod, mg.panel.getIndex(mg.gfx));
-    mg.drawRod = () => { const L = mg.head.y - hw * 0.6 - roof; rod.clear().fillStyle(UI.ink, 1).fillRect(-7 * D, 0, 14 * D, L).fillStyle(0x6a7080, 1).fillRect(-5 * D, 0, 10 * D, L).fillStyle(0xaab2c4, 1).fillRect(-3 * D, 0, 3 * D, L); };
+    mg.drawRod = () => { if (!rod.scene) return; const L = mg.head.y - hw * 0.6 - roof; rod.clear().fillStyle(UI.ink, 1).fillRect(-7 * D, 0, 14 * D, L).fillStyle(0x6a7080, 1).fillRect(-5 * D, 0, 10 * D, L).fillStyle(0xaab2c4, 1).fillRect(-3 * D, 0, 3 * D, L); };
     mg.drawRod();
     const hd = assetImage(this, 'mg_press', hw);
     if (hd) mg.head.add(hd.setOrigin(0.5, 1)); else mg.head.add(this.add.graphics().fillStyle(UI.ink, 1).fillRoundedRect(-hw / 2 - 2 * D, -hw * 0.62, hw + 4 * D, hw * 0.62, 6 * D).fillStyle(0xf2c044, 1).fillRoundedRect(-hw / 2, -hw * 0.6, hw, hw * 0.58, 5 * D));
@@ -314,7 +317,7 @@ export class MinigamePart {
       } else s.fillStyle(0x5a6478, 1).fillRoundedRect(-7 * D, -7 * D, 14 * D, 14 * D, 3 * D).fillStyle(0x3e4658, 1).fillRoundedRect(-5 * D, -5 * D, 10 * D, 10 * D, 2 * D);
       this.tweens.add({ targets: mg.head, y: mg.headY, duration: 140, ease: 'Quad.easeOut', onUpdate: mg.drawRod });
     } });
-    return 330;
+    return 210;
   }
   mgDown_press(mg) {
     const d = Math.abs(mg.pos - mg.zone);
@@ -421,15 +424,16 @@ export class MinigamePart {
     this.drawLamps(mg, bad ? 0 : mg.need);
     if (mg.blades) this.tweens.add({ targets: mg.blades, rotation: mg.rot + (bad ? 0.5 : Math.PI * 2), duration: 340, ease: 'Quad.easeOut' });
     if (grade !== 'perfect') return 160;
-    const w = this.add.graphics().setPosition(mg.fx + mg.fs * 0.36, mg.fy); mg.panel.addAt(w, mg.panel.getIndex(mg.lamps));
+    const dir = mg.low ? -1 : 1;   // kısa ekranda sağda lambalar var: rüzgâr sola eser
+    const w = this.add.graphics().setPosition(mg.fx + (mg.low ? -mg.fs * 0.6 : mg.fs * 0.36), mg.fy - (mg.low ? mg.fs * 0.12 : 0)); mg.panel.addAt(w, mg.panel.getIndex(mg.lamps));
     [-1, 0, 1].forEach(k => {
       const y = k * mg.fs * 0.2, L = mg.fs * (k ? 0.3 : 0.4);
       w.lineStyle(5 * D, 0xffffff, 1).beginPath().moveTo(0, y);
-      for (let i = 1; i <= 12; i++) w.lineTo(L * i / 12, y + Math.sin(i / 12 * Math.PI * 2) * 6 * D);
+      for (let i = 1; i <= 12; i++) w.lineTo(dir * L * i / 12, y + Math.sin(i / 12 * Math.PI * 2) * 6 * D);
       w.strokePath();
     });
-    this.tweens.add({ targets: w, x: w.x + 34 * D, alpha: { value: 0, ease: 'Cubic.easeIn' }, duration: 300 });
-    return 240;
+    this.tweens.add({ targets: w, x: w.x + dir * 34 * D, alpha: { value: 0, ease: 'Cubic.easeIn' }, duration: 300 });
+    return 210;
   }
   mgDown_fan(mg) {
     mg.taps++; sfx.fan(mg.taps); buzz(8);

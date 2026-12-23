@@ -7,10 +7,10 @@ import { D, FRAME, FS, PAL, UI } from '../theme';
 import { txt } from '../ui';
 import { mix, stud } from './gridart';
 
-// panelin renkleri: ızgaranın plakalarıyla aynı formül (bölüm rengi çeliğe karışır)
+// panelin renkleri: ızgaranın plakaları gibi bölüm rengi çeliğe karışır, bir kat daha belirgin
 export function panelStyle() {
   const m = (AREAS[LEVELS[state.round].area] || AREAS[0]).map;
-  return { base: mix(0x5a6070, m.panel ?? m.wall, state.theme === 'light' ? 0.32 : 0.45), edge: m.rivet ?? 0xd9a441 };
+  return { base: mix(0x5a6070, m.panel ?? m.wall, state.theme === 'light' ? 0.45 : 0.6), edge: m.rivet ?? 0xd9a441 };
 }
 // çelik levha + çerçeve + dört perçin
 export function steelPanel(g, w, h, S) {
@@ -67,8 +67,14 @@ export function pressBelt(g, x, y, w, h, zone) {
   // bölge: koyu = iyi, açık çekirdek = mükemmel; kenarlarında pirinç çizgi
   const band = (half, col, a) => g.fillStyle(col, a).fillRect(zone.x - half, y, half * 2, h);
   band(zone.good, PAL.goodDark, 0.8); band(zone.perfect, PAL.goodLight, 0.95);
+  // bölge bandın üstüne ve altına taşar: parça geçerken de görünür
+  [y - 9 * D, y + h + 3 * D].forEach(yy => {
+    g.fillStyle(UI.ink, 1).fillRect(zone.x - zone.good - 1.5 * D, yy - 1.5 * D, zone.good * 2 + 3 * D, 9 * D);
+    g.fillStyle(PAL.goodDark, 1).fillRect(zone.x - zone.good, yy, zone.good * 2, 6 * D);
+    g.fillStyle(PAL.goodLight, 1).fillRect(zone.x - zone.perfect, yy, zone.perfect * 2, 6 * D);
+  });
   g.fillStyle(0xd9a441, 1);
-  [-1, 1].forEach(s => g.fillRect(zone.x + s * zone.good - 1.5 * D, y - 3 * D, 3 * D, h + 6 * D));
+  [-1, 1].forEach(s => g.fillRect(zone.x + s * zone.good - 1.5 * D, y - 10 * D, 3 * D, h + 20 * D));
   [x, x + w].forEach(cx => {   // silindirler
     g.fillStyle(UI.ink, 1).fillCircle(cx, y + h / 2, 17 * D);
     g.fillStyle(0x6a7080, 1).fillCircle(cx, y + h / 2, 14 * D);

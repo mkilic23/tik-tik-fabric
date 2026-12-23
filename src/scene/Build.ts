@@ -61,7 +61,7 @@ export class Build extends Phaser.Scene {
       saveRun();
     }
     this.contH = null; this.contT = 0; this.ventPk = null;
-    this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
+    this.setPanel = null; this.dialog = null; this.mg = null; this.mgLast = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
     const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
