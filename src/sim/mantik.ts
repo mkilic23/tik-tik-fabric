@@ -3,7 +3,7 @@
 import { RULES } from '../data/rules';
 import { applyLayout, idleCells, powerShort } from './bot';
 import { Headless } from './headless';
-import { layoutFor, playOnce } from './measure';
+import { CHAIN_GAIN, MAX_IDLE_WIN, chainGain, idleWinRate, layoutFor, playOnce } from './measure';
 
 export const MAX_TEMPO = 0.58;                                    // tamir/sn: L1-60'ın en yükseği (L55), eller bundan hızlısına yetişmez
 export const MAX_DEMAND = { T: 1.34, B: 1.15, N: 1.15, H: 1.34, P: 1.34 };   // enerji talebi / arzı: fazlası makineleri durup kaldırır
@@ -34,6 +34,15 @@ export function helpIssues(L, lay) {
     if (t === 'auto' && s.autoTarget(i) < 0) out.push('Otomaton kimseye bakmıyor');
     if (t === 'wall' && ![0, 1, 2, 3].some(d => HOT.includes(g[s.nb(i, d)]))) out.push('Bölme kimseye değmiyor');
   });
+  const T = Object.keys(L.tiles).filter(i => L.tiles[i] === 'chain');
+  if (T.some(i => !HOT.includes(g[i]))) out.push('zincir karosu boş');
+  if (Object.keys(L.track).length && !g.some((t, i) => t && s.trackOf(i))) out.push('raya bakan makine yok');
+  return out;
+}
+// L151+: ray ve zincir levelleri dokunmadan kazanılmasın, zincir süs kalmasın
+export function newTileIssues(L, { boss = null, n = 0 } = {}) {
+  const out = [], idle = 'TB'.includes(L.kind) ? 0 : idleWinRate(L, L.help, { boss }); if (idle > MAX_IDLE_WIN) out.push(`dokunmadan kazanılıyor ${idle.toFixed(2)}`);
+  if (!'TB'.includes(L.kind) && Object.values(L.tiles).includes('chain')) { const c = chainGain(L, { boss, n }); if (c < CHAIN_GAIN) out.push(`zincir önemsiz ${c.toFixed(2)}`); }
   return out;
 }
 // oynatarak: tamir temposu, Sigorta'nın işe yarayıp yaramadığı, tamir sınırının mümkün olup olmadığı

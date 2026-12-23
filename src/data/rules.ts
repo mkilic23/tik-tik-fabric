@@ -38,6 +38,7 @@ export const RULES = {
   tileMain: 1.5,                       // ⚡ ana hat: üstündeki Krank %50 fazla enerji verir
   fuseCharge: 25, fuseTo: 70, fuseHold: 4, fuseCool: 0.4,          // Sigorta: çalışırken bu kadar saniyede dolar; patlamayı önleyince basınç %70'e iner
   iceMax: 20, iceTime: 0.25, iceFast: 1.5,   // Buz Karosu: erimesi en çok 20 sn ve sürenin dörtte biri; eriyince makine bu kadar hızlı
+  trainFirst: 5, trainStay: 10, trainMult: 2,   // Ray Karosu: ilk tren kaçıncı saniyede gelir, kaç saniye kalır (sonra o kadar yok), oku ona bakan makine kaç kat üretir
   autoTime: 4.5,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
 };
 // her makine: kaç saniyede bir çalışır, ne harcar, ne üretir

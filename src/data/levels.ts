@@ -22,17 +22,19 @@ import pack1 from './packs/pack-001.json';
 import pack2 from './packs/pack-002.json';
 import pack3 from './packs/pack-003.json';
 import pack4 from './packs/pack-004.json';
+import pack5 from './packs/pack-005.json';
 export { AREAS };
 
-const PACKS: any[] = [pack1, pack2, pack3, pack4];
-const TILE = { c: 'cool', h: 'hot', m: 'main', s: 'hotcool', r: 'coolhot', i: 'ice' };   // s, r: Vardiya Karosu, koşunun yarısında değişir; i: Buz Karosu
+const PACKS: any[] = [pack1, pack2, pack3, pack4, pack5];
+const TILE = { c: 'cool', h: 'hot', m: 'main', s: 'hotcool', r: 'coolhot', i: 'ice', z: 'chain' };   // s, r: Vardiya Karosu, koşunun yarısında değişir; i: Buz Karosu; z: Zincir Karosu
+const TRACK = { t: 1, u: 2 };   // Ray Karosu: makine konmaz, t önce gelen tren, u arada gelen ikinci tren
 
 // paketteki kayıttan oyunun kullandığı level nesnesi
 export function buildLevel(d): any {
-  const mask = new Array(36).fill(false), tiles = {};
-  d.grid.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') return; mask[r * 6 + c] = true; if (TILE[ch]) tiles[r * 6 + c] = TILE[ch]; }));
+  const mask = new Array(36).fill(false), tiles = {}, track: any = {};
+  d.grid.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') return; if (TRACK[ch]) { track[r * 6 + c] = TRACK[ch]; return; } mask[r * 6 + c] = true; if (TILE[ch]) tiles[r * 6 + c] = TILE[ch]; }));
   return {
-    ...d, kit: { crank: 0, press: 0, mint: 0, fan: 0, ...d.kit }, mask, tiles, cols: d.grid[0].length, rows: d.grid.length, puzzle: d.kind === 'P',
+    ...d, kit: { crank: 0, press: 0, mint: 0, fan: 0, ...d.kit }, mask, tiles, track, cols: d.grid[0].length, rows: d.grid.length, puzzle: d.kind === 'P',
     hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0, flip: d.flip || 0.5, fixed: d.fixed || [],
   };
 }
@@ -45,6 +47,9 @@ export const FUSE_LV = levelIndex('p1-21');   // 🛡 Sigorta Kutusu tanıtım l
 
 export const SHIFT_LV = levelIndex('p3-31');  // 🕐 Vardiya Karosu tanıtım leveli
 export const ICE_LV = levelIndex('p4-01');     // 🧊 Buz Karosu tanıtım leveli
+export const TRAIN_LV = levelIndex('p5-01');   // 🚂 Ray Karosu tanıtım leveli (ikinci tren TRAIN2_LV)
+export const TRAIN2_LV = levelIndex('p5-11');
+export const CHAIN_LV = levelIndex('p5-21');   // ⛓ Zincir Karosu tanıtım leveli
 export const FIXED_LV = levelIndex('p4-21');   // 🔩 Çakılı Makine tanıtım leveli
 export const WALL_LV = levelIndex('p3-11');   // 🧱 Yalıtım Bölmesi tanıtım leveli
 

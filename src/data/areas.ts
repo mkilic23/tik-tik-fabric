@@ -22,6 +22,10 @@ export const AREAS: any[] = [
     map: { wall: 0x3e3428, mortar: 0x241c14, acc: 0xc8582a, pipe: 0x8a5a34, pipeD: 0x5a3a20, glow: 0xffc070, gear: 0x8a6a4a, kind: 'steel', panel: 0x4e4234, rivet: 0xb07040, crates: true, plaques: true } },
   { from: 140, to: 159, name: 'Tren Garı', short: 'Gar', icon: 'train', sky: 0x3a4a6a, glow: 0xffe0a0, wall: [0xd8d0b8, 0xa8a088], bench: 0x2e3a34,
     map: { wall: 0x3a3a44, mortar: 0x1c1c22, acc: 0xd8402e, pipe: 0x6a6a74, pipeD: 0x3e3e46, glow: 0xffe0a0, gear: 0x7a7a84, kind: 'steel', panel: 0x4a4a54, rivet: 0xc8a040, lamps: true, signals: true } },
+  { from: 160, to: 179, name: 'Şeker Fabrikası', short: 'Şeker', icon: 'candy', sky: 0xc0608a, glow: 0xfff0f6, wall: [0xe8b8c8, 0xc08ca0], bench: 0x6a3450,
+    map: { wall: 0x7a4466, mortar: 0x4e2a42, acc: 0x7fe8c8, pipe: 0xf4e8ec, pipeD: 0xc04a6a, glow: 0xfff0f6, gear: 0xc07a98, kind: 'brick', jars: true } },
+  { from: 180, to: 199, name: 'Büyük Fuar', short: 'Fuar', icon: 'trophy', sky: 0x2a3a8a, glow: 0xffe39a, wall: [0x8aa0d8, 0x5a6eb0], bench: 0x24306a,
+    map: { wall: 0x1e2a6a, mortar: 0x121a48, acc: 0xffd84a, pipe: 0xd9a441, pipeD: 0x9a7424, glow: 0xffe39a, gear: 0xd9a441, kind: 'steel', panel: 0x2a3880, rivet: 0xffd84a, lamps: true, banners: true } },
 ];
 export const areaOf = (n) => { const a = AREAS.findIndex(A => n <= A.to); return a < 0 ? AREAS.length - 1 : a; };
 export const CHAPTER = 20;

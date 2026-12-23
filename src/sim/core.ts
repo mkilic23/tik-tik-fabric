@@ -36,6 +36,7 @@ export class SimCore {
   fxAutoDone(_v, _i, _j) {}
   fxOrderStep() {}
   fxMelt(_i) {}
+  fxChain(_i, _near) {}
   fxRivalPushed() {}
   fxProduce(_i, _v, _mult, _from) {}
   onBoom() {}
@@ -77,7 +78,7 @@ export class SimCore {
     // her Krank enerjisini beslediği makineler arasında paylaştırır
     cons.forEach(c => {
       const avail = c.sup.reduce((a, j) => a + spd(j) / PROD.crank.every / users[j], 0);
-      out[c.t === 'press' ? 'spark' : 'money'] += Math.min(c.need, avail);
+      out[c.t === 'press' ? 'spark' : 'money'] += Math.min(c.need, avail) * (this.trackOf(c.i) ? (1 + RULES.trainMult) / 2 : 1);   // tren sürenin yarısında peronda
     });
     return out;
   }
@@ -122,6 +123,20 @@ export class SimCore {
     }
     return out;
   }
+  // 🚂 Ray Karosu: oku raya bakan Pres ve Basıcı, o rayın treni perondayken RULES.trainMult kat üretir. Takvim sabit, rastgelelik yok
+  // makinenin baktığı hat: 0 yok, 1 't', 2 'u'
+  trackOf(i, d = this.rotOf(i)) {
+    const t = this.st.grid[i], T = this.lvl().track; if (!T || (t !== 'press' && t !== 'mint')) return 0;
+    const c = i % COLS + DIRS[d][0], r = Math.floor(i / COLS) + DIRS[d][1];
+    return c < 0 || c >= COLS || r < 0 || r >= ROWS ? 0 : T[r * COLS + c] || 0;
+  }
+  // k hattının treni: { here: peronda mı, left: o halin bitmesine kalan sn }
+  train(k) {
+    const S = RULES.trainStay, e = this.runTime() - this.st.time + (this.st.contT || 0) - RULES.trainFirst - (k === 2 ? S : 0);
+    if (e < 0) return { here: false, left: -e };
+    const u = e % (2 * S); return { here: u < S, left: u < S ? S - u : 2 * S - u };
+  }
+  trainMult(i) { const k = this.trackOf(i); return k && this.st.phase === 'run' && this.train(k).here ? RULES.trainMult : 1; }
   // 💨 buhar sızıntısı
   isSteam(i) { return !!this.st.steam && this.st.steam.includes(i); }
   free(i) { return this.active(i) && !this.st.grid[i] && !this.isSteam(i); }
@@ -168,7 +183,7 @@ export class SimCore {
     st.task = { perfect: 0, repairs: 0, earned: 0, hot: false, maxP: 0 };   // 3. yıldız görevi sayaçları
     st.ventN = 0;   // bu koşuda parası ödenen ❄ sayısı
     st.hotT = new Array(COLS * ROWS).fill(0);   // teşhis: makine başına kızgın kalma süresi
-    st.goalHitT = null; st.keepGoing = null; st.contUsed = false;   // hedef tutunca görev seçimi; Devam et levelde 1 kez
+    st.goalHitT = null; st.keepGoing = null; st.contUsed = false; st.contT = 0;   // hedef tutunca görev seçimi; Devam et levelde 1 kez
     st.goldI = -1; st.goldLeft = 0; st.goldT = L.gold ? L.gold * 0.5 : null;
     st.boomT = this.boomDelay();
     this.cells.forEach((v, i) => {
@@ -221,7 +236,7 @@ export class SimCore {
   produce(i, v) {
     const st = this.st, p = PROD[v.type];
     if (!p.out) return false;
-    const mult = st.phase === 'run' && st.goldI === i && st.goldLeft > 0 ? GOLD.mult : 1;   // ✨ altın saat
+    const mult = Math.max(st.phase === 'run' && st.goldI === i && st.goldLeft > 0 ? GOLD.mult : 1, this.trainMult(i));   // ✨ altın saat, 🚂 tren: en büyük çarpan geçerli
     let from = -1;
     if (v.type === 'crank') {
       // Krank enerjiyi kendinde biriktirir, oklarındaki makineler alır
@@ -245,14 +260,23 @@ export class SimCore {
     const st = this.st, v = this.cells[i], R = GRADES[grade];
     if (st.task) { st.task.repairs++; if (grade === 'perfect') st.task.perfect++; }
     if (grade === 'perfect') this.pushRival();
+    const hot = (st.heat[i] || 0) >= RULES.needAt;
     st.heat[i] = Math.min(st.heat[i] || 0, RULES.afterGrade[grade]);   // Mükemmel tamamen soğutur
     v.svc = 'ok';
+    if (hot && grade !== 'bad') this.chain(i);
     if (R.mult <= 1) return;
     const boost = (o) => { o.boost = { mult: R.mult, until: st.time - R.secs }; };
     if (v.type === 'fan') this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) boost(this.cells[j]); });
     else boost(v);
   }
 
+  // ⛓ Zincir Karosu: üstündeki makine uyarı verdikten sonra tamir edilince yan komşuları da serinler (onlar tamir sayılmaz)
+  chain(i) {
+    if (this.tileAt(i) !== 'chain') return;
+    const st = this.st, near = [0, 1, 2, 3].map(d => this.nb(i, d)).filter(j => j >= 0 && st.grid[j] && !isCold(st.grid[j]) && !this.frozen(j));
+    near.forEach(j => { st.heat[j] = Math.min(st.heat[j] || 0, RULES.afterGrade.good); if (this.cells[j]) this.cells[j].svc = 'ok'; });
+    this.fxChain(i, near);
+  }
   // ---------- ısı ----------
   // kurulumda Vardiya Karosu iki yarının ortalamasıdır (düzen puanı için)
   tileHeat(i) { const t = this.tileNow(i); return SHIFT[t] ? (RULES.tileCool + RULES.tileHot) / 2 : t === 'cool' ? RULES.tileCool : t === 'hot' ? RULES.tileHot : 1; }
@@ -386,6 +410,7 @@ export class SimCore {
       if (st.autoP[i] >= 1) {
         st.heat[j] = Math.min(st.heat[j] || 0, RULES.afterGrade.good);
         if (this.cells[j]) this.cells[j].svc = 'ok';
+        this.chain(j);
         delete st.autoP[i];
         this.fxAutoDone(v, i, j); this.fxAutoStop(v, i);
       }

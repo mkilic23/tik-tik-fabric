@@ -4,7 +4,7 @@ import { LEVELS, buildLevel } from '../data/levels';
 import { BOSS_KIND } from '../data/rules';
 import { MAX_ICE, WALL_GAIN, heatLoad, iceRate, MIN_GAP, MIN_HELP, bandIssues, bestLayout, layoutFor, layoutWinRate, measureLevel, measurePar, parIssue, playOnce, playRates, solutions, taskIssue } from './measure';
 import { idleCells, powerShort } from './bot';
-import { MAX_DEMAND, fullKit, demandRatio, helpIssues, kitIssues, playIssues } from './mantik';
+import { MAX_DEMAND, fullKit, demandRatio, helpIssues, kitIssues, newTileIssues, playIssues } from './mantik';
 import { Headless, rng } from './headless';
 
 // yerleşim önemi: akıllı düzen saf düzenden en az bu kadar fazla üretmeli (1 - saf/akıllı). Bulmacada daha yüksek
@@ -39,18 +39,18 @@ const MASKS = [
   ['...', '...', '#.#', '...', '...'], ['##.##', '#...#', '.....', '#...#', '##.##'], ['....', '.##.', '.##.', '....'], ['.....', '.#.#.', '.....'],
   ['..##', '....', '....', '##..'], ['..#..', '..#..', '.....', '#...#'], ['.....', '.....', '#...#'], ['....', '...#', '..##', '...#', '....'],
 ].map(m => m.filter(r => /[^#]/.test(r)));
-const free = (g) => g.join('').replace(/#/g, '').length;
+const free = (g) => g.join('').replace(/[#tu]/g, '').length;
 const flipH = (g) => g.map(r => [...r].reverse().join('')), flipV = (g) => [...g].reverse();
 const turn = (g) => [...g[0]].map((_, c) => g.map(r => r[c]).join(''));
 
 // ---------- tekrar filtresi: ızgara (ayna ve dönmelerle), kit ve modifikatörler ----------
-const cells = (g) => { const s = new Set<string>(); g.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '#') s.add(x + ',' + y); })); return s; };
+const cells = (g) => { const s = new Set<string>(); g.forEach((r, y) => [...r].forEach((ch, x) => { if (!'#tu'.includes(ch)) s.add(x + ',' + y); })); return s; };
 function maskSame(a, b) {
   const A = cells(a); let best = 0;
   for (const t of [b, turn(b)]) for (const v of [t, flipV(t)]) for (const w of [v, flipH(v)]) { const B = cells(w); let k = 0; A.forEach(c => { k += +B.has(c); }); best = Math.max(best, k / (A.size + B.size - k)); }
   return best;
 }
-const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, (d.fixed || []).length && 'fixed', ...['c', 'h', 'm', 's', 'r', 'i'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
+const mods = (d) => [d.order && 'order', d.race && 'race', d.gold && 'gold', d.steam && 'steam', d.boss, (d.fixed || []).length && 'fixed', ...['c', 'h', 'm', 's', 'r', 'i', 't', 'u', 'z'].filter(x => d.grid.join('').includes(x)), d.kit.auto && 'auto', d.kit.fuse && 'fuse', d.kit.wall && 'wall'].filter(Boolean);
 export function similarity(a, b) {
   const K = ['crank', 'press', 'mint', 'fan', 'auto', 'fuse', 'wall'], n = (d, k) => d.kit[k] || 0;
   const diff = K.reduce((s, k) => s + Math.abs(n(a, k) - n(b, k)), 0), all = K.reduce((s, k) => s + Math.max(n(a, k), n(b, k)), 0);
@@ -99,8 +99,8 @@ export function candidate(slot, seed) {
     kit = { crank, press: work - crank, mint, fan, ...(auto ? { auto: 1 } : {}), ...(fuse ? { fuse: 1 } : {}), ...(wall ? { wall } : {}) };
   }
   const F = fullKit({ ...slot, kit }), hot = F.crank + F.press + (F.mint || 0);   // ısınan makine arttıkça tek tek daha yavaş ısınırlar
-  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit, slot.kind) / (hot + (F.fan || 0))).toFixed(3);
-  return { ...rest, grid, kit, money: 5, heat, boom: 4, goal: 1, task: { type: pick(task), n: 1 } };
+  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit, slot.kind, grid.join('').includes('z')) / (hot + (F.fan || 0))).toFixed(3);
+  return { ...rest, grid, kit, money: 5, heat, boom: 4, goal: 1, task: { type: G && K ? task[0] : pick(task), n: 1 } };
 }
 
 const mid = (x, q = 0.5) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) * q)];
@@ -185,6 +185,6 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   const L = buildLevel(d); d.help = bestLayout(L, { boss, n, tries: 8, runs: 12 });
   const help = layoutWinRate(L, d.help, { boss }); if (help < MIN_HELP || idleCells(new Headless(L), d.help).length > MAX_IDLE) return { why: help < MIN_HELP ? 'yardım' : 'boşta' };
   if (!easy && iceRate(L, d.help, { boss }) > MAX_ICE) return { why: 'sadece ❄' };
-  const odd = [...kitIssues(d), ...helpIssues(L, d.help), ...playIssues(L, { boss, n })]; if (odd.length) return { why: 'mantık: ' + odd[0] };
+  const odd = [...kitIssues(d), ...helpIssues(L, d.help), ...playIssues(L, { boss, n }), ...(n >= 150 ? newTileIssues(buildLevel(d), { boss, n }) : [])]; if (odd.length) return { why: 'mantık: ' + odd[0] };
   return { level: d, stats: { importance: +importance.toFixed(2), gap, rates, saf: m.saf.s10, akilli: m.akilli.s10, help, solved, wallGain } };
 }

@@ -2,7 +2,7 @@
 import { LCLASS, LEVELS } from '../data/levels';
 import { BOSS } from '../data/rules';
 import { dailyFor } from '../data/daily';
-import { helpIssues, kitIssues, playIssues } from './mantik';
+import { helpIssues, kitIssues, newTileIssues, playIssues } from './mantik';
 import { MIN_IMPORTANCE, solvedIssue } from './uret';
 import { MAX_ICE, MIN_GAP, MIN_SLOW, iceRate, MIN_HELP, bandIssues, bestLayout, easeTask, layoutWinRate, measureLevel, measurePar, parIssue, playRates, slowRate, solutions, taskIssue } from './measure';
 
@@ -38,6 +38,7 @@ export function job(key: string, { goals = false, help = false, par = false, tas
     const lay = out.help || L.help;
     out.helpWin = lay ? layoutWinRate(L, lay, { boss }) : 0;
     if (n >= 60 && lay) out.issues.push(...kitIssues(L), ...helpIssues(L, lay), ...playIssues(L, { boss, n }));   // oyuncu gözüyle saçmalık (mantik.ts)
+    if (n >= 150 && lay) out.issues.push(...newTileIssues({ ...L, help: lay }, { boss, n }));   // ray ve zincir süs kalmasın
     if (n >= 10 && lay && !'TB'.includes(cls) && !ICE_OK[L.id]) { const x = iceRate(L, lay, { boss }); if (x > MAX_ICE) out.issues.push(`sadece ❄ ile kazanma ${x.toFixed(2)}`); }
     if (L.id === 'p1-10' && lay) { const x = slowRate(L, lay, { boss }); if (x < MIN_SLOW) out.issues.push(`yavaş oyuncu ${x.toFixed(2)}`); }   // ilk patron
     if (n >= (cls === 'P' ? 60 : 100) && !'TB'.includes(cls)) {   // akıllı düzen saf düzenden belirgin fazla üretmeli

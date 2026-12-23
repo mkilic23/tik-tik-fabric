@@ -347,6 +347,20 @@ function drawWindow(M, lo, hi) {
       bg.fillStyle(0x6a6a74, 1).fillRoundedRect(x - 8.5 * D, yy - 16.5 * D, 17 * D, 33 * D, 7 * D).fillStyle(0x101014, 1).fillRoundedRect(x - 7 * D, yy - 15 * D, 14 * D, 30 * D, 6 * D);
       bg.fillStyle(0xd8402e, 1).fillCircle(x, yy - 6.5 * D, 4.4 * D).fillStyle(0x5ad672, 0.5).fillCircle(x, yy + 6.5 * D, 4.4 * D);
     }
+    // şeker: iki yanda renkli toplarla dolu cam kavanoz
+    if (T2.jars) for (let yy = sg.y0 - 150 * D; yy > sg.y1 + 40 * D; yy -= 320 * D) [W * 0.13, W * 0.87].filter(x => clear(x, yy, 16 * D)).forEach(x => {
+      bg.fillStyle(0x1c1440, 1).fillRoundedRect(x - 17 * D, yy - 20 * D, 34 * D, 40 * D, 9 * D).fillStyle(mix(0xdff4ff, T2.wall, 0.35), 1).fillRoundedRect(x - 15 * D, yy - 18 * D, 30 * D, 36 * D, 7 * D);
+      [[-8, 10, 0xff7aa8], [1, 11, 0x7fe8c8], [9, 9, 0xffe066], [-4, 2, 0xffe066], [6, 1, 0xff7aa8]].forEach(([dx, dy, c]) => bg.fillStyle(c, 1).fillCircle(x + dx * D, yy + dy * D, 5 * D));
+      bg.fillStyle(0xffffff, 0.6).fillRoundedRect(x - 12 * D, yy - 12 * D, 3 * D, 18 * D, 1.5 * D);
+      bg.fillStyle(0x1c1440, 1).fillRoundedRect(x - 15 * D, yy - 27 * D, 30 * D, 11 * D, 4 * D).fillStyle(0xc04a6a, 1).fillRoundedRect(x - 13 * D, yy - 25 * D, 26 * D, 7 * D, 3 * D);
+    });
+    // fuar: altın yıldızlı kırmızı flamalar
+    if (T2.banners) for (let yy = sg.y0 - 110 * D, i = 0; yy > sg.y1 + 40 * D; yy -= 360 * D, i++) {
+      const x = i % 2 ? W * 0.87 : W * 0.13; if (!clear(x, yy, 13 * D)) continue;
+      const flag = (e) => [{ x: x - 11 * D - e, y: yy - 24 * D - e }, { x: x + 11 * D + e, y: yy - 24 * D - e }, { x: x + 11 * D + e, y: yy + 24 * D + e * 1.6 }, { x, y: yy + 15 * D + e }, { x: x - 11 * D - e, y: yy + 24 * D + e * 1.6 }] as any;
+      bg.fillStyle(0xffd84a, 1).fillPoints(flag(2 * D), true).fillStyle(0xc0392b, 1).fillPoints(flag(0), true).fillStyle(0xd9a441, 1).fillRoundedRect(x - 16 * D, yy - 29 * D, 32 * D, 5 * D, 2 * D);
+      bg.fillStyle(0xffd84a, 1).fillPoints(Array.from({ length: 10 }, (_, n) => { const a = -Math.PI / 2 + n * Math.PI / 5, q = (n % 2 ? 2.6 : 6) * D; return { x: x + Math.cos(a) * q, y: yy - 4 * D + Math.sin(a) * q }; }) as any, true);
+    }
   });
   // sabit küçük dişliler, sadece ekran kenarlarında
   const gear = (x, yy, r, col, dark) => {

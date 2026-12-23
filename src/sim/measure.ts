@@ -43,6 +43,19 @@ export function slowRate(L, lay, { boss = null, runs = 48 } = {}) {
   let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); playHuman(s, s.R, undefined, 0.1, SLOW); w += +s.stars().goal; }
   return w / runs;
 }
+// hiç dokunmayan oyuncunun yardım düzeniyle kazanma oranı (L151+, N, H ve P'de en çok MAX_IDLE_WIN)
+export const MAX_IDLE_WIN = 0.1;
+export function idleWinRate(L, lay, { boss = null, runs = 24 } = {}) {
+  let w = 0; for (let r = 0; r < runs; r++) { const s: any = new Headless(L, { boss, goal: L.goal, seed: r * 17 + 3 }); s.place(lay); s.start(); while (s.st.phase === 'run') s.step(0.1); w += +s.stars().goal; }
+  return w / runs;
+}
+// ⛓ Zincir Karosu işe yarıyor mu: zinciri düz kare yapınca akıllı botun ya da yavaş oyuncunun kazanması en az CHAIN_GAIN düşmeli
+export const CHAIN_GAIN = 0.15;
+export function chainGain(L, { boss = null, n = 0 } = {}) {
+  const P = { ...L, tiles: Object.fromEntries(Object.entries(L.tiles).filter(([, t]) => t !== 'chain')) }; let w = 0;
+  for (let sd = 0; sd < 8; sd++) { const { lay } = layoutFor(L, 'akilli', sd, n, boss); for (let r = 0; r < 4; r++) { const o = { boss, goal: L.goal, seed: sd * 31 + r }; w += +playOnce(L, lay, o).stars.goal - +playOnce(P, lay, o).stars.goal; } }
+  return Math.max(w / 32, slowRate(L, L.help, { boss, runs: 24 }) - slowRate(P, L.help, { boss, runs: 24 }));
+}
 // eski tarayıcı ölçümüyle aynı satır: hedefsiz koşu, ✦ sürenin %80'inde ve sonunda (ortanca)
 export function measureLevel(L, mode: Mode, { boss = null, n = 0, seeds = 5, runs = 1 } = {}) {
   const s8 = [], s10 = [], est = [], maxP = []; let boom = 0;
@@ -93,7 +106,8 @@ export const BANDS = {
 export const HEAT_LOAD = 8.5;   // (Krank + Pres + Basıcı + Fan) x ısınma çarpanı en fazla bu
 export const WALL_LOAD = 11;    // bölmeli levelde sınır: yalıtılan makineler komşudan ısı almadığı için biraz daha sıcak olabilir
 export const HARD_LOAD = 9.5;   // zor ve patron levelinde sınır (denetçi 2026-12-23); tamir temposu ve patlama bandı ayrıca aranır
-export const heatLoad = (kit, kind = 'N') => (kit.wall ? WALL_LOAD : kind === 'H' ? HARD_LOAD : HEAT_LOAD);
+export const CHAIN_LOAD = 13;   // zincirli level: bir tamir beş makineyi serinletir
+export const heatLoad = (kit, kind = 'N', chain = false) => (chain ? CHAIN_LOAD : kit.wall ? WALL_LOAD : kind === 'H' ? HARD_LOAD : HEAT_LOAD);
 export const WALL_GAIN = 0.15;  // bölme, akıllı botun patlamasını en az bu kadar düşürmeli (yoksa süs kalır). Tanıtım leveli hariç
 export const MAX_BOOM = 0.2;
 // kötü düzenin bedeli "yetişmedi" olmalı, "uçtu" değil: saf bot en çok bu oranda patlar

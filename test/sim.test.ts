@@ -90,3 +90,26 @@ test('Çakılı Makine: baştan yerinde durur ve komşusunu besler', () => {
   const s = make([[15, 'press', 0]], { fixed: [[14, 'crank', 1]] });
   assert.equal(s.st.grid[14], 'crank'); assert.deepEqual(s.suppliers(15), [14]);
 });
+test('Ray Karosu: tren perondayken raya bakan Pres iki kat üretir, takvim sabittir', () => {
+  const mask = new Array(36).fill(true); mask[16] = false;
+  const s = make(PAIR, { mask, track: { 16: 1 }, heat: 0 }), at = (k) => s.train(k).here; s.start();
+  assert.equal(s.trackOf(15), 1); assert.equal(s.trackOf(14), 0, 'Krank trene bakmaz');
+  assert.equal(at(1), false); assert.ok(Math.abs(s.train(1).left - RULES.trainFirst) < 1e-9);
+  run(s, 5.2); const before = s.st.res.spark; assert.equal(at(1), true); assert.equal(at(2), false); assert.equal(s.trainMult(15), RULES.trainMult);
+  run(s, 9); const inn = s.st.res.spark - before; assert.ok(inn >= 10 && inn % 2 === 0, `tren varken ${inn}`);
+  run(s, 1.2); assert.equal(at(1), false); assert.equal(at(2), true, 'ikinci tren arada gelir'); assert.equal(s.trainMult(15), 1);
+  run(s, 10); assert.equal(at(1), true); assert.equal(at(2), false);
+});
+test('Ray Karosu kapalı kare gibidir: makine konmaz, oka engel olmaz; altın saatle çarpanlar toplanmaz', () => {
+  const mask = new Array(36).fill(true); mask[16] = false;
+  const s = make(PAIR, { mask, track: { 16: 1 }, heat: 0 }); assert.equal(s.free(16), false); assert.equal(s.outputBlocked(15), false);
+  s.start(); run(s, 5.2); s.st.goldI = 15; s.st.goldLeft = 9; const got = []; s.fxProduce = (_i, v, m) => { if (v.type === 'press') got.push(m); }; run(s, 2);
+  assert.ok(got.length && got.every(m => m === 3), `çarpanlar ${got}`);
+});
+test('Zincir Karosu: ısınmış makine tamir edilince yan komşular da serinler, onlar tamir sayılmaz', () => {
+  const lay = [...PAIR, [16, 'press', 0], [21, 'press', 1], [22, 'press', 1]], go = (h, grade) => {
+    const s = make(lay, { tiles: { 15: 'chain' } }); s.start(); [14, 15, 16, 21, 22].forEach(i => { s.st.heat[i] = 0.9; }); s.st.heat[15] = h; s.applyGrade(15, grade); return s;
+  };
+  const s = go(0.8, 'good'); [14, 16, 21].forEach(i => assert.equal(s.st.heat[i], RULES.afterGrade.good)); assert.equal(s.st.heat[22], 0.9, 'çapraz komşu değil'); assert.equal(s.st.task.repairs, 1);
+  assert.equal(go(0.8, 'bad').st.heat[14], 0.9, 'Kötü tamir yayılmaz'); assert.equal(go(RULES.needAt - 0.1, 'perfect').st.heat[14], 0.9, 'uyarıdan önceki tamir yayılmaz');
+});

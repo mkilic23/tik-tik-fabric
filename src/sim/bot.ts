@@ -38,6 +38,7 @@ export function scoreLayout(sim, lay) {
     if (t !== 'fan' && sim.cooled(i)) side += 0.01;
     if (t === 'auto') { const j = sim.autoTarget(i); if (j >= 0) side += 0.02 + hot(j, sim.st.grid[j]) * 0.5; }   // kolu en çok ısınan komşuya baksın
     if (sim.walled(i) && t !== 'fan' && !isCold(t)) side += 0.004 + 0.012 * sim.sameNb(i);                          // bölme en sık bloğun yanına
+    if (sim.tileAt(i) === 'chain' && t !== 'fan' && !isCold(t)) for (let d = 0; d < 4; d++) { const j = sim.nb(i, d); if (j >= 0 && ['crank', 'press', 'mint'].includes(sim.st.grid[j])) side += hot(j, sim.st.grid[j]) * 0.5; }   // zincirdeki makinenin yanına en çok ısınanlar
     if (t === 'fuse') side -= hot(i, t) * 0.2;                                                                    // serin köşede dursun
   });
   if (sim.gem && lay.some(([i, t]) => t === 'mint' && sim.suppliers(i).length && !sim.outputBlocked(i))) side += 1;   // 💎 görevine oynayan: en az bir Basıcı çalışsın
@@ -94,7 +95,7 @@ export function playHuman(sim, R, each = (_s) => {}, dt = 0.1, { react = 0.6, ic
   const step = () => { sim.step(dt); each(sim); if (ice && st.pressure > ice) payIce(sim); return st.phase === 'run'; };
   while (step()) {
     if (tgt < 0) {
-      let bh = 0; st.grid.forEach((t, i) => { const h = st.heat[i] + (gem && t === 'mint' ? 1 : 0); if (t && st.heat[i] >= 0.7 && h > bh) { bh = h; tgt = i; } });
+      let bh = 0; st.grid.forEach((t, i) => { const h = st.heat[i] + (gem && t === 'mint' ? 1 : 0) + (sim.tileAt(i) === 'chain' && t !== 'fan' ? 0.5 : 0); if (t && st.heat[i] >= 0.7 && h > bh) { bh = h; tgt = i; } });
       wait = react; continue;
     }
     wait -= dt; if (wait > 0) continue;
