@@ -225,7 +225,7 @@ export const EN: Record<Anahtar, string> = {
   'makine.sigorta.baslik': 'Fuse: stops 1 explosion',
   'makine.sigorta.bilgi': 'Fills up while it runs.\nWhen full, it drops pressure to 70%.',
   'makine.bolme.baslik': 'Insulating Wall',
-  'makine.bolme.bilgi': 'Blocks heat between neighbors.\nThe speed bonus stays.',
+  'makine.bolme.bilgi': 'Machines touching it take no heat.\nThe speed bonus stays.',
   'makine.fan.tarif': '❄ 2×2',
   'makine.fan.baslik': 'Fan: cools machines',
   'makine.fan.bilgi': 'Cools the area at its blue dot.\nTap to turn.',
