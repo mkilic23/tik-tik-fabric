@@ -993,9 +993,9 @@ export class Build extends Phaser.Scene {
       c.bg.clear().fillStyle(UI.ink, 0.9).fillRoundedRect(0, -h / 2, w, h, h / 2);   // Hap bileşeniyle aynı
       c.bg.fillStyle(0x0b0f1c, 0.6).fillCircle(21 * D, 0, 15 * D);
       c.star.clear();
-      if (c.starIm) paintStar(c.starIm, mode === 'done');   // kazanılana kadar soluk yıldız
-      if (!c.starIm) drawTaskStar(c.star, 0, 0, 11 * D, mode);
-      else if (mode === 'fail') failMark(c.star, 0, 0, 11 * D);
+      // boş altın kontur → kazanılınca dolu yıldız, kaçınca soluk yıldız + kırmızı çizgi
+      if (c.starIm) { paintStar(c.starIm, mode === 'done').setVisible(mode === 'done' || mode === 'fail'); if (mode === 'fail') failMark(c.star, 0, 0, 11 * D); }
+      if (!c.starIm || !c.starIm.visible) drawTaskStar(c.star, 0, 0, 11 * D, mode);
       c.hit.setSize(w, h); if (c.hit.input) c.hit.input.hitArea.setSize(w, h);
       c.w = w;
     }
