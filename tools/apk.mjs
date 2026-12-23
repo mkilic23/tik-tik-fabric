@@ -1,6 +1,8 @@
 // Android deneme paketi: oyunu derler, android/ içine koyar, imzalı APK üretir.
 // Gerekenler: ANDROID_HOME (platform 36), Java 17+, TIKTIK_IMZA (imza bilgisi dosyası; repoda durmaz).
 // npm run apk            → android/app/build/outputs/apk/release/app-release.apk
+// Yayınlamak için çıkan dosyayı public/tik-tik-fabrika.apk olarak kopyala (indirme sayfası onu verir). Oyun sürümleri
+// uygulamaya kendiliğinden iner; paket yalnız android/ değişince yenilenir.
 // npm run apk -- --sinama → kendi anahtarımız olmadan sınama paketi (debug); tools/apk-test.mjs bunu dener
 // Derleme kimliği canlı sayfayla aynı olsun diye son commit'ten alınır; yayındaki sürümden (main) üret.
 import { execSync } from 'node:child_process';
