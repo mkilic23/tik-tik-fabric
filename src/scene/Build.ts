@@ -11,10 +11,11 @@ import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { AREAS } from '../data/areas';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
-import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, failMark, paintStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
+import { modCard } from './modart';
 import { SHIFT, SimCore, isCold, mixin } from '../sim/core';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
@@ -39,6 +40,7 @@ import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel, monthShort } from '../data/daily';
 import { yazi } from '../dil';
 
+const WIN = { x: 0.11, y: 0.46, w: 0.79, h: 0.41 }, CHIM = { x: 0.09, y: 0.075, w: 0.155, h: 0.265 };
 const CHIP_TXT = '#fff4df';   // görev çipinin zemini iki temada da koyu: yazı hep krem
 export class Build extends Phaser.Scene {
   [key: string]: any;
@@ -60,7 +62,7 @@ export class Build extends Phaser.Scene {
       saveRun();
     }
     this.contH = null; this.contT = 0; this.ventPk = null;
-    this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
+    this.setPanel = null; this.dialog = null; this.mg = null; this.mgLast = null; this.wrFly = false; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
     const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
@@ -313,19 +315,21 @@ export class Build extends Phaser.Scene {
     // kazan (sağ): yükseklik sayaçla dengeli
     const fh = tD, fw = Math.min(W * 0.2, fh * 0.92);
     const fx = W - pad - fw, fy = row1 - fh / 2;
-    this.fac = { x: fx, y: fy, w: fw, h: fh };
+    const facIm = assetImage(this, 'hud_boiler', 1);
+    this.fac = { x: fx, y: fy, w: fw, h: fh, im: facIm };
     const pts = this.factoryPts(fx, fy, fw, fh);
     const back = this.add.graphics();
-    back.fillStyle(0x000000, 0.3).fillPoints(pts.map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
-    back.fillStyle(UI.ink, 1).fillPoints(pts, true);
+    if (facIm) this.facHoles(back.fillStyle(UI.ink, 1));   // görselin camı ve bacası şeffaf: arkası koyu, su oradan görünür
+    else back.fillStyle(0x000000, 0.3).fillPoints(pts.map(p => new Phaser.Math.Vector2(p.x, p.y + 3 * D)), true);
+    if (!facIm) back.fillStyle(UI.ink, 1).fillPoints(pts, true);
     this.facFill = this.add.graphics();
     const maskG = this.make.graphics({ add: false } as any);
-    maskG.fillStyle(0xffffff, 1).fillPoints(pts, true);
+    maskG.fillStyle(0xffffff, 1); if (facIm) this.facHoles(maskG); else maskG.fillPoints(pts, true);
     const fmask = maskG.createGeometryMask();
     this.facFill.setMask(fmask);
     const line = this.add.graphics();
-    line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true);
-    line.lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
+    if (facIm) facIm.setDisplaySize(fw, fh).setPosition(fx + fw / 2, fy + fh / 2);
+    else line.lineStyle(4.5 * D, 0x0b0f1c, 0.9).strokePoints(pts, true).lineStyle(2.5 * D, T.facLine, 1).strokePoints(pts, true);
     this.pLabel = this.add.text(fx + fw / 2 + fs * 0.3, fy + fh * 0.52, '', { fontFamily: FONT, fontSize: Math.round(fs * 0.7) + 'px', fontStyle: '700', color: '#ffe3a8', stroke: '#0b0f1c', strokeThickness: 3 * D }).setOrigin(0.5);
     this.pFlame = uiIcon(this, 'flame', fs * 0.75).setPosition(fx + fw / 2 - fs * 0.3, fy + fh * 0.52).setVisible(false);   // 🔥 çizilmiş alev + sıcak makine sayısı
     this.pMark = this.add.graphics().setDepth(2);
@@ -504,10 +508,13 @@ export class Build extends Phaser.Scene {
     });
   }
 
+  // fabrika görselinin (hud_boiler) şeffaf yerleri: cam ve baca (oran, tools/gorseller.py boiler())
+  facHoles(g) { const f = this.fac; [WIN, CHIM].forEach(o => g.fillRect(f.x + f.w * o.x, f.y + f.h * o.y, f.w * o.w, f.h * o.h)); }
   // kazandaki sıvının yüksekliği: %0-85 fabrikanın gövdesini, son %15 bacayı doldurur
   facLevel(pf) {
-    const fa = this.fac, roof = fa.y + fa.h * 0.25, bottom = fa.y + fa.h;
+    const fa = this.fac, roof = fa.y + fa.h * (fa.im ? WIN.y : 0.25), bottom = fa.y + fa.h * (fa.im ? WIN.y + WIN.h : 1);
     if (pf <= 0.85) return bottom - (pf / 0.85) * (bottom - roof);
+    if (fa.im) { const b = fa.y + fa.h * (CHIM.y + CHIM.h); return b - ((pf - 0.85) / 0.15) * fa.h * CHIM.h; }   // cam doldu: su bacada yükselir
     return roof - ((pf - 0.85) / 0.15) * (roof - fa.y);
   }
   vent() {
@@ -890,22 +897,18 @@ export class Build extends Phaser.Scene {
     }
   }
   ghostY(y) { return y - this.cell * 0.7; }
-  // kitteki modüller (Halka / Plaka): tepsinin üst satırında küçük düğmeler; dokun, sonra makineye dokun
+  // kitteki modüller (Halka / Plaka): tepsinin üst satırında çerçeveli kartlar; dokun, sonra makineye dokun
   drawModChips(build) {
     if (this.modChips) { this.modChips.destroy(); this.modChips = null; }
     const k = state.kit || {}, keys = ['ring', 'plate'].filter(m => (k[m] || 0) > 0);
     if (this.taskChip) this.taskChip.setVisible(!(build && keys.length));
     if (!build || !keys.length) return;
-    const { x, y, h } = this.modRow, w = h * 2.1;
+    const { x, y, h } = this.modRow, w = Math.min(52 * D, h * 1.65), step = w + 12 * D;
     this.modChips = this.add.container(0, 0).setDepth(6);
     keys.forEach((m, n) => {
-      const cx = x + n * (w + 8 * D), on = this.pickMod === m;
-      const g = this.add.graphics();
-      g.fillStyle(on ? 0x5a4a22 : 0x2a3048, 1).fillRoundedRect(cx, y - h / 2, w, h, h / 2);
-      g.lineStyle(2 * D, on ? 0xffd84a : 0x56607e, 1).strokeRoundedRect(cx, y - h / 2, w, h, h / 2);
-      this.drawShopIcon(g, m, cx + h / 2, y, h * 0.3);
-      const t = this.add.text(cx + h * 0.95, y, `${m === 'ring' ? yazi('modul.halka.ad') : yazi('modul.plaka.ad')} x${k[m]}`, { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-      const z = this.add.zone(cx + w / 2, y, w, h).setInteractive();
+      const cx = SET.left ? this.W - x - w / 2 - 6 * D - n * step : x + w / 2 + n * step, on = this.pickMod === m;   // Solak: Başlat solda, kartlar sağda
+      const c = modCard(this, cx, y, w, m, 'x' + k[m], on);
+      const z = this.add.zone(cx, y, w, w).setInteractive();
       z.on('pointerup', () => {
         if (state.phase !== 'build' || this.dialog) return;
         sfx.tap();
@@ -918,7 +921,7 @@ export class Build extends Phaser.Scene {
         }
         this.drawModChips(true);
       });
-      this.modChips.add([g, t, z]);
+      this.modChips.add([c, z]);
     });
   }
   kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0) + (k.fuse || 0) + (k.wall || 0); }
@@ -938,17 +941,18 @@ export class Build extends Phaser.Scene {
   makeTaskChip(x, y) {
     const t = LEVELS[state.round].task, h = 40 * D;
     const k = this.add.container(x, y).setDepth(6);
-    const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0);
+    const bg = this.add.graphics(), star = this.add.graphics().setPosition(21 * D, 0), starIm = assetImage(this, 'ic_star', 24 * D);
     const icon = taskIcon(this, t.type, 0, 0, 22 * D);
     icon.x = 41 * D + icon.iw / 2;
     const txt = this.add.text(41 * D + icon.iw + 6 * D, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: CHIP_TXT }).setOrigin(0, 0.5);
     const bar = this.add.graphics();
     k.add([bg, star, icon, txt, bar]);
+    if (starIm) k.addAt(starIm.setPosition(21 * D, 0), 1);
     const hit = this.add.zone(0, -h / 2, 10, h).setOrigin(0).setInteractive();
     k.add(hit);
     hit.on('pointerdown', () => { if (!this.mg && !this.dialog) this.showTaskBubble(2000); });
     this.taskChip = k;
-    this.tc = { k, bg, star, icon, txt, bar, hit, h, mode: '', key: '', y };
+    this.tc = { k, bg, star, starIm, icon, txt, bar, hit, h, mode: '', key: '', y };
     this.updateTaskChip();
   }
   updateTaskChip() {
@@ -984,14 +988,17 @@ export class Build extends Phaser.Scene {
     if (key !== c.key) {
       c.key = key;
       c.bg.clear().fillStyle(UI.ink, 0.9).fillRoundedRect(0, -h / 2, w, h, h / 2);   // Hap bileşeniyle aynı
-      c.star.clear().fillStyle(0x0b0f1c, 0.6).fillCircle(0, 0, 15 * D);
-      drawTaskStar(c.star, 0, 0, 11 * D, mode);
+      c.bg.fillStyle(0x0b0f1c, 0.6).fillCircle(21 * D, 0, 15 * D);
+      c.star.clear();
+      // boş altın kontur → kazanılınca dolu yıldız, kaçınca soluk yıldız + kırmızı çizgi
+      if (c.starIm) { paintStar(c.starIm, mode === 'done').setVisible(mode === 'done' || mode === 'fail'); if (mode === 'fail') failMark(c.star, 0, 0, 11 * D); }
+      if (!c.starIm || !c.starIm.visible) drawTaskStar(c.star, 0, 0, 11 * D, mode);
       c.hit.setSize(w, h); if (c.hit.input) c.hit.input.hitArea.setSize(w, h);
       c.w = w;
     }
     if (SET.left) c.k.x = this.W - this.pad - w;   // Solak: görev çipi sağa yaslı
     if (mode !== c.mode) {
-      if (c.mode && mode === 'done') this.tweens.add({ targets: c.star, scale: { from: 1.3, to: 1 }, duration: 180 });
+      if (c.mode && mode === 'done') this.tweens.add({ targets: c.starIm || c.star, scale: { from: 1.3 * (c.starIm ? c.starIm.scale : 1), to: c.starIm ? c.starIm.scale : 1 }, duration: 180 });
       c.mode = mode;
       c.icon.list.forEach(o => o.setAlpha(mode === 'fail' ? 0.5 : 1));
     }
@@ -1163,8 +1170,8 @@ export class Build extends Phaser.Scene {
       if (state.round === 3 && !state.nbTaught && this.sameNb(i) > 0) { state.nbTaught = true; this.popWord(yazi('sayi.artiYuzde', { n: 20 }), '#7fe3a5', '#1d5a35', 800, i); }
       this.biDrop(i, true, goldI);
     } else if (from >= 0 && i < 0) {
-      // kaldırılan makine kite geri döner
-      state.kit[type]++;
+      // kaldırılan makine, üstündeki Halka ya da Plaka ile kite geri döner
+      state.kit[type]++; if (this.drag_mod) state.kit[this.drag_mod] = (state.kit[this.drag_mod] || 0) + 1;
       this.tweens.add({ targets: ghost, scale: 0, angle: 90, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       sfx.trash();
     } else if (from >= 0) {

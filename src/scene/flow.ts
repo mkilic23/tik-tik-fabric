@@ -407,9 +407,11 @@ export class FlowPart {
   boomRoof() {
     const fa = this.fac, roofY = fa.y + fa.h * 0.45;
     const pts = this.factoryPts(fa.x, fa.y, fa.w, fa.h).filter(p => p.y <= roofY + 1);
-    const roof = this.add.graphics().setDepth(96);
+    const roof: any = fa.im ? this.add.container(0, 0).setDepth(96) : this.add.graphics().setDepth(96);
     const poly = [...pts, new Phaser.Math.Vector2(fa.x + fa.w, roofY), new Phaser.Math.Vector2(fa.x, roofY)].map(p => new Phaser.Math.Vector2(p.x - fa.x - fa.w / 2, p.y - roofY));
-    roof.fillStyle(0x8a90a6, 1).fillPoints(poly, true).lineStyle(2.5 * D, 0x0b0f1c, 1).strokePoints(poly, true);
+    if (fa.im) {   // görselin çatı kısmı fırlar, gövdesi yerinde kalır
+      const im = assetImage(this, 'hud_boiler', 1); im.setDisplaySize(fa.w, fa.h).setPosition(0, fa.h * 0.05).setCrop(0, 0, im.width, im.height * 0.45); roof.add(im);
+    } else roof.fillStyle(0x8a90a6, 1).fillPoints(poly, true).lineStyle(2.5 * D, 0x0b0f1c, 1).strokePoints(poly, true);
     roof.setPosition(fa.x + fa.w / 2, roofY);
     // çatısız kazan: üst kısım arka planla örtülür, kırık kenar çizgisi kalır
     this.add.image(0, 0, this.hallRT.texture).setOrigin(0).setDepth(4).setCrop(fa.x - 3 * D, fa.y - 3 * D, fa.w + 6 * D, roofY - fa.y + 3 * D);   // salonun aynı parçası

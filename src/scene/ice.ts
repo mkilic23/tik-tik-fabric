@@ -1,3 +1,4 @@
+import { assetImage, hasAsset } from '../assets';
 import { SET, buzz, sfx } from '../audio';
 import { TILES } from '../data/machines';
 import { FIXED_LV, ICE_LV, LEVELS } from '../data/levels';
@@ -34,14 +35,14 @@ export class IcePart {
     const key = wet ? 'wet' : on ? `on${left}|${warm}` : 'bos', old = this.iceV[i];
     if (old && old.key === key) return;
     if (old) old.k.forEach(x => x.destroy());
-    const { x, y, w } = this.shiftBox(i), rr = w * 0.14, g = this.add.graphics().setDepth(this.gridG.depth + 0.1), t = this.add.container(0, 0).setDepth(27), b = this.add.graphics();
+    const { x, y, w } = this.shiftBox(i), rr = w * 0.14, g = this.add.graphics().setDepth(this.gridG.depth + 0.1), t = this.add.container(0, 0).setDepth(27), b = this.add.graphics(), low = this.add.container(0, 0).setDepth(g.depth);
     t.add(b);
     if (wet) {   // ıslak zemin ve su birikintisi
       g.fillStyle(0x6fb4dc, 0.35).fillRoundedRect(x, y, w, w, rr).fillStyle(0xbfe8ff, 0.5).fillEllipse(x + w * 0.76, y + w * 0.86, w * 0.36, w * 0.16);
       g.fillStyle(0xffffff, 0.6).fillEllipse(x + w * 0.7, y + w * 0.84, w * 0.1, w * 0.03);
     } else {
       g.fillStyle(0xbfe8ff, 0.5).fillRoundedRect(x, y, w, w, rr);
-      this.iceBlock(on ? b : g, x, y, w, on ? 0.92 : 0.78, left, on ? 0.5 : 0.55);
+      this.iceBlock(on ? b : g, x, y, w, on ? 0.92 : 0.78, left, on ? 0.5 : hasAsset(this, 'tile_ice') ? 0.9 : 0.55, on ? t : low);
       if (on) this.iceWarm(b, x, y, w, warm);
     }
     // köşe parantezleri: beyaz, lacivert konturlu (Serin karodan ayrılsın)
@@ -54,15 +55,22 @@ export class IcePart {
     });
     const ix = x + 12 * D, iy = y + w - 12 * D;
     if (!state.grid[i] || (wet && this.speeds(state.grid[i]))) { b.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D); t.add(uiIcon(this, wet ? 'fast' : 'ice', FS.s).setPosition(ix, iy)); }
-    this.iceV[i] = { key, k: [g, t] };
+    if (on) t.bringToTop(b);   // çatlak, ılık kenar ve köşeler buzun üstünde
+    this.iceV[i] = { key, k: [g, low, t] };
   }
   // buz bloğu: k = karenin oranı, left = kalan boy (üstten aşağı alçalır)
-  iceBlock(g, x, y, w, k, left, a) {
+  iceBlock(g, x, y, w, k, left, a, box = null) {
     const s = w * k, bx = x + (w - s) / 2, bot = y + (w + s) / 2, h = Math.max(8 * D, s * left), top = bot - h, r = Math.min(s * 0.12, h / 2);
-    g.fillStyle(0xdff4ff, a).fillRoundedRect(bx, top, s, h, r).lineStyle(1.5 * D, 0x2a5a8a, 0.7).strokeRoundedRect(bx, top, s, h, r);
-    g.fillStyle(0x6fb4dc, 0.9).fillRect(bx + r, bot - 3 * D, s - r * 2, 3 * D).fillStyle(0xffffff, 0.95).fillRect(bx + r, top, s - r * 2, 3 * D);
-    const d = Math.min(s * 0.28, h * 0.5);
-    g.lineStyle(2 * D, 0xffffff, 0.7).lineBetween(bx + s * 0.12, top + 6 * D, bx + s * 0.12 + d, top + 6 * D + d).lineBetween(bx + s * 0.26, top + 6 * D, bx + s * 0.26 + d * 0.6, top + 6 * D + d * 0.6);
+    const im = box && assetImage(this, 'tile_ice', s);
+    if (im) {   // görsel: eridikçe üstten kırpılır, üst kenara parlak çizgi
+      const cut = im.height * (1 - h / s); im.setDisplaySize(s, s).setPosition(bx + s / 2, bot - s / 2).setAlpha(a).setCrop(0, cut, im.width, im.height - cut); box.add(im);
+      if (left < 1) g.fillStyle(0xffffff, 0.95).fillRect(bx + r, top, s - r * 2, 3 * D);
+    } else {
+      g.fillStyle(0xdff4ff, a).fillRoundedRect(bx, top, s, h, r).lineStyle(1.5 * D, 0x2a5a8a, 0.7).strokeRoundedRect(bx, top, s, h, r);
+      g.fillStyle(0x6fb4dc, 0.9).fillRect(bx + r, bot - 3 * D, s - r * 2, 3 * D).fillStyle(0xffffff, 0.95).fillRect(bx + r, top, s - r * 2, 3 * D);
+      const d = Math.min(s * 0.28, h * 0.5);
+      g.lineStyle(2 * D, 0xffffff, 0.7).lineBetween(bx + s * 0.12, top + 6 * D, bx + s * 0.12 + d, top + 6 * D + d).lineBetween(bx + s * 0.26, top + 6 * D, bx + s * 0.26 + d * 0.6, top + 6 * D + d * 0.6);
+    }
     CRACKS.slice(0, left <= 0.2 ? 2 : left <= 0.5 ? 1 : 0).forEach(P => { g.lineStyle(2 * D, 0xffffff, 1).beginPath(); P.forEach(([px, py], n) => (n ? g.lineTo(bx + px * s, top + py * h) : g.moveTo(bx + px * s, top + py * h))); g.strokePath(); });
   }
   // çalışan komşuya bakan kenarda ılık şerit

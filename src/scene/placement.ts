@@ -87,7 +87,7 @@ export class PlacementPart {
   drawLinks() {
     const g = this.linkG; g.clear();
     this.portL.clear();
-    if (state.phase !== 'build' && state.phase !== 'run') return;
+    if (state.phase !== 'build' && state.phase !== 'run') { if (this.modIc && this.modIc.scene) this.modIc.setVisible(false); return; }
     state.grid.forEach((t, i) => { if (t && this.cells[i]) this.drawPorts(this.portL, i); });
     this.drawMods(this.portL);
     const s = this.cell, gap = Math.max(2, s * 0.04);
