@@ -1,4 +1,5 @@
 import { avatarBadge } from './profile';
+import { celikLevha } from './egitim';
 import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
@@ -13,7 +14,7 @@ import { Music } from '../music';
 import { INFO, MACHINES } from '../data/machines';
 import { BOSS, DIRS, PROD, RES, RULES } from '../data/rules';
 import { STORY } from '../data/story';
-import { BTN_BRASS, BTN_GO, drawGear, guideHandIcon, makeButton, noTimeBadge, taskIcon } from '../draw';
+import { BTN_BRASS, BTN_GO, drawGear, makeButton, noTimeBadge, taskIcon } from '../draw';
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelRef, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, FS, ROWS, UI } from '../theme';
 import { CONT_SECS, giveReward, mapChest } from '../data/rewards';
@@ -27,9 +28,7 @@ export class FlowPart {
   setBanner(title, body, accent) {
     const { w, h } = this.bannerSize, g = this.bannerG;
     g.clear();
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(0, 4 * D, w, h, 16 * D);
-    g.fillStyle(0x232c4a, 0.97).fillRoundedRect(0, 0, w, h, 16 * D);
-    g.lineStyle(2 * D, accent || C.brass, 1).strokeRoundedRect(0, 0, w, h, 16 * D);
+    celikLevha(g, 0, 0, w, h, accent || undefined);
     this.bannerT1.setText(title);
     this.bannerT2.setText(body);
     this.banner.setVisible(true);
@@ -38,165 +37,6 @@ export class FlowPart {
     const m = MACHINES[type], info = INFO[type];
     this.setBanner(info.title + '   ' + info.recipe, info.body, m.color);
     this.infoUntil = this.time.now + 2800;
-  }
-  tutorial() {
-    // göster, anlatma: ilk 6 levelde el işareti ve yanıp sönen kare yol gösterir
-    this.slots.forEach(s => s.ring.setVisible(false));
-    this.goRing.setVisible(false);
-    if (!(this.infoUntil && this.time.now < this.infoUntil) && !this.pickMod) this.banner.setVisible(false);
-    if (this.dialog || this.mg || this.choice || this.shop || this.resultBox) { this.setGuide(null); return; }
-    const g = this.guideSpec();
-    if (g && g.ring) { const sl = this.slots.find(s => s.type === g.ring); if (sl) sl.ring.setVisible(true); }
-    if (g && g.go) this.goRing.setVisible(true);
-    this.setGuide(g);
-    if (state.phase === 'run' && state.round === 0 && !state.tutorialDone && state.time < levelTime() - 20) { state.tutorialDone = true; META.tutorialDone = true; saveMeta(); }
-  }
-  // boş kare önerisi: Krank için sağı ve altı boş, ortaya yakın kare
-  suggestCrank() {
-    let best = -1, bs = -1e9;
-    const cx = (this.gcols - 1) / 2, cy = (this.grows - 1) / 2;
-    for (let i = 0; i < COLS * ROWS; i++) {
-      if (!this.free(i)) continue;
-      const r = this.nb(i, 1), d = this.nb(i, 2);
-      const sc = (r >= 0 && this.free(r) ? 3 : 0) + (d >= 0 && this.free(d) ? 3 : 0) - Math.hypot(i % COLS - cx, Math.floor(i / COLS) - cy) * 0.5;
-      if (sc > bs) { bs = sc; best = i; }
-    }
-    return best;
-  }
-  // bir Krank'ın okunun gösterdiği boş kare (çıkışı da boş olan önce)
-  portCell() {
-    let best = -1, bs = -1;
-    state.grid.forEach((t, i) => {
-      if (t !== 'crank') return;
-      this.crankPorts(i).forEach(d => {
-        const j = this.nb(i, d); if (j < 0 || !this.free(j)) return;
-        const up = this.nb(j, 0), sc = up >= 0 && this.free(up) ? 2 : up < 0 ? 0 : 1;
-        if (sc > bs) { bs = sc; best = j; }
-      });
-    });
-    return best;
-  }
-  guideSpec() {
-    const n = state.round, k = state.kit || {};
-    if (this.bi) return state.phase === 'build' ? this.biGuide() : null;   // rozet tanıtımı
-    if (this.tileHint && this.tileHint.ms) { this.tileHint.until = this.time.now + this.tileHint.ms; this.tileHint.ms = 0; }   // süre, el ilk göründüğünde başlar
-    if (this.tileHint) { if (this.time.now < this.tileHint.until) return this.tileHint.g; this.tileHint = null; }   // sabit kare tanıtımı
-    if (n === AUTO_LV && state.phase === 'build' && !META.autoTaught) { const ag = this.autoGuide(); if (ag) return ag; }
-    { const fg = this.fuseGuide() || this.wallGuide() || this.iceGuide() || this.railGuide(); if (fg) return fg; }
-    if (n > 5) return null;   // el işareti sadece öğretici levellerde (1-6)
-    const slotPos = t => { const s = this.slots.find(x => x.type === t); return s ? { x: s.x, y: s.y } : null; };
-    if (state.phase === 'build') {
-      if (this.pickMod) {
-        const ms = state.grid.map((t, i) => (t && t !== 'crank' && !state.mod[i] ? i : -1)).filter(i => i >= 0);
-        const tgt = ms.length ? ms[0] : -1;
-        return tgt >= 0 ? { key: 'mod' + tgt, tap: this.cellCenter(tgt), cells: ms } : null;
-      }
-      if (n > 5) return null;
-      const prods = state.grid.map((t, i) => (t === 'press' || t === 'mint' ? i : -1)).filter(i => i >= 0);
-      // sorunlar önce: enerji almayan ya da çıkışı kapalı makine
-      const dead = prods.find(i => !this.suppliers(i).length);
-      if (dead != null) { const j = this.portCell(); if (j >= 0) return { key: 'dead' + dead + '>' + j, drag: [this.cellCenter(dead), this.cellCenter(j)], cells: [j], red: dead }; }
-      const blk = prods.find(i => this.outputBlocked(i));
-      if (blk != null) return { key: 'blk' + blk, tap: this.cellCenter(blk), red: blk };
-      // sıradaki kit parçası
-      const nextProd = (k.press || 0) > 0 ? 'press' : (k.mint || 0) > 0 ? 'mint' : null;
-      let pc = nextProd ? this.portCell() : -1;
-      // L4: ikinci Pres'i birincinin yanına koydur (komşuluk öğretimi)
-      if (n === 3 && nextProd === 'press' && !state.nbTaught) {
-        const p0 = state.grid.findIndex(t => t === 'press');
-        if (p0 >= 0) {
-          let bs = -1;
-          for (let d = 0; d < 4; d++) {
-            const j = this.nb(p0, d); if (j < 0 || !this.free(j) || d === this.rotOf(p0)) continue;   // ilk Pres'in çıkışını kapatma
-            state.grid[j] = 'press'; const sc = (this.suppliers(j).length ? 2 : 0) + (this.outputBlocked(j) ? 0 : 1); state.grid[j] = null;
-            if (sc > bs) { bs = sc; pc = j; }
-          }
-        }
-      }
-      if (nextProd && pc >= 0) return { key: nextProd + pc, drag: [slotPos(nextProd), this.cellCenter(pc)], cells: [pc], ring: nextProd };
-      if ((k.crank || 0) > 0) { const c = this.suggestCrank(); if (c >= 0) return { key: 'crank' + c, drag: [slotPos('crank'), this.cellCenter(c)], cells: [c], ring: 'crank' }; }
-      if ((k.fan || 0) > 0) {
-        let best = -1, bs = -1;
-        for (let i = 0; i < COLS * ROWS; i++) { if (!this.free(i)) continue; let c = 0; for (let d = 0; d < 4; d++) { const j = this.nb(i, d); if (j >= 0 && state.grid[j]) c++; } if (c > bs) { bs = c; best = i; } }
-        if (best >= 0) return { key: 'fan' + best, drag: [slotPos('fan'), this.cellCenter(best)], cells: [best], ring: 'fan' };
-      }
-      if (this.modChips && this.modChips.list.length) { const z = this.modChips.list.find(o => o.type === 'Zone'); if (z) return { key: 'chip', tap: { x: z.x, y: z.y } }; }
-      // L5: tahmin çubuğunu göster (parmak ucu hedef çizgisinde)
-      if (n === 4 && this.est && this.est.on && !state.barTaught && state.grid.some(Boolean) && this.kitLeft() === 0) {
-        if (!this.barT) this.barT = this.time.delayedCall(3200, () => { state.barTaught = true; this.barT = null; });
-        const e = this.est; return { key: 'bar', tap: { x: e.k.x + e.gx, y: e.k.y + e.h + 2 * D }, angle: 35, bubble: yazi('kosu.cizgiyiGec'), by: e.k.y - 12 * D };
-      }
-      if (state.grid.some(Boolean)) { const bw = Math.min(this.W * 0.38, 170 * D); return { key: 'go', tap: { x: this.goBtn.x - bw * 0.42, y: this.goBtn.y + 6 * D }, angle: 35, go: true }; }
-      return null;
-    }
-    if (state.phase === 'run') {
-      if (n > 5 && state.serviceTaught) return null;
-      // ısınan makineye dokun
-      let hot = -1, hh = 0;
-      state.grid.forEach((t, i) => { const h = state.heat[i] || 0; if (t && h >= RULES.needAt && h > hh) { hh = h; hot = i; } });
-      if (n === 3 && hh >= 0.9 && !(state.task && state.task.vents) && state.res.money >= this.ventCost()) return { key: 'vent', tap: { x: this.ventBtn.x, y: this.ventBtn.y } };
-      if (n === 5 && state.pressure >= 30 && !state.boilShown) { this.time.delayedCall(2500, () => { state.boilShown = true; }); const tk = LEVELS[n].task, ny = tk.type === 'pressure' ? this.facLevel(tk.n / 100) : this.fac.y + this.fac.h * 0.6; return { key: 'boil', tap: { x: this.fac.x - 6 * D, y: ny + 2 * D }, angle: 35 }; }
-      if (hot >= 0 && (n <= 1 || !state.serviceTaught)) return { key: 'hot' + hot, tap: this.cellCenter(hot), cells: [hot] };
-    }
-    return null;
-  }
-  // Otomaton tanıtımı: el Otomaton'u bir Pres'in yanına koydurur, sonra okunu Pres'e çevirtir
-  autoGuide() {
-    const ai = state.grid.findIndex(t => t === 'auto');
-    if (ai >= 0) {
-      const j = this.autoTarget(ai);
-      if (j >= 0) { META.autoTaught = true; saveMeta(); return null; }
-      if (state.grid.some((t, q) => t === 'press' && Math.abs(q % COLS - ai % COLS) + Math.abs(Math.floor(q / COLS) - Math.floor(ai / COLS)) === 1))
-        return { key: 'autorot' + ai, tap: this.cellCenter(ai), cells: [ai] };
-      return null;
-    }
-    if (!(state.kit.auto > 0)) return null;
-    const p0 = state.grid.findIndex(t => t === 'press'); if (p0 < 0) return null;
-    let best = -1;
-    for (let d = 0; d < 4; d++) { const j = this.nb(p0, d); if (j >= 0 && this.free(j) && d !== this.rotOf(p0)) { best = j; break; } }
-    const sl = this.slots.find(x => x.type === 'auto');
-    if (best < 0 || !sl) return null;
-    return { key: 'auto' + best, drag: [{ x: sl.x, y: sl.y }, this.cellCenter(best)], cells: [best], ring: 'auto' };
-  }
-  // el işareti: dokun (tap) ya da sürükle (drag); hedef kareler yanıp söner
-  setGuide(g) {
-    const key = g ? g.key : null;
-    if (key === this.guideKey) return;
-    this.guideKey = key;
-    if (this.guideChain) { this.guideChain.stop(); this.guideChain = null; }
-    if (this.guideHand) { this.tweens.killTweensOf(this.guideHand); this.guideHand.destroy(); this.guideHand = null; }
-    if (this.guideFlash) { this.tweens.killTweensOf(this.guideFlash); this.guideFlash.destroy(); this.guideFlash = null; }
-    if (this.guideBub) { this.guideBub.destroy(); this.guideBub = null; }
-    if (!g) return;
-    if (g.bubble) {   // tek kısa satır balon
-      const t = this.add.text(0, 0, g.bubble, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5);
-      const w = t.width + 24 * D, h = t.height + 12 * D, bx = Phaser.Math.Clamp(g.tap.x, w / 2 + 8 * D, this.W - w / 2 - 8 * D);
-      const bg = this.add.graphics().fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h + 3 * D, w, h, h / 2).fillStyle(0xfff3d6, 1).fillRoundedRect(-w / 2, -h, w, h, h / 2).fillTriangle(g.tap.x - bx - 7 * D, -1, g.tap.x - bx + 7 * D, -1, g.tap.x - bx, 8 * D);
-      t.setY(-h / 2);
-      this.guideBub = this.add.container(bx, g.by, [bg, t]).setDepth(121);
-    }
-    const s = this.cell, gap = Math.max(2, s * 0.04);
-    const f = this.add.graphics().setDepth(7);
-    (g.cells || []).forEach(j => { const x = this.gx + (j % COLS) * s, y = this.gy + Math.floor(j / COLS) * s; f.fillStyle(0xffe066, 0.35).fillRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); f.lineStyle(3 * D, 0xffe066, 1).strokeRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); });
-    if (g.red != null) { const j = g.red, x = this.gx + (j % COLS) * s, y = this.gy + Math.floor(j / COLS) * s; f.lineStyle(4 * D, 0xff5a4a, 1).strokeRoundedRect(x + gap, y + gap, s - gap * 2, s - gap * 2, s * 0.14); }
-    this.tweens.add({ targets: f, alpha: { from: 1, to: 0.25 }, duration: 450, yoyo: true, repeat: -1 });
-    this.guideFlash = f;
-    const hs = Math.round(Math.min(this.W * 0.12, 48 * D));
-    const h = guideHandIcon(this, 0, 0, hs, !!SET.left).setDepth(120);   // Solak: sol el
-    this.guideHand = h;
-    if (g.drag && g.drag[0] && g.drag[1]) {
-      const [a, b] = g.drag;
-      h.setPosition(a.x, a.y);
-      this.guideChain = this.tweens.chain({ targets: h, loop: -1, tweens: [
-        { alpha: 1, scale: { from: 1.15, to: 1 }, duration: 250 },
-        { x: b.x, y: b.y, duration: 800, ease: 'Sine.easeInOut' },
-        { alpha: 0, duration: 250, delay: 250 },
-        { x: a.x, y: a.y, duration: 10 },
-      ] });
-    } else if (g.tap) {
-      h.setPosition(g.tap.x, g.tap.y).setAngle((g.angle || 0) * (SET.left ? -1 : 1));
-      this.tweens.add({ targets: h, y: g.tap.y + 12 * D, scale: 0.9, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
   }
 
   // ---------- tur akışı ----------
@@ -250,7 +90,8 @@ export class FlowPart {
     // her görev türünün ilk oynanışında açıklama balonu bir kez kendiliğinden
     const tt = LEVELS[state.round].task.type;
     META.taskSeen = META.taskSeen || {};
-    if (!META.taskSeen[tt]) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
+    // L1'de aynı anda iki yazı olmasın: görev L2'de anlatılır
+    if (!META.taskSeen[tt] && state.round > 0) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
     const L = LEVELS[state.round];
     // başta tek kelime: patron, sipariş, yarış ya da BAŞLA
     this.popWord(BOSS[state.round] ? '☠ ' + buyuk(BOSS[state.round].name) : L.order ? yazi('kosu.sirali') : L.race ? yazi('kosu.yaris') : yazi('kosu.basla'), '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);

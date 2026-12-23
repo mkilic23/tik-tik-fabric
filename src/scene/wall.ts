@@ -93,6 +93,6 @@ export class WallPart {
     let j = w[0]; if (!this.free(j)) j = state.grid.findIndex((t, i) => this.free(i) && [0, 1, 2, 3].some(d => { const q = this.nb(i, d); return q >= 0 && state.grid[q]; }));
     if (j < 0) return null;
     const c = this.cellCenter(j);
-    return { key: 'wall' + j, drag: [{ x: sl.x, y: sl.y }, c], cells: [j], ring: 'wall', bubble: yazi('makine.bolme.tanitim'), tap: c, by: this.gy - 10 * D };
+    return { key: 'wall' + j, drag: [{ x: sl.x, y: sl.y }, c], cells: [j], ring: 'wall', say: yazi('makine.bolme.tanitim') };
   }
 }

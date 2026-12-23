@@ -23,14 +23,7 @@ export class PlacementPart {
     else if (type === 'press') arrow(this.rotOf(i), 0xffd84a);
     else if (type === 'mint') arrow(this.rotOf(i), 0x7fd47a);
     else if (type === 'auto') arrow(this.rotOf(i), 0xb48cff);
-    else if (type === 'fan') {
-      const r = this.rotOf(i);
-      const sx = (r === 0 || r === 3) ? 1 : -1, sy = (r === 0 || r === 1) ? 1 : -1;
-      const cx = o.x + sx * s * 0.42, cy = o.y + sy * s * 0.42;
-      g.lineStyle(s * 0.06, 0x0b0f1c, 0.9).strokeCircle(cx, cy, s * 0.1);
-      g.fillStyle(0x8fb4ff, 1).fillCircle(cx, cy, s * 0.08);
-      g.fillStyle(0xffffff, 0.7).fillCircle(cx - s * 0.02, cy - s * 0.02, s * 0.03);
-    }
+    else if (type === 'fan') { if (state.phase === 'run') this.fanOk(g, i, this.rotOf(i)); }   // kurulumda alanıyla birlikte çizilir
   }
 
   // enerjisi geçici bitti, sırasını bekliyor: besleyen Krank'ı var. Hiç beslenmeyen makine gri kalır
@@ -89,13 +82,14 @@ export class PlacementPart {
     this.portL.clear();
     if (state.phase !== 'build' && state.phase !== 'run') return;
     state.grid.forEach((t, i) => { if (t && this.cells[i]) this.drawPorts(this.portL, i); });
-    this.drawMods(this.portL);
+    this.drawMods(this.portL); this.drawCooled(this.portL);
+    if (this.fanHov != null) this.drawFanArea(g, this.portL, this.fanHov, (this.drag && this.drag.rot) || 0);   // sürüklenen Fan: bırakılırsa soğutacağı kareler
     const s = this.cell, gap = Math.max(2, s * 0.04);
     const cellRect = (j) => ({ x: this.gx + (j % COLS) * s, y: this.gy + Math.floor(j / COLS) * s });
     state.grid.forEach((t, i) => {
       if (!t) return;
       if (t === 'fan' && state.phase === 'build') {
-        this.fanArea(i).forEach(j => { const r = cellRect(j); g.fillStyle(0x8fb4ff, 0.12).fillRoundedRect(r.x + gap, r.y + gap, s - gap * 2, s - gap * 2, s * 0.14); });
+        this.drawFanArea(g, this.portL, i, this.rotOf(i));
       }
       if (t === 'press' || t === 'mint') {
         const sup = this.suppliers(i);

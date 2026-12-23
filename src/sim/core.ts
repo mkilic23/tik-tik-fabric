@@ -153,8 +153,7 @@ export class SimCore {
     for (const i of spots) { if (st.steam.length >= want) break; if (this.free(i) && far(i) && !this.tileAt(i)) st.steam.push(i); }
   }
   outputBlocked(i) { const n = this.nb(i, this.rotOf(i)); return n >= 0 && !!this.st.grid[n]; }
-  fanArea(i) {
-    const r = this.rotOf(i);
+  fanArea(i, r = this.rotOf(i)) {
     const sx = (r === 0 || r === 3) ? 1 : -1, sy = (r === 0 || r === 1) ? 1 : -1;
     const c0 = i % COLS, r0 = Math.floor(i / COLS), out = [];
     [[0, 0], [sx, 0], [0, sy], [sx, sy]].forEach(([dx, dy]) => {

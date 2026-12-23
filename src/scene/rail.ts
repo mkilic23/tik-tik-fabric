@@ -186,14 +186,14 @@ export class RailPart {
     if (state.round === TRAIN_LV && !META.trainTaught) {
       if (state.grid.some((t, i) => t && this.trackOf(i))) { META.trainTaught = true; saveMeta(); return null; }
       const R = this.rails && this.rails[0]; if (!R) return null;
-      const by = this.gy - 10 * D, turn = state.grid.findIndex((t, i) => t && [0, 1, 2, 3].some(d => this.trackOf(i, d)));   // rayın yanında ama başka yöne bakıyor
-      if (turn >= 0) return { key: 'cevir' + turn, tap: this.cellCenter(turn), cells: [turn], bubble: yazi('ray.cevir'), by };
-      return { key: 'ray', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: yazi('ray.tanitim'), by: this.gy - 10 * D };
+      const turn = state.grid.findIndex((t, i) => t && [0, 1, 2, 3].some(d => this.trackOf(i, d)));   // rayın yanında ama başka yöne bakıyor
+      if (turn >= 0) return { key: 'cevir' + turn, tap: this.cellCenter(turn), cells: [turn], say: yazi('ray.cevir') };
+      return { key: 'ray', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, say: yazi('ray.tanitim') };
     }
     if (state.round === TRAIN2_LV && !META.train2Taught) {
       const R = this.rails && this.rails.find(x => x.k === 2); if (!R) return null;
       this.fixT += 250; if (this.fixT > 5000) { META.train2Taught = true; saveMeta(); return null; }   // tutorial() 0,25 sn'de bir sorar
-      return { key: 'ray2', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, bubble: yazi('ray.ikinci', { n: RULES.trainFirst + RULES.trainStay }), by: R.y - 6 * D };
+      return { key: 'ray2', tap: { x: R.badge.x + 6 * D, y: R.badge.y + 8 * D }, say: yazi('ray.ikinci', { n: RULES.trainFirst + RULES.trainStay }) };
     }
     if (state.round === CHAIN_LV && !META.chainTaught) {
       const T = LEVELS[CHAIN_LV].tiles, z = Object.keys(T).map(Number).filter(i => T[i] === 'chain');
@@ -201,7 +201,7 @@ export class RailPart {
       const h = this.helpBase().find(x => z.includes(x[0]) && state.kit[x[1]] > 0), i = h ? h[0] : z[0], sl = this.slots.find(x => (h ? x.type === h[1] : state.kit[x.type] > 0));
       if (i == null || !sl) return null;
       const c = this.cellCenter(i);
-      return { key: 'zincir' + i, drag: [{ x: sl.x, y: sl.y }, c], cells: [i], ring: sl.type, bubble: yazi('karo.zincir.tanitim'), tap: c, by: this.gy - 10 * D };
+      return { key: 'zincir' + i, drag: [{ x: sl.x, y: sl.y }, c], cells: [i], ring: sl.type, say: yazi('karo.zincir.tanitim') };
     }
     return null;
   }

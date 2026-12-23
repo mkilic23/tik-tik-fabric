@@ -12,7 +12,7 @@ import { STORY } from '../data/story';
 import { AREAS } from '../data/areas';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
 import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon, makeButton, rivet, roundBg, setToggles, taskIcon } from '../draw';
-import { STEAM_SPOTS } from '../data/levels';
+import { CHAIN_LV, ICE_LV, STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
 import { SHIFT, SimCore, isCold, mixin } from '../sim/core';
@@ -22,6 +22,7 @@ import { PlacementPart } from './placement';
 import { HeatPart } from './heat';
 import { DialogPart } from './dialog';
 import { MinigamePart } from './minigames';
+import { EgitimPart } from './egitim';
 import { BADGE_LV, BadgeIntroPart, PreviewPart } from './preview';
 import { AutoPart } from './auto';
 import { FusePart } from './fuse';
@@ -60,7 +61,7 @@ export class Build extends Phaser.Scene {
       saveRun();
     }
     this.contH = null; this.contT = 0; this.ventPk = null;
-    this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
+    this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.egReset(); // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
     const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
@@ -186,8 +187,8 @@ export class Build extends Phaser.Scene {
     const bnW = W - pad * 2;
     this.banner = this.add.container(pad, Math.max(topH + 4 * D, this.gy - bnH - 10 * D)).setDepth(40).setVisible(false);
     this.bannerG = this.add.graphics();
-    this.bannerT1 = this.add.text(14 * D, bnH * 0.3, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
-    this.bannerT2 = this.add.text(14 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.035, 14 * D)) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 28 * D } }).setOrigin(0, 0.5);
+    this.bannerT1 = this.add.text(20 * D, bnH * 0.3, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
+    this.bannerT2 = this.add.text(20 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.035, 14 * D)) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 40 * D } }).setOrigin(0, 0.5);
     this.banner.add([this.bannerG, this.bannerT1, this.bannerT2]);
     this.bannerSize = { w: bnW, h: bnH };
     this.goRing = this.add.graphics().setDepth(4).setVisible(false);
@@ -654,7 +655,7 @@ export class Build extends Phaser.Scene {
     this.drawGold();
     // basılı tutunca makinenin bilgi kartı
     if (this.pending && !this.drag && state.phase === 'build' && !this.pendingInfo && this.time.now - (this.pending.t || 0) > 550) {
-      const t = state.grid[this.pending.i]; if (t) { this.showInfo(t); this.pendingInfo = true; buzz(10); }
+      const t = state.grid[this.pending.i]; if (t) { this.showInfo(t); this.pendingInfo = true; buzz(10); if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.egOgren('basili'); } }
     }
     this.drawSteam();
     this.drawDanger(dtMs);
@@ -786,19 +787,20 @@ export class Build extends Phaser.Scene {
     this.setBanner(T0.title, T0.body, T0.color);
     this.infoUntil = this.time.now + 2800;
   }
-  // ilk görüldüğü levelde: el + tek kelime (Serin / Sıcak / Ana hat)
+  // ilk görüldüğü levelde: karenin adı, el ve ne yaptığını söyleyen levha
   tileIntro() {
     if (state.phase !== 'build') return;
     const tiles = LEVELS[state.round].tiles || {};
     META.tileSeen = META.tileSeen || {};
+    if (state.round === ICE_LV) META.tileSeen.ice = true; if (state.round === CHAIN_LV) META.tileSeen.chain = true;   // kendi tanıtımları var (iceGuide, railGuide)
     const k = Object.keys(tiles).find(i => !META.tileSeen[tiles[i]]);
     if (k == null) return;
     const i = +k, t = tiles[i];
     META.tileSeen[t] = true; saveMeta();
     this.popWord(TILES[t].name, '#ffffff', '#1f3b6e', 800, i);
-    if (SHIFT[t]) { META.tileSeen.hotcool = META.tileSeen.coolhot = true; saveMeta(); this.tileHint = { until: 0, ms: 3600, g: this.shiftGuide(i) }; return; }
+    if (SHIFT[t]) { META.tileSeen.hotcool = META.tileSeen.coolhot = true; saveMeta(); this.tileHint = { left: 3600, g: this.shiftGuide(i) }; return; }
     const c = this.cellCenter(i);
-    this.tileHint = { until: this.time.now + 2600, g: { key: 'tile' + i, tap: { x: c.x - this.cell * 0.3, y: c.y + this.cell * 0.2 }, angle: 35 } };
+    this.tileHint = { left: 4500, g: { key: 'tile' + i, cells: [i], tap: { x: c.x - this.cell * 0.3, y: c.y + this.cell * 0.2 }, angle: 35, say: TILES[t].body } };
   }
   // yeni levelin sızıntılarını kur (level başında bir kez); kurulduysa true
   setupSteam() {
@@ -926,8 +928,8 @@ export class Build extends Phaser.Scene {
   showInfoOnce(type) {
     if (META.infoSeen[type]) return;
     META.infoSeen[type] = true; saveMeta();
+    if (this.lev) return;   // eğitim levhası zaten anlatıyor
     this.showInfo(type);
-    if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.bannerT2.setText(this.bannerT2.text + yazi('kurulum.basiliTut')); }
   }
   // yardım alınan levelde 1 bedava ❄
   freeVent() { return state.helpVent === state.round; }
@@ -1101,6 +1103,7 @@ export class Build extends Phaser.Scene {
   updateHighlight(p) {
     const g = this.hl; g.clear();
     const i = this.dropCell(p);
+    this.fanHov = this.drag.type === 'fan' && this.free(i) ? i : null;
     this.hoverDragBadge(i); this.wallHover(i); this.iceHover(i); this.railHover(i);
     if (i < 0) return;
     const c = i % COLS, r = Math.floor(i / COLS), s = this.cell, gap = Math.max(2, s * 0.04);
@@ -1144,7 +1147,7 @@ export class Build extends Phaser.Scene {
     this.drag_rot = this.drag.rot; this.drag_heat = this.drag.heat; this.drag_mod = this.drag.mod || null;
     this.drag = null;
     const goldI = this.dragB ? this.dragB.goldI : -1;
-    this.hideDragBadges(); this.wallHover(-1); this.iceHover(-1); this.railHover(-1);
+    this.fanHov = null; this.hideDragBadges(); this.wallHover(-1); this.iceHover(-1); this.railHover(-1);
     this.tweens.killTweensOf(ghost);
     this.hl.clear();
     this.trashBg.setVisible(false);
@@ -1159,8 +1162,6 @@ export class Build extends Phaser.Scene {
       this.helpDrop(i, type);
       this.spawnCell(i, type, true);
       sfx.place();
-      // L4: aynı türden komşu öğretimi (tek seferlik)
-      if (state.round === 3 && !state.nbTaught && this.sameNb(i) > 0) { state.nbTaught = true; this.popWord(yazi('sayi.artiYuzde', { n: 20 }), '#7fe3a5', '#1d5a35', 800, i); }
       this.biDrop(i, true, goldI);
     } else if (from >= 0 && i < 0) {
       // kaldırılan makine kite geri döner
@@ -1184,4 +1185,4 @@ export class Build extends Phaser.Scene {
 }
 
 // kural çekirdeği ve parçalar sahneye eklenir; parçalar çekirdeğin boş fx* kancalarının üstüne yazar
-mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, WallPart, ShiftPart, IcePart, RailPart, DailyPart, WrenchPart, ContPart);
+mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, EgitimPart, AutoPart, FusePart, WallPart, ShiftPart, IcePart, RailPart, DailyPart, WrenchPart, ContPart);
