@@ -39,22 +39,39 @@ const MENU = '!!(window.__menu && __menu.scene.isActive())';
 const DERLEME = "fetch('./surum.json').then(r => r.json()).then(v => v.build)";
 const odak = () => sh('dumpsys window | grep mCurrentFocus');
 
+// uygulama ortada kapanırsa nedeni loga yazılır (çökme, donma, bellek)
+process.on('uncaughtException', e => {
+  console.log('HATA  sınama yarıda kaldı: ' + e.message);
+  try { console.log(sh('logcat -d -b crash | tail -60')); } catch (x) { /* cihaz yok */ }
+  try { console.log(sh(`logcat -d -b events | grep -E 'am_(anr|crash|kill|proc_died|low_memory)' | tail -15`)); } catch (x) { /* yok */ }
+  try { console.log(sh(`logcat -d -b main,system | grep -E 'ANR in|Reason:|Load:|lowmemorykiller|chromium|TikTik|${ID}' | tail -60`)); } catch (x) { /* yok */ }
+  process.exit(1);
+});
+
 // 1. internetsiz ilk açılış
+// ekran kartsız emülatör tam çözünürlükte boğulup sistem uygulamalarını dondurur: küçük ekran, sakinleşene kadar bekleme
 sh('settings put global hide_error_dialogs 1');
-sh('svc wifi disable; svc data disable');
-await bekle(3000);
+sh('wm size 480x1066; wm density 186');
+for (let i = 0; i < 30 && +sh('cat /proc/loadavg').split(' ')[0] > 3; i++) await bekle(3000);
+console.log('yük: ' + sh('cat /proc/loadavg'));
+// ağ gerçekten kesilmeden açılırsa uygulama canlı sürümü hemen indirir ve paketteki derleme görülmez; açılıştan hemen sonra komut tutmayabilir
+const agVar = () => / 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true'));
+for (let i = 0; i < 15; i++) { sh('cmd connectivity airplane-mode enable; svc wifi disable; svc data disable'); await bekle(2000); if (!agVar()) break; }
+sh('am force-stop com.android.launcher3');   // yavaş emülatörde donan ana ekranın uyarısı oyunun önünü kapatmasın
+say('internet kapalı', !agVar());
 adb('install', '-r', APK);
 ac();
 say('internetsiz açılış', await olana(MENU, 120));
 await bekle(4000);
 foto('1_ilk_acilis');
 const paket = JSON.parse(readFileSync('android/app/src/main/assets/oyun/surum.json')).build;
-say('paketteki derleme', await js(DERLEME) === paket, paket);
+const acilan = await js(DERLEME);
+say('paketteki derleme', acilan === paket, `${acilan} / ${paket}`);
 say('yazı tipi', await js("document.fonts.load('700 20px Fredoka', 'Aş').then(f => f.length)") === 2);
 
 // 2. kopyalama: telefonun panosuna yazar, yapıştırınca geri gelir
 await js("(() => { const i = document.createElement('input'); i.id = 'sinama'; i.style.cssText = 'position:fixed;left:10%;top:85%;width:80%;height:40px;z-index:9;font-size:20px'; document.body.append(i); return navigator.clipboard.writeText('SONUÇ şğı 123'); })()");
-const [w, h] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+const [w, h] = sh('wm size').match(/Override size: (\d+)x(\d+)/).slice(1).map(Number);
 sh(`input tap ${w >> 1} ${Math.round(h * 0.84)}`);
 await bekle(3000);
 sh('input keyevent 279');
@@ -96,16 +113,16 @@ adb('install', '-r', APK);
 ac();
 say('üstüne kurulumda ilerleme kalır', await olana(`${MENU} && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
 
-// 6. internet gelince canlı sürüme geçiş (bu derlemenin kimliği canlıdan farklıysa)
-const canli = (await (await fetch('https://mkilic23.github.io/tik-tik-fabric/surum.json')).json()).build;
-sh('svc wifi enable; svc data enable');
-for (let i = 0; i < 30 && !/ 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true')); i++) await bekle(2000);
+// 6. internet gelince canlı sürüme geçiş (canlı sayfa sınama sırasında değişebilir; paketinkinden farklı olması yeter)
+sh('cmd connectivity airplane-mode disable; svc wifi enable; svc data enable');
+for (let i = 0; i < 30 && !agVar(); i++) await bekle(2000);
 sh(`am force-stop ${ID}`);
 ac();
-say('yeni sürüm iner', await olana(`${DERLEME}.then(b => b === '${canli}')`, 90), canli);
+const inen = await olana(`${DERLEME}.then(b => b !== '${paket}' && b)`, 90);
+say('yeni sürüm iner', !!inen, inen);
 sh(`am force-stop ${ID}`);
 ac();
-say('yeni sürüm açılır, ilerleme durur', await olana(`${MENU} && document.documentElement.innerHTML.includes('${canli}') && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
+say('yeni sürüm açılır, ilerleme durur', await olana(`${MENU} && !document.documentElement.innerHTML.includes('${paket}') && JSON.parse(localStorage.getItem('tiktik-meta')).unlocked === 12`, 120));
 await bekle(4000);
 foto('5_yeni_surum');
 const cokme = sh(`logcat -d -b crash | grep -A3 ${ID} || true`);
