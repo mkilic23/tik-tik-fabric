@@ -57,6 +57,7 @@ console.log('yük: ' + sh('cat /proc/loadavg'));
 // ağ gerçekten kesilmeden açılırsa uygulama canlı sürümü hemen indirir ve paketteki derleme görülmez; açılıştan hemen sonra komut tutmayabilir
 const agVar = () => / 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true'));
 for (let i = 0; i < 15; i++) { sh('cmd connectivity airplane-mode enable; svc wifi disable; svc data disable'); await bekle(2000); if (!agVar()) break; }
+sh('am force-stop com.android.launcher3');   // yavaş emülatörde donan ana ekranın uyarısı oyunun önünü kapatmasın
 say('internet kapalı', !agVar());
 adb('install', '-r', APK);
 ac();
