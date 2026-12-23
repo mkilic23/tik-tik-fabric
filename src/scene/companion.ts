@@ -7,7 +7,7 @@ import { fit, creamBox, pano, txt } from '../ui';
 import { avatarBadge, drawHead, porSoot, sootOverlay } from './profile';
 import { assetImage } from '../assets';
 import { DialogPart } from './dialog';
-import { yazi } from '../dil';
+import { DIL, yazi } from '../dil';
 
 // maskeli portre her karede dünya konumuna eşitlenir (kart büyüme tween'i, kayma); nesne yok olunca dinleyici kalkar
 function keepMask(scene, badge) {
@@ -196,7 +196,7 @@ export function askName(scene, done) {
       const iw = pw - 32 * D, x0 = -iw / 2, bh = 120 * D;
       b.add(creamBox(scene, x0, y, iw, bh));
       const av = compBadge(scene, x0 + 12 * D + 48 * D, y + bh / 2, 96 * D, who, { tag: false }); b.add(av);
-      b.add(fit(txt(scene, x0 + 120 * D + (iw - 120 * D) / 2, y + bh / 2, yazi('isim.soru'), FS.h, '#3a2205').setOrigin(0.5), iw - 136 * D, 2));
+      b.add(fit(txt(scene, x0 + 120 * D + (iw - 120 * D) / 2, y + bh / 2, yazi('isim.soru'), DIL === 'tr' ? FS.h : 26 * D, '#3a2205').setOrigin(0.5), iw - 136 * D, 2));
       y += bh + 14 * D;
       const fh = 56 * D, g = scene.add.graphics();
       g.fillStyle(0x1c1440, 1).fillRoundedRect(x0 - 2 * D, y - 2 * D, iw + 4 * D, fh + 4 * D, 16 * D);

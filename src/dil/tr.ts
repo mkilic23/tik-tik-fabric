@@ -223,12 +223,12 @@ export const TR = {
   'makine.sigorta.baslik': 'Sigorta: patlamayı 1 kez önler',
   'makine.sigorta.bilgi': 'Çalıştıkça tüpü dolar. Doluyken kazan %100 olursa sigorta atar, basınç %70\'e iner. Kızgınken çalışmaz.',
   'makine.bolme.baslik': 'Yalıtım Bölmesi',
-  'makine.bolme.bilgi': 'Değen makine ısı kapmaz.\nHız bonusu kalır.',
+  'makine.bolme.bilgi': 'Değen makine komşudan ısı kapmaz.\nHız bonusu kalır.',
   'makine.fan.tarif': '2×2 soğutur',
   'makine.fan.baslik': 'Fan: 2×2 alanı soğutur',
   'makine.fan.bilgi': 'Mavi noktanın köşesindeki 2×2 alan yarı hızda ısınır. Dokun: alanı döndür.',
   'makine.cakili.tanitim': 'Bu makine çakılı, yerinden oynamaz.',
-  'makine.bolme.tanitim': 'Bölmeye değen makine ısı kapmaz.',
+  'makine.bolme.tanitim': 'Değen makine komşudan ısı kapmaz.',
 
   // Modüller
   'modul.halka.ad': 'Halka',
