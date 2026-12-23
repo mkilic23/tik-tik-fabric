@@ -1,6 +1,7 @@
 // ===================== 🗺 HARİTA: dikey level yolu, pencereli (tasarim/harita-1000/01-bolum-haritasi.md) =====================
 // Sadece önceki, bakılan ve sonraki bölüm çizilir (en fazla 60 düğüm). Telefonda akıcı olsun diye sürekli animasyon yok:
-// süs + yol + kapılar bir kez çizilip en fazla 2048 px boyunda parçalara (RenderTexture) basılır, ekranda olmayan parça gizlenir.
+// süs + yol + kapılar kaydedilir, ekrana giren parça (1024 px) o an basılır, komşusu boşta basılır, uzakta kalan silinir (scene/bake.ts).
+// Düğümler de yalnız ekrana yaklaşınca kurulur.
 // Canlı objeler sadece level düğümleri ve düğmeler. En parlak şey yol ve düğümler, arka plan karanlık.
 import Phaser from 'phaser';
 import { sfx } from '../audio';
@@ -14,6 +15,7 @@ import { D, FONT, FRAME, FS, UI } from '../theme';
 import { hasEmoji, icon as uiIcon, iconText, pano, tip as uiTip } from '../ui';
 import { drawGear } from '../draw';
 import { drawBigChest } from './dailyui';
+import { Stage } from './bake';
 
 const NCH = Math.ceil(NLEV / CHAPTER);
 const starSum = (c) => { let s = 0; for (let n = c * CHAPTER; n < Math.min(NLEV, (c + 1) * CHAPTER); n++) s += META.stars[n] || 0; return s; };
@@ -57,7 +59,9 @@ export function pageMap(M) {
   for (let x = -hzH; x < W + hzH; x += hzH * 2) hz.fillStyle(0xf2b234, 1).fillPoints([{ x, y: hh + hzH }, { x: x + hzH, y: hh }, { x: x + hzH * 2, y: hh }, { x: x + hzH, y: hh + hzH }] as any, true);
   const top = hh + hzH, bottom = H - M.barH;
   M.mapView = { top, bottom, view: bottom - top, mid: (top + bottom) / 2, k: null, chap: -1, shown: -1, pillY: hh - 27 * D, pill: null };
-  buildWindow(M, chapterOf(M.curLevel()), M.curLevel());
+  const at = M.mapKeep; M.mapKeep = null;
+  if (at) buildWindow(M, chapterOf(at.n), at.n, at.y); else buildWindow(M, chapterOf(M.curLevel()), M.curLevel());
+  M.time.addEvent({ delay: 60, loop: true, callback: () => bakeAhead(M) });
 }
 // pencereyi c bölümünün etrafında kur; n leveli ekranın ortasına gelir (at: ekrandaki y, verilmezse %55)
 function buildWindow(M, c, n, at = null) {
@@ -73,12 +77,28 @@ function buildWindow(M, c, n, at = null) {
 // kaydırınca: görünmeyen parçalar gizlenir, hap ortadaki bölümü yazar
 export function mapScrolled(M) {
   const mv = M.mapView, ky = mv.k.y;
-  mv.chunks.forEach(c => c.rt.setVisible(c.y1 + ky > mv.top && c.y0 + ky < mv.bottom));
+  mv.chunks.forEach(c => {
+    const gap = Math.max(mv.top - c.y1 - ky, c.y0 + ky - mv.bottom);   // ekrana uzaklık (eksi: ekranda)
+    if (gap < 0 && !c.rt) mv.bake(c);
+    if (c.rt && gap > mv.view * 2) { c.rt.destroy(); c.rt = null; }
+    if (c.rt) c.rt.setVisible(gap < 0);
+  });
+  mv.nodes.forEach(q => {
+    const on = q.y + ky > mv.top - 60 * D && q.y + ky < mv.bottom + 60 * D;
+    if (on && !q.live) q.live = mv.makeNode(q);
+    if (q.live) q.live.forEach(o => o.setVisible(on));
+  });
   const cy = mv.mid - ky;
   let best = mv.nodes[0]; mv.nodes.forEach(q => { if (Math.abs(q.y - cy) < Math.abs(best.y - cy)) best = q; });
   mv.center = best;
   const c = chapterOf(best.n);
   if (c !== mv.shown) { mv.shown = c; drawPill(M, c); }
+}
+// boşta: ekranın hemen altındaki ve üstündeki parça önceden basılır, kaydırırken beklenmesin
+function bakeAhead(M) {
+  const mv = M.mapView; if (!mv || !mv.k) return;
+  const ky = mv.k.y, c = mv.chunks.find(q => !q.rt && q.y1 + ky > mv.top - mv.view * 0.8 && q.y0 + ky < mv.bottom + mv.view * 0.8);
+  if (c) { mv.bake(c); c.rt.setVisible(false); }
 }
 // parmak kalkınca: başka bölüme geçildiyse ve pencerenin dışında bölüm varsa pencere yerinden oynamadan kayar
 export function mapSettle(M) {
@@ -114,7 +134,7 @@ function drawPill(M, c) {
 // ---------- bölüm seçici penceresi ----------
 export function openChapters(M) {
   if (M.popup && M.popup.scene) return;
-  const cur = M.curLevel(), ch = chapterOf(cur), cw = 100 * D, gap = 8 * D, hh = 124 * D, n = NCH + 1, rows = Math.ceil(n / 3), pw = Math.min(M.W * 0.92, 360 * D);
+  const cur = M.curLevel(), ch = chapterOf(cur), gap = 8 * D, hh = 124 * D, n = NCH + 1, rows = Math.ceil(n / 3), pw = Math.min(M.W * 0.92, 360 * D), cw = Math.min(100 * D, (pw - 24 * D - 2 * gap) / 3);
   const viewH = Math.min(rows, Math.max(1, Math.floor(M.H * 0.58 / (hh + gap))) + 0) * (hh + gap) - gap;
   const close = () => { if (P.scene) P.close(); M.popup = null; };
   const P = pano(M, { title: 'Bölümler', w: pw, onClose: () => { M.popup = null; }, build: (body, y) => {
@@ -230,8 +250,8 @@ function drawWindow(M, lo, hi) {
   segs[segs.length - 1].y1 = yTop;
   const curItem = items.find(it => it.type === 'level' && it.n === cur);
   // ---------- sabit katman: hepsi tek bir geçici kapta çizilir, sonra parçalara basılır ----------
-  const tmp = M.add.container(0, 0);
-  const bg = M.add.graphics(); tmp.add(bg);
+  const st = new Stage(M); k.once('destroy', () => st.destroy());
+  const bg = st.recorder();
   const lane = W * 0.22;                     // yolun iki yanında süssüz koridor
   // yumuşak kıvrımlı yol: her 4 levelde bir S; 10'luk grupların arasındaki leveller ortada
   const amp = W * 0.13, starts = items.filter(it => it.type === 'level' && it.n % 10 === 0).map(it => it.y);
@@ -399,9 +419,9 @@ function drawWindow(M, lo, hi) {
     if (acc >= (on ? 12 * D : 10 * D)) { if (on && seg.length > 1) { bg.lineStyle(5 * D, 0xb8a888, 1).strokePoints(seg as any); } on = !on; acc = 0; seg = [p1]; }
   }
   // ---------- Atölye kapısı: yolun başlangıcı ----------
-  const txt = (x, yy, str, size, color, extra: any = {}) => { if (hasEmoji(str)) { const it: any = iconText(M, x, yy, str, size, color, extra); tmp.add(it); return it; } const t = M.add.text(x, yy, str, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, extra)).setOrigin(0.5); tmp.add(t); return t; };
+  const txt = (x, yy, str, size, color, extra: any = {}) => { if (hasEmoji(str)) { const it: any = iconText(M, x, yy, str, size, color, extra); return st.add(it); } const t = M.add.text(x, yy, str, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, extra)).setOrigin(0.5); return st.add(t); };
   const rivets = (gg, x0, y0, w, h, c = 0xe8edf5) => { gg.fillStyle(c, 1); [[x0 + 7 * D, y0 + 7 * D], [x0 + w - 7 * D, y0 + 7 * D], [x0 + 7 * D, y0 + h - 7 * D], [x0 + w - 7 * D, y0 + h - 7 * D]].forEach(([a1, b1]) => gg.fillCircle(a1, b1, 2.6 * D)); };
-  const sg2 = M.add.graphics(); tmp.add(sg2);
+  const sg2 = st.recorder();
   items.forEach(it => {
     if (it.type !== 'card') return;
     const A = AREAS[it.a], T2 = A.map, x0 = cx - cardW / 2, y0 = it.y - cardH / 2, g = sg2;
@@ -434,15 +454,15 @@ function drawWindow(M, lo, hi) {
     }
   });
   // ---------- bölüm kapıları: yolu kesen pirinç kemer; sisin içindeki sonraki kapı soluk ----------
-  items.forEach(it => { if (it.type === 'gate') { const gk = gate(M, it.c, it.soon); gk.setPosition(cx, it.y); if (it.ghost) gk.setAlpha(0.6); tmp.add(gk); } });
+  items.forEach(it => { if (it.type === 'gate') { const gk = gate(M, it.c, it.soon); gk.setPosition(cx, it.y); if (it.ghost) gk.setAlpha(0.6); st.add(gk, GATE_H); } });
   // ---------- düğüm çevresi sabit süsleri (yıldızlar, rozetler, sandıklar, şu anki plaka) ----------
-  const ov = M.add.graphics(); tmp.add(ov);
+  const ov = st.recorder();
   const nodeR = (n) => (n === cur ? 1.25 : 1) * (BOSS[n] ? 32 : 28) * D;
   const nodes = [];
   items.forEach(it => {
     if (it.type !== 'level') return;
     const n = it.n, L = LEVELS[n], left = n % 2 === 0, done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur;
-    const r = nodeR(n), st = META.stars[n] || 0, nx = it.x;
+    const r = nodeR(n), got3 = META.stars[n] || 0, nx = it.x;
     // geniş boş taraf: düğüm sağdaysa sol (ortadaysa sırayla)
     const sd = Math.abs(nx - cx) < 2 ? (left ? -1 : 1) : nx > cx ? -1 : 1;
     const clampX = (x, w) => Phaser.Math.Clamp(x, Math.max(16 * D, W * 0.15) + w / 2, Math.min(W - 16 * D, W * 0.85) - w / 2);
@@ -451,7 +471,7 @@ function drawWindow(M, lo, hi) {
       const sy = it.y + r + 17 * D + (Math.abs(nx - cx) > 2 ? 4 * D : 0);
       const sbw = r * 1.4 + 26 * D;
       ov.fillStyle(0x1a1030, 0.55).fillRoundedRect(nx - sbw / 2, sy - 13 * D, sbw, 22 * D, 11 * D);
-      [-1, 0, 1].forEach((d, i) => txt(nx + d * r * 0.7, sy - (d === 0 ? 3 * D : 0), '★', 16 * D, i < st ? '#ffd84a' : '#5a5a68', { stroke: i < st ? '#8a5a10' : '#2a2a34', strokeThickness: 3 * D }));
+      [-1, 0, 1].forEach((d, i) => txt(nx + d * r * 0.7, sy - (d === 0 ? 3 * D : 0), '★', 16 * D, i < got3 ? '#ffd84a' : '#5a5a68', { stroke: i < got3 ? '#8a5a10' : '#2a2a34', strokeThickness: 3 * D }));
     }
     if (isCur) {
       ov.fillStyle(0xffd84a, 0.12).fillCircle(nx, it.y, r * 1.9); ov.fillStyle(0xffd84a, 0.25).fillCircle(nx, it.y, r * 1.5);
@@ -489,7 +509,7 @@ function drawWindow(M, lo, hi) {
     if ((n + 1) % 5 === 0) {
       const got = (META.stars[n] || 0) > 0, cs = 36 * D, busy = isCur || !!BOSS[n] || (!done && [L.order, L.race, L.steam, L.gold].some(Boolean));
       const rx = clampX(nx + (busy ? -sd : sd) * (r + 18 * D + cs / 2), cs + 26 * D);
-      const ch = drawBigChest(M, rx, it.y + 2 * D, cs, got ? 'chest_open' : 'chest_closed'); ch.setAlpha(got ? 0.55 : 1); tmp.add(ch);
+      const ch = drawBigChest(M, rx, it.y + 2 * D, cs, got ? 'chest_open' : 'chest_closed'); ch.setAlpha(got ? 0.55 : 1); st.add(ch);
       const rw = mapChest(n);
       const ico = got ? '✓' : rw.piece ? '🧩' : rw.scrap ? `🔩${rw.scrap}` : '❄⏱';
       txt(rx, it.y + cs * 0.5 + 8 * D, ico, FS.s, got ? '#7fe3a5' : '#ffe3a8', { stroke: '#1a1010', strokeThickness: 3 * D });
@@ -497,22 +517,19 @@ function drawWindow(M, lo, hi) {
     nodes.push(it);
   });
   // ---------- sis: pencerenin uçları ----------
-  const fg = M.add.graphics(); tmp.add(fg);
+  const fg = st.recorder();
   const fogCol = (a) => mix(AREAS[a].map.mortar, 0x000000, 0.35);
   fog(fg, W, yFog, yTop, fogCol(segs[segs.length - 1].a), true);
   if (lo > 0) fog(fg, W, yBot, -110 * D, fogCol(segs[0].a), false);
-  // ---------- parçalara bas (en fazla 2048 px), geçici kabı at ----------
-  const CH = 2048, chunks = [];
+  // ---------- parçalar: basmak mapScrolled ve bakeAhead'in işi ----------
+  const CH = 1024, chunks = [];
   for (let c1 = yBot; c1 > yTop; c1 -= CH) {
-    const c0 = Math.max(yTop, c1 - CH), hgt = Math.ceil(c1 - c0);
-    const rt = M.add.renderTexture(0, c0, Math.ceil(W), hgt).setOrigin(0, 0);
-    rt.draw(tmp, 0, -c0);
-    k.add(rt); chunks.push({ rt, y0: c0, y1: c1 });
+    chunks.push({ rt: null, y0: Math.max(yTop, c1 - CH), y1: c1 });
   }
-  tmp.destroy();
+  const bake = (c) => { c.rt = st.bake(c.y0, c.y1, W); k.addAt(c.rt, 0); };   // düğümlerin altında
   // ---------- canlı düğümler: dokunulunca tek seferlik 80 ms basılma ----------
-  nodes.forEach(it => {
-    const n = it.n, done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur, boss = !!BOSS[n], r = nodeR(n);
+  const makeNode = (it) => {
+    const n = it.n, live = [], done = n < cur || (META.stars[n] || 0) > 0 && n !== cur, isCur = n === cur, boss = !!BOSS[n], r = nodeR(n);
     const hard = !boss && !!LEVELS[n].hard, node = M.add.container(it.x, it.y), g = M.add.graphics();
     const col = isCur ? 0xffd84a : done ? 0x5fd38a : boss ? 0xc0392b : hard ? 0x8a2a3a : 0x4a4f60, dk = isCur ? 0x9a7424 : done ? 0x2e8a52 : boss ? 0x6a1a14 : hard ? 0x4a121e : 0x2a2d3a;
     g.fillStyle(0x000000, 0.4).fillCircle(0, 4 * D, r + 4 * D); node.add(g);
@@ -528,7 +545,7 @@ function drawWindow(M, lo, hi) {
     node.add(M.add.text(0, 1 * D, `${n + 1}`, { fontFamily: FONT, fontSize: Math.round(r * (n > 98 ? 0.62 : 0.8)) + 'px', fontStyle: '700', color: isCur ? '#5a2a0a' : '#ffffff', stroke: done ? '#2e8a52' : big && !isCur ? '#4a121e' : undefined, strokeThickness: done || (big && !isCur) ? 3 * D : 0 }).setOrigin(0.5).setAlpha(!done && !isCur && !big ? 0.7 : 1));
     if (big) node.add(hexBadge(M, 13 * D, boss).setPosition(0, -r - 8 * D));   // 26D rozet: patron taç, zor kafatası
     else if (!done && !isCur && !TEST) node.add(M.add.text(r * 0.78, -r * 0.78, '🔒', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
-    k.add(node);
+    k.add(node); live.push(node);
     if (isCur || done || TEST) {
       const hs = Math.max(64 * D, r * 2 + 16 * D);
       node.setSize(hs, hs).setInteractive();
@@ -537,10 +554,11 @@ function drawWindow(M, lo, hi) {
       if (isCur && it.plate) {
         const hit = M.add.zone(it.plate.x, it.y, it.plate.w, it.plate.h + 10 * D).setInteractive();
         hit.on('pointerup', () => { if (!M.drag || !M.drag.moved) M.play(n); });
-        k.add(hit);
+        k.add(hit); live.push(hit);
       }
     }
-  });
+    return live;
+  };
   // sisin içindeki kapı ve alttaki hap bölüm seçiciyi açar
   const tap = (o) => o.on('pointerup', () => { if (!M.drag || !M.drag.moved) { sfx.tap(); openChapters(M); } });
   const gz = M.add.zone(cx, ghost.y, 210 * D, GATE_H).setInteractive(); k.add(gz); tap(gz);
@@ -550,5 +568,5 @@ function drawWindow(M, lo, hi) {
     pg.fillStyle(0x000000, 0.3).fillRoundedRect(cx - w / 2, -41 * D, w, 44 * D, 22 * D).fillStyle(0x2a2430, 1).fillRoundedRect(cx - w / 2, -44 * D, w, 44 * D, 22 * D).lineStyle(2 * D, FRAME.brass, 1).strokeRoundedRect(cx - w / 2, -44 * D, w, 44 * D, 22 * D);
     const z = M.add.zone(cx, -22 * D, w, 48 * D).setInteractive(); k.add([pg, t, z]); tap(z);
   }
-  return { k, chunks, nodes, contentH, lo, hi };
+  return { k, chunks, nodes, contentH, lo, hi, bake, makeNode };
 }
