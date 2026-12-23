@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tık Tık Fabrika: Android uygulaması</title>
+<meta name="theme-color" content="#121829">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121829; color: #f3e9d8; font: 500 18px/1.45 Fredoka, system-ui, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { text-align: center; }
+  header img { width: 112px; height: 112px; border-radius: 26px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 14px 0 24px; }
+  section { background: #232c47; border-radius: 20px; padding: 20px; margin-top: 16px; }
+  h2 { font-size: 21px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; }
+  .b { display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px; background: #2f9e58; color: #fff; font: 700 21px Fredoka, system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+  .b:active { background: #278349; }
+  .b:focus-visible { outline: 3px solid #f3e9d8; outline-offset: 3px; }
+  .b[hidden] { display: none; }
+  #durum { margin: 0; }
+  #durum:not(:empty) + .b { margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="./icons/icon-192.png" alt=""><h1>Tık Tık Fabrika</h1></header>
+  <section>
+    <h2>1. İndir ve kur</h2>
+    <p>Telefon izin sorarsa “Bu kaynaktan izin ver”i aç, sonra Yükle’ye dokun.</p>
+    <a class="b" href="https://github.com/mkilic23/tik-tik-fabric/releases/latest/download/tik-tik-fabrika.apk">İndir (Android)</a>
+  </section>
+  <section>
+    <h2>2. İlerlemeni taşı</h2>
+    <p id="durum"></p>
+    <a class="b" id="tasi" hidden>Uygulamaya taşı</a>
+  </section>
+</main>
+<script>
+  // Oyunun bu tarayıcıdaki kaydını uygulamaya yollar; uygulama yazmadan önce oyuncuya sorar.
+  var durum = document.getElementById('durum'), dugme = document.getElementById('tasi'), o = {};
+  try {
+    ['tiktik-meta', 'tiktik-meta-yedek', 'tiktik-run', 'tiktik-set', 'tiktik-huni', 'tiktik-theme'].forEach(function (k) {
+      var v = localStorage.getItem(k);
+      if (v !== null) o[k] = v;
+    });
+  } catch (e) {}
+  if (!o['tiktik-meta']) {
+    durum.textContent = 'Bu tarayıcıda kayıtlı oyun yok. Oyunu nerede oynadıysan bu sayfayı da orada aç.';
+  } else if (!/Android/.test(navigator.userAgent)) {
+    durum.textContent = 'Bu sayfayı oyunu oynadığın Android telefonda aç.';
+  } else {
+    durum.textContent = 'Önce uygulamayı kur. Sonra buraya dönüp dokun, levellerin uygulamaya geçer.';
+    dugme.href = 'intent://tasi?d=' + encodeURIComponent(JSON.stringify(o)).replace(/'/g, '%27')
+      + '#Intent;scheme=tiktikdeneme;package=io.github.mkilic23.tiktik.deneme;end';
+    dugme.hidden = false;
+  }
+</script>
+</body>
+</html>

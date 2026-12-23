@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad">Tık Tık Fabrika</string>
+    <string name="tasi_baslik">İlerlemeni taşı</string>
+    <string name="tasi_soru">Tarayıcıdaki ilerlemen buraya gelsin mi? Uygulamadaki ilerlemenin yerine geçer.</string>
+    <string name="tasi_evet">Taşı</string>
+    <string name="tasi_hayir">Vazgeç</string>
+    <string name="tasi_bozuk">İlerleme okunamadı. Sayfadan tekrar dene.</string>
+    <color name="zemin">#121829</color>
+    <color name="ikon_zemin">#4A2C9A</color>
+    <style name="Oyun" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/zemin</item>
+        <item name="android:colorBackground">@color/zemin</item>
+        <item name="android:statusBarColor">@color/zemin</item>
+        <item name="android:navigationBarColor">@color/zemin</item>
+    </style>
+</resources>
