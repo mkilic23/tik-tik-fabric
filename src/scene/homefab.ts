@@ -52,6 +52,21 @@ function plateTex(sc, s, stamped) {
   });
 }
 
+// Basıcı gelmeden önceki kasa: elmasların yerinde damgalı plakalar (bir kez basılır)
+function plateCrate(sc, cs, plate) {
+  const src = assetImage(sc, 'home_crate', cs); if (!src) return null;
+  const w = Math.ceil(src.displayWidth), h = Math.ceil(src.displayHeight), key = `hf_crateP_${w}`;
+  if (!sc.textures.exists(key)) {
+    const rt = sc.make.renderTexture({ width: w, height: h }, false), g = sc.make.graphics({ add: false } as any);
+    g.fillStyle(0x4a2c1c, 1).fillPoints([[0.48, 0.09], [0.13, 0.25], [0.42, 0.37], [0.42, 0.31], [0.56, 0.31], [0.56, 0.37], [0.84, 0.25]].map(([x, y]) => ({ x: x * w, y: y * h })), true);
+    rt.draw(src.setOrigin(0, 0).setPosition(0, 0)); rt.draw(g); g.destroy();
+    [[0.33, 0.24, -14], [0.64, 0.24, 12], [0.49, 0.2, -4]].forEach(([x, y, a]) => { const im = sc.make.image({ key: plate }, false).setPosition(x * w, y * h).setAngle(a); im.setScale(w * 0.3 / im.width); rt.draw(im); im.destroy(); });
+    rt.saveTexture(key);
+  }
+  src.destroy();
+  return sc.add.image(0, 0, key);
+}
+
 // usta: gövde + omuzdan dönen kol. İki parçalı kolda (krank) el verilen noktaya uzanır, tek parçalıda (tamir) kol sallanır
 function worker(sc, id, x, waistY, h) {
   const A = WORK[id]; if (!A || !hasAsset(sc, A.body)) return null;
@@ -181,7 +196,7 @@ export function homeFactory(sc, top, bot) {
 
   // ---- kasa ve elmas ----
   const cs = m, cx = X(0.885), cy = benchY + 3 * D;
-  const crate = assetImage(sc, 'home_crate', cs) || sc.add.image(0, 0, baked(sc, `hf_crate_${Math.round(cs)}`, cs, cs * 0.72, (g) => {
+  const crate = (hasMint ? null : plateCrate(sc, cs, sT)) || assetImage(sc, 'home_crate', cs) || sc.add.image(0, 0, baked(sc, `hf_crate_${Math.round(cs)}`, cs, cs * 0.72, (g) => {
     const h = cs * 0.72; g.fillStyle(0x1c1440, 1).fillRoundedRect(0, h * 0.2, cs, h * 0.8, 5 * D).fillStyle(0xa87444, 1).fillRoundedRect(2 * D, h * 0.2 + 2 * D, cs - 4 * D, h * 0.8 - 4 * D, 4 * D);
     g.fillStyle(0x6e4628, 1).fillRect(2 * D, h * 0.46, cs - 4 * D, 2 * D).fillRect(2 * D, h * 0.72, cs - 4 * D, 2 * D);
     [0.03, 0.85].forEach(f => g.fillStyle(0xd9a441, 1).fillRect(cs * f, h * 0.24, cs * 0.12, h * 0.72));
@@ -194,7 +209,7 @@ export function homeFactory(sc, top, bot) {
   cz.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); sc.scene.restart({ tab: 'shop' }); });
 
   // havadaki elmas her şeyin önünde (banttaki eşi o an gizlenir)
-  const flyer = sc.add.image(0, 0, gemKey || sT).setVisible(false); root.add(flyer);
+  const flyer = sc.add.image(0, 0, (hasMint && gemKey) || sT).setVisible(false); root.add(flyer);
 
   // ---- buhar ve kıvılcım ----
   const steam = [0, 1, 2].map(() => { const im = iconImg(sc, 'steam', 26 * D * k).setAlpha(0); root.add(im); return im; }), stS = steam[0].scaleX;
