@@ -107,7 +107,7 @@ export class EgitimPart {
     if (this.drag) return this.drag.type === 'fan' ? { key: adim + 'S', adim, say: sayKoy } : null;
     const f = Math.floor, best = (i) => { let q = { r: 0, p: -1 }; for (let r = 0; r < 4; r++) { const p = puan(i, r); if (p > q.p) q = { r, p }; } return q; };
     let hedef = -1, hp = 0;
-    for (let i = 0; i < COLS * ROWS; i++) { if (!this.free(i)) continue; const b = best(i), p = b.p - (b.r ? 0 : 0.05); if (b.p >= 1 && p > hp) { hp = p; hedef = i; } }   // eşitse çevrilmesi gereken kare: dönmeyi de öğrensin
+    for (let i = 0; i < COLS * ROWS; i++) { if (!this.free(i)) continue; const b = best(i), p = b.p - (b.r ? 0 : 0.05) + (this.fanArea(i, 0).length === 4 ? 0.02 : 0); if (b.p >= 1 && p > hp) { hp = p; hedef = i; } }   // eşitse çevrilmesi gereken kare: dönmeyi de öğrensin
     const fans = state.grid.map((t, i) => (t === 'fan' ? i : -1)).filter(i => i >= 0);
     if (fans.some(i => puan(i, this.rotOf(i)) >= 1 && f(puan(i, this.rotOf(i))) >= f(best(i).p))) { this.egOgren(adim); return null; }
     const don = fans.find(i => best(i).p >= 1);

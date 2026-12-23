@@ -209,7 +209,7 @@ function editName(scene, zone, dr, done) {
   removeInput();
   const cv = scene.game.canvas.getBoundingClientRect(), m = zone.getWorldTransformMatrix(), sx = cv.width / scene.scale.width, sy = cv.height / scene.scale.height;
   const el = document.createElement('input');
-  el.maxLength = 12; el.value = dr.name; el.setAttribute('aria-label', yazi('isim.etiket'));
+  el.maxLength = 12; el.value = dr.name; el.placeholder = yazi('isim.varsayilan'); el.setAttribute('aria-label', yazi('isim.etiket'));
   Object.assign(el.style, { position: 'fixed', left: (cv.left + (m.tx - zone.width / 2) * sx) + 'px', top: (cv.top + (m.ty - zone.height / 2) * sy) + 'px', width: (zone.width * sx) + 'px', height: (zone.height * sy) + 'px', font: `700 ${Math.round(FS.l * sy)}px Fredoka, sans-serif`, color: '#3a2205', background: '#fffaf0', border: '3px solid #e0b450', borderRadius: '14px', padding: '0 12px', boxSizing: 'border-box', zIndex: '50', outline: 'none' });
   document.body.appendChild(el); INPUT = el;
   el.focus(); el.select();

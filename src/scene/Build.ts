@@ -188,9 +188,9 @@ export class Build extends Phaser.Scene {
     this.banner = this.add.container(pad, Math.max(topH + 4 * D, this.gy - bnH - 10 * D)).setDepth(40).setVisible(false);
     this.bannerG = this.add.graphics();
     this.bannerT1 = this.add.text(20 * D, bnH * 0.3, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
-    this.bannerT2 = this.add.text(20 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.035, 14 * D)) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 40 * D } }).setOrigin(0, 0.5);
+    this.bannerT2 = this.add.text(20 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 40 * D } }).setOrigin(0, 0.5);
     this.banner.add([this.bannerG, this.bannerT1, this.bannerT2]);
-    this.bannerSize = { w: bnW, h: bnH };
+    this.bannerSize = { w: bnW, h: bnH, y: this.banner.y, top: topH + 4 * D };
     this.goRing = this.add.graphics().setDepth(4).setVisible(false);
     this.goRing.lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(this.goBtn.x - this.goBtn.width / 2 - 6 * D, this.goBtn.y - this.goBtn.height / 2 - 6 * D, this.goBtn.width + 12 * D, this.goBtn.height + 12 * D, this.goBtn.height / 2 + 6 * D);
     this.tweens.add({ targets: this.goRing, alpha: { from: 1, to: 0.2 }, duration: 600, yoyo: true, repeat: -1 });

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import type TS from 'typescript';
 import { DILLER, buyuk, yazi } from '../src/dil';
 import { TR } from '../src/dil/tr';
+import { EN, EN_SHORT } from '../src/dil/en';
 
 const ts: typeof TS = createRequire(join(process.cwd(), 'package.json'))('typescript');   // paketlenmeden, node_modules'tan
 const params = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
@@ -14,8 +15,8 @@ const LATE = ['ad', 'ben', 'win'];
 
 // kaynak taraması: dil dosyası, level paketleri (level fikirleri oyunda görünmez) ve ölçüm araçları hariç
 const files = (readdirSync('src', { recursive: true }) as string[]).filter(f => f.endsWith('.ts') && !/^(dil|sim)[\\/]/.test(f));
-// yazı değil: yumuşatma adları, yazı tipi, notalar, kayıt alanları, tuş ve nesne adları; 'Usta' eski kayıtlardaki boş isim
-const OK = /^(Back|Quad|Sine|Cubic|Bounce)\.|Fredoka|^[A-G][a-g\dm]* .*[A-G]|^[a-z]+\w*$|^\w+_$|^(Enter|Zone|Usta)$/;
+// yazı değil: yumuşatma adları, yazı tipi, notalar, kayıt alanları, tuş ve nesne adları; 'Usta' ve 'Boss' kayıtta boş isim sayılır, 'SIĞMADI' geliştirici uyarısı
+const OK = /^(Back|Quad|Sine|Cubic|Bounce)\.|Fredoka|^[A-G][a-g\dm]* .*[A-G]|^[a-z]+\w*$|^\w+_$|^(Enter|Zone|Usta|Boss|SIĞMADI)$/;
 const calls: { f: string; key: string; args: string[] }[] = [], loose: string[] = [];
 for (const f of files) {
   const sf = ts.createSourceFile(f, readFileSync(join('src', f), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -54,6 +55,15 @@ test('dil dosyasında kullanılmayan anahtar yok', () => {
 for (const [dil, M] of Object.entries(DILLER)) test(`${dil}: anahtarlar ve boş yerler Türkçe ile aynı`, () => {
   assert.deepEqual(Object.keys(M).sort(), Object.keys(TR).sort());
   for (const k of Object.keys(TR)) { assert.ok(M[k].trim(), k); assert.deepEqual(params(M[k]), params(TR[k]), k); }
+});
+
+test('kısa haller var olan anahtarlar için ve gerçekten kısa', () => {
+  for (const [k, s] of Object.entries(EN_SHORT)) { assert.ok(k in EN, k); assert.deepEqual(params(s), params(EN[k]), k); assert.ok(s.length < EN[k].length, k); }
+});
+
+test('İngilizce ana ekran kaydı dil dosyasıyla aynı, ikonlar Türkçe kayıtla ortak', () => {
+  const m = (f: string) => JSON.parse(readFileSync(`public/${f}.webmanifest`, 'utf8')), a = m('manifest'), b = m('manifest-en');
+  assert.equal(b.name, EN['app.name']); assert.equal(b.short_name, EN['app.short']); assert.deepEqual({ ...b, name: 0, short_name: 0, lang: 0 }, { ...a, name: 0, short_name: 0, lang: 0 });
 });
 
 test('oyunun adı sayfada ve ana ekran kaydında dil dosyasıyla aynı', () => {
