@@ -49,7 +49,11 @@ process.on('uncaughtException', e => {
 });
 
 // 1. internetsiz ilk açılış
+// ekran kartsız emülatör tam çözünürlükte boğulup sistem uygulamalarını dondurur: küçük ekran, sakinleşene kadar bekleme
 sh('settings put global hide_error_dialogs 1');
+sh('wm size 480x1066; wm density 186');
+for (let i = 0; i < 30 && +sh('cat /proc/loadavg').split(' ')[0] > 3; i++) await bekle(3000);
+console.log('yük: ' + sh('cat /proc/loadavg'));
 sh('svc wifi disable; svc data disable');
 // ağ gerçekten kesilmeden açılırsa uygulama canlı sürümü hemen indirir ve paketteki derleme görülmez
 const agVar = () => / 0% packet loss/.test(sh('ping -c1 -W2 8.8.8.8 || true') + sh('ping -c1 -W2 mkilic23.github.io || true'));
@@ -67,7 +71,7 @@ say('yazı tipi', await js("document.fonts.load('700 20px Fredoka', 'Aş').then(
 
 // 2. kopyalama: telefonun panosuna yazar, yapıştırınca geri gelir
 await js("(() => { const i = document.createElement('input'); i.id = 'sinama'; i.style.cssText = 'position:fixed;left:10%;top:85%;width:80%;height:40px;z-index:9;font-size:20px'; document.body.append(i); return navigator.clipboard.writeText('SONUÇ şğı 123'); })()");
-const [w, h] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+const [w, h] = sh('wm size').match(/Override size: (\d+)x(\d+)/).slice(1).map(Number);
 sh(`input tap ${w >> 1} ${Math.round(h * 0.84)}`);
 await bekle(3000);
 sh('input keyevent 279');
