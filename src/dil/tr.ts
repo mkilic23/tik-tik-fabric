@@ -289,7 +289,7 @@ export const TR = {
   'patron.final.soz': 'Final! Hem sıcak hem vidalar gevşek, Rıza da yarışıyor!',
 
   // Mini oyunlar
-  'mini.krank.baslik': 'Krank: bıçağı fırlat!',
+  'mini.krank.baslik': 'Krank: cıvatayı fırlat!',
   'mini.pres.baslik': 'Pres: zamanla!',
   'mini.basici.baslik': 'Basıcı: kalıbı durdur!',
   'mini.fan.baslik': 'Fan: hızlandır!',

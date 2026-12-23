@@ -291,7 +291,7 @@ export const EN: Record<Anahtar, string> = {
   'patron.final.soz': 'The finale! It\'s hot, the screws are loose, and Rıza is racing too!',
 
   // Mini oyunlar
-  'mini.krank.baslik': 'Crank: throw the knife!',
+  'mini.krank.baslik': 'Crank: launch the bolt!',
   'mini.pres.baslik': 'Press: time it!',
   'mini.basici.baslik': 'Mint: stop the mold!',
   'mini.fan.baslik': 'Fan: speed it up!',
