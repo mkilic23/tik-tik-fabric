@@ -5,23 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Tık Tık Fabrika: Android uygulaması</title>
-<meta name="theme-color" content="#121829">
+<meta name="theme-color" content="#2a1f5a">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #121829; color: #f3e9d8; font: 500 18px/1.45 Fredoka, system-ui, sans-serif; }
+  html { min-height: 100%; background: linear-gradient(#2a1f5a, #1c1440) no-repeat #1c1440; }
+  body { margin: 0; color: #f3e9d8; font: 500 18px/1.45 Fredoka, system-ui, sans-serif; }
   main { max-width: 440px; margin: 0 auto; padding: 32px 16px 48px; }
   header { text-align: center; }
   header img { width: 112px; height: 112px; border-radius: 26px; }
   h1 { font-size: 30px; line-height: 1.15; margin: 14px 0 24px; }
-  section { background: #232c47; border-radius: 20px; padding: 20px; margin-top: 16px; }
-  h2 { font-size: 21px; margin: 0 0 6px; }
+  section { background: rgba(58, 44, 120, .9); border-radius: 20px; padding: 20px; margin-top: 16px; }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 8px; }
+  h2 b { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d9a441; color: #1c1440; font-size: 20px; line-height: 32px; text-align: center; }
   p { margin: 0 0 14px; }
-  .b { display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px; background: #2f9e58; color: #fff; font: 700 21px Fredoka, system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
-  .b:active { background: #278349; }
+  .b { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; border: 3px solid #1c1440; border-radius: 18px; padding: 13px; margin-bottom: 4px; box-shadow: 0 4px 0 #1c1440; background: linear-gradient(#5ad672, #2e8a4a); color: #fff; font: 700 22px Fredoka, system-ui, sans-serif; text-decoration: none; text-shadow: 0 2px 0 rgba(28, 20, 64, .55); cursor: pointer; }
+  .b::before { content: ''; position: absolute; inset: 3px 5px 50%; border-radius: 12px; background: rgba(255, 255, 255, .22); }
+  .b > * { position: relative; }
+  .b svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .b:active { transform: translateY(3px); box-shadow: 0 1px 0 #1c1440; }
   .b:focus-visible { outline: 3px solid #f3e9d8; outline-offset: 3px; }
+  .b.sari { background: linear-gradient(#ffcf4a, #c98a12); color: #1c1440; text-shadow: none; }
   .b[hidden] { display: none; }
   #durum { margin: 0; }
   #durum:not(:empty) + .b { margin-top: 14px; }
@@ -31,14 +37,14 @@
 <main>
   <header><img src="./icons/icon-192.png" alt=""><h1>Tık Tık Fabrika</h1></header>
   <section>
-    <h2>1. İndir ve kur</h2>
+    <h2><b>1</b>İndir ve kur</h2>
     <p>Telefon izin sorarsa “Bu kaynaktan izin ver”i aç, sonra Yükle’ye dokun.</p>
-    <a class="b" href="https://github.com/mkilic23/tik-tik-fabric/releases/latest/download/tik-tik-fabrika.apk">İndir (Android)</a>
+    <a class="b" href="https://github.com/mkilic23/tik-tik-fabric/releases/latest/download/tik-tik-fabrika.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M5 21h14"/></svg><span>İndir (Android)</span></a>
   </section>
   <section>
-    <h2>2. İlerlemeni taşı</h2>
+    <h2><b>2</b>İlerlemeni taşı</h2>
     <p id="durum"></p>
-    <a class="b" id="tasi" hidden>Uygulamaya taşı</a>
+    <a class="b sari" id="tasi" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v12M7 9l5 5 5-5M4 13v8h16v-8"/></svg><span>Uygulamaya taşı</span></a>
   </section>
 </main>
 <script>
