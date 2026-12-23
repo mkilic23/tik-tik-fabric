@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// Sürüm adı oyunla aynı yerden gelir; kod her derlemede büyür, böylece yenisi eskisinin üstüne kurulur.
+def surum = (file('../../src/version.ts').text =~ /VERSION = 'v([^']+)'/)[0][1]
+def kod = (int) ((System.currentTimeMillis() - 1767225600000L) / 60000L)   // 2026 başından beri dakika
+
+// İmza bilgisi repoda durmaz: TIKTIK_IMZA, dosya/sifre/ad satırları olan bir .properties dosyasını gösterir.
+def imza = new Properties()
+def imzaYolu = System.getenv('TIKTIK_IMZA')
+if (imzaYolu) file(imzaYolu).withInputStream { imza.load(it) }
+
+android {
+    namespace 'io.github.mkilic23.tiktik'
+    compileSdk 36
+    defaultConfig {
+        // Deneme paketi. Mağazaya çıkacak sürümün kalıcı kimliği ve imzası ayrıca seçilecek.
+        applicationId 'io.github.mkilic23.tiktik.deneme'
+        minSdk 26
+        targetSdk 36
+        versionCode kod
+        versionName surum
+    }
+    signingConfigs {
+        if (imzaYolu) deneme {
+            storeFile new File(new File(imzaYolu).parentFile, imza.dosya)
+            storePassword imza.sifre
+            keyAlias imza.ad
+            keyPassword imza.sifre
+        }
+    }
+    buildTypes {
+        release { if (imzaYolu) signingConfig signingConfigs.deneme }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

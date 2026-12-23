@@ -1,5 +1,5 @@
 // Ana ekrana eklenen oyun: internet varsa her açılışta en yeni sürüm, yoksa son açılan sürüm.
-const CACHE = 'tiktik-v2';
+const CACHE = 'tiktik-v3';
 const WAIT = 5000;   // ağ bu sürede cevap vermezse kayıtlı sürüm açılır
 const FILES = ['./', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 const HOME = new URL('./', self.location.href).href;
@@ -15,6 +15,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url), own = url.origin === self.location.origin;
   if (url.pathname.endsWith('/surum.json')) return;   // sürüm bilgisi hep ağdan
+  if (own && url.pathname.endsWith('/uygulama.html')) return;   // Android indirme sayfası oyunun kopyasına karışmaz
   const page = own && (req.mode === 'navigate' || url.href.split('?')[0] === HOME);
   // sayfa tek anahtarla saklanır (?test=1 ayrı kopya tutmaz); 'no-cache' tarayıcının 10 dakikalık eski kopyasını atlar
   const key = page ? HOME : req;
