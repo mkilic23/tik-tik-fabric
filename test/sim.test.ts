@@ -90,9 +90,10 @@ test('Çakılı Makine: baştan yerinde durur ve komşusunu besler', () => {
   const s = make([[15, 'press', 0]], { fixed: [[14, 'crank', 1]] });
   assert.equal(s.st.grid[14], 'crank'); assert.deepEqual(s.suppliers(15), [14]);
 });
+const EAST = [[14, 'crank', 1], [15, 'press', 1]];   // Pres'in oku sağa, 16'ya bakar
 test('Ray Karosu: tren perondayken raya bakan Pres iki kat üretir, takvim sabittir', () => {
   const mask = new Array(36).fill(true); mask[16] = false;
-  const s = make(PAIR, { mask, track: { 16: 1 }, heat: 0 }), at = (k) => s.train(k).here; s.start();
+  const s = make(EAST, { mask, track: { 16: 1 }, heat: 0 }), at = (k) => s.train(k).here; s.start();
   assert.equal(s.trackOf(15), 1); assert.equal(s.trackOf(14), 0, 'Krank trene bakmaz');
   assert.equal(at(1), false); assert.ok(Math.abs(s.train(1).left - RULES.trainFirst) < 1e-9);
   run(s, 5.2); const before = s.st.res.spark; assert.equal(at(1), true); assert.equal(at(2), false); assert.equal(s.trainMult(15), RULES.trainMult);
@@ -102,7 +103,7 @@ test('Ray Karosu: tren perondayken raya bakan Pres iki kat üretir, takvim sabit
 });
 test('Ray Karosu kapalı kare gibidir: makine konmaz, oka engel olmaz; altın saatle çarpanlar toplanmaz', () => {
   const mask = new Array(36).fill(true); mask[16] = false;
-  const s = make(PAIR, { mask, track: { 16: 1 }, heat: 0 }); assert.equal(s.free(16), false); assert.equal(s.outputBlocked(15), false);
+  const s = make(EAST, { mask, track: { 16: 1 }, heat: 0 }); assert.equal(s.free(16), false); assert.equal(s.outputBlocked(15), false);
   s.start(); run(s, 5.2); s.st.goldI = 15; s.st.goldLeft = 9; const got = []; s.fxProduce = (_i, v, m) => { if (v.type === 'press') got.push(m); }; run(s, 2);
   assert.ok(got.length && got.every(m => m === 3), `çarpanlar ${got}`);
 });

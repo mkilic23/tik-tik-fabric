@@ -41,7 +41,7 @@ export class RailPart {
       // hat rozeti (hangi tren) ve yanında sayaç: kurulumda ilk trenin saniyesi, koşuda gelmesine ya da gitmesine kalan
       const top = this.add.container(0, 0).setDepth(27), px = a.x + 12 * D, py = a.y + 12 * D, pill = this.add.graphics();
       R.sig = this.add.graphics(); R.txt = this.add.text(px + 13 * D, py, '', { fontFamily: FONT, fontSize: Math.round(FS.s * 0.8) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-      pill.fillStyle(0x0b0f1c, 0.9).fillRoundedRect(px, py - 9 * D, 38 * D, 18 * D, 9 * D);
+      pill.fillStyle(0x0b0f1c, 0.9).fillRoundedRect(px, py - 9 * D, 47 * D, 18 * D, 9 * D);
       const b = this.add.graphics().fillStyle(INK, 1).fillCircle(px, py, 11.5 * D).fillStyle(L.col, 1).fillCircle(px, py, 10 * D);
       top.add([R.sig, pill, R.txt, b, uiIcon(this, L.icon, 14 * D).setPosition(px, py)]);
       R.badge = { x: px, y: py }; R.key = ''; R.car = null; R.top = top;

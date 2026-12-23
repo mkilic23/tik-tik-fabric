@@ -964,11 +964,12 @@ export class Build extends Phaser.Scene {
     if (failed) col = '#ff8a7c';
     const mode = failed ? 'fail' : live && ts.ok && (t.type === 'perfect' || t.type === 'money') ? 'done' : 'run';
     c.txt.setText(val).setColor(col);
-    const bw = t.type === 'pressure' ? 60 * D : 0, tx0 = c.txt.x;
+    let bw = t.type === 'pressure' ? 60 * D : 0; const tx0 = c.txt.x;
     if (!c.small && tx0 + c.txt.width + (bw ? 8 * D + bw : 0) + 14 * D > this.W * 0.5) {   // sığmazsa 14D
       c.small = true; c.txt.setFontSize(Math.round(14 * D)); c.icon.setScale(14 / 16);
       c.icon.x = 41 * D + c.icon.iw * c.icon.scale / 2; c.txt.x = 41 * D + c.icon.iw * c.icon.scale + 6 * D;
     }
+    if (bw) bw = Phaser.Math.Clamp(this.W * 0.5 - c.txt.x - c.txt.width - 22 * D, 26 * D, bw);   // dar ekranda (320) çubuk kısalır, yüzde açıkta kalır
     const w = Math.min(this.W * 0.5, c.txt.x + c.txt.width + (bw ? 8 * D + bw : 0) + 14 * D), h = c.h;
     // basınç: dolgu = şu anki basınç (kazanla aynı renk eşikleri), kırmızı çizgi = sınır
     c.bar.clear();
