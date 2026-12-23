@@ -19,7 +19,7 @@ MAP = {
   'kare_soguk': 'tile_cool', 'kare_sicak': 'tile_hot', 'kare_ana': 'tile_main', 'kare_bos': 'tile_empty',
   'ikon_takvim': 'ic_calendar', 'ikon_kalem': 'ic_pencil', 'ikon_termometre': 'ic_thermo', 'ikon_kazan_gosterge': 'ic_gauge', 'ikon_enerjiyok': 'ic_unplug',
   'el_rehber': 'ic_hand', 'patlama': 'fx_boom', 'konfeti_efekt': 'fx_confetti', 'urun_branda': 'shop_tarp', 'etiket_fiyat': 'shop_tag',
-  'mg_cark': 'mg_wheel', 'mg_bicak': 'mg_bolt', 'mg_kalip': 'mg_mold', 'mg_dugmeler': 'mg_buttons',
+  'mg_cark': 'mg_wheel', 'mg_bicak': 'mg_bolt', 'mg_kalip': 'mg_mold', 'mg_dugmeler': 'mg_buttons', 'parca_halka': 'ic_ring', 'parca_plaka': 'ic_plate',
   'ayar_ses': 'set_sound', 'ayar_muzik': 'set_music', 'ayar_titresim': 'set_vib', 'ayar_bildirim': 'set_bell', 'ayar_kolay': 'set_easy', 'ayar_renkkoru': 'set_cb', 'ayar_solak': 'set_left',
   'hud_kazan': 'hud_boiler', 'hud_level': 'hud_level', 'hud_sayac': 'hud_timer',
 }
