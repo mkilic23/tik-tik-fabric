@@ -64,7 +64,8 @@ export class Menu extends Phaser.Scene {
     this.drawPage();
     this.drawBar();
     if (TEST) this.add.text(W / 2, 4 * D, yazi('test.uyari'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
-    this.scale.once('resize', () => this.scene.restart({ tab: this.tab }));
+    const onSize = () => this.scene.restart({ tab: this.tab });
+    this.scale.once('resize', onSize); this.events.once('shutdown', () => this.scale.off('resize', onSize));   // kapanan menünün dinleyicisi birikmesin
     // can bitince oyundan gelindiyse ya da can dolduruldaysa level penceresini aç
     const ro = this.reopen != null ? this.reopen : state.lifeAsk;
     state.lifeAsk = null;
