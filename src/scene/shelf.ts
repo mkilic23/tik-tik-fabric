@@ -11,6 +11,7 @@ import { icon as uiIcon, txt as uiTxt } from '../ui';
 import { assetImage, hasAsset } from '../assets';
 const PLATE_H = 52 * D;
 import { drawCosArt, drawPieces } from './cosui';
+import { yazi } from '../dil';
 
 const INK = FRAME.dark;
 const V = (x, y) => new Phaser.Math.Vector2(x, y);
@@ -121,7 +122,7 @@ function tarp(sc, s, lv) {
   const k = sc.add.container(0, 0), g = sc.add.graphics(); k.add(g);
   const im = assetImage(sc, 'shop_tarp', s * 0.98);
   if (im) {
-    im.setY(-im.displayHeight / 2 + s * 0.03); k.add([im, uiTxt(sc, -s * 0.1, -im.displayHeight * 0.68, `Lv ${lv}`, FS.s).setOrigin(0.5)]);
+    im.setY(-im.displayHeight / 2 + s * 0.03); k.add([im, uiTxt(sc, -s * 0.1, -im.displayHeight * 0.68, yazi('genel.lv', { n: lv }), FS.s).setOrigin(0.5)]);
     return k;
   }
   const pts = [V(-s * 0.44, 0), V(-s * 0.42, -s * 0.5), V(-s * 0.22, -s * 0.8), V(s * 0.08, -s * 0.86), V(s * 0.34, -s * 0.66), V(s * 0.44, -s * 0.36), V(s * 0.46, 0)];
@@ -134,7 +135,7 @@ function tarp(sc, s, lv) {
   g.fillStyle(INK, 1).fillRoundedRect(-lw / 2 - 2 * D, ly - lw * 0.32 - 2 * D, lw + 4 * D, lw * 0.8 + 4 * D, 5 * D);
   g.fillStyle(0xffcf4a, 1).fillRoundedRect(-lw / 2, ly - lw * 0.32, lw, lw * 0.8, 4 * D);
   g.fillStyle(INK, 1).fillCircle(0, ly + lw * 0.02, lw * 0.1);
-  const t = uiTxt(sc, 0, -s * 0.12, `Lv ${lv}`, FS.s); t.setOrigin(0.5); k.add(t);
+  const t = uiTxt(sc, 0, -s * 0.12, yazi('genel.lv', { n: lv }), FS.s); t.setOrigin(0.5); k.add(t);
   return k;
 }
 
@@ -211,7 +212,7 @@ export function pageShelf(M) {
   }
   bg.fillStyle(0x140c2a, 0.2).fillRect(0, 0, W, H);
   for (let i = 0; i < 10; i++) { const e = (10 - i) * 8 * D; bg.fillStyle(0x140c2a, 0.042).fillRect(0, 0, e, H).fillRect(W - e, 0, e, H); }
-  const top = M.header('Dükkan'), bot = H - M.barH;
+  const top = M.header(yazi('sekme.dukkan')), bot = H - M.barH;
   const sc = M.add.container(0, 0), A = (o) => { sc.add(o); return o; };
   const ok = () => { const p = M.input.activePointer; return !((M.drag && M.drag.moved) || p.y < top || p.y > bot); };
   const tapZone = (x, y, w, h, fn) => { const z = A(M.add.zone(x, y, w, h).setInteractive()); z.on('pointerup', () => { if (ok()) fn(); }); return z; };
@@ -283,26 +284,26 @@ export function pageShelf(M) {
   // 0) (ileride) Paketler katı buraya, Bugün'ün üstüne eklenir
   // 1) Bugün: tek büyük kasa, eski fiyat çizili + yeni fiyat
   const off = dailyOffer(META, dayKey());
-  if (off) floor('Bugün', [{ kind: 'cos:' + off.id, big: true, price: off.price, tagO: { can: META.scrap >= off.price, old: COSMETICS[off.id].cost }, tap: () => { M.buyCosAsk(off.id, off.price); } }], { lamp: true });
+  if (off) floor(yazi('dukkan.bugun'), [{ kind: 'cos:' + off.id, big: true, price: off.price, tagO: { can: META.scrap >= off.price, old: COSMETICS[off.id].cost }, tap: () => { M.buyCosAsk(off.id, off.price); } }], { lamp: true });
   // 2) Güçlendirici
   const B = (k, cost, n, name, fx) => ({ kind: k, n, price: cost, tagO: { can: META.scrap >= cost }, tap: () => M.buyAsk(name, (sc2, s2) => sc2.add.container(0, 0, [drawProduct(sc2, k, s2 * 0.97).setY(s2 * (k === 'pack' ? 0.3 : 0.48))]), fx, cost, () => M.buyItem(k, cost)) });
-  floor('Güçlendirici', [
-    B('cool', BOOST.cool.cost, META.boost.cool || 0, BOOST.cool.name, [['snow', '%25']]),
-    B('time', BOOST.time.cost, META.boost.time || 0, BOOST.time.name, [['clock', '+15 sn']]),
-    B('wrench', WRENCH_COST, META.wrench || 0, 'İngiliz anahtarı', [['wrench', 'x1']]),
-    Object.assign(B('pack', PACK_COST, 0, 'Paket', [['snow', '1'], ['clock', '1'], ['gem', '1']]), { badge: (bx, by) => { const k = M.add.container(bx, by), g = M.add.graphics(), burst = (r0, r1) => Array.from({ length: 20 }, (_, j) => { const a = j * Math.PI / 10 - Math.PI / 2, r = j % 2 ? r1 : r0; return V(Math.cos(a) * r, Math.sin(a) * r); });
+  floor(yazi('dukkan.guclendirici'), [
+    B('cool', BOOST.cool.cost, META.boost.cool || 0, BOOST.cool.name, [['snow', yazi('sayi.yuzde', { n: 25 })]]),
+    B('time', BOOST.time.cost, META.boost.time || 0, BOOST.time.name, [['clock', yazi('sayi.artiSn', { n: 15 })]]),
+    B('wrench', WRENCH_COST, META.wrench || 0, yazi('dukkan.anahtar'), [['wrench', 'x1']]),
+    Object.assign(B('pack', PACK_COST, 0, yazi('dukkan.paket'), [['snow', '1'], ['clock', '1'], ['gem', '1']]), { badge: (bx, by) => { const k = M.add.container(bx, by), g = M.add.graphics(), burst = (r0, r1) => Array.from({ length: 20 }, (_, j) => { const a = j * Math.PI / 10 - Math.PI / 2, r = j % 2 ? r1 : r0; return V(Math.cos(a) * r, Math.sin(a) * r); });
       g.fillStyle(INK, 1).fillPoints(burst(20 * D, 15 * D), true).fillStyle(0xffcf4a, 1).fillPoints(burst(17 * D, 12.5 * D), true); k.add([g, uiTxt(M, 0, 1 * D, '%', 20 * D, '#1c1440').setOrigin(0.5)]); return k; } }),
   ]);
   // 3) Görünüm
-  floor('Görünüm', Object.keys(COSMETICS).map(id => {
+  floor(yazi('dukkan.gorunum'), Object.keys(COSMETICS).map(id => {
     const cs = COSMETICS[id], own = !!c.own[id], on = own && c[cs.kind] === id, n = c.parts[id] || 0;
     const locked = !own && SHOP_LOCK[id] && (META.unlocked || 0) < SHOP_LOCK[id] ? SHOP_LOCK[id] + 1 : 0;
     return { kind: 'cos:' + id, locked, pieces: !own && n > 0 ? n : 0, price: cs.cost,
-      tagO: on ? { owned: true, on: true } : own ? { label: 'Tak' } : { can: META.scrap >= cs.cost },
+      tagO: on ? { owned: true, on: true } : own ? { label: yazi('dukkan.tak') } : { can: META.scrap >= cs.cost },
       tap: () => { if (locked) { M.lockTip(locked); return; } if (own) M.equipCos(id, !on); else M.buyCosAsk(id, cs.cost); } };
   }));
   // 4) Atölye yükseltmeleri
-  floor('Atölye', Object.keys(UPG).map(key => {
+  floor(yazi('sekme.atolye'), Object.keys(UPG).map(key => {
     const u = UPG[key], lv = META.lv[key], full = lv >= u.cost.length;
     return { kind: 'upg:' + key, price: full ? null : u.cost[lv], tagO: full ? { owned: true, on: true } : { can: META.scrap >= u.cost[lv] }, tap: () => M.upgAsk(key) };
   }));

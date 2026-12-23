@@ -5,6 +5,7 @@ import { ANIM, BODY, MACHINES } from './data/machines';
 import { state } from './state';
 import { C, D, FONT, PAL } from './theme';
 import { button as uiButton, kindOf } from './ui';
+import { yazi } from './dil';
 
 // ---------- çizim yardımcıları ----------
 // 🎨 kozmetik görünümler: sadece palet + küçük detay, siluet aynı. SKIN.id oyuncunun taktığı (copper = varsayılan)
@@ -413,7 +414,7 @@ export function taskIcon(scene, type, x, y, s, grey = false) {
   const k: any = scene.add.container(x, y);
   k.iw = s;
   if (type === 'perfect') {   // ikon yerine kelime: mini oyundaki MÜKEMMEL ile aynı yeşil
-    const t = scene.add.text(0, 0, 'Mükemmel', { fontFamily: FONT, fontSize: Math.round(s * 0.73) + 'px', fontStyle: '700', color: grey ? '#8a8fa0' : '#7fe3a5' }).setOrigin(0.5);
+    const t = scene.add.text(0, 0, yazi('genel.mukemmel'), { fontFamily: FONT, fontSize: Math.round(s * 0.73) + 'px', fontStyle: '700', color: grey ? '#8a8fa0' : '#7fe3a5' }).setOrigin(0.5);
     k.add(t); k.iw = t.width; return k;
   }
   if (type === 'money') {

@@ -3,6 +3,7 @@ import { SET } from '../audio';
 import { META, saveMeta, state } from '../state';
 import { COLS, D, PAL } from '../theme';
 import { tip as uiTip } from '../ui';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: okların, ısı çubuklarının ve bağlantıların çizimi. Kurallar sim/core.ts'te.
 export class PlacementPart {
@@ -38,7 +39,7 @@ export class PlacementPart {
   waitFx(v) {
     const L = v.lampG, s = this.cell, r = (PAL.cb ? 7 : 5) * D, lx = -s * 0.5 + r + 6 * D, ly = s * 0.5 - r - 6 * D, o = { k: 1 };
     if (L && SET.motion !== false) this.tweens.add({ targets: o, k: 1.15, duration: 60, yoyo: true, onUpdate: () => { if (L.scene) L.setScale(o.k).setPosition(lx * (1 - o.k), ly * (1 - o.k)); } });
-    if (!META.waitSeen && !this.mg && !this.dialog) { META.waitSeen = true; saveMeta(); uiTip(this, v.x + lx, v.y + ly - r, '⏸ Enerji sırası'); }
+    if (!META.waitSeen && !this.mg && !this.dialog) { META.waitSeen = true; saveMeta(); uiTip(this, v.x + lx, v.y + ly - r, yazi('kurulum.enerjiSirasi')); }
   }
   drawHeat(v, i) {
     if (v.type === 'wall') return;   // bölme ısınmaz: lamba ve çubuk yok

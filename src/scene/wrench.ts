@@ -7,6 +7,7 @@ import { D, FONT, UI } from '../theme';
 import { icon as uiIcon } from '../ui';
 import { badge } from '../draw';
 import { assetImage } from '../assets';
+import { yazi } from '../dil';
 
 // 🔧 çizilmiş İngiliz anahtarı (45° eğik): gövde 0xc9ced8, gölge 0x7e8798, ağızda küçük parlama. s = boy
 export function drawWrench(scene, s, rim = false) {
@@ -80,7 +81,7 @@ export class WrenchPart {
     sfx.tap();
     if (this.wrenchSel && !META.wrenchHint) {   // ilk kullanımda tek seferlik alt yazı
       META.wrenchHint = true; saveMeta();
-      this.popWord('Makineye dokun', '#ffffff', '#5a6378', 900);
+      this.popWord(yazi('anahtar.dokun'), '#ffffff', '#5a6378', 900);
     }
     this.updateWrench(); this.drawWrMarks();
   }

@@ -4,6 +4,7 @@ import { BOSS, RULES } from '../data/rules';
 import { META, levelTime, saveMeta, state } from '../state';
 import { D, FONT, FS } from '../theme';
 import { iconText } from '../ui';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: ısı, basınç ve altın saatin sesi ve görüntüsü. Kurallar sim/core.ts'te.
 export class HeatPart {
@@ -41,20 +42,20 @@ export class HeatPart {
   fxJolt(i) {
     const c = this.cellCenter(i);
     this.cameras.main.shake(140, 0.006); sfx.jolt(); buzz([30, 30, 30]);
-    const t = this.add.text(c.x, c.y - this.cell * 0.2, 'Vida gevşedi!', { fontFamily: FONT, fontSize: Math.round(this.cell * 0.2) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(90);
+    const t = this.add.text(c.x, c.y - this.cell * 0.2, yazi('kosu.vidaGevsedi'), { fontFamily: FONT, fontSize: Math.round(this.cell * 0.2) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(90);
     this.tweens.add({ targets: t, y: t.y - this.cell * 0.5, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
     const v = this.cells[i]; if (v) this.tweens.add({ targets: v, angle: { from: -8, to: 8 }, duration: 50, yoyo: true, repeat: 3, onComplete: () => v.setAngle(0) });
   }
   fxSpread(i) {
     if (META.spreadSeen) return;
-    META.spreadSeen = true; saveMeta(); this.popWord('ISI!', '#ffb36b', '#7a1a12', 800, i);
+    META.spreadSeen = true; saveMeta(); this.popWord(yazi('kosu.isi'), '#ffb36b', '#7a1a12', 800, i);
   }
   // makinenin durumu değişti: iyi / tamir istiyor / kızdı
   fxService(v, i, svc) {
     this.setAlert(v, svc === 'ok' ? null : svc);
     if (svc === 'need') {
       sfx.need(); buzz(15);
-      if (!this.hotWord) { this.hotWord = true; this.popWord('SICAK!', '#ffe3a8', '#a0300f', 800, i); }
+      if (!this.hotWord) { this.hotWord = true; this.popWord(yazi('kosu.sicak'), '#ffe3a8', '#a0300f', 800, i); }
     } else if (svc === 'broken') {
       sfx.broken(); buzz(60); this.cameras.main.shake(100, 0.003);
     }
@@ -62,7 +63,7 @@ export class HeatPart {
   fxPressure() {
     if (META.boilSeen || state.pressure < 30) return;
     META.boilSeen = true; saveMeta();
-    this.popWord('BASINÇ!', '#ffb36b', '#7a1a12', 800);
+    this.popWord(yazi('kosu.basinc'), '#ffb36b', '#7a1a12', 800);
   }
   // patlama geri sayımı: kazanın üstünde büyük sayı
   fxCountdown(n) {

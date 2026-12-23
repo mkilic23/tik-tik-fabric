@@ -17,6 +17,7 @@ import { BTN_BRASS, BTN_GO, drawGear, guideHandIcon, makeButton, noTimeBadge, ta
 import { LIFE, META, bitCount, canPlay, giveLifeBack, levelRef, levelTime, lifeFree, restoreStart, saveMeta, saveRun, setupLevel, starBits, starsFor, state, takeLife } from '../state';
 import { C, COLS, D, FONT, FS, ROWS, UI } from '../theme';
 import { CONT_SECS, giveReward, mapChest } from '../data/rewards';
+import { buyuk, yazi } from '../dil';
 
 // Build sahnesinin bir parçası: yöntemler sahneye eklenir (bkz. scene/Build.ts)
 export class FlowPart {
@@ -123,7 +124,7 @@ export class FlowPart {
       // L5: tahmin çubuğunu göster (parmak ucu hedef çizgisinde)
       if (n === 4 && this.est && this.est.on && !state.barTaught && state.grid.some(Boolean) && this.kitLeft() === 0) {
         if (!this.barT) this.barT = this.time.delayedCall(3200, () => { state.barTaught = true; this.barT = null; });
-        const e = this.est; return { key: 'bar', tap: { x: e.k.x + e.gx, y: e.k.y + e.h + 2 * D }, angle: 35, bubble: 'Çizgiyi geç', by: e.k.y - 12 * D };
+        const e = this.est; return { key: 'bar', tap: { x: e.k.x + e.gx, y: e.k.y + e.h + 2 * D }, angle: 35, bubble: yazi('kosu.cizgiyiGec'), by: e.k.y - 12 * D };
       }
       if (state.grid.some(Boolean)) { const bw = Math.min(this.W * 0.38, 170 * D); return { key: 'go', tap: { x: this.goBtn.x - bw * 0.42, y: this.goBtn.y + 6 * D }, angle: 35, go: true }; }
       return null;
@@ -209,7 +210,7 @@ export class FlowPart {
     const b = this.bar, x = b.x + b.w * state.rival / RULES.goals[state.round], y = b.y + b.h + 7 * D;
     const t = this.add.text(x, y, '−', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ff8a7c', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setDepth(60);
     this.tweens.add({ targets: t, x: x - 18 * D, alpha: 0, duration: 700, onComplete: () => t.destroy() });
-    if (!state.pushTaught) { state.pushTaught = true; this.popWord('RIZA ◀', '#ffb3ab', '#7a1a12', 700); }
+    if (!state.pushTaught) { state.pushTaught = true; this.popWord(yazi('kosu.riza'), '#ffb3ab', '#7a1a12', 700); }
   }
   onEnd() { this.endRound(); }   // Rıza hedefe önce vardı
   // erken bitirme bonusu hedefin tutulduğu ana göre (göreve devam etmek bonusu azaltmaz)
@@ -231,7 +232,7 @@ export class FlowPart {
     // hedef bütün kite göre hesaplanır: kitte makine kaldıysa bir kez uyar
     if (this.kitLeft() > 0 && !this.kitWarned) {
       this.kitWarned = true; sfx.bad();
-      this.popWord(`+${this.kitLeft()} MAKİNE`, '#ffe3a8', '#7a4a05', 900); this.slots.forEach(s => s.ring.setVisible((state.kit[s.type] || 0) > 0));
+      this.popWord(yazi('kosu.makineKaldi', { n: this.kitLeft() }), '#ffe3a8', '#7a4a05', 900); this.slots.forEach(s => s.ring.setVisible((state.kit[s.type] || 0) > 0));
       return;
     }
     // can: Başlat'ta düşer, kazanırsan geri gelir. Can yoksa level penceresine dön (orada doldurulabilir)
@@ -252,7 +253,7 @@ export class FlowPart {
     if (!META.taskSeen[tt]) { META.taskSeen[tt] = 1; saveMeta(); this.time.delayedCall(300, () => this.showTaskBubble(2500)); }
     const L = LEVELS[state.round];
     // başta tek kelime: patron, sipariş, yarış ya da BAŞLA
-    this.popWord(BOSS[state.round] ? '☠ ' + BOSS[state.round].name.toLocaleUpperCase('tr') : L.order ? '📋 SIRALI' : L.race ? '🏁 YARIŞ!' : 'BAŞLA!', '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
+    this.popWord(BOSS[state.round] ? '☠ ' + buyuk(BOSS[state.round].name) : L.order ? yazi('kosu.sirali') : L.race ? yazi('kosu.yaris') : yazi('kosu.basla'), '#ffffff', BOSS[state.round] || L.race ? '#8a1a14' : '#2e8a52', 800);
     sfx.start();
     buzz(30);
     this.refreshPhase();
@@ -398,7 +399,7 @@ export class FlowPart {
       smoke.explode(18, cx, cy);
       this.gridG.setAlpha(0.5); if (this.cellBg) this.cellBg.setAlpha(0.5);
       this.boomRoof();
-      this.time.delayedCall(1500, () => this.showDialog([META.cos && META.cos.boom === 'confetti' && compId() === 'nuri' ? 'Eyvah… ama güzel!' : comp().boom], () => this.showResult(), { soot: true }));
+      this.time.delayedCall(1500, () => this.showDialog([META.cos && META.cos.boom === 'confetti' && compId() === 'nuri' ? yazi('sonuc.konfeti') : comp().boom], () => this.showResult(), { soot: true }));
     });
   }
 
@@ -472,7 +473,7 @@ export class FlowPart {
       const ig = this.add.graphics(); k.add(ig);
       const lx = bx - 62 * D, s3 = 4 * D;
       for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) ig.fillStyle(0x5b6b9a, 1).fillRect(lx + c2 * (s3 + 1 * D), y + h / 2 - 6.5 * D + a * (s3 + 1 * D), s3, s3);
-      k.add(this.add.text(lx + 16 * D, y + h / 2, 'Düzen', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
+      k.add(this.add.text(lx + 16 * D, y + h / 2, yazi('sonuc.duzen'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5));
       if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 0.5));
       y += h;
     }
@@ -491,9 +492,9 @@ export class FlowPart {
       c.addAt(g, 0); c.w = w; pills.push(c); k.add(c);
     };
     const txt = (t, col = '#ffffff') => this.add.text(0, 0, t, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: col });
-    mk([txt(`⏱ ${R.took} sn`)], R.record);
-    mk([txt('Mükemmel', '#7fe3a5'), txt(`${s.perfect || 0}`)], false);
-    mk([taskIcon(this, 'pressure', 0, 0, 16 * D), txt(`%${Math.round(s.maxP || 0)}`)], false);
+    mk([txt(yazi('sayi.sureSn', { n: R.took }))], R.record);
+    mk([txt(yazi('genel.mukemmel'), '#7fe3a5'), txt(`${s.perfect || 0}`)], false);
+    mk([taskIcon(this, 'pressure', 0, 0, 16 * D), txt(yazi('sayi.yuzde', { n: Math.round(s.maxP || 0) }))], false);
     const gap = 6 * D, tw = pills.reduce((a, p) => a + p.w, 0) + gap * 2;
     let x = cx - tw / 2; pills.forEach(p => { p.x = x; x += p.w + gap; });
   }
@@ -513,19 +514,19 @@ export class FlowPart {
     const offerHelp = !good && (META.loseRow[R.round] || 0) >= 3 && (META.loseRow[R.round] % 3 === 0) && !(state.help && state.help[R.round]);
     let title, big, sub, label, style, action; const pills: any[] = [];
     if (!good) {
-      title = R.boom ? 'Patladı!' : R.rival ? 'Rıza kazandı' : 'Hedef tutmadı';
-      big = R.boom ? `Level ${n}` : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`;
+      title = R.boom ? yazi('sonuc.patladi') : R.rival ? yazi('sonuc.rizaKazandi') : yazi('sonuc.hedefTutmadi');
+      big = R.boom ? yazi('genel.level', { n }) : R.ord != null ? `📋 ${R.ord}/${LEVELS[R.round].order.length}` : `✦ ${R.spark} / ${R.goal}`;
       sub = ''; if (state.lifeTaken) pills.push(['heart', META.lives]);
-      label = '↻  Tekrar dene'; style = BTN_GO; action = 'retry';
+      label = yazi('sonuc.tekrarDene'); style = BTN_GO; action = 'retry';
     } else {
-      title = R.last ? 'Bitti!' : 'Tamam!';
+      title = R.last ? yazi('sonuc.sonLevel') : yazi('sonuc.tamam');
       big = '★'.repeat(R.stars) + '☆'.repeat(3 - R.stars);
       if (R.bonus) pills.push(['💎', `+${R.bonus}`]);
       pills.push(['scrap', `+${R.scrap}`]);
-      if (R.inf) pills.push(['heart', '∞ 30 dk']);
+      if (R.inf) pills.push(['heart', yazi('sonuc.sinirsizCan', { n: 30 })]);
       if (R.chestGot) pills.push(['🎁', R.chestGot.join(' ')]);
       sub = '';
-      label = R.last ? 'Haritaya dön' : 'Sonraki level  ▶'; style = BTN_GO; action = R.last ? 'map' : 'next';
+      label = R.last ? yazi('sonuc.haritayaDon') : yazi('sonuc.sonrakiLevel'); style = BTN_GO; action = R.last ? 'map' : 'next';
     }
     // kart: alertCard stili (bakır çerçeve, pirinç başlık levhası, krem resim alanı); içerik yukarıdan aşağı dizilir
     const card = this.add.container(cx, 0);
@@ -540,12 +541,12 @@ export class FlowPart {
       t2 = { height: ss, width: sp * 3 };
       on.forEach((o, j) => inner.add(uiIcon(this, o ? 'star' : 'starOff', ss).setPosition((j - 1) * sp, y + ss / 2)));
       const by = y + ss + 18 * D;
-      if (!on[1]) missed.push({ x: 0, ic: 'clock', tip: R.helpAuto ? '🧩 Hepsini koy' : state.contUsed ? `⏱ Devam et +${CONT_SECS} sn` : `⏱ ${R.took} sn → ${LEVELS[R.round].par} sn` });
+      if (!on[1]) missed.push({ x: 0, ic: 'clock', tip: R.helpAuto ? yazi('sonuc.hepsiniKoydun') : state.contUsed ? yazi('sonuc.devamEttin', { n: CONT_SECS }) : yazi('sonuc.sureYetmedi', { a: R.took, n: LEVELS[R.round].par }) });
       if (!on[2]) {
         const t = LEVELS[R.round].task, ts = state.task || {};
-        if (R.nearBoom) missed.push({ x: sp, ic: 'flame', red: true, tip: '🔥 Basınç 100\'e çıktı' });
+        if (R.nearBoom) missed.push({ x: sp, ic: 'flame', red: true, tip: yazi('sonuc.basincCikti') });
         else {
-          const m = { perfect: ['check', `✓ ${ts.perfect || 0} → ${t.n} Mükemmel`], money: ['gem', `💎 ${ts.earned || 0} → ${t.n}`], cool: ['cool', 'Bir makine kızdı'], pressure: ['pressure', `Basınç %${Math.round(ts.maxP || 0)} → %${t.n}`], maxRep: ['wrench', `🔧 ${ts.repairs || 0} tamir → ${t.n}`] }[t.type] || ['clipboard', taskText(t)];
+          const m = { perfect: ['check', yazi('sonuc.mukemmel', { a: ts.perfect || 0, n: t.n })], money: ['gem', `💎 ${ts.earned || 0} → ${t.n}`], cool: ['cool', yazi('sonuc.makineKizdi')], pressure: ['pressure', yazi('sonuc.basinc', { a: Math.round(ts.maxP || 0), n: t.n })], maxRep: ['wrench', yazi('sonuc.tamir', { a: ts.repairs || 0, n: t.n })] }[t.type] || ['clipboard', taskText(t)];
           missed.push({ x: sp, ic: m[0], tip: m[1] });
         }
       }
@@ -569,7 +570,7 @@ export class FlowPart {
       y += missed.length ? 24 * D : 4 * D;   // kutu içeriğe göre; tip balonu üstte katman olarak açılır
     } else if (offerHelp) {   // eşlikçi portresi + "{ad}, yardım edeyim mi?"
       const pg = compBadge(this, -iw * 0.3, y + 26 * D, 56 * D); inner.add(pg);
-      const bt = this.add.text(-iw * 0.08, y + 26 * D, fillLine('{ad}, yardım edeyim mi?'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
+      const bt = this.add.text(-iw * 0.08, y + 26 * D, fillLine(yazi('yardim.soru')), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2205', wordWrap: { width: iw * 0.5 } }).setOrigin(0, 0.5);
       const bw2 = bt.width + 20 * D, bh2 = bt.height + 14 * D, bx = bt.x - 10 * D, byy = bt.y - bh2 / 2;
       const bb = this.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(bx, byy, bw2, bh2, 12 * D).fillTriangle(bx + 2, byy + bh2 * 0.4, bx + 2, byy + bh2 * 0.75, bx - 12 * D, byy + bh2 * 0.7);
       inner.add([bb, bt]); y += 72 * D;
@@ -592,25 +593,25 @@ export class FlowPart {
     const bh = 72 * D;   // B2: ana 72D, ikincil 56D
     const GOLD_BTN = { base: 0xf2c94c, dark: 0x9a7424, text: '#3a2205' };
     if (offerHelp) {
-      card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, '💡 Yardım', GOLD_BTN, () => { state.help = state.help || {}; state.help[R.round] = true; state.helpVent = R.round; this.afterResult('retry'); }));
+      card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, yazi('yardim.dugme'), GOLD_BTN, () => { state.help = state.help || {}; state.help[R.round] = true; state.helpVent = R.round; this.afterResult('retry'); }));
       y += bh + 14 * D;
       const sw = cw * 0.38;
-      card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, '↻ Tekrar', BTN_GO, () => this.afterResult('retry')));
-      card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
+      card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.tekrar'), BTN_GO, () => this.afterResult('retry')));
+      card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.harita'), BTN_BRASS, () => this.afterResult('map')));
       y += 56 * D;
     } else {
       card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, label, style, () => this.afterResult(action)));
       y += bh + 14 * D;
       const sw = cw * 0.38, canAgain = good && R.bits !== 7;
       if (canAgain) {
-        card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, '↻ Tekrar', BTN_BRASS, () => this.afterResult('again')));
+        card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.tekrar'), BTN_BRASS, () => this.afterResult('again')));
         if (missed.length) {   // koyu yuvarlak içinde açık konturlu yıldız, düğmenin sağ üst köşesinde
           const bx = -9 * D - 9 * D, byy = y + 3 * D;
           card.add([this.add.graphics().fillStyle(0x1c1440, 1).fillCircle(bx, byy, 11 * D), uiIcon(this, 'starLine', 15 * D).setPosition(bx, byy)]);
         }   // kaçan yıldız: Tekrar biraz öne çıksın
-        if (action !== 'map') card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, '⌂  Harita', BTN_BRASS, () => this.afterResult('map')));
+        if (action !== 'map') card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.harita'), BTN_BRASS, () => this.afterResult('map')));
         y += 56 * D;
-      } else if (action !== 'map') { card.add(makeButton(this, 0, y + 28 * D, cw * 0.5, 56 * D, '⌂  Harita', BTN_BRASS, () => this.afterResult('map'))); y += 56 * D; }
+      } else if (action !== 'map') { card.add(makeButton(this, 0, y + 28 * D, cw * 0.5, 56 * D, yazi('sonuc.harita'), BTN_BRASS, () => this.afterResult('map'))); y += 56 * D; }
     }
     const ch = y + 24 * D;
     // çerçeve: Pano (pirinç kenar, mor gövde), krem içerik kutusu, kurdele rengi sonuca göre

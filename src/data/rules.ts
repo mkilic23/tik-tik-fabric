@@ -1,4 +1,5 @@
 import { LEVELS } from './levels';
+import { yazi } from '../dil';
 
 // ---------- oyun kuralları (denge için tek yer) ----------
 export const RULES = {
@@ -53,31 +54,31 @@ export const PROD = {
 };
 // dükkan teklifleri
 export const SHOP = {
-  ring:  { name: 'Güçlendirici Halka', cost: 6, mod: true, color: 0xe0b450, desc: 'Komşu makineler %30 hızlı çalışır ama biraz daha çok ısınır.' },
-  plate: { name: 'Yalıtım Plakası',    cost: 5, mod: true, color: 0x9fb0c8, desc: 'Takılan makine %40 daha yavaş ısınır.' },
-  place: { name: '+1 Yerleştirme',     cost: 4, color: 0x5fd38a, desc: 'Bir makine daha koyma hakkı.' },
-  ice:   { name: 'Buz Kalıbı',         cost: 6, color: 0x8fb4ff, desc: 'Tüm makineleri hemen tamamen soğutur.' },
+  ring:  { name: yazi('modul.halka.uzun'), cost: 6, mod: true, color: 0xe0b450, desc: yazi('modul.halka.bilgi') },
+  plate: { name: yazi('modul.plaka.uzun'),    cost: 5, mod: true, color: 0x9fb0c8, desc: yazi('modul.plaka.bilgi') },
+  place: { name: yazi('teklif.yer.ad'),     cost: 4, color: 0x5fd38a, desc: yazi('teklif.yer.bilgi') },
+  ice:   { name: yazi('teklif.buz.ad'),         cost: 6, color: 0x8fb4ff, desc: yazi('teklif.buz.bilgi') },
 };
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // 0 yukarı, 1 sağ, 2 aşağı, 3 sol
 export const DEFAULT_ROT = { crank: 1, press: 0, mint: 0, fan: 0, auto: 1, fuse: 0, wall: 0 };
 // patron etkileri (her bölgenin 10. leveli)
 export const BOSS_KIND = {
-  heat: { name: 'Sıcak Hava Dalgası', desc: 'Bu levelde makineler %20 hızlı ısınır.', heat: 1.2,
-        lines: ['Sıcak hava dalgası! Makineler %20 hızlı ısınacak.'] },
-  jolt: { name: 'Gevşek Vidalar', desc: 'Her 10 saniyede bir makine aniden ısınır.', jolt: 10, joltAmt: 0.35,
-        lines: ['Vidalar gevşek: ara ara bir makine aniden ısınır!'] },
-  final: { name: 'Final: Sıcak ve Gevşek', desc: '%10 hızlı ısınma ve her 12 saniyede ani ısınma.', heat: 1.1, jolt: 12, joltAmt: 0.3,
-        lines: ['Final! Hem sıcak hem vidalar gevşek, Rıza da yarışıyor!'] },
+  heat: { name: yazi('patron.sicak.ad'), desc: yazi('patron.sicak.bilgi'), heat: 1.2,
+        lines: [yazi('patron.sicak.soz')] },
+  jolt: { name: yazi('patron.vida.ad'), desc: yazi('patron.vida.bilgi'), jolt: 10, joltAmt: 0.35,
+        lines: [yazi('patron.vida.soz')] },
+  final: { name: yazi('patron.final.ad'), desc: yazi('patron.final.bilgi'), heat: 1.1, jolt: 12, joltAmt: 0.3,
+        lines: [yazi('patron.final.soz')] },
 };
 // patron levelleri: level numarası (0'dan) -> patron etkisi
 export const BOSS = {};
 LEVELS.forEach((l, i) => { if (l.boss) BOSS[i] = BOSS_KIND[l.boss]; });
 export const GRADES = {
-  perfect: { label: 'MÜKEMMEL!', color: '#7fe3a5', mult: 2,   secs: 6 },
-  good:    { label: 'İYİ',       color: '#ffe3a8', mult: 1.4, secs: 4 },
-  bad:     { label: 'KÖTÜ',      color: '#ff8a7c', mult: 1,   secs: 0 },
+  perfect: { label: yazi('not.mukemmel'), color: '#7fe3a5', mult: 2,   secs: 6 },
+  good:    { label: yazi('not.iyi'),       color: '#ffe3a8', mult: 1.4, secs: 4 },
+  bad:     { label: yazi('not.kotu'),      color: '#ff8a7c', mult: 1,   secs: 0 },
 };
-export const MG_TEXT = { crank: 'Krank: bıçağı fırlat!', press: 'Pres: zamanla!', mint: 'Basıcı: kalıbı durdur!', fan: 'Fan: hızlandır!', fuse: 'Sigorta: sırayı bas!' };
+export const MG_TEXT = { crank: yazi('mini.krank.baslik'), press: yazi('mini.pres.baslik'), mint: yazi('mini.basici.baslik'), fan: yazi('mini.fan.baslik'), fuse: yazi('mini.sigorta.baslik') };
 export const RES = {
   spark:  { sym: '✦', color: '#ffd84a' },
   energy: { sym: '⚡', color: '#4fd6e0' },

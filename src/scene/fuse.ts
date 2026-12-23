@@ -6,6 +6,7 @@ import { META, saveMeta, state } from '../state';
 import { C, D, FONT, FS } from '../theme';
 import { icon as uiIcon } from '../ui';
 import { assetImage } from '../assets';
+import { yazi } from '../dil';
 
 // Build sahnesinin bir parçası: 🛡 Sigorta Kutusu. Çalıştıkça tüpü dolar; doluyken (ve kızgın değilken)
 // kazan %100'e varınca geri sayım başlamadan sigorta atar: basınç %70'e iner.
@@ -20,7 +21,7 @@ export class FusePart {
   fxFuseReady(i) {
     if (META.fuseReadySeen) return;
     META.fuseReadySeen = true; saveMeta();
-    this.popWord('Hazır!', '#ffb3d6', '#6e1f45', 800, i);
+    this.popWord(yazi('sigorta.hazir'), '#ffb3d6', '#6e1f45', 800, i);
     const sp = this.shieldPos();
     this.tileHint = { until: this.time.now + 1500, g: { key: 'shield', tap: { x: sp.x + 4 * D, y: sp.y + 8 * D }, angle: 35 } };
   }
@@ -79,7 +80,7 @@ export class FusePart {
       this.tweens.add({ targets: f, x: c.x + sd * this.cell * 0.4, y: c.y - this.cell * 0.6, angle: sd * 120, duration: 220, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: f, y: c.y + this.cell * 0.3, alpha: 0, duration: 300, ease: 'Quad.in', onComplete: () => f.destroy() }) });
     });
     this.fuseWave();
-    this.popWord('SİGORTA!', '#ffb3d6', '#6e1f45', 800);
+    this.popWord(yazi('sigorta.atti'), '#ffb3d6', '#6e1f45', 800);
   }
 
   // sigorta sonrası: ızgarada soldan sağa mavi serinlik dalgası (400 ms) + kazan yanında 4 sn ❄
@@ -103,7 +104,7 @@ export class FusePart {
     const r = 36 * D, gap = 20 * D;
     mg.btn = [0, 1, 2].map(k => ({ x: mg.cx + (k - 1) * (r * 2 + gap), y: mg.ph * 0.55, r }));
     mg.nums = first ? mg.btn.map(() => { const t = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.l) + 'px', fontStyle: '700', color: '#ffffff', stroke: '#0b0f1c', strokeThickness: 4 * D }).setOrigin(0.5).setVisible(false); mg.panel.add(t); return t; }) : null;
-    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, 'Yanan sırayla bas', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
+    mg.hint = this.add.text(mg.cx, mg.ph - 18 * D, yazi('mini.sigorta.ipucu'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', color: C.dim }).setOrigin(0.5);
     mg.panel.add(mg.hint);
   }
   mgStep_fuse(mg, dt) {
@@ -144,6 +145,6 @@ export class FusePart {
     let j = -1; for (let i = 0; i < 36; i++) if (this.free(i)) { j = i; break; }
     if (j < 0) return null;
     const c = this.cellCenter(j);
-    return { key: 'fuse' + j, drag: [{ x: sl.x, y: sl.y }, c], cells: [j], ring: 'fuse', bubble: 'Sigorta kazanı bir kez kurtarır.', tap: c, by: this.gy - 10 * D };
+    return { key: 'fuse' + j, drag: [{ x: sl.x, y: sl.y }, c], cells: [j], ring: 'fuse', bubble: yazi('sigorta.tanitim'), tap: c, by: this.gy - 10 * D };
   }
 }

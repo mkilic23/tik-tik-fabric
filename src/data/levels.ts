@@ -23,6 +23,7 @@ import pack2 from './packs/pack-002.json';
 import pack3 from './packs/pack-003.json';
 import pack4 from './packs/pack-004.json';
 import pack5 from './packs/pack-005.json';
+import { yazi } from '../dil';
 export { AREAS };
 
 const PACKS: any[] = [pack1, pack2, pack3, pack4, pack5];
@@ -65,10 +66,10 @@ export function goalText(L) { return L.order ? L.order.map(o => RES_SYM[o.res] +
 // level penceresindeki küçük etiketler
 export function levelTags(L) {
   const t = [];
-  if (L.order) t.push('📋 Sıralı sipariş');
-  if (L.race) t.push('🏁 Rıza yarışı');
+  if (L.order) t.push(yazi('etiket.sirali'));
+  if (L.race) t.push(yazi('etiket.riza'));
   if (L.steam) t.push('💨 x' + L.steam);
-  if (L.gold) t.push('✨ Altın saat');
+  if (L.gold) t.push(yazi('etiket.altin'));
   const tl = { cool: '❄', hot: '🔥', main: '⚡', hotcool: '🔥›❄', coolhot: '❄›🔥', ice: '🧊' };
   Object.values(L.tiles || {}).forEach((x: any) => t.push(tl[x]));
   return t.join('   ');
@@ -76,7 +77,7 @@ export function levelTags(L) {
 
 // kitin kısa yazısı: "2 Krank · 3 Pres · 1 Fan"
 export function kitText(L) {
-  const nm = { crank: 'Krank', press: 'Pres', mint: 'Basıcı', fan: 'Fan', auto: 'Otomaton', fuse: 'Sigorta', wall: 'Bölme', ring: 'Halka', plate: 'Plaka' };
+  const nm = { crank: yazi('makine.krank.ad'), press: yazi('makine.pres.ad'), mint: yazi('makine.basici.ad'), fan: yazi('makine.fan.ad'), auto: yazi('makine.otomaton.ad'), fuse: yazi('makine.sigorta.ad'), wall: yazi('makine.bolme.ad'), ring: yazi('modul.halka.ad'), plate: yazi('modul.plaka.ad') };
   return Object.keys(nm).filter(k => L.kit[k]).map(k => `${L.kit[k]} ${nm[k]}`).join(' · ');
 }
 
@@ -86,29 +87,29 @@ export const inPar = (L, took) => took <= L.par;
 
 // görevin yazısı
 export function taskText(t) {
-  if (t.type === 'perfect') return `En az ${t.n} Mükemmel tamir yap`;
-  if (t.type === 'money') return `Bu levelde en az ${t.n} 💎 üret`;
-  if (t.type === 'cool') return 'Hiçbir makine tamamen kızmasın';
-  if (t.type === 'pressure') return `Basınç %${t.n}'i hiç geçmesin`;
-  if (t.type === 'maxRep') return `En fazla ${t.n} tamirle bitir`;
+  if (t.type === 'perfect') return yazi('gorev.mukemmel', { n: t.n });
+  if (t.type === 'money') return yazi('gorev.para', { n: t.n });
+  if (t.type === 'cool') return yazi('gorev.kizmasin');
+  if (t.type === 'pressure') return yazi('gorev.basinc', { n: t.n });
+  if (t.type === 'maxRep') return yazi('gorev.tamir', { n: t.n });
   return '';
 }
 // görevin kısa yazısı (level penceresinde ikonla birlikte)
 export function taskShort(t) {
   if (t.type === 'perfect') return `${t.n}`;
   if (t.type === 'money') return `${t.n}`;
-  if (t.type === 'cool') return 'kimse kızmasın';
-  if (t.type === 'pressure') return `≤ %${t.n}`;
-  if (t.type === 'maxRep') return `≤ ${t.n} tamir`;
+  if (t.type === 'cool') return yazi('gorev.kizmasin.kisa');
+  if (t.type === 'pressure') return yazi('gorev.basinc.kisa', { n: t.n });
+  if (t.type === 'maxRep') return yazi('gorev.tamir.kisa', { n: t.n });
   return '';
 }
 // görevin durumu: s = level içi sayaçlar (state.task)
 export function taskState(t, s) {
   s = s || {};
-  if (t.type === 'perfect') return { ok: (s.perfect || 0) >= t.n, failed: false, prog: `${Math.min(s.perfect || 0, t.n)}/${t.n} Mükemmel` };
+  if (t.type === 'perfect') return { ok: (s.perfect || 0) >= t.n, failed: false, prog: yazi('gorev.mukemmel.durum', { a: Math.min(s.perfect || 0, t.n), n: t.n }) };
   if (t.type === 'money') return { ok: (s.earned || 0) >= t.n, failed: false, prog: `${Math.min(s.earned || 0, t.n)}/${t.n} 💎` };
-  if (t.type === 'cool') return { ok: !s.hot, failed: !!s.hot, prog: s.hot ? 'Bir makine kızdı ✗' : 'Kimse kızmadı' };
-  if (t.type === 'pressure') return { ok: (s.maxP || 0) <= t.n, failed: (s.maxP || 0) > t.n, prog: `En yüksek basınç %${Math.round(s.maxP || 0)} / %${t.n}` };
-  if (t.type === 'maxRep') return { ok: (s.repairs || 0) <= t.n, failed: (s.repairs || 0) > t.n, prog: `${s.repairs || 0}/${t.n} tamir` };
+  if (t.type === 'cool') return { ok: !s.hot, failed: !!s.hot, prog: s.hot ? yazi('gorev.kizmasin.oldu') : yazi('gorev.kizmasin.durum') };
+  if (t.type === 'pressure') return { ok: (s.maxP || 0) <= t.n, failed: (s.maxP || 0) > t.n, prog: yazi('gorev.basinc.durum', { a: Math.round(s.maxP || 0), n: t.n }) };
+  if (t.type === 'maxRep') return { ok: (s.repairs || 0) <= t.n, failed: (s.repairs || 0) > t.n, prog: yazi('gorev.tamir.durum', { a: s.repairs || 0, n: t.n }) };
   return { ok: false, failed: false, prog: '' };
 }
