@@ -72,7 +72,7 @@ function worker(sc, id, x, waistY, h) {
     };
   } else {
     const arm = limb(id + '_arm', A.arm); if (!arm) { k.destroy(); return null; }
-    arm.setPosition(sx, sy);
+    arm.setFlipX(true).setOrigin(1 - A.arm[0], A.arm[1]).setPosition(sx, sy);
     k.swing = (deg) => arm.setAngle((A.rest || 0) - deg);   // + = aşağı vuruş (saat yönünün tersi)
     k.hit = { x: sx + A.hit[0] * h, y: sy + A.hit[1] * h };
   }
@@ -123,7 +123,7 @@ export function homeFactory(sc, top, bot) {
   // ---- ustalar bandın ve platformun arkasında ----
   const wk = small ? 0.85 : 1;
   const crankMan = worker(sc, who === 'cirak' ? 'work_crank_nuri' : 'work_crank_cirak', X(0.267), Y(0.512), 1.2 * m * wk);
-  const fixer = worker(sc, who === 'tamirci' ? 'work_tamir_nuri' : 'work_tamir_usta', X(0.61), Y(0.52), 1.1 * m * wk);
+  const fixer = worker(sc, who === 'tamirci' ? 'work_tamir_nuri' : 'work_tamir_usta', X(0.603), Y(0.515), 1.24 * m * wk);
   if (fixer) root.add(fixer);
 
   // ---- bant: gövde sabit doku, üst yüz kayan döşeme ----
@@ -246,7 +246,7 @@ export function homeFactory(sc, top, bot) {
     if (fixer) {
       const w = still || lite ? 9 : t % 3.5, hit = w < 0.54 ? (w % 0.18) / 0.18 : -1, H1 = hit < 0 ? 0 : bump(hit);
       const wind = w > 3.2 && w < 3.5 ? ease((w - 3.2) / 0.3) : w < 0.54 ? 1 : w < 0.84 ? 1 - ease((w - 0.54) / 0.3) : 0;
-      fixer.swing(-10 * wind + 38 * H1 * wind + 3 * Math.sin(t * 1.7) * (still || lite ? 0 : 1));
+      fixer.swing(-30 * wind + 34 * H1 * wind + 3 * Math.sin(t * 1.7) * (still || lite ? 0 : 1));
       fixer.setPosition(fixer.baseX, fixer.baseY - 6 * D * kick(fixer, 0.3) + 1.5 * D * k * H1);
       spark.forEach((im, i) => { const u = hit < 0.4 ? -1 : (hit - 0.4) / 0.6; im.setAlpha(u < 0 ? 0 : 1 - u).setScale(spS * (0.6 + 0.6 * u)).setPosition(fixer.x + fixer.hit.x + (i ? 9 : -7) * D * k * u, fixer.y + fixer.hit.y - (i ? 10 : 14) * D * k * u); });
     }
