@@ -2,6 +2,7 @@ import { assetImage, hasAsset } from './assets';
 import { saveSet } from './audio';
 import Phaser from 'phaser';
 import { ANIM, BODY, MACHINES } from './data/machines';
+import { state } from './state';
 import { C, D, FONT, PAL } from './theme';
 import { button as uiButton, kindOf } from './ui';
 
@@ -257,9 +258,10 @@ export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
   }
   else if (type === 'wall') {
     // Yalıtım Bölmesi: çelik kasa içinde kapitone yastık (karenin %80'i); yüz, lamba, ısı çubuğu yok
-    const w = s * 0.8 / 0.78, h = w * 0.94, x = -w / 2, y = -h / 2 + s * 0.02, r = 7 * D, f = Math.min(5 * D, w * 0.09), q = w / 60 / D < 1 ? w / 60 : D;
+    const w = s * 0.8 / 0.78, h = w * 0.94, x = -w / 2, y = -h / 2 + s * 0.02, r = 7 * D, lt = state.theme === 'light', f = Math.min((lt ? 6 : 5) * D, w * (lt ? 0.11 : 0.09)), q = w / 60 / D < 1 ? w / 60 : D;
+    if (lt) g.fillStyle(0x0b0f1c, 0.35).fillRoundedRect(x - 3 * q, y + 3 * q, w + 6 * q, h + 7 * q, r + 3 * q);   // açık temada krem karelerden ayrılsın: gölge + koyu kasa
     g.fillStyle(0x1c1440, 1).fillRoundedRect(x - 2 * q, y - 2 * q, w + 4 * q, h + 6 * q, r + 2 * q);
-    g.fillStyle(0x4a5060, 1).fillRoundedRect(x, y + 2 * q, w, h, r).fillStyle(0x6a7080, 1).fillRoundedRect(x, y, w, h, r);
+    g.fillStyle(lt ? 0x343946 : 0x4a5060, 1).fillRoundedRect(x, y + 2 * q, w, h, r).fillStyle(lt ? 0x4a5060 : 0x6a7080, 1).fillRoundedRect(x, y, w, h, r);
     const ix = x + f, iy = y + f, iw = w - f * 2, ih = h - f * 2;
     g.fillStyle(0x4a5060, 1).fillRoundedRect(ix - q, iy - q, iw + 2 * q, ih + 2 * q, r * 0.7).fillStyle(0xd6ceba, 1).fillRoundedRect(ix, iy, iw, ih, r * 0.6);
     g.fillStyle(0xfff8ea, 0.35).fillRoundedRect(ix, iy, iw, ih * 0.3, r * 0.6);

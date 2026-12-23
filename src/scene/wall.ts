@@ -14,13 +14,17 @@ export class WallPart {
   // karenin çevresine kesikli krem çerçeve: "sarılmış" makine
   dashCell(g, i, alpha = 0.9, inset = 0) {
     const s = this.cell, c = this.cellCenter(i), m = Math.max(2, s * 0.04) + inset, r = s * 0.14, h = s / 2 - m, on = 8 * D, step = 13 * D;
-    g.lineStyle(2 * D, COLD, alpha);
-    for (let a = -h + r; a < h - r; a += step) {
-      const b = Math.min(h - r, a + on);
-      g.lineBetween(c.x + a, c.y - h, c.x + b, c.y - h).lineBetween(c.x + a, c.y + h, c.x + b, c.y + h);
-      g.lineBetween(c.x - h, c.y + a, c.x - h, c.y + b).lineBetween(c.x + h, c.y + a, c.x + h, c.y + b);
-    }
-    [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([sx, sy, q]) => g.beginPath().arc(c.x + sx * (h - r), c.y + sy * (h - r), r, q * Math.PI / 2, (q + 1) * Math.PI / 2).strokePath());
+    // açık temada krem çizgi krem zeminde kaybolmasın: altına 1,5D koyu kontur
+    const pass = state.theme === 'light' ? [[5 * D, INK], [2 * D, COLD]] : [[2 * D, COLD]];
+    pass.forEach(([lw, col]) => {
+      g.lineStyle(lw, col, alpha);
+      for (let a = -h + r; a < h - r; a += step) {
+        const b = Math.min(h - r, a + on);
+        g.lineBetween(c.x + a, c.y - h, c.x + b, c.y - h).lineBetween(c.x + a, c.y + h, c.x + b, c.y + h);
+        g.lineBetween(c.x - h, c.y + a, c.x - h, c.y + b).lineBetween(c.x + h, c.y + a, c.x + h, c.y + b);
+      }
+      [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([sx, sy, q]) => g.beginPath().arc(c.x + sx * (h - r), c.y + sy * (h - r), r, q * Math.PI / 2, (q + 1) * Math.PI / 2).strokePath());
+    });
   }
   // contalar, yalıtılan makinelerin çerçevesi ve bölmeye bakan Krank okunda dur işareti
   drawWalls() {
