@@ -7,7 +7,7 @@
 //   id     kalıcı kimlik (kayıt ve istatistik bununla tutulur)
 //   kind   T öğretici, B nefes, N normal, H zor/patron, P bulmaca (bandı sim/measure.ts BANDS)
 //   area   tema (data/areas.ts AREAS sırası; levelin sırasından gelen temayla aynı olmalı)
-//   grid   satırlar: '.' kare, '#' kapalı, c ❄ serin, h 🔥 sıcak, m ⚡ ana hat (en fazla 6x6)
+//   grid   satırlar: '.' kare, '#' kapalı, c ❄ serin, h 🔥 sıcak, m ⚡ ana hat, i 🧊 buz (en fazla 6x6)
 //   kit, time (sn), money (başlangıç 💎), heat (ısınma çarpanı), boom (patlama geri sayımı), goal (✦)
 //   par    ★2 süresi (sn): hedefe bu sürede varan yıldızı alır; botla ölçülür (npm run kalibre -- --par)
 //   task   ★3 görevi: perfect (en az n Mükemmel), money (en az n 💎), cool (hiçbiri kızmasın),
@@ -15,15 +15,17 @@
 //   hard, boss ('heat' | 'jolt' | 'final'), idea (levelin fikri)
 //   order  📋 sıralı sipariş adımları   race  🏁 Rıza hedefe sürenin bu kadarında varır
 //   help   💡 yardım düzeni [kare, makine, yön] (npm run kalibre -- --yardim)
+//   fixed  🔩 Çakılı Makine [kare, makine, yön]: baştan yerinde durur, taşınmaz, dönmez, kitte sayılmaz
 //   gold   ✨ altın saat aralığı (sn)     steam 💨 sızıntı sayısı
 import { AREAS } from './areas';
 import pack1 from './packs/pack-001.json';
 import pack2 from './packs/pack-002.json';
 import pack3 from './packs/pack-003.json';
+import pack4 from './packs/pack-004.json';
 export { AREAS };
 
-const PACKS: any[] = [pack1, pack2, pack3];
-const TILE = { c: 'cool', h: 'hot', m: 'main', s: 'hotcool', r: 'coolhot' };   // s, r: Vardiya Karosu, koşunun yarısında değişir
+const PACKS: any[] = [pack1, pack2, pack3, pack4];
+const TILE = { c: 'cool', h: 'hot', m: 'main', s: 'hotcool', r: 'coolhot', i: 'ice' };   // s, r: Vardiya Karosu, koşunun yarısında değişir; i: Buz Karosu
 
 // paketteki kayıttan oyunun kullandığı level nesnesi
 export function buildLevel(d): any {
@@ -31,7 +33,7 @@ export function buildLevel(d): any {
   d.grid.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') return; mask[r * 6 + c] = true; if (TILE[ch]) tiles[r * 6 + c] = TILE[ch]; }));
   return {
     ...d, kit: { crank: 0, press: 0, mint: 0, fan: 0, ...d.kit }, mask, tiles, cols: d.grid[0].length, rows: d.grid.length, puzzle: d.kind === 'P',
-    hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0, flip: d.flip || 0.5,
+    hard: !!d.hard, boss: d.boss || null, order: d.order || null, race: d.race || 0, gold: d.gold || 0, steam: d.steam || 0, flip: d.flip || 0.5, fixed: d.fixed || [],
   };
 }
 export const LEVELS: any[] = PACKS.flatMap(p => p.levels.map(buildLevel));
@@ -42,6 +44,8 @@ export const AUTO_LV = levelIndex('p1-19');   // 🔧 Otomaton tanıtım leveli
 export const FUSE_LV = levelIndex('p1-21');   // 🛡 Sigorta Kutusu tanıtım leveli
 
 export const SHIFT_LV = levelIndex('p3-31');  // 🕐 Vardiya Karosu tanıtım leveli
+export const ICE_LV = levelIndex('p4-01');     // 🧊 Buz Karosu tanıtım leveli
+export const FIXED_LV = levelIndex('p4-21');   // 🔩 Çakılı Makine tanıtım leveli
 export const WALL_LV = levelIndex('p3-11');   // 🧱 Yalıtım Bölmesi tanıtım leveli
 
 // ✨ Altın saat: levelin 'gold' aralığında rastgele bir makine 'dur' saniye parlar, çıktısı 'mult' kat olur
@@ -60,7 +64,7 @@ export function levelTags(L) {
   if (L.race) t.push('🏁 Rıza yarışı');
   if (L.steam) t.push('💨 x' + L.steam);
   if (L.gold) t.push('✨ Altın saat');
-  const tl = { cool: '❄', hot: '🔥', main: '⚡', hotcool: '🔥›❄', coolhot: '❄›🔥' };
+  const tl = { cool: '❄', hot: '🔥', main: '⚡', hotcool: '🔥›❄', coolhot: '❄›🔥', ice: '🧊' };
   Object.values(L.tiles || {}).forEach((x: any) => t.push(tl[x]));
   return t.join('   ');
 }

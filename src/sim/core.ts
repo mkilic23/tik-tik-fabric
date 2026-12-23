@@ -10,6 +10,7 @@ import { DEFAULT_ROT, DIRS, GRADES, PROD, RULES } from '../data/rules';
 export const COLS = 6, ROWS = 6;   // ızgara her zaman 6x6 tutulur, levelin şekli maskeyle verilir
 // ısınmayan, tamir istemeyen parçalar
 export const isCold = (t) => t === 'auto' || t === 'wall';
+const MELTS = ['crank', 'press', 'mint'];   // yanındaki buzu eriten makineler
 export const SHIFT = { hotcool: ['hot', 'cool'], coolhot: ['cool', 'hot'] };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -34,6 +35,7 @@ export class SimCore {
   fxAutoStop(_v, _i) {}
   fxAutoDone(_v, _i, _j) {}
   fxOrderStep() {}
+  fxMelt(_i) {}
   fxRivalPushed() {}
   fxProduce(_i, _v, _mult, _from) {}
   onBoom() {}
@@ -64,7 +66,7 @@ export class SimCore {
   // düzenin teorik üretimi (✦/sn ve 💎/sn): komşuluk, Halka, enerji ve tıkalı çıkışlar hesaba katılır
   estimate() {
     const g = this.st.grid, out = { spark: 0, money: 0 }, users = {};
-    const spd = (i) => (1 + RULES.nbSpeed * this.sameNb(i)) * (this.hasRingNear(i) ? RULES.ringSpeed : 1) * (g[i] === 'crank' && this.tileAt(i) === 'main' ? RULES.tileMain : 1);
+    const spd = (i) => (1 + RULES.nbSpeed * this.sameNb(i)) * (this.hasRingNear(i) ? RULES.ringSpeed : 1) * (g[i] === 'crank' && this.tileAt(i) === 'main' ? RULES.tileMain : 1) * this.iceShare(i);
     const cons = [];
     g.forEach((t, i) => {
       if ((t !== 'press' && t !== 'mint') || this.outputBlocked(i)) return;
@@ -78,6 +80,25 @@ export class SimCore {
       out[c.t === 'press' ? 'spark' : 'money'] += Math.min(c.need, avail);
     });
     return out;
+  }
+  // 🧊 Buz Karosu: üstündeki makine donmuş başlar. Buz saniyede 1 birim, çalışan her yan komşu için 1 birim daha erir;
+  // eriyince makine RULES.iceFast hızla çalışır. Fan, Otomaton ve Sigorta komşusu buzu eritmez (ısınan üretici eritir).
+  iceUnits() { return Math.min(RULES.iceMax, this.lvl().time * RULES.iceTime); }
+  frozen(i) { return !!this.st.ice && this.st.ice[i] > 0; }
+  meltRate(i) {
+    return 1 + [0, 1, 2, 3].filter(d => this.warms(i, d)).length;
+  }
+  // d yönündeki komşu çalışıyor ve buzu eritiyor mu
+  warms(i, d) {
+    const st = this.st, j = this.nb(i, d); if (j < 0 || !MELTS.includes(st.grid[j])) return false;
+    return !(st.phase === 'run' ? this.frozen(j) || st.heat[j] >= 1 : this.tileAt(j) === 'ice');
+  }
+  // buz karesindeki makinenin bütün koşudaki ortalama hız çarpanı (düzen tahmini için)
+  iceShare(i) { return this.tileAt(i) === 'ice' ? RULES.iceFast * Math.max(0, 1 - this.iceUnits() / this.meltRate(i) / this.lvl().time) : 1; }
+  tickIce(dt) {
+    const ice = this.st.ice; if (!ice) return;
+    const left = Object.keys(ice).map(Number).filter(i => ice[i] > 0), rate = left.map(i => this.meltRate(i));   // önce hepsinin hızı: sıra sonucu değiştirmesin
+    left.forEach((i, k) => { ice[i] = Math.max(0, ice[i] - rate[k] * dt); if (!ice[i]) this.fxMelt(i); });
   }
   // sabit kare (❄ cool / 🔥 hot / ⚡ main) ya da undefined
   tileAt(i) { const t = this.lvl().tiles; return t ? t[i] : undefined; }
@@ -104,7 +125,7 @@ export class SimCore {
   // 💨 buhar sızıntısı
   isSteam(i) { return !!this.st.steam && this.st.steam.includes(i); }
   free(i) { return this.active(i) && !this.st.grid[i] && !this.isSteam(i); }
-  steamCapped(s) { return this.st.grid.some((t, j) => t === 'fan' && (this.st.heat[j] || 0) < 1 && this.fanArea(j).includes(s)); }
+  steamCapped(s) { return this.st.grid.some((t, j) => t === 'fan' && !this.frozen(j) && (this.st.heat[j] || 0) < 1 && this.fanArea(j).includes(s)); }
   nearSteam(i) {
     const c = i % COLS, r = Math.floor(i / COLS);
     return (this.st.steam || []).some(s => Math.abs(s % COLS - c) <= 1 && Math.abs(Math.floor(s / COLS) - r) <= 1 && !this.steamCapped(s));
@@ -128,7 +149,7 @@ export class SimCore {
     return out;
   }
   cooled(i) {
-    return this.st.grid.some((t, j) => t === 'fan' && j !== i && (this.st.heat[j] || 0) < 1 && this.fanArea(j).includes(i));
+    return this.st.grid.some((t, j) => t === 'fan' && !this.frozen(j) && j !== i && (this.st.heat[j] || 0) < 1 && this.fanArea(j).includes(i));
   }
 
   // =====================================================================
@@ -157,6 +178,7 @@ export class SimCore {
       st.heat[i] = Math.max(st.heat[i] || 0, this.between(0, 0.25));
       if (st.grid[i] === 'wall') st.heat[i] = 0;
     });
+    st.ice = {}; Object.entries(L.tiles || {}).forEach(([k, t]) => { if (t === 'ice') { st.ice[k] = this.iceUnits(); st.heat[k] = 0; } });
     st.joltT = B && B.jolt;
     st.ord = L.order ? { step: 0, base: 0, nextBase: 0 } : null;   // 📋 sıralı sipariş
     st.rival = L.race ? 0 : null; st.rivalWon = false;             // 🏁 Rıza yarışı
@@ -177,6 +199,7 @@ export class SimCore {
   }
   // ısı ve level kuralları (basınç hariç: o mini oyundan sonra işler, bkz. tickPressure)
   tickRules(dt) {
+    this.tickIce(dt);
     this.tickHeat(dt);
     this.tickAuto(dt);
     this.tickFuse(dt);
@@ -186,8 +209,8 @@ export class SimCore {
     this.tickRace(dt);
   }
   speedOf(v, i) {
-    if (v.svc === 'broken') return 0;
-    let m = 1;
+    if (v.svc === 'broken' || this.frozen(i)) return 0;
+    let m = this.tileAt(i) === 'ice' ? RULES.iceFast : 1;
     if (this.hasRingNear(i)) m *= RULES.ringSpeed;
     m *= 1 + RULES.nbSpeed * this.sameNb(i, v.type);   // aynı türden komşular hızlandırır
     if (v.type === 'crank' && this.tileAt(i) === 'main') m *= RULES.tileMain;   // ⚡ ana hat
@@ -239,7 +262,7 @@ export class SimCore {
     if (this.mg) dt *= RULES.mgSlow;
     const st = this.st, L = this.lvl(), B = this.bossFx();
     this.cells.forEach((v, i) => {
-      if (!v || isCold(v.type)) return;
+      if (!v || isCold(v.type) || this.frozen(i)) return;   // donmuş makine ısınmaz
       let h = st.heat[i] || 0;
       if (h < 1) {
         let rate = RULES.heatRate[v.type] * (v.rateJ || 1);
@@ -277,7 +300,7 @@ export class SimCore {
     st.joltT = (st.joltT ?? B.jolt) - dt;
     if (st.joltT > 0) return;
     st.joltT = B.jolt;
-    const list = st.grid.map((t, i) => (t && !isCold(t) && st.heat[i] < 1 ? i : -1)).filter(i => i >= 0);
+    const list = st.grid.map((t, i) => (t && !isCold(t) && !this.frozen(i) && st.heat[i] < 1 ? i : -1)).filter(i => i >= 0);
     if (!list.length) return;
     const i = this.pickOne(list);
     st.heat[i] = Math.min(1, st.heat[i] + B.joltAmt);
@@ -297,7 +320,7 @@ export class SimCore {
     const list = [];
     // sadece şu an gerçekten üretebilen Pres/Basıcı (çıkışı açık, enerjisi gelen) parlar
     st.grid.forEach((t, i) => {
-      if ((t === 'press' || t === 'mint') && (st.heat[i] || 0) < 1 && !this.outputBlocked(i) && this.suppliers(i).some(j => (st.heat[j] || 0) < 1)) list.push(i);
+      if ((t === 'press' || t === 'mint') && !this.frozen(i) && (st.heat[i] || 0) < 1 && !this.outputBlocked(i) && this.suppliers(i).some(j => (st.heat[j] || 0) < 1)) list.push(i);
     });
     if (!list.length) { st.goldT = 3; return; }
     st.goldI = this.pickOne(list); st.goldLeft = GOLD.dur; st.goldT = L.gold;
@@ -310,7 +333,7 @@ export class SimCore {
   pressureTarget() {
     let sum = 0, n = 0;
     this.st.grid.forEach((t, i) => {
-      if (!t || isCold(t)) return;
+      if (!t || isCold(t) || this.frozen(i)) return;
       const h = this.st.heat[i] || 0;
       if (t === 'fan') { if (h >= 1) { sum += 1.2; n++; } return; }
       sum += h >= 1 ? 1.2 : clamp((h - RULES.boilFrom) / (0.9 - RULES.boilFrom), 0, 1);
@@ -356,7 +379,7 @@ export class SimCore {
     this.cells.forEach((v, i) => {
       if (!v || v.type !== 'auto') return;
       const j = this.autoTarget(i);
-      const busy = j >= 0 && (st.heat[j] || 0) >= RULES.needAt && !(this.mg && this.mg.i === j);
+      const busy = j >= 0 && !this.frozen(i) && (st.heat[j] || 0) >= RULES.needAt && !(this.mg && this.mg.i === j);
       if (!busy) { if (st.autoP[i] != null) { delete st.autoP[i]; this.fxAutoStop(v, i); } return; }
       if (st.autoP[i] == null) { st.autoP[i] = 0; this.fxAutoStart(v, i); }
       st.autoP[i] += dt / RULES.autoTime;

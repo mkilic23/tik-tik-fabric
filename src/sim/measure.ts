@@ -9,7 +9,7 @@ const median = (x) => [...x].sort((a, b) => a - b)[Math.floor((x.length - 1) / 2
 // Yerleşim hedefe ve süreye bağlı değildir: üretici hedefi ayarlarken aynı arama tekrarlanmasın diye saklanır
 const CACHE = new Map<string, any>();
 export function layoutFor(L, mode: Mode, seed, n = 0, boss = null) {
-  const key = JSON.stringify([L.grid, L.kit, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
+  const key = JSON.stringify([L.grid, L.kit, L.fixed, L.time, L.steam, L.order, L.daily ? [L.mask, L.tiles] : 0, mode, seed, n]);
   let c = CACHE.get(key);
   if (!c) {
     const sim: any = new Headless(L, { boss }), items = kitItems(L.kit, KIT_TYPES); sim.gem = mode === 'gem'; sim.full = mode === 'tam';

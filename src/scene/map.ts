@@ -189,7 +189,11 @@ function gate(M, c, soon) {
   g.fillStyle(FRAME.brassLo, 1); [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([a, b]) => g.fillCircle(a * (sw / 2 - 11 * D), top + (b ? sh - 11 * D : 11 * D), 3 * D));
   const t = (y, s, size) => { const q: any = M.add.text(0, y, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color: '#2a1a05' }).setOrigin(0.5); if (q.width > sw - 34 * D) q.setScale((sw - 34 * D) / q.width); k.add(q); };
   if (soon) t(top + 26 * D, 'Yakında', FS.l);
-  else { t(top + 14 * D, `Bölüm ${c + 1}`, FS.s); t(top + 38 * D, A.short === 'Festival' ? 'Festival' : A.name, FS.l); }
+  else { t(top + 14 * D, `Bölüm ${c + 1}`, FS.s); 
+    const nm = A.short === 'Festival' ? 'Festival' : A.name, cut = nm.indexOf(' ');
+    if (nm.length > 20 && cut > 0) { t(top + 29 * D, nm.slice(0, cut), FS.s); t(top + 44 * D, nm.slice(cut + 1), FS.s); }   // uzun ad iki satır
+    else t(top + 38 * D, nm, FS.l);
+  }
   if (!soon && chapterDone(c)) {   // bitmiş bölüm: tepede yıldız hapı
     const w = 86 * D, y = top - arc - 14 * D; g.fillStyle(0x2a2430, 1).fillRoundedRect(-w / 2, y - 12 * D, w, 24 * D, 12 * D);
     k.add(iconText(M, 0, y, `★ ${starSum(c)}/${starMax(c)}`, FS.s, '#ffd84a'));
@@ -285,6 +289,7 @@ function drawWindow(M, lo, hi) {
     // liman: kenarda yük sandıkları ve soğuk pencere ışığı
     if (T2.crates) for (let yy = sg.y0 - 190 * D, i = 0; yy > sg.y1 + 60 * D; yy -= 150 * D, i++) {
       const left = farSide(yy) < 0, x = left ? W * 0.13 : W * 0.87, sz = 34 * D;
+      if (T2.plaques && Math.abs((((sg.y0 - 120 * D - yy) % (360 * D)) + 540 * D) % (360 * D) - 180 * D) < 65 * D) continue;   // paslı levhanın üstüne binmesin
       const crate = (px, py, z, c) => {
         bg.fillStyle(0x000000, 0.3).fillRoundedRect(px - z / 2, py - z / 2 + 4 * D, z, z, 4 * D).fillStyle(mix(c, 0x000000, 0.45), 1).fillRoundedRect(px - z / 2, py - z / 2, z, z, 4 * D).fillStyle(c, 1).fillRoundedRect(px - z / 2 + 3 * D, py - z / 2 + 3 * D, z - 6 * D, z - 6 * D, 3 * D);
         bg.lineStyle(3 * D, mix(c, 0x000000, 0.35), 1).lineBetween(px - z / 2 + 5 * D, py + z / 2 - 5 * D, px + z / 2 - 5 * D, py - z / 2 + 5 * D).lineBetween(px - z / 2 + 3 * D, py - z * 0.2, px + z / 2 - 3 * D, py - z * 0.2);
@@ -319,6 +324,28 @@ function drawWindow(M, lo, hi) {
       bg.fillStyle(0x1c1440, 1).fillCircle(x, yy, 24 * D).fillStyle(0xd9a441, 1).fillCircle(x, yy, 22 * D).fillStyle(0xfff3dc, 1).fillCircle(x, yy, 17 * D).fillStyle(0x1c1440, 1);
       for (let q = 0; q < 12; q++) bg.fillCircle(x + Math.cos(q * Math.PI / 6) * 14 * D, yy + Math.sin(q * Math.PI / 6) * 14 * D, (q % 3 ? 0.9 : 1.6) * D);
       bg.lineStyle(2.6 * D, 0x1c1440, 1).lineBetween(x, yy, x - 7 * D, yy - 4 * D).lineStyle(2 * D, 0x1c1440, 1).lineBetween(x, yy, x + 10 * D, yy - 6 * D); bg.fillCircle(x, yy, 2 * D);
+    }
+    const plate = items.find(it => it.type === 'level' && it.n === cur), clear = (x, yy, r) => Math.abs(x - xAt(yy)) > lane + r && !(plate && Math.abs(yy - plate.y) < 60 * D);   // yola ve OYNA plakasına girmez
+    // buz: iki yandaki borulardan sarkan üçer buz sarkıtı
+    if (T2.icicles) for (let yy = sg.y0 - 70 * D; yy > sg.y1 + 30 * D; yy -= 280 * D) [W * 0.075, W * 0.925].forEach(px => [[-8, 8], [0, 14], [8, 10]].forEach(([dx, len]) => {
+      const x = px + dx * D, y = yy + 6 * D, a = 3 * D, l = len * 1.6 * D;
+      bg.fillStyle(0xdff4ff, 1).fillTriangle(x - a, y, x + a, y, x, y + l).lineStyle(1.2 * D, 0x2a5a8a, 1).strokeTriangle(x - a, y, x + a, y, x, y + l).fillStyle(0xffffff, 1).fillRect(x - a, y - 1 * D, a * 2, 2 * D);
+    }));
+    // Rıza'nın fabrikası: hafif eğik paslı levhalar, ortasında çark silueti
+    if (T2.plaques) for (let yy = sg.y0 - 120 * D, i = 0; yy > sg.y1 + 40 * D; yy -= 360 * D, i++) {
+      const x = i % 2 ? W * 0.87 : W * 0.13; if (!clear(x, yy, 22 * D)) continue;
+      const an = (i % 2 ? 6 : -6) * Math.PI / 180, at = (px, py) => ({ x: x + px * Math.cos(an) - py * Math.sin(an), y: yy + px * Math.sin(an) + py * Math.cos(an) });
+      const box = (a, b) => [at(-a, -b), at(a, -b), at(a, b), at(-a, b)] as any;
+      bg.fillStyle(0x1c1440, 1).fillPoints(box(22 * D, 16 * D), true).fillStyle(0x9a5a34, 1).fillPoints(box(20 * D, 14 * D), true);
+      [[-16, -10], [16, -10], [16, 10], [-16, 10]].forEach(([a, b]) => { const p = at(a * D, b * D); bg.fillStyle(0xd09060, 1).fillCircle(p.x, p.y, 1.8 * D); });
+      bg.fillStyle(0x4a2814, 1).fillCircle(x, yy, 7 * D); for (let q = 0; q < 8; q++) if (q !== 1) bg.fillCircle(x + Math.cos(q * Math.PI / 4) * 7.5 * D, yy + Math.sin(q * Math.PI / 4) * 7.5 * D, 2 * D); bg.fillStyle(0x9a5a34, 1).fillCircle(x, yy, 2.6 * D);
+    }
+    // gar: sinyal direkleri
+    if (T2.signals) for (let yy = sg.y0 - 130 * D, i = 0; yy > sg.y1 + 60 * D; yy -= 340 * D, i++) {
+      const x = i % 2 ? W * 0.87 : W * 0.13; if (!clear(x, yy, 12 * D)) continue;
+      bg.fillStyle(0x6a6a74, 1).fillRect(x - 3.5 * D, yy, 7 * D, 40 * D).fillStyle(0x2a2a30, 1).fillRect(x - 2 * D, yy, 4 * D, 40 * D).fillRoundedRect(x - 8 * D, yy + 38 * D, 16 * D, 5 * D, 2 * D);
+      bg.fillStyle(0x6a6a74, 1).fillRoundedRect(x - 8.5 * D, yy - 16.5 * D, 17 * D, 33 * D, 7 * D).fillStyle(0x101014, 1).fillRoundedRect(x - 7 * D, yy - 15 * D, 14 * D, 30 * D, 6 * D);
+      bg.fillStyle(0xd8402e, 1).fillCircle(x, yy - 6.5 * D, 4.4 * D).fillStyle(0x5ad672, 0.5).fillCircle(x, yy + 6.5 * D, 4.4 * D);
     }
   });
   // sabit küçük dişliler, sadece ekran kenarlarında

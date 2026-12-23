@@ -27,6 +27,7 @@ import { AutoPart } from './auto';
 import { FusePart } from './fuse';
 import { WallPart } from './wall';
 import { ShiftPart } from './shift';
+import { IcePart } from './ice';
 import { DailyPart } from './daily';
 import { WrenchPart, wrenchSide } from './wrench';
 import { drawHall } from './hallbg';
@@ -104,7 +105,7 @@ export class Build extends Phaser.Scene {
     this.buildHud();
     this.dangerG = this.add.graphics().setDepth(85);   // kenar parıltısı mini oyun panelinin üstünde
 
-    this.gridG = this.add.graphics(); this.tileK = null; this.tileBg = null; this.shiftV = null; this.shiftKey = ''; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
+    this.gridG = this.add.graphics(); this.tileK = null; this.tileBg = null; this.shiftV = null; this.shiftKey = ''; this.iceV = []; this.iceAt = 0; this.iceHov = null; this.iceHovI = -1; this.fixV = []; this.fixT = 0; this.autoG = null; this.tileHint = null; this.shieldK = null; this.shieldN = -1; this.fuseSnow = null;
     this.hl = this.add.graphics().setDepth(5);
     this.linkG = this.add.graphics().setDepth(6);
     this.portL = this.add.graphics().setDepth(28);
@@ -114,7 +115,7 @@ export class Build extends Phaser.Scene {
     this.goldG = this.add.graphics().setDepth(9).setBlendMode('ADD');   // altın saat parıltısı (makinelerin altında)
     this.goldR = this.add.graphics().setDepth(29);                      // altın saat süre halkası
     this.cells = new Array(COLS * ROWS).fill(null);
-    this.drawGrid();
+    this.drawGrid(); this.drawFixed();
 
     // alt tepsi
     const trayY = H - trayH;
@@ -154,7 +155,7 @@ export class Build extends Phaser.Scene {
     this.makeWrenchBtn(this.ventBtn.x + wrenchSide() * (rb + 16 * D), this.ventBtn.y, rb / 2);
 
     // tepsi: sadece makine resmi ve kaç tane kaldığı (isim ve tarif basılı tutunca)
-    const LK = LEVELS[state.round].kit, kitTypes = ORDER.filter(t => (LK[t] || 0) > 0 || (t === 'fan' && META.lv.place > 0) || state.grid.includes(t));
+    const LK = LEVELS[state.round].kit, kitTypes = ORDER.filter(t => (LK[t] || 0) > 0 || (t === 'fan' && META.lv.place > 0) || state.grid.some((x, i) => x === t && !this.isFixed(i)));
     const slotW = (W - pad * 2) / Math.max(3, kitTypes.length);
     const slotH = H - this.slotTop;
     const icon = Math.min(slotW * 0.6, slotH * 0.62, (W - pad * 2) / 4 * 0.6);
@@ -540,7 +541,7 @@ export class Build extends Phaser.Scene {
       s.cnt.setText('x' + k).setVisible(build && k > 0);
     });
     if (build) {
-      const n = state.grid.filter(Boolean).length, left = this.kitLeft();
+      const n = state.grid.filter((t, i) => t && !this.isFixed(i)).length, left = this.kitLeft();
       this.updateTaskChip();
       this.goBtn.setKind(n ? 'go' : 'off');   // pasifken gri, yerleştirince canlı yeşil
     }
@@ -655,7 +656,7 @@ export class Build extends Phaser.Scene {
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
-    this.drawWalls(); this.drawShift();
+    this.drawWalls(); this.drawShift(); this.drawIce();
     this.drawAuto();
     this.drawFuse();
     this.wrenchTick(dt);
@@ -725,7 +726,7 @@ export class Build extends Phaser.Scene {
     // sabit kareler en son: ana hat kablosu komşu karelerin üstüne taşabilsin
     for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const tt = this.tileAt(r * COLS + c);
-      if (tt && !SHIFT[tt]) this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
+      if (tt && !SHIFT[tt] && tt !== 'ice') this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]
       .forEach(([x, y]) => rivet(g, x, y, 3.5 * D));
@@ -1074,6 +1075,7 @@ export class Build extends Phaser.Scene {
         const { i } = this.pending;
         const type = state.grid[i];
         this.pending = null;
+        if (this.isFixed(i)) { this.fixedShake(i); return; }
         this.startDrag(type, i, p);
       }
       return;
@@ -1087,7 +1089,7 @@ export class Build extends Phaser.Scene {
   updateHighlight(p) {
     const g = this.hl; g.clear();
     const i = this.dropCell(p);
-    this.hoverDragBadge(i); this.wallHover(i);
+    this.hoverDragBadge(i); this.wallHover(i); this.iceHover(i);
     if (i < 0) return;
     const c = i % COLS, r = Math.floor(i / COLS), s = this.cell, gap = Math.max(2, s * 0.04);
     const ok = this.free(i);
@@ -1114,6 +1116,7 @@ export class Build extends Phaser.Scene {
           else if (!META.coldTipSeen) { META.coldTipSeen = true; saveMeta(); this.popWord('SOĞUK', '#bfe3ff', '#1f3b6e', 500); }
         }
         if (state.phase === 'build' && this.pickMod) { this.attachMod(i); return; }
+        if (state.phase === 'build' && !this.pendingInfo && this.isFixed(i)) { v.setScale(1); this.fixedShake(i); return; }
         if (state.phase === 'build' && !this.pendingInfo) {
           // dokununca döndür (bilgi kartı sadece basılı tutunca)
           if (v.type !== 'wall') state.rot[i] = (this.rotOf(i) + 1) % 4;
@@ -1129,7 +1132,7 @@ export class Build extends Phaser.Scene {
     this.drag_rot = this.drag.rot; this.drag_heat = this.drag.heat; this.drag_mod = this.drag.mod || null;
     this.drag = null;
     const goldI = this.dragB ? this.dragB.goldI : -1;
-    this.hideDragBadges(); this.wallHover(-1);
+    this.hideDragBadges(); this.wallHover(-1); this.iceHover(-1);
     this.tweens.killTweensOf(ghost);
     this.hl.clear();
     this.trashBg.setVisible(false);
@@ -1169,4 +1172,4 @@ export class Build extends Phaser.Scene {
 }
 
 // kural çekirdeği ve parçalar sahneye eklenir; parçalar çekirdeğin boş fx* kancalarının üstüne yazar
-mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, WallPart, ShiftPart, DailyPart, WrenchPart, ContPart);
+mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, AutoPart, FusePart, WallPart, ShiftPart, IcePart, DailyPart, WrenchPart, ContPart);
