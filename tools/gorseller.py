@@ -21,6 +21,8 @@ MAP = {
   'el_rehber': 'ic_hand', 'patlama': 'fx_boom', 'konfeti_efekt': 'fx_confetti', 'urun_branda': 'shop_tarp', 'etiket_fiyat': 'shop_tag',
   'mg_cark': 'mg_wheel', 'mg_bicak': 'mg_bolt', 'mg_kalip': 'mg_mold', 'mg_dugmeler': 'mg_buttons',
   'ayar_ses': 'set_sound', 'ayar_muzik': 'set_music', 'ayar_titresim': 'set_vib', 'ayar_bildirim': 'set_bell', 'ayar_kolay': 'set_easy', 'ayar_renkkoru': 'set_cb', 'ayar_solak': 'set_left',
+  'ikon_buzkup': 'ic_ice', 'ikon_tren': 'ic_train', 'ikon_tren2': 'ic_train2', 'ikon_zincir': 'ic_chain', 'ikon_seker': 'ic_candy', 'ikon_kupa': 'ic_trophy', 'ikon_pascark': 'ic_rustgear',
+  'parca_yalitim': 'm_wall', 'kare_buz': 'tile_ice', 'kare_ray': 'tile_rail', 'tren_loko': 'train_loco', 'tren_vagon': 'train_wagon', 'dugme_yuvarlak': 'btn_round',
   'hud_kazan': 'hud_boiler', 'hud_level': 'hud_level', 'hud_sayac': 'hud_timer',
 }
 # önek eşlemeleri: portre_nuri → por_nuri, makine_krank_krom → m_crank_chrome, arka_salon → bg_salon ...
@@ -36,7 +38,7 @@ IDS = {'por_otomaton': 'por_auto', 'por_disli': 'por_gear', 'por_kazan': 'por_bo
   'body_otomaton': 'body_auto', 'body_disli': 'body_gear', 'body_kazan': 'body_boiler', 'body_kedi': 'body_cat',
   'frame_bakir': 'frame_copper', 'frame_krom': 'frame_chrome', 'frame_altin': 'frame_gold', 'frame_zor': 'frame_hard',
   'chest_kapali': 'chest_closed', 'chest_acik': 'chest_open', 'chest_buyuk': 'chest_big',
-  'bg_atolye_ev': 'bg_home', 'bg_salon_atolye': 'bg_hall_0', 'bg_salon_sehir': 'bg_hall_1', 'bg_salon_festival': 'bg_hall_2', 'bg_salon_liman': 'bg_hall_3', 'bg_salon_dokum': 'bg_hall_4', 'bg_salon_sera': 'bg_hall_5', 'bg_salon_kule': 'bg_hall_6', 'bg_salon_buz': 'bg_hall_7', 'bg_salon_riza': 'bg_hall_8', 'bg_salon_gar': 'bg_hall_9', 'bg_salon_seker': 'bg_hall_10', 'bg_salon_fuar': 'bg_hall_11', 'bg_dukkan': 'bg_shop',
+  'bg_atolye_ev': 'bg_home', 'arka_dukkan': 'bg_shop', 'bg_salon_atolye': 'bg_hall_0', 'bg_salon_sehir': 'bg_hall_1', 'bg_salon_festival': 'bg_hall_2', 'bg_salon_liman': 'bg_hall_3', 'bg_salon_dokum': 'bg_hall_4', 'bg_salon_sera': 'bg_hall_5', 'bg_salon_kule': 'bg_hall_6', 'bg_salon_buz': 'bg_hall_7', 'bg_salon_riza': 'bg_hall_8', 'bg_salon_gar': 'bg_hall_9', 'bg_salon_seker': 'bg_hall_10', 'bg_salon_fuar': 'bg_hall_11', 'bg_dukkan': 'bg_shop',
   'node_kilitli': 'node_locked'}
 def key_of(name):
   k = key_of0(name); return IDS.get(k, k)
@@ -52,7 +54,7 @@ def key_of0(name):
   return None
 
 tot = 0
-from PIL import ImageOps, ImageEnhance, ImageChops
+from PIL import ImageOps, ImageEnhance, ImageChops, ImageDraw
 def save(im, key):
   global tot
   mx = 1024 if key in BIG else 1280 if key.startswith('bg_') else 512 if key.startswith('body_') else 320 if key.startswith('por_') else 192 if key in SMALL else 256
@@ -78,13 +80,25 @@ def festival(im):   # orijinal + mor-altın 0x8a5ab8 çarpımı %25 + hafif sıc
   m = ImageChops.multiply(rgb, Image.new('RGB', im.size, (0x8a, 0x5a, 0xb8)))
   f = Image.blend(rgb, m, 0.25); f = ImageEnhance.Brightness(f).enhance(1.08)
   f = ImageChops.multiply(f, Image.new('RGB', im.size, (255, 246, 230))); f.putalpha(a); return f
+def boiler(im):   # fabrika göstergesi: pencere büyür (su okunsun), baca yarı saydam olur (son %15 orada dolar)
+  fr = im.crop((76, 236, 436, 420)); wall = im.crop((56, 300, 57, 301)).getpixel((0, 0)); d = ImageDraw.Draw(im)
+  d.rectangle((66, 238, 446, 424), fill=wall)
+  X, Y, W, H, c = 62, 222, 394, 226, 34   # yeni dış kutu ve köşe payı
+  fw, fh = fr.size; o = Image.new('RGBA', (W, H))
+  for (a, b, x, w) in ((0, c, 0, c), (c, fw - c, c, W - 2 * c), (fw - c, fw, W - c, c)):
+    for (e, f, y, h) in ((0, c, 0, c), (c, fh - c, c, H - 2 * c), (fh - c, fh, H - c, c)): o.paste(fr.crop((a, e, b, f)).resize((w, h), Image.LANCZOS), (x, y))
+  im.paste(o, (X, Y))
+  a = im.getchannel('A'); ImageDraw.Draw(a).polygon([(78, 56), (126, 56), (134, 176), (72, 176)], fill=175); im.putalpha(a)
+  return im
 done = set()
 names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png'))
 for src in names:
   key = key_of(src)
   if not key: print('eşlemesi yok:', src); continue
-  if key in ('tile_empty', 'shop_tag', 'mg_buttons', 'bg_shop'): continue   # tasarım kararı: bunlar kodla çiziliyor, dosyaya boşuna yük olmasın
+  if key in ('tile_empty', 'shop_tag', 'mg_buttons'): continue   # tasarım kararı: bunlar kodla çiziliyor, dosyaya boşuna yük olmasın
   im = Image.open(os.path.join(SRC, src + '.png')).convert('RGBA')
+  if key == 'tile_rail': im = im.crop((24, 24, im.width - 24, im.height - 24))   # kenar gölgesi yan yana dizilince dikiş çizgisi olmasın
+  if key == 'hud_boiler': im = boiler(im)
   if key.endswith('_body') or key.endswith('_part'):   # çiftin ortak kutusu (gövde ∪ parça)
     other = key[:-5] + ('_part' if key.endswith('_body') else '_body')
     pair = [n for n in names if key_of(n) == other]
@@ -106,7 +120,7 @@ for src in names:
 # gerçek Krom/Festival görseli gelene kadar makine PNG'lerinden otomatik varyant
 for src in names:
   key = key_of(src)
-  if not key or not key.startswith('m_') or key.count('_') != 1: continue
+  if not key or not key.startswith('m_') or key.count('_') != 1 or key == 'm_wall': continue   # bölme görünüm almaz
   im = Image.open(os.path.join(SRC, src + '.png')).convert('RGBA'); im = im.crop(im.getchannel('A').getbbox())
   for sk, fn in (('chrome', chrome), ('festival', festival)):
     if key + '_' + sk not in done: save(fn(im), key + '_' + sk)

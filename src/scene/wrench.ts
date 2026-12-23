@@ -42,10 +42,12 @@ export class WrenchPart {
     const k = this.add.container(x, y).setDepth(6);
     const ring = this.add.graphics();
     const bgc = this.add.graphics();   // ❄ ile aynı yuvarlak Kart-düğme
-    bgc.fillStyle(UI.ink, 1).fillCircle(0, 4 * D, r + 2 * D).fillCircle(0, 0, r + 2 * D).fillStyle(UI.card, 1).fillCircle(0, 0, r).fillStyle(UI.cardHi, 1).fillEllipse(0, -r * 0.62, r * 1.1, 6 * D);
-    const icon = uiIcon(this, 'wrench', r * 1.12);
+    const face = assetImage(this, 'btn_round', r * 2 + 8 * D);
+    if (face) bgc.fillStyle(UI.ink, 0.5).fillCircle(0, 4 * D, r + 3 * D);
+    else bgc.fillStyle(UI.ink, 1).fillCircle(0, 4 * D, r + 2 * D).fillCircle(0, 0, r + 2 * D).fillStyle(UI.card, 1).fillCircle(0, 0, r).fillStyle(UI.cardHi, 1).fillEllipse(0, -r * 0.62, r * 1.1, 6 * D);
+    const icon = uiIcon(this, 'wrench', r * (face ? 1.04 : 1.12));
     const cnt = badge(this, r * 0.8, -r * 0.78, '', 14 * D, UI.ink);
-    k.add(bgc);
+    k.add(face ? [bgc, face] : bgc);
     const done = this.add.graphics();
     done.fillStyle(0x2e8a52, 1).fillCircle(r * 0.7, -r * 0.7, r * 0.34);
     done.lineStyle(3 * D, 0xffffff, 1).beginPath().moveTo(r * 0.52, -r * 0.7).lineTo(r * 0.66, -r * 0.56).lineTo(r * 0.9, -r * 0.86).strokePath();

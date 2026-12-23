@@ -1,5 +1,6 @@
 # Gemini sayfasını (düz eflatun/yeşil zemin, NxM ızgara) tek tek şeffaf PNG'lere böl.
-# Kullanım: python3 tools/sayfa.py sayfa.jpeg SÜTUN SATIR ad1 ad2 ... [--out klasör] [--kontur]
+# Kullanım: python3 tools/sayfa.py sayfa.jpeg SÜTUN SATIR ad1 ad2 ... [--out klasör] [--kontur] [--olcek]
+# --olcek: kukla parçaları (gövde + kollar) aynı oranla küçülür (ilk parça 512 px boy), kare tuvale konmaz.
 # Boş geçilecek hücre için ad yerine "-" yaz.
 import sys, os
 import numpy as np
@@ -10,6 +11,8 @@ out = '/mnt/project-files/images/temiz'
 if '--out' in a: i = a.index('--out'); out = a[i + 1]; del a[i:i + 2]
 kontur = '--kontur' in a
 if kontur: a.remove('--kontur')
+olcek = '--olcek' in a
+if olcek: a.remove('--olcek')
 src, C, R, names = a[0], int(a[1]), int(a[2]), a[3:]
 im = Image.open(src).convert('RGB'); px = np.asarray(im).astype(np.float32); H, W = px.shape[:2]
 key = np.median(np.concatenate([px[:8].reshape(-1, 3), px[-8:].reshape(-1, 3), px[:, :8].reshape(-1, 3), px[:, -8:].reshape(-1, 3)]), 0)
@@ -41,6 +44,10 @@ for j, name in enumerate(names):
   ys, xs = np.where(al > 0.05); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
   if y0 <= 1 or x0 <= 1 or y1 >= H - 1 or x1 >= W - 1: print('KENARA DEĞİYOR', name)
   o = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), al * 255]).astype(np.uint8)[y0:y1, x0:x1], 'RGBA')
+  if olcek:
+    if olcek is True: olcek = 512 / o.height
+    o = o.resize((round(o.width * olcek), round(o.height * olcek)), Image.LANCZOS); os.makedirs(out, exist_ok=True); o.save(os.path.join(out, name + '.png'))
+    print(name, o.size); continue
   S = int(max(o.size) * 1.08); c = Image.new('RGBA', (S, S)); c.paste(o, ((S - o.width) // 2, (S - o.height) // 2))
   if kontur:   # ince koyu lacivert dış kontur (#1c1440)
     t = max(3, round(S * 0.016)); A = c.getchannel('A')
