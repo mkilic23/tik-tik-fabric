@@ -17,6 +17,7 @@ import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, buyCos, cosState, dailyOffer
 import { drawCosArt, drawPieces } from './cosui';
 import { drawWrench } from './wrench';
 import { C, D, FONT, FRAME, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
+import { modCard } from './modart';
 import { DialogPart } from './dialog';
 import { ICON, fit, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, statPill, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
 import { avatarBadge, openProfile, pencil, profile } from './profile';
@@ -303,9 +304,7 @@ export class Menu extends Phaser.Scene {
           const x = (i - (kitKeys.length - 1) / 2) * sp, yy = y + ks / 2;
           let m;
           if (t === 'ring' || t === 'plate') {
-            m = this.add.graphics().setPosition(x, yy);
-            if (t === 'ring') m.lineStyle(ks * 0.14, 0x9a7424, 1).strokeCircle(0, 2 * D, ks * 0.3).lineStyle(ks * 0.12, 0xe0b450, 1).strokeCircle(0, 0, ks * 0.3);
-            else { m.fillStyle(0x5a6680, 1).fillRoundedRect(-ks * 0.34, -ks * 0.22 + 3 * D, ks * 0.68, ks * 0.44, ks * 0.08); m.fillStyle(0x9fb0c8, 1).fillRoundedRect(-ks * 0.34, -ks * 0.22, ks * 0.68, ks * 0.44, ks * 0.08); }
+            m = modCard(this, x, yy, ks, t);
           } else m = drawMachine(this, t, ks * 0.9).setPosition(x, yy);
           b.add([m, uiPill(this, x + ks * 0.42, yy - ks * 0.38, null, 'x' + L.kit[t], { h: 22 * D, size: FS.s, fill: UI.ink, alpha: 1 })]);
           const z = this.add.zone(x, yy, ks, ks).setInteractive(); b.add(z);

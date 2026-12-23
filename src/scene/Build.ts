@@ -15,6 +15,7 @@ import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, a11yIcon
 import { STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
+import { modCard } from './modart';
 import { SHIFT, SimCore, isCold, mixin } from '../sim/core';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
@@ -60,7 +61,7 @@ export class Build extends Phaser.Scene {
       saveRun();
     }
     this.contH = null; this.contT = 0; this.ventPk = null;
-    this.setPanel = null; this.dialog = null; this.mg = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
+    this.setPanel = null; this.dialog = null; this.mg = null; this.mgLast = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
     const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
@@ -890,22 +891,18 @@ export class Build extends Phaser.Scene {
     }
   }
   ghostY(y) { return y - this.cell * 0.7; }
-  // kitteki modüller (Halka / Plaka): tepsinin üst satırında küçük düğmeler; dokun, sonra makineye dokun
+  // kitteki modüller (Halka / Plaka): tepsinin üst satırında çerçeveli kartlar; dokun, sonra makineye dokun
   drawModChips(build) {
     if (this.modChips) { this.modChips.destroy(); this.modChips = null; }
     const k = state.kit || {}, keys = ['ring', 'plate'].filter(m => (k[m] || 0) > 0);
     if (this.taskChip) this.taskChip.setVisible(!(build && keys.length));
     if (!build || !keys.length) return;
-    const { x, y, h } = this.modRow, w = h * 2.1;
+    const { x, y, h } = this.modRow, w = Math.min(52 * D, h * 1.65), step = w + 12 * D;
     this.modChips = this.add.container(0, 0).setDepth(6);
     keys.forEach((m, n) => {
-      const cx = x + n * (w + 8 * D), on = this.pickMod === m;
-      const g = this.add.graphics();
-      g.fillStyle(on ? 0x5a4a22 : 0x2a3048, 1).fillRoundedRect(cx, y - h / 2, w, h, h / 2);
-      g.lineStyle(2 * D, on ? 0xffd84a : 0x56607e, 1).strokeRoundedRect(cx, y - h / 2, w, h, h / 2);
-      this.drawShopIcon(g, m, cx + h / 2, y, h * 0.3);
-      const t = this.add.text(cx + h * 0.95, y, `${m === 'ring' ? yazi('modul.halka.ad') : yazi('modul.plaka.ad')} x${k[m]}`, { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5);
-      const z = this.add.zone(cx + w / 2, y, w, h).setInteractive();
+      const cx = SET.left ? this.W - x - w / 2 - 6 * D - n * step : x + w / 2 + n * step, on = this.pickMod === m;   // Solak: Başlat solda, kartlar sağda
+      const c = modCard(this, cx, y, w, m, 'x' + k[m], on);
+      const z = this.add.zone(cx, y, w, w).setInteractive();
       z.on('pointerup', () => {
         if (state.phase !== 'build' || this.dialog) return;
         sfx.tap();
@@ -918,7 +915,7 @@ export class Build extends Phaser.Scene {
         }
         this.drawModChips(true);
       });
-      this.modChips.add([g, t, z]);
+      this.modChips.add([c, z]);
     });
   }
   kitLeft() { const k = state.kit || {}; return (k.crank || 0) + (k.press || 0) + (k.mint || 0) + (k.fan || 0) + (k.auto || 0) + (k.fuse || 0) + (k.wall || 0); }
