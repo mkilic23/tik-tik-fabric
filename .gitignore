@@ -1,3 +1,12 @@
 node_modules
 dist
 __pycache__
+android/.gradle
+android/local.properties
+android/build
+android/app/build
+android/app/src/main/assets/oyun
+*.apk
+*.jks
+*.keystore
+ekran

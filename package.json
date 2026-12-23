@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node tools/test.mjs",
     "kalibre": "node tools/kalibre.mjs",
-    "uret": "node tools/uret.mjs"
+    "uret": "node tools/uret.mjs",
+    "apk": "node tools/apk.mjs"
   },
   "dependencies": {
     "phaser": "3.80.1"
