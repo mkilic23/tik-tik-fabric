@@ -61,7 +61,7 @@ export class MinigamePart {
 
   // ---------- mini oyun paneli ----------
   openMinigame(i) {
-    if (this.mg) return;
+    if (this.mg || this.wrFly) return;   // 🔧 makineye uçarken (0,2 sn) yeni oyun açılmaz
     if (this.mgLast) { this.mgLast(); this.mgLast = null; }   // biten oyunun paneli hâlâ sönüyorsa hemen kalksın, oyuncu beklemesin
     const v = this.cells[i];
     const W = this.W, s = this.cell;

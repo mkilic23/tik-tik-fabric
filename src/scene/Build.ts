@@ -61,7 +61,7 @@ export class Build extends Phaser.Scene {
       saveRun();
     }
     this.contH = null; this.contT = 0; this.ventPk = null;
-    this.setPanel = null; this.dialog = null; this.mg = null; this.mgLast = null; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
+    this.setPanel = null; this.dialog = null; this.mg = null; this.mgLast = null; this.wrFly = false; this.shop = null; this.meta = null; this.choice = null; this.resultBox = null; this.boomed = false; this.pickMod = null; this.lastP = undefined; this.kitWarned = false; this.pendingInfo = false; this.pending = null; this.popW = null; this.guideKey = null; this.guideHand = null; this.guideFlash = null; this.guideChain = null; // sahne yeniden başlarken eski durum kalmasın
 
     // uygulama arka plana geçince (arama, sekme değişimi) koşu kendiliğinden duraklar
     const onHide = () => { if (document.hidden && state.phase === 'run' && !this.dialog && !this.resultBox && !this.choice) this.openGameSettings(); };
@@ -1160,8 +1160,8 @@ export class Build extends Phaser.Scene {
       if (state.round === 3 && !state.nbTaught && this.sameNb(i) > 0) { state.nbTaught = true; this.popWord(yazi('sayi.artiYuzde', { n: 20 }), '#7fe3a5', '#1d5a35', 800, i); }
       this.biDrop(i, true, goldI);
     } else if (from >= 0 && i < 0) {
-      // kaldırılan makine kite geri döner
-      state.kit[type]++;
+      // kaldırılan makine, üstündeki Halka ya da Plaka ile kite geri döner
+      state.kit[type]++; if (this.drag_mod) state.kit[this.drag_mod] = (state.kit[this.drag_mod] || 0) + 1;
       this.tweens.add({ targets: ghost, scale: 0, angle: 90, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       sfx.trash();
     } else if (from >= 0) {
