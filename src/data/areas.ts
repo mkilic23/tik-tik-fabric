@@ -21,7 +21,7 @@ export const AREAS: any[] = [
   { from: 120, to: 139, name: "Rıza'nın Eski Fabrikası", short: 'Rıza', icon: 'rustgear', sky: 0x6a5a3a, glow: 0xffc070, wall: [0xa89070, 0x7a6448], bench: 0x3a2e20,
     map: { wall: 0x3e3428, mortar: 0x241c14, acc: 0xc8582a, pipe: 0x8a5a34, pipeD: 0x5a3a20, glow: 0xffc070, gear: 0x8a6a4a, kind: 'steel', panel: 0x4e4234, rivet: 0xb07040, crates: true, plaques: true } },
   { from: 140, to: 159, name: 'Tren Garı', short: 'Gar', icon: 'train', sky: 0x3a4a6a, glow: 0xffe0a0, wall: [0xd8d0b8, 0xa8a088], bench: 0x2e3a34,
-    map: { wall: 0x2e2e36, mortar: 0x1c1c22, acc: 0xd8402e, pipe: 0x6a6a74, pipeD: 0x3e3e46, glow: 0xffe0a0, gear: 0x7a7a84, kind: 'steel', panel: 0x3c3c46, rivet: 0xc8a040, lamps: true, signals: true } },
+    map: { wall: 0x3a3a44, mortar: 0x1c1c22, acc: 0xd8402e, pipe: 0x6a6a74, pipeD: 0x3e3e46, glow: 0xffe0a0, gear: 0x7a7a84, kind: 'steel', panel: 0x4a4a54, rivet: 0xc8a040, lamps: true, signals: true } },
 ];
 export const areaOf = (n) => { const a = AREAS.findIndex(A => n <= A.to); return a < 0 ? AREAS.length - 1 : a; };
 export const CHAPTER = 20;

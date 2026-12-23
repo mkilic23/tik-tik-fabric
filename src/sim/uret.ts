@@ -99,7 +99,7 @@ export function candidate(slot, seed) {
     kit = { crank, press: work - crank, mint, fan, ...(auto ? { auto: 1 } : {}), ...(fuse ? { fuse: 1 } : {}), ...(wall ? { wall } : {}) };
   }
   const F = fullKit({ ...slot, kit }), hot = F.crank + F.press + (F.mint || 0);   // ısınan makine arttıkça tek tek daha yavaş ısınırlar
-  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit) / (hot + (F.fan || 0))).toFixed(3);
+  const heat = slot.heat || +Math.min(7.4 * boost / (hot + 1) * (0.94 + R() * 0.12), heatLoad(kit, slot.kind) / (hot + (F.fan || 0))).toFixed(3);
   return { ...rest, grid, kit, money: 5, heat, boom: 4, goal: 1, task: { type: pick(task), n: 1 } };
 }
 
@@ -127,8 +127,8 @@ export function tryCandidate(slot, seed, before = LEVELS, later = []) {
   if (demandRatio(d) > MAX_DEMAND[d.kind] + 0.005) return { why: 'enerji yetmez' };
   if (F.crank < 2 || F.press < 3 || room < 1) return { why: 'kit' };
   const hand = !!slot.grid, same = hand ? null : clash(d, before, later); if (same) return { why: 'tekrar ' + same };
-  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış level muaf, bulmaca değil: bulmacada yerleşim hep önemli olmalı
-  const min = hand && d.kind !== 'P' ? -1 : MIN_IMPORTANCE[d.kind];
+  // yerleşim önemi hedefsiz üretimden: önce ucuz ölçüm, umut veren adaya tam ölçüm. Elle yapılmış nefes ve tanıtım leveli muaf
+  const min = hand && 'TB'.includes(d.kind) ? -1 : MIN_IMPORTANCE[d.kind];
   const raw = { ...d, order: null, race: 0 }, imp = (m) => 1 - m.saf.s10 / m.akilli.s10;
   const both = (seeds, runs) => ({ saf: measureLevel(buildLevel(raw), 'saf', { boss, n, seeds, runs }), akilli: measureLevel(buildLevel(raw), 'akilli', { boss, n, seeds, runs }) });
   if (imp(both(4, 1)) < min - 0.06) return { why: 'yerleşim önemsiz' };

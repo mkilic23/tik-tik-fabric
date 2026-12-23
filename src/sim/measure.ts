@@ -92,7 +92,8 @@ export const BANDS = {
 };
 export const HEAT_LOAD = 8.5;   // (Krank + Pres + Basıcı + Fan) x ısınma çarpanı en fazla bu
 export const WALL_LOAD = 11;    // bölmeli levelde sınır: yalıtılan makineler komşudan ısı almadığı için biraz daha sıcak olabilir
-export const heatLoad = (kit) => (kit.wall ? WALL_LOAD : HEAT_LOAD);
+export const HARD_LOAD = 9.5;   // zor ve patron levelinde sınır (denetçi 2026-12-23); tamir temposu ve patlama bandı ayrıca aranır
+export const heatLoad = (kit, kind = 'N') => (kit.wall ? WALL_LOAD : kind === 'H' ? HARD_LOAD : HEAT_LOAD);
 export const WALL_GAIN = 0.15;  // bölme, akıllı botun patlamasını en az bu kadar düşürmeli (yoksa süs kalır). Tanıtım leveli hariç
 export const MAX_BOOM = 0.2;
 // kötü düzenin bedeli "yetişmedi" olmalı, "uçtu" değil: saf bot en çok bu oranda patlar

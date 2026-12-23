@@ -11,7 +11,7 @@ export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {})
 
 // ===== çizilmiş ikonlar (s = boy). 3D koyu kontur, düz renk + 1 parlama =====
 // emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
-export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause', '👑': 'crown', '🧊': 'ice' };
+export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause', '👑': 'crown', '🧊': 'ice', '⏩': 'fast' };
 // görseli olmayan ikonun yerine geçen başka görsel (ör. kumbara)
 const ALIAS = { piggy: 'shop_bank', boom: 'fx_boom' };
 export function icon(scene, name, s, grey = false) {
@@ -32,6 +32,8 @@ export function icon(scene, name, s, grey = false) {
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * r * 0.55, y = Math.sin(a) * r * 0.55; g.lineBetween(x, y, x + Math.cos(a + 0.8) * r * 0.25, y + Math.sin(a + 0.8) * r * 0.25).lineBetween(x, y, x + Math.cos(a - 0.8) * r * 0.25, y + Math.sin(a - 0.8) * r * 0.25); }
     }
     g.fillStyle(0xffffff, 1).fillCircle(0, 0, r * 0.14);
+  } else if (name === 'fast') {   // hızlı: sağa bakan iki köşeli ok (ana hattın şimşeğinden ayrı)
+    for (const [w, c] of [[s * 0.34, ink], [s * 0.2, G(0x5ad672)]] as any) [-0.55, 0.12].forEach(x => { g.lineStyle(w, c, 1).beginPath().moveTo(x * r, -r * 0.55).lineTo((x + 0.5) * r, 0).lineTo(x * r, r * 0.55).strokePath(); g.fillStyle(c, 1); [[x, -0.55], [x + 0.5, 0], [x, 0.55]].forEach(([a, b]) => g.fillCircle(a * r, b * r, w / 2)); });
   } else if (name === 'ice') {   // buz küpü: ön, üst ve sağ yüz
     const face = (c, P) => g.fillStyle(G(c), 1).fillPoints(P.map(([x, y]) => V(x * r, y * r)), true).lineStyle(lw, ink, 1).strokePoints(P.map(([x, y]) => V(x * r, y * r)), true, true);
     g.setAngle(-6);

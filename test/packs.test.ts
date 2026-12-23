@@ -10,7 +10,7 @@ import { Headless } from '../src/sim/headless';
 import { fullKit, helpIssues, kitIssues } from '../src/sim/mantik';
 
 // ısı yükü istisnaları, gerekçesiyle. L64: yayında, Altın saat bol 💎 veriyor, 8,5 yükte sadece ❄ ile 0,75 kazanılıyordu; 9,3'te 0,17
-const HOTTER = { 'p3-14': 9.35, 'p3-50': 8.8, 'p4-20': 9.3, 'p4-30': 9.4, 'p4-50': 9.1 };   // L100, L120, L130, L150: patronda Sigorta'nın atması için biraz daha sıcak
+const HOTTER = { 'p3-14': 9.35 };
 const items0 = (L) => kitItems(L.kit, KIT_TYPES).length;
 test('level kimlikleri tekildir, ilk paketin sırası değişmemiştir', () => {
   assert.equal(new Set(LEVELS.map(L => L.id)).size, NLEV);
@@ -26,7 +26,7 @@ test('temalar level sırasına uyar; 30. levelden sonra her 10. level zor, her 2
 LEVELS.forEach((L, n) => test(`L${n + 1} (${L.id}) oynanabilir`, () => {
   assert.ok(BANDS[L.kind], 'tür'); assert.ok(L.rows <= 6 && L.cols <= 6); assert.ok(L.grid.every(r => r.length === L.cols && /^[.#chmsri]+$/.test(r)));
   assert.ok(L.goal > 0 && L.time >= 30 && L.par > 0 && L.par <= L.time && L.heat > 0 && L.boom > 0 && ['perfect', 'money', 'cool', 'pressure', 'maxRep'].includes(L.task.type));
-  assert.ok((L.kit.crank + L.kit.press + L.kit.mint + L.kit.fan) * L.heat <= (HOTTER[L.id] || heatLoad(L.kit)) + 0.02, 'ısı yükü');
+  assert.ok((L.kit.crank + L.kit.press + L.kit.mint + L.kit.fan) * L.heat <= (HOTTER[L.id] || heatLoad(L.kit, L.kind)) + 0.02, 'ısı yükü');
   if (n >= 30 && L.kind === 'B') assert.ok(items0(L) <= MAX_KIT.B, 'nefes kiti büyük');
   assert.equal(powerShort(fullKit(L)), 0, `Krank yetmiyor: ${JSON.stringify(fullKit(L))}`);
   if (L.boss) assert.ok(BOSS[n], 'patron etkisi');

@@ -326,8 +326,8 @@ function drawWindow(M, lo, hi) {
       bg.lineStyle(2.6 * D, 0x1c1440, 1).lineBetween(x, yy, x - 7 * D, yy - 4 * D).lineStyle(2 * D, 0x1c1440, 1).lineBetween(x, yy, x + 10 * D, yy - 6 * D); bg.fillCircle(x, yy, 2 * D);
     }
     const plate = items.find(it => it.type === 'level' && it.n === cur), clear = (x, yy, r) => Math.abs(x - xAt(yy)) > lane + r && !(plate && Math.abs(yy - plate.y) < 60 * D);   // yola ve OYNA plakasına girmez
-    // buz: iki yandaki borulardan sarkan üçer buz sarkıtı
-    if (T2.icicles) for (let yy = sg.y0 - 70 * D; yy > sg.y1 + 30 * D; yy -= 280 * D) [W * 0.075, W * 0.925].forEach(px => [[-8, 8], [0, 14], [8, 10]].forEach(([dx, len]) => {
+    // buz: iki yandaki borulardan sarkan üçer buz sarkıtı (kırmızı vananın üstüne gelen atlanır)
+    if (T2.icicles) for (let yy = sg.y0 - 70 * D; yy > sg.y1 + 30 * D; yy -= 280 * D) [W * 0.075, W * 0.925].forEach((px, side) => Math.abs((((sg.y0 - (230 + side * 120) * D - yy - 18 * D) % (480 * D)) + 720 * D) % (480 * D) - 240 * D) < 32 * D || [[-8, 8], [0, 14], [8, 10]].forEach(([dx, len]) => {
       const x = px + dx * D, y = yy + 6 * D, a = 3 * D, l = len * 1.6 * D;
       bg.fillStyle(0xdff4ff, 1).fillTriangle(x - a, y, x + a, y, x, y + l).lineStyle(1.2 * D, 0x2a5a8a, 1).strokeTriangle(x - a, y, x + a, y, x, y + l).fillStyle(0xffffff, 1).fillRect(x - a, y - 1 * D, a * 2, 2 * D);
     }));
@@ -437,7 +437,7 @@ function drawWindow(M, lo, hi) {
     if (isCur) {
       ov.fillStyle(0xffd84a, 0.12).fillCircle(nx, it.y, r * 1.9); ov.fillStyle(0xffd84a, 0.25).fillCircle(nx, it.y, r * 1.5);
       // pin
-      const py = it.y - r - (BOSS[n] || L.hard ? 58 : 26) * D;
+      const py = it.y - r - (BOSS[n] || L.hard ? 45 : 26) * D;
       ov.fillStyle(0x8a2a22, 1).fillCircle(nx, py + 2 * D, 14 * D); ov.fillStyle(0xe0564a, 1).fillCircle(nx, py, 14 * D).fillTriangle(nx - 10 * D, py + 8 * D, nx + 10 * D, py + 8 * D, nx, py + 24 * D);
       ov.fillStyle(0xffffff, 1).fillCircle(nx, py, 6 * D);
       // haritadaki tek plaka

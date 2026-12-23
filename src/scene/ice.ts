@@ -15,6 +15,8 @@ export class IcePart {
   // makine şu an buzun içinde mi (kurulumda buz karosuna konan makine de donmuş görünür)
   iced(i) { return !!state.grid[i] && this.tileAt(i) === 'ice' && (state.phase === 'build' || this.frozen(i)); }
   melted(i) { return state.phase !== 'build' && !!state.grid[i] && !this.frozen(i); }
+  // buz hızı üretime ve Sigorta'ya işler; Fan ve Otomaton sadece donar
+  speeds(t) { return t !== 'fan' && t !== 'auto' && t !== 'wall'; }
   iceLeft(i) { return state.phase === 'build' ? 1 : Math.ceil((state.ice?.[i] || 0) / this.iceUnits() * 40) / 40; }
   // buzu eriten çalışan komşuların yönleri (koşuda)
   warmSides(i) { return state.phase === 'run' ? [0, 1, 2, 3].filter(d => this.warms(i, d)) : []; }
@@ -50,7 +52,7 @@ export class IcePart {
       });
     });
     const ix = x + 12 * D, iy = y + w - 12 * D;
-    if (!state.grid[i] || wet) { b.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D); t.add(uiIcon(this, wet ? 'bolt' : 'ice', FS.s).setPosition(ix, iy)); }
+    if (!state.grid[i] || (wet && this.speeds(state.grid[i]))) { b.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D); t.add(uiIcon(this, wet ? 'fast' : 'ice', FS.s).setPosition(ix, iy)); }
     this.iceV[i] = { key, k: [g, t] };
   }
   // buz bloğu: k = karenin oranı, left = kalan boy (üstten aşağı alçalır)
@@ -81,11 +83,12 @@ export class IcePart {
     const ring = this.add.graphics().setPosition(c.x, c.y).setDepth(60).setScale(0.05).lineStyle(4 * D, 0xffffff, 1).strokeCircle(0, 0, s * 0.65);
     this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 250, onComplete: () => ring.destroy() });
     this.pulse(v, 1.14, 60);
-    this.popW = null; this.popWord('⚡ ×1,5', '#ffffff', '#1f3b6e', 800, i);   // aynı anda eriyen iki buzun yazısı birbirini silmesin
+    if (!this.speeds(v.type)) return;
+    this.popW = null; this.popWord('⏩ ×1,5', '#ffffff', '#1f3b6e', 800, i);   // aynı anda eriyen iki buzun yazısı birbirini silmesin
   }
   // sürüklerken buz karosunun üstünde krem hap: 🧊 → ×1,5
   iceHover(i) {
-    const on = i >= 0 && this.drag && this.drag.type !== 'wall' && this.free(i) && this.tileAt(i) === 'ice' ? i : -1;
+    const on = i >= 0 && this.drag && this.speeds(this.drag.type) && this.free(i) && this.tileAt(i) === 'ice' ? i : -1;
     if (on === this.iceHovI) return;
     this.iceHovI = on; if (this.iceHov) { this.iceHov.destroy(); this.iceHov = null; }
     if (on < 0) return;
