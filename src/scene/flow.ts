@@ -313,7 +313,7 @@ export class FlowPart {
       giveLifeBack();
       if (first && BOSS[n]) { META.infUntil = Math.max(Date.now(), META.infUntil || 0) + LIFE.bossInf; R.inf = true; }
       // sıradaki level açılır
-      if (n >= (META.unlocked || 0)) META.unlocked = Math.min(n + 1, NLEV - 1);
+      if (n >= (META.unlocked || 0)) { META.unlocked = Math.min(n + 1, NLEV - 1); R.opened = true; }
       R.last = n === NLEV - 1;
       // yardım biter, kayıp serisi sıfırlanır
       META.loseRow = META.loseRow || {}; META.loseRow[n] = 0;
@@ -659,7 +659,7 @@ export class FlowPart {
     if ((action === 'retry' || action === 'again') && !canPlay(state.round)) { restoreStart(); saveRun(); state.lifeAsk = state.round; this.scene.start('menu', { tab: 'home' }); return; }
     if (action === 'retry' || action === 'again') { restoreStart(); state.retry = true; saveRun(); this.scene.restart(); return; }
     if (!passed || action === 'map' || R.last) {
-      const at = R ? R.round : null;   // kazanınca açılan yeni level değil, eski level oynandıysa harita orada açılır
+      const at = R && !R.opened ? R.round : null;   // yeni level açıldıysa harita ona gider, yoksa oynanan levelde açılır
       restoreStart(); saveRun();
       this.scene.start('menu', { tab: R && R.last && passed ? 'home' : 'map', at });
       return;
