@@ -25,21 +25,34 @@ export class FlowPart {
   [key: string]: any;
 
   // ---------- açıklama kartı ----------
-  setBanner(title, body, accent) {
+  // row: açıklamanın altındaki satır (haplar)
+  setBanner(title, body, accent, row = null) {
     const { w, h: h0, y, top } = this.bannerSize, g = this.bannerG, t1 = this.bannerT1, t2 = this.bannerT2;
     t1.setFontSize(Math.round(Math.min(this.W * 0.042, 17 * D))).setText(title); fit(t1, w - 40 * D);
     t2.setText(body);
     // uzun açıklama başlığa binmesin: kutu yukarı doğru büyür
-    const need = t1.height + t2.height + 18 * D, h = Math.max(h0, need);
-    t1.setY(need > h0 ? 8 * D + t1.height / 2 : h0 * 0.3); t2.setY(need > h0 ? h - 8 * D - t2.height / 2 : h0 * 0.66);
+    if (this.bannerRow) this.bannerRow.destroy();
+    this.bannerRow = row; if (row) this.banner.add(row);
+    const rh = row ? 28 * D : 0, need = t1.height + t2.height + rh + 18 * D, big = need > h0, h = Math.max(h0, need);
+    t1.setY(big ? 8 * D + t1.height / 2 : h0 * 0.3); t2.setY(big ? h - 8 * D - rh - t2.height / 2 : h0 * 0.66);
+    if (row) row.setPosition(20 * D, h - 8 * D - 12 * D);
     this.banner.setY(Math.max(top, y - (h - h0)));
     g.clear();
     celikLevha(g, 0, 0, w, h, accent || undefined);
     this.banner.setVisible(true);
   }
+  // aynı tür komşu etkisi: kısa yazı + hız ve ısı hapları
+  pairRow() {
+    const k = this.add.container(0, 0), t = this.add.text(0, 0, yazi('makine.ayniTur'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '500', color: C.cream }).setOrigin(0, 0.5);
+    k.add(t); let x = t.width + 8 * D;
+    [['fast', 20], ['flame', 15]].forEach(([ic, n]) => { const p = uiPill(this, 0, 0, ic, yazi('sayi.artiYuzde', { n }), { h: 24 * D, size: 13 * D, alpha: 1 }); p.setPosition(x + p.pw / 2, 0); x += p.pw + 6 * D; k.add(p); });
+    (k as any).ww = x - 6 * D;
+    return k;
+  }
   showInfo(type) {
-    const m = MACHINES[type], info = INFO[type];
-    this.setBanner(info.title + '   ' + info.recipe, info.body, m.color);
+    const m = MACHINES[type], info: any = INFO[type], row: any = info.pair ? this.pairRow() : null;
+    if (row && row.ww > this.bannerSize.w - 40 * D) row.setScale((this.bannerSize.w - 40 * D) / row.ww);
+    this.setBanner(info.title + '   ' + info.recipe, info.body, m.color, row);
     this.infoUntil = this.time.now + 2800;
   }
 

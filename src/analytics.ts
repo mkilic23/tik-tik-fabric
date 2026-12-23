@@ -2,7 +2,7 @@
 // Veri sadece bu cihazda durur, hiçbir yere gönderilmez. İleride bir sunucu seçilirse setSink ile bağlanır
 // (o zaman önce oyuncuya sorulmalı). Test modunda gerçek kayda yazılmaz (bkz. store.ts).
 import { lsGet, lsSet } from './store';
-import { yazi } from './dil';
+import { DIL, yazi } from './dil';
 
 export type LevelRef = { id: string; n: number };           // id kalıcı level kimliği, n oynandığı andaki sıra (0'dan)
 export type LoseReason = 'time' | 'boom' | 'rival';
@@ -28,7 +28,7 @@ function log(e: string, L: LevelRef, extra = {}) {
 
 export function levelStart(L: LevelRef, extra = {}) {
   row(L).s++; S.open = { id: L.id, n: L.n, t: Date.now() };
-  log('level_start', L, extra); save();
+  log('level_start', L, { lang: DIL, ...extra }); save();
 }
 // f: Sigorta kaç kez attı, v: ❄ kaç kez basıldı, i: hiç tamir etmeden sadece ❄ ile kazanılan koşu
 const count = (r: Row, x: any, won = false) => { if (x.fuse) r.f = (r.f || 0) + x.fuse; if (x.vent) r.v = (r.v || 0) + x.vent; if (won && x.vent && !x.rep) r.i = (r.i || 0) + 1; };

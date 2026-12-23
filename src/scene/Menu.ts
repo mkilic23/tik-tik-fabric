@@ -776,8 +776,11 @@ export class Menu extends Phaser.Scene {
         // dil: seçili olan yeşil; değişince sayfa yeni dille yeniden açılır
         const lw = ab * 2.2, lh = 44 * D;
         y += 6 * D;
-        [['tr', yazi('ayar.turkce')], ['en', yazi('ayar.ingilizce')]].forEach(([d, lab], i) =>
-          b.add(uiButton(this, (i - 0.5) * (lw + 14 * D), y + lh / 2, lw, lh, lab, d === DIL ? 'go' : 'off', () => { if (d === DIL) return; sfx.pick(); setDil(d as Dil); })));
+        [['tr', yazi('ayar.turkce')], ['en', yazi('ayar.ingilizce')]].forEach(([d, lab], i) => {
+          const x = (i - 0.5) * (lw + 14 * D);
+          b.add(uiButton(this, x, y + lh / 2, lw, lh, lab, d === DIL ? 'go' : 'off', () => { if (d === DIL) return; sfx.pick(); setDil(d as Dil); }));
+          if (d === DIL) { const ck = uiIcon(this, 'check', 20 * D); ck.setPosition(x + lw / 2 - 6 * D, y + 2 * D); b.add(ck); }
+        });
         y += lh + 12 * D;
         aPrev = y + 4 * D;
         y += 28 * D;
