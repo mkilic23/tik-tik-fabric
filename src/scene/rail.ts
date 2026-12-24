@@ -62,7 +62,7 @@ export class RailPart {
   tickRails() {
     if (!this.rails) { this.drawRails(); this.drawChains(); }
     const run = state.phase === 'run';
-    this.chains.forEach(o => { const a = state.grid[o.i] ? 0.85 : 1; if (o.g.alpha !== a) { o.g.setAlpha(a); o.ic.y = a < 1 ? o.up : 0; } });   // makine varken halkalar geri çekilir, ikon üste çıkar (altta durum lambası var)
+    this.chains.forEach(o => { const a = state.grid[o.i] ? 0.85 : 1; if (o.g.alpha !== a) { o.g.setAlpha(a); o.ic.y = a < 1 ? o.up : 0; o.sol.setVisible(a === 1); } });   // makine varken halkalar geri çekilir, ikon üste çıkar (altta durum lambası var)
     this.rails.forEach(R => {
       const t = this.train(R.k), here = run && t.here, st = here ? 'peron' : run && t.left <= SOON ? 'geliyor' : 'bos', secs = run ? Math.ceil(t.left) : RULES.trainFirst + (R.k === 2 ? RULES.trainStay : 0);
       if (state.phase === 'build' || run) R.txt.setText(R.one ? String(secs) : yazi('sayi.sn', { n: secs }));   // tek karelik rayda yer dar
@@ -144,18 +144,18 @@ export class RailPart {
     };
     this.chains = [];
     Object.keys(T).filter(k => T[k] === 'chain').map(Number).forEach(i => {
-      const { x, y, w } = this.shiftBox(i), c = this.cellCenter(i), g = this.add.graphics().setDepth(27), m = 3 * D;
+      const { x, y, w } = this.shiftBox(i), c = this.cellCenter(i), g = this.add.graphics().setDepth(27), sol = this.add.graphics().setDepth(27), m = 3 * D;
       this.add.graphics().setDepth(this.gridG.depth + 0.1).fillStyle(0x3e4452, 0.6).fillRoundedRect(x, y, w, w, w * 0.14);
       g.lineStyle(3 * D, INK, 1).strokeRect(x + m, y + m, w - m * 2, w - m * 2).lineStyle(1.5 * D, BRASS, 1).strokeRect(x + m, y + m, w - m * 2, w - m * 2);
       // yan karelere kısa zincir: serinlik dört komşuya gider
       DIRS.forEach(([dx, dy], d) => { const j = this.nb(i, d); if (j < 0 || this.isSteam(j)) return; [0.5, 0.58].forEach((q, k) => link(g, c.x + dx * this.cell * q, c.y + dy * this.cell * q, (dx ? 0 : Math.PI / 2) + k * Math.PI / 2)); });
       const L = this.cell * 0.2, th = 3.5 * D;
       [[INK, 1.5 * D], [BRASS, 0]].forEach(([col, e]) => [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + w, 1, -1], [x + w, y + w, -1, -1]].forEach(([cx, cy, sx, sy]) => {
-        g.fillStyle(col, 1).fillRect((sx > 0 ? cx : cx - L) - e, (sy > 0 ? cy : cy - th) - e, L + e * 2, th + e * 2).fillRect((sx > 0 ? cx : cx - th) - e, (sy > 0 ? cy : cy - L) - e, th + e * 2, L + e * 2);
+        (sx > 0 && sy < 0 ? sol : g).fillStyle(col, 1).fillRect((sx > 0 ? cx : cx - L) - e, (sy > 0 ? cy : cy - th) - e, L + e * 2, th + e * 2).fillRect((sx > 0 ? cx : cx - th) - e, (sy > 0 ? cy : cy - L) - e, th + e * 2, L + e * 2);
       }));
       [[m, w / 2, Math.PI / 2], [w - m, w / 2, Math.PI / 2], [w / 2, m, 0], [w / 2, w - m, 0], [m, m, Math.PI / 4], [w - m, w - m, Math.PI / 4], [w - m, m, -Math.PI / 4]].forEach(([a, b, an]) => link(g, x + a, y + b, an));   // sol alt köşe ikonun yeri
       const ix = x + 12 * D, iy = y + w - 12 * D, dot = this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
-      this.chains.push({ i, g, up: 24 * D - w, ic: this.add.container(0, 0, [dot, uiIcon(this, 'chain', 15 * D).setPosition(ix, iy)]).setDepth(27.1) });
+      this.chains.push({ i, g, sol, up: 24 * D - w, ic: this.add.container(0, 0, [dot, uiIcon(this, 'chain', 15 * D).setPosition(ix, iy)]).setDepth(27.1) });
     });
   }
   // tamir zincire yayıldı: kenar bir kez parlar, dört yana serinlik gider

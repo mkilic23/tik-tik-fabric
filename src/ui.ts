@@ -233,6 +233,8 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
   const to = { stroke: UI.inkS, strokeThickness: 3.5 * D, shadow: { offsetX: 0, offsetY: 2 * D, color: '#1c1440', blur: 0, fill: true, stroke: true } };
   const t: any = hasEmoji(label) ? iconText(scene, 0, -lip / 2, label, fsz, '#ffffff', to) : txt(scene, 0, -lip / 2, label, fsz, '#ffffff', to).setOrigin(0.5);
   fit(t, w - 20 * D, h >= 56 * D ? 2 : 1);
+  const tw = t.tw != null ? t.tw * t.scale : t.displayWidth;   // Türkçe'de fit() boş geçer: kenara dayanan yazı (320'de "Sonraki level") küçülür
+  if (tw > w - 20 * D) t.setScale(t.scale * (w - 20 * D) / tw);
   face.add([top, t]);
   k.add([g, face]); k.label = t; k.face = face;
   k.setKind = (kd) => {   // rengi sonradan değiştir (pasif gri ↔ canlı yeşil)

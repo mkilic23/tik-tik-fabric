@@ -977,19 +977,11 @@ export class Menu extends Phaser.Scene {
     saveMeta(); sfx.tap();
     this.shopScroll = this.scrollY; this.scene.restart({ tab: 'shop' });
   }
-  // önizleme: görünümler 3 durumda (normal, ısınmış, kızgın); konfeti statik resim
+  // önizleme: görünümler üç makinede yan yana; konfeti statik resim
   cosArtBig(sc, id, s) {
-    const cs = COSMETICS[id];
-    if (cs.kind !== 'skin') return drawCosArt(sc, id, s);
-    const k = sc.add.container(0, 0), types = ['crank', 'press', 'mint'];
-    [[0.25, PAL.good], [0.75, 0xf08a3c], [1.0, PAL.bad]].forEach(([f, col]: any, i) => {
-      const x = (i - 1) * s * 0.92, m = drawMachine(sc, types[i], s * 0.62, true, id).setPosition(x, -s * 0.06);
-      const gg = sc.add.graphics(), bw = s * 0.62, bh = 7 * D, by = s * 0.36;
-      if (i === 2) gg.lineStyle(3 * D, PAL.bad, 1).strokeRoundedRect(x - s * 0.42, -s * 0.46, s * 0.84, s * 0.92, 10 * D);
-      gg.fillStyle(0x0b0f1c, 1).fillRoundedRect(x - bw / 2, by, bw, bh, bh / 2);
-      gg.fillStyle(col, 1).fillRoundedRect(x - bw / 2, by, bw * f, bh, bh / 2);
-      k.add([m, gg]);
-    });
+    if (COSMETICS[id].kind !== 'skin') return drawCosArt(sc, id, s);
+    const step = Math.min(s * 0.86, (Math.min(this.W * 0.86, 340 * D) - 32 * D - 16 * D) / 3), k = sc.add.container(0, 0);   // üçü krem kutuya sığar (alertCard genişliği)
+    ['crank', 'press', 'mint'].forEach((t, i) => k.add(drawMachine(sc, t, step * 0.94, true, id).setPosition((i - 1) * step, 0)));
     return k;
   }
 
