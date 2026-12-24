@@ -53,7 +53,7 @@ export class IcePart {
         b.fillRect((sx > 0 ? cx : cx - L) - e, (sy > 0 ? cy : cy - th) - e, L + e * 2, th + e * 2).fillRect((sx > 0 ? cx : cx - th) - e, (sy > 0 ? cy : cy - L) - e, th + e * 2, L + e * 2);
       });
     });
-    const ix = x + 12 * D, iy = y + w - 12 * D;
+    const ix = x + 12 * D, iy = state.grid[i] ? y + 12 * D : y + w - 12 * D;   // makine varken üstte: altta durum lambası var
     if (!state.grid[i] || (wet && this.speeds(state.grid[i]))) { b.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D); t.add(uiIcon(this, wet ? 'fast' : 'ice', FS.s).setPosition(ix, iy)); }
     if (on) t.bringToTop(b);   // çatlak, ılık kenar ve köşeler buzun üstünde
     this.iceV[i] = { key, k: [g, low, t] };

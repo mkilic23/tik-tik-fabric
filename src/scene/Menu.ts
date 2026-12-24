@@ -966,6 +966,7 @@ export class Menu extends Phaser.Scene {
     const cs = COSMETICS[id];
     if (cs.kind !== 'skin') return drawCosArt(sc, id, s);
     const k = sc.add.container(0, 0), types = ['crank', 'press', 'mint'];
+    s = Math.min(s, (Math.min(this.W * 0.86, 340 * D) - 32 * D - 20 * D) / 2.68);   // üç makine + kırmızı çerçeve krem kutuya sığsın (alertCard genişliği)
     [[0.25, PAL.good], [0.75, 0xf08a3c], [1.0, PAL.bad]].forEach(([f, col]: any, i) => {
       const x = (i - 1) * s * 0.92, m = drawMachine(sc, types[i], s * 0.62, true, id).setPosition(x, -s * 0.06);
       const gg = sc.add.graphics(), bw = s * 0.62, bh = 7 * D, by = s * 0.36;

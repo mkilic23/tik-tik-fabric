@@ -446,9 +446,18 @@ export class FlowPart {
     y = cBot + 14 * D;
     if (good) { this.statPills(card, 0, y + 13 * D, R); card.list.slice(-3).forEach((o: any) => { o.x -= 0; }); y += 26 * D + 12 * D; }
     if (pills.length) {   // ödüller: yan yana haplar (cümle yok)
-      const ps = pills.map(([ic, v]) => uiPill(this, 0, 0, ic, v, { h: 34 * D, size: FS.l, alpha: 1 })), gp = 8 * D, tw = ps.reduce((a, p) => a + p.pw, 0) + gp * (ps.length - 1);
-      let px = -tw / 2; ps.forEach(p => { p.setPosition(px + p.pw / 2, y + 17 * D); px += p.pw + gp; card.add(p); });
-      y += 34 * D + 14 * D;
+      const gp = 8 * D, room = cw - 24 * D, rows: any[] = [];   // karta sığmayan hap alt satıra iner (320'de patron ödülleri)
+      pills.forEach(([ic, v]) => {
+        const p: any = uiPill(this, 0, 0, ic, v, { h: 34 * D, size: FS.l, alpha: 1 });
+        let r = rows[rows.length - 1];
+        if (!r || r.w + gp + p.pw > room) rows.push(r = { w: -gp, ps: [] });
+        r.w += gp + p.pw; r.ps.push(p); card.add(p);
+      });
+      rows.forEach(r => {
+        let px = -r.w / 2; r.ps.forEach(p => { p.setPosition(px + p.pw / 2, y + 17 * D); px += p.pw + gp; });
+        y += 34 * D + gp;
+      });
+      y += 14 * D - gp;
     }
     const bh = 72 * D;   // B2: ana 72D, ikincil 56D
     const GOLD_BTN = { base: 0xf2c94c, dark: 0x9a7424, text: '#3a2205' };

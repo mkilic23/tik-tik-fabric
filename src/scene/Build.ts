@@ -668,7 +668,7 @@ export class Build extends Phaser.Scene {
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
-    this.drawWalls(); this.drawShift(); this.drawIce(); this.tickRails();
+    this.drawWalls(); this.drawShift(); this.drawIce(); this.tickRails(); this.liftTiles();
     this.drawAuto();
     this.drawFuse();
     this.wrenchTick(dt);
@@ -718,6 +718,7 @@ export class Build extends Phaser.Scene {
     const g = this.gridG, s = this.cell, gap = Math.max(2, s * 0.04), rr = s * 0.14;
     g.clear();
     if (this.tileK) { this.tileK.destroy(); this.tileK = null; }
+    this.tileIc = [];
     if (this.tileBg) { this.tileBg.destroy(); this.tileBg = null; }
     if (this.cellBg) { this.cellBg.destroy(); this.cellBg = null; }
     // 🔩 metal plakalar (görseller yüklüyse): ton ve kenar süsü bölümden gelir; yoksa aşağıdaki kod çizimi
@@ -744,13 +745,13 @@ export class Build extends Phaser.Scene {
     // sabit kareler en son: ana hat kablosu komşu karelerin üstüne taşabilsin
     for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const tt = this.tileAt(r * COLS + c);
-      if (tt && !SHIFT[tt] && tt !== 'ice' && tt !== 'chain') this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
+      if (tt && !SHIFT[tt] && tt !== 'ice' && tt !== 'chain') this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr, r * COLS + c);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]
       .forEach(([x, y]) => pl ? stud(g, x, y, 3.5 * D, S.edge) : rivet(g, x, y, 3.5 * D));
   }
   // sabit kare: zemin deseni (ızgarada) + makinenin ÜSTÜNDE köşe parantezleri ve sol altta koyu daire içinde ikon; hepsi sabit
-  drawTile(g, t, x, y, w, rr) {
+  drawTile(g, t, x, y, w, rr, i) {
     const col = TILES[t].color, gap = Math.max(2, this.cell * 0.04);
     const im = assetImage(this, 'tile_' + t, w);
     if (im) {   // Gemini zemin plakası: ızgaranın hemen üstünde, makinelerin altında
@@ -785,10 +786,13 @@ export class Build extends Phaser.Scene {
       top.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - L, th, L);
     });
     const ix = x + 12 * D, iy = y + w - 12 * D;
-    top.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
-    this.tileK.add(top);
-    this.tileK.add(this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
+    const dot = this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
+    const ic = this.add.container(0, 0, [dot, this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5)]);
+    this.tileK.add([top, ic]);
+    this.tileIc.push({ i, ic, up: 24 * D - w });
   }
+  // karoda makine varken ikon sol üste çıkar: sol altta durum lambası var (Zincir ile aynı)
+  liftTiles() { this.tileIc.forEach(o => { const y = state.grid[o.i] ? o.up : 0; if (o.ic.y !== y) o.ic.y = y; }); }
   tileInfo(t) {
     const T0 = TILES[t];
     this.setBanner(T0.title, T0.body, T0.color);

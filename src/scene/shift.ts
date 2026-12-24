@@ -17,7 +17,7 @@ export class ShiftPart {
 
   shiftStage() { return state.phase === 'build' || state.halfT == null ? 'plan' : state.time > state.halfT ? 'ilk' : 'son'; }
   drawShift(force = false) {
-    const cells = state.grid.map((_, i) => i).filter(i => SHIFT[this.tileAt(i)]), key = cells.length ? this.shiftStage() + state.round : '';
+    const cells = state.grid.map((_, i) => i).filter(i => SHIFT[this.tileAt(i)]), key = cells.length ? this.shiftStage() + state.round + '|' + cells.filter(i => state.grid[i]) : '';
     if (!force && key === this.shiftKey) return;
     const was = this.shiftKey, old = this.shiftV; this.shiftKey = key; this.shiftV = null;
     const flip = !force && key.startsWith('son') && (was || '').startsWith('ilk');
@@ -45,7 +45,8 @@ export class ShiftPart {
     bg.add(this.add.image(x + w / 2, y + w / 2, this.shiftTexture(plan ? [a, b] : [now, now], Math.round(w))).setDisplaySize(w, w));
     top.add(this.shiftCorners(x, y, w, TILES[now].color, TILES[plan ? b : now].color));
     const ix = x + 12 * D, iy = y + w - 12 * D;
-    top.add([this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D), uiIcon(this, plan ? 'clock' : ICON[now], FS.s).setPosition(ix, iy)]);
+    if (!state.grid[i]) top.add([   // makine varken orada durum lambası var; üst hap zaten aynı ikonu gösterir
+      this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D), uiIcon(this, plan ? 'clock' : ICON[now], FS.s).setPosition(ix, iy)]);
     // üst hap: [ilk › sonraki]; ikinci yarıda tek ikon
     const one = stage === 'son', pw = (one ? 22 : 46) * D, ph = 18 * D, cx = x + w / 2, cy = y + ph * 0.35;
     top.add(this.add.graphics().fillStyle(0x0b0f1c, 0.85).fillRoundedRect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2));

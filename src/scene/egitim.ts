@@ -368,13 +368,13 @@ export class EgitimPart {
       g.lineStyle(w, col, 1).beginPath().moveTo(x1, y1).lineTo(tx, ty).lineTo(x2, y2).strokePath();
     }));
   }
-  // koşuda çalışan bir Fan'ın soğuttuğu makine: sol üstte ❄ (orada modül ya da zincir varsa üst ortada)
+  // koşuda çalışan bir Fan'ın soğuttuğu makine: sol üstte ❄ (orada modül ya da karo ikonu varsa üst ortada)
   drawCooled(g) {
     if (state.phase !== 'run') return;
     const s = this.cell;
     state.grid.forEach((t, i) => {
       if (!t || t === 'fan' || isCold(t) || !this.cooled(i)) return;
-      const c = this.cellCenter(i), orta = state.mod[i] || this.tileAt(i) === 'chain';
+      const c = this.cellCenter(i), orta = state.mod[i] || ['cool', 'hot', 'main', 'ice', 'chain'].includes(this.tileAt(i));
       karRozeti(g, orta ? c.x : c.x - s * 0.5 + 13 * D, c.y - s * 0.5 + 13 * D, 8.5 * D);
     });
   }
