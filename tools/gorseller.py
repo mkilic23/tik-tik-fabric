@@ -26,7 +26,7 @@ MAP = {
   'hud_kazan': 'hud_boiler', 'hud_level': 'hud_level', 'hud_sayac': 'hud_timer',
 }
 # önek eşlemeleri: portre_nuri → por_nuri, makine_krank_krom → m_crank_chrome, arka_salon → bg_salon ...
-PREFIX = [('portre_', 'por_'), ('govde_', 'body_'), ('cerceve_', 'frame_'), ('arka_', 'bg_'), ('harita_dugum', 'node'), ('sandik_', 'chest_')]
+PREFIX = [('portre_', 'por_'), ('govde_', 'body_'), ('cerceve_', 'frame_'), ('arka_', 'bg_'), ('harita_dugum', 'node'), ('sandik_', 'chest_'), ('work_', 'work_'), ('home_', 'home_')]
 MTYPE = {'krank': 'crank', 'pres': 'press', 'basici': 'mint', 'fan': 'fan', 'otomaton': 'auto', 'sigorta': 'fuse'}
 SKIN = {'krom': 'chrome', 'festival': 'festival'}
 SMALL = {v for v in MAP.values() if v[:3] in ('ic_', 'set')} - {'ic_star', 'ic_heart', 'ic_scrap', 'ic_gem', 'ic_settings', 'ic_broken', 'ic_hand'}   # küçük çizilen ikonlar 192 px
@@ -58,7 +58,9 @@ from PIL import ImageOps, ImageEnhance, ImageChops, ImageDraw
 def save(im, key):
   global tot
   mx = 1024 if key in BIG else 1280 if key.startswith('bg_') else 512 if key.startswith('body_') else 320 if key.startswith('por_') else 192 if key in SMALL else 256
-  im = im.copy(); im.thumbnail((mx, mx), Image.LANCZOS)
+  im = im.copy()
+  if key.startswith('work_'): im = im.resize((round(im.width * .65), round(im.height * .65)), Image.LANCZOS)   # usta gövdesi ve kolları hep aynı oranda küçülür
+  else: im.thumbnail((mx, mx), Image.LANCZOS)
   o = os.path.join(OUT, key + '.webp')
   im.save(o, 'WEBP', quality=85, method=6)
   n = os.path.getsize(o); tot += n
