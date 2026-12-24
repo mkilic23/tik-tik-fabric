@@ -64,7 +64,7 @@ export class MinigamePart {
   openMinigame(i) {
     if (this.mg || this.wrFly) return;   // 🔧 makineye uçarken (0,2 sn) yeni oyun açılmaz
     if (this.mgLast) { this.mgLast(); this.mgLast = null; }   // biten oyunun paneli hâlâ sönüyorsa hemen kalksın, oyuncu beklemesin
-    if (this.waitTip && this.waitTip.scene) { this.waitTip.destroy(); META.waitSeen = false; saveMeta(); }   // okunmadan panel açıldı: ipucunu örtmesin, sonraki beklemede yine çıksın
+    if (this.waitTip && this.waitTip.scene) { this.waitTip.destroy(); META.waitN = (META.waitN || 0) + 1; META.waitSeen = META.waitN >= 3; saveMeta(); }   // okunmadan panel açıldı: ipucunu örtmesin, sonraki beklemede yine çıksın (toplam en fazla 3 kez)
     this.waitTip = null;
     const v = this.cells[i];
     const W = this.W, s = this.cell;
