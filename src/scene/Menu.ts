@@ -474,7 +474,7 @@ export class Menu extends Phaser.Scene {
   // görseller açılıştan sonra geldiyse ve oyuncu daha bir şeye dokunmadıysa sayfayı bir kez yenile
   whenArt() {
     let touched = false; this.input.once('pointerdown', () => { touched = true; });
-    preloadAssets(20000).then(() => { if (this.scene.isActive() && this.tab === 'home' && !touched && this.idle() && hasAsset(this, 'bg_home')) this.scene.restart({ tab: 'home' }); });
+    preloadAssets(20000).then(() => { if (this.scene.isActive() && this.tab === 'home' && !touched && this.idle() && hasAsset(this, 'hf_bg')) this.scene.restart({ tab: 'home' }); });
   }
 
   // görsel yokken kodla çizilen oda (pencere, tuğla duvar, tezgâh, fener)

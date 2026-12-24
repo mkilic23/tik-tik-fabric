@@ -1,10 +1,17 @@
-// Ana ekran ustalarının ölçüleri (görselin genişlik/yüksekliğine oran). Görsel değişirse buradan ayarlanır.
-// Bütün ustalar sola bakar. body: gövde görseli, sh: gövdedeki omuz, armK: kol ölçeği (gövdeye göre)
-// iki parçalı kol (krank): up/on = [eklem x, eklem y, uç x], görseller <id>_ust ve <id>_on
-// tek parçalı kol (tamir, çizimde sağa uzanır, kodda aynalanır): rest = duruş açısı (+ yukarı), arm = [omuz x, omuz y], hit = omuzdan anahtarın ucuna (usta boyuna oran), görsel <id>_arm
-export const WORK: any = {
-  work_crank_cirak: { body: 'work_crank_cirak', sh: [325 / 394, 415 / 512], armK: 1, up: [65 / 378, 70 / 137, 345 / 378], on: [50 / 360, 66 / 122, 310 / 360] },
-  work_crank_nuri: { body: 'work_nuri', sh: [335 / 370, 400 / 512], armK: 0.95, up: [60 / 411, 62 / 125, 375 / 411], on: [45 / 336, 65 / 116, 285 / 336] },
-  work_tamir_nuri: { body: 'work_nuri', sh: [335 / 370, 400 / 512], armK: 0.68, arm: [60 / 445, 185 / 292], rest: -16, hit: [-0.47, -0.1] },
-  work_tamir_usta: { body: 'work_tamir_usta', sh: [305 / 363, 370 / 512], armK: 0.68, arm: [55 / 439, 182 / 294], rest: -16, hit: [-0.47, -0.1] },
+// tools/fabrika.py yazar: parçaların ana resimdeki (1080x1920) yeri [x, y, genişlik, yükseklik]
+export const BOX: Record<string, number[]> = {
+  'pres_on': [ 424, 648, 188, 255],
+  'basici_on': [ 374, 903, 189, 220],
+  'krank_kol': [ 344, 492, 106, 61],
+  'govde_cirak': [ 395.1, 360.3, 120, 248],
+  'govde_tamirci': [ 627.5, 657.8, 133, 257],
+  'govde_nuri': [ 131.7, 650.0, 148, 366],
+  'kedi': [ 760.8, 762.4, 196, 141],
+  'kol_cirak': [ 388.9, 460.2, 107, 65],
+  'kol_tamirci': [ 622.9, 760.0, 109, 109],
+  'kol_nuri': [ 117.8, 763.1, 114, 95],
+  'kol_robot': [ 667.1, 932.0, 193, 174],
+  'pres_bas': [ 433.1, 580.3, 181, 174],
+  'fan_kafes_on': [ 697, 490, 128, 171],
+  'kol_robot_elmasli': [ 667.1, 932.0, 193, 174]
 };

@@ -1,298 +1,159 @@
-// ---------- 🏭 Atölye ana ekranı: çalışan üretim hattı (tasarim/canli-fabrika/01-sahne.md) ----------
+// ---------- 🏭 Atölye ana ekranı: çalışan fabrika (tasarim/canli-fabrika/02-taslaklar.md, B taslağı) ----------
+// Tek boyanmış resim (hf_bg) üstünde aynı resimden ayrılmış parçalar hareket eder. Koordinatlar 1080x1920'lik resmin pikselidir.
 // Bütün sahne tek bir t saatinin fonksiyonudur (tween yok): draw(t) aynı t için hep aynı kareyi verir.
-// Az hareket ayarında ve çok yavaş telefonda saat güzel bir anda durur (FREEZE).
+// Az hareket ayarında ve çok yavaş telefonda sahne güzel bir anda durur (STILL).
 import { SET, sfx } from '../audio';
 import { assetImage, hasAsset } from '../assets';
 import { compId } from '../data/companion';
-import { AUTO_LV, FUSE_LV, LEVELS } from '../data/levels';
-import { WORK } from '../data/homefab';
-import { drawMachine } from '../draw';
-import { META } from '../state';
+import { BOX } from '../data/homefab';
 import { D } from '../theme';
 import { iconImg } from '../ui';
-import { companionTap, drawCompanion } from './companion';
-import { poseMachine, prepAnim } from './motion';
+import { companionSay } from './companion';
 
-const EVERY = 1.6, RIDE = 3.6, FLY = 0.45;          // plaka sıklığı, bandı geçme süresi, kasaya düşüş (sn)
-const X0 = 0.34, X1 = 0.93, XP = 0.465, XM = 0.72;   // bant yolu, Pres ve Basıcı (ekran genişliğine oran)
-const T_PRESS = (XP - X0) / (X1 - X0) * RIDE, T_MINT = (XM - X0) / (X1 - X0) * RIDE;
-const FREEZE_AGES = [T_PRESS + 0.03, 1.62, 2.75, RIDE + FLY * 0.45];   // durağan an: damgalanan, iki yolda, biri havada
-// makine, oyuncu onu ilk kullandığı levele gelince hatta eklenir (fabrika oyuncuyla büyür)
-const firstLv = (type) => LEVELS.findIndex(L => L.kit && L.kit[type] > 0);
-const FREEZE_T = 0.36;   // kolların ve çarkın durağan duruşu
-const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (u) => u * u * (3 - 2 * u);
 const bump = (u) => u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0;
 
-// telefonun hızı oturum boyunca hatırlanır: 0 tam, 1 ustalar/buhar/fan durur, 2 her şey durur
+// bant yolu: 1) Krank'tan Pres'in içine, 2) Pres'ten Basıcı'nın içine, 3) elmas çekmeceden bandın sonuna
+type P = [number, number];
+const line = (pts: P[]) => {   // köşeleri yumuşatılmış yol + uzunluk
+  const Q: P[] = []; const n = pts.length;
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n - 1, i + 2)];
+    for (let k = 0; k < 8; k++) { const u = k / 8, f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u); Q.push([f(0), f(1)]); }
+  }
+  Q.push(pts[n - 1]);
+  const L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+  return { len: L[L.length - 1], at: (s): P => { let i = 1; while (i < L.length - 1 && L[i] < s) i++; const u = clamp((s - L[i - 1]) / (L[i] - L[i - 1])); return [Q[i - 1][0] + (Q[i][0] - Q[i - 1][0]) * u, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * u]; } };
+};
+const R1 = line([[338, 574], [400, 595], [480, 624], [560, 655], [606, 684], [618, 716], [596, 748], [560, 772]]);
+const R2 = line([[545, 780], [480, 806], [400, 840], [335, 872], [300, 908], [302, 948], [336, 985], [392, 1014], [440, 1034]]);
+const R3 = line([[530, 1052], [552, 1078], [600, 1100], [648, 1122]]);
+const SPEED = 72, EVERY = 1.8, HOP = 0.32, HOLD = 0.5, DROP = 0.24;   // px/sn, plaka aralığı, elmasın pençeye sıçraması, taşınması, düşmesi
+const A1 = R1.len / SPEED, A2 = A1 + R2.len / SPEED, A3 = A2 + R3.len / SPEED, END = A3 + HOP + HOLD + DROP;
+const T_PRESS = A1, COUNT = Math.ceil(END / EVERY) + 1;
+const STILL = EVERY * 8 + ((T_PRESS + 0.25) % EVERY);   // durağan an: plakalar yolda, Pres yeni basmış
+const VIEW = { x0: 112, x1: 966, cx: 540, top: 330, bot: 1312, bodyTop: 250 };   // hep görünmesi gereken alan
+const KEYS = ['bg', ...Object.keys(BOX), 'pervane', 'plaka', 'plaka_damga', 'elmas', 'parilti'];
+
+// telefonun hızı oturum boyunca hatırlanır: 0 tam, 1 ustalar ve süsler durur, 2 her şey durur
 let slow = 0;
 
-// bir kez basılan sabit çizim (her kare yeniden hesaplanmaz)
-function baked(sc, key, w, h, draw) {
-  if (!sc.textures.exists(key)) {
-    const g = sc.make.graphics({ add: false } as any); draw(g);
-    g.generateTexture(key, Math.ceil(w), Math.ceil(h)); g.destroy();
-  }
-  return key;
-}
-
-function plateTex(sc, s, stamped) {
-  return baked(sc, `hf_plate${stamped ? 1 : 0}_${Math.round(s)}`, s, s * 0.62, (g) => {
-    const h = s * 0.62, r = s * 0.1, k = 2 * D;
-    g.fillStyle(0x1c1440, 1).fillRoundedRect(0, 0, s, h, r);
-    g.fillStyle(0x94a0b8, 1).fillRoundedRect(k, k, s - 2 * k, h - 2 * k, r * 0.7);
-    g.fillStyle(0xd3dbe8, 1).fillRoundedRect(k, k, s - 2 * k, h * 0.6, r * 0.7);
-    g.fillStyle(0xffffff, 1).fillRect(k + r * 0.4, k, s - 2 * k - r * 0.8, 2 * D);
-    [0.17, 0.83].forEach(x => [0.3, 0.7].forEach(y => g.fillStyle(0x4a5468, 1).fillCircle(s * x, h * y, s * 0.035)));
-    if (stamped) {
-      const P = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = h * (i % 2 ? 0.17 : 0.38); P.push({ x: s / 2 + Math.cos(a) * R, y: h / 2 + Math.sin(a) * R }); }
-      g.fillStyle(0xffcf4a, 1).fillPoints(P, true).lineStyle(Math.max(1, s * 0.035), 0x8a5a10, 1).strokePoints(P, true);
-    }
-  });
-}
-
-// Basıcı gelmeden önceki kasa: elmasların yerinde damgalı plakalar (bir kez basılır)
-function plateCrate(sc, cs, plate) {
-  const src = assetImage(sc, 'home_crate', cs); if (!src) return null;
-  const w = Math.ceil(src.displayWidth), h = Math.ceil(src.displayHeight), key = `hf_crateP_${w}`;
-  if (!sc.textures.exists(key)) {
-    const rt = sc.make.renderTexture({ width: w, height: h }, false), g = sc.make.graphics({ add: false } as any);
-    g.fillStyle(0x4a2c1c, 1).fillPoints([[0.48, 0.09], [0.13, 0.25], [0.42, 0.37], [0.42, 0.31], [0.56, 0.31], [0.56, 0.37], [0.84, 0.25]].map(([x, y]) => ({ x: x * w, y: y * h })), true);
-    rt.draw(src.setOrigin(0, 0).setPosition(0, 0)); rt.draw(g); g.destroy();
-    [[0.33, 0.24, -14], [0.64, 0.24, 12], [0.49, 0.2, -4]].forEach(([x, y, a]) => { const im = sc.make.image({ key: plate }, false).setPosition(x * w, y * h).setAngle(a); im.setScale(w * 0.3 / im.width); rt.draw(im); im.destroy(); });
-    rt.saveTexture(key);
-  }
-  src.destroy();
-  return sc.add.image(0, 0, key);
-}
-
-// usta: gövde + omuzdan dönen kol. İki parçalı kolda (krank) el verilen noktaya uzanır, tek parçalıda (tamir) kol sallanır
-function worker(sc, id, x, waistY, h) {
-  const A = WORK[id]; if (!A || !hasAsset(sc, A.body)) return null;
-  const k: any = sc.add.container(x, waistY), body = assetImage(sc, A.body, 1), s = h / body.height;
-  k.add(body.setOrigin(0.5, 1).setScale(s));
-  const sx = (A.sh[0] - 0.5) * body.width * s, sy = (A.sh[1] - 1) * body.height * s;
-  const limb = (key, a) => { const im = assetImage(sc, key, 1); if (!im) return null; im.setOrigin(a[0], a[1]).setScale(s * (A.armK || 1)); k.add(im); return im; };
-  k.baseY = waistY; k.baseX = x;
-  if (A.up) {
-    const fore = limb(id + '_on', A.on), up = limb(id + '_ust', A.up); if (!up || !fore) { k.destroy(); return null; }
-    const L1 = (A.up[2] - A.up[0]) * up.width * up.scaleX, L2 = (A.on[2] - A.on[0]) * fore.width * fore.scaleX;
-    // iki kemik: omuz (sx,sy) → el (tx,ty); dirsek aşağıda kalır
-    k.reach = (wx, wy) => {
-      const dx = wx - k.x - sx, dy = wy - k.y - sy, d = clamp(Math.hypot(dx, dy), Math.abs(L1 - L2) + 1, L1 + L2 - 0.5);
-      const a = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
-      const a1 = a - b, ex = sx + Math.cos(a1) * L1, ey = sy + Math.sin(a1) * L1;
-      const hx = sx + Math.cos(a) * d, hy = sy + Math.sin(a) * d;
-      up.setPosition(sx, sy).setRotation(a1); fore.setPosition(ex, ey).setRotation(Math.atan2(hy - ey, hx - ex));
-      up.setFlipY(Math.cos(a1) < 0); fore.setFlipY(Math.cos(fore.rotation) < 0);   // ışık hep üstten
-    };
-  } else {
-    const arm = limb(id + '_arm', A.arm); if (!arm) { k.destroy(); return null; }
-    arm.setFlipX(true).setOrigin(1 - A.arm[0], A.arm[1]).setPosition(sx, sy);
-    k.swing = (deg) => arm.setAngle((A.rest || 0) - deg);   // + = aşağı vuruş (saat yönünün tersi)
-    k.hit = { x: sx + A.hit[0] * h, y: sy + A.hit[1] * h };
-  }
-  return k;
-}
-
-// top: üst barın altı, bot: Level düğmesinin üstü, barH: alt menü
+// top: üst barın altı, bot: Level düğmesinin üstü
 export function homeFactory(sc, top, bot) {
-  const W = sc.W, H = sc.H, SH = bot - top, k = Math.min(W / (390 * D), SH / (490 * D)), m = 86 * D * k;
-  const X = (f) => W * f, Y = (f) => top + SH * f;
-  const beltY = Y(0.5), beltH = Math.max(18 * D, 0.06 * SH), benchY = Y(0.86), lift = m * 0.5, small = SH < 420 * D;
-  const root = sc.add.container(0, 0);
-  const lvl = META.unlocked || 0, who = compId(), hasMint = lvl >= firstLv('mint'), hasFan = lvl >= firstLv('fan'), hasFuse = lvl >= FUSE_LV && k >= 0.65;
+  if (!KEYS.every(k => hasAsset(sc, 'hf_' + k))) return null;
+  const W = sc.W, H = sc.H, floorEnd = H - sc.barH;
+  // ölçek: üretim hattı üst bar ile düğme arasına sığar; resim ekranı doldurur
+  const k = Math.max(W / 1080, Math.min(W / (VIEW.x1 - VIEW.x0), (bot - top) / (VIEW.bot - VIEW.top)));
+  const ox = W / 2 - VIEW.cx * k, oy = Math.min(0, bot - 4 * D - VIEW.bot * k);
+  const root = sc.add.container(ox, oy).setScale(k);
+  const under = sc.add.graphics(); under.fillStyle(0x3a2116, 1).fillRect(0, 0, W, H); sc.children.moveBelow(under, root);   // resmin yetmediği yer (çok uzun ekran)
+  const raw = (key) => assetImage(sc, 'hf_' + key, 1).setScale(1);
+  const bg = raw('bg').setOrigin(0, 0); root.add(bg);
+  if (oy + 1920 * k < floorEnd) bg.setCrop(0, 0, 1080, 1918);
 
-  // ---- arka: oda (biraz kısık ki hat öne çıksın), borular, platform ve bant ayakları tek dokuda ----
-  const L0 = 0.632, bg = assetImage(sc, 'bg_home', 1);
-  if (!bg) { root.destroy(); return null; }
-  bg.setOrigin(0.5, L0).setPosition(W / 2, benchY).setScale(Math.max(W / bg.width, benchY / (bg.height * L0), (H - sc.barH - benchY) / (bg.height * (1 - L0)))).setTint(0xd9d9d9);
-  root.add(bg);
-  const rollR = beltH * 0.62, platW = X(0.335), ry = top, rh = benchY - top;
-  const back = sc.add.image(0, ry, baked(sc, `hf_back_${Math.round(W)}x${Math.round(H)}_${+hasFan}${+hasFuse}`, W, rh, (g) => {
-    const y = (v) => v - ry, pipe = (x, y0, w, h) => { g.fillStyle(0x4a2a18, 1).fillRect(x, y0, w, h).fillStyle(0xb8733a, 1).fillRect(x + w * 0.14, y0, w * 0.72, h).fillStyle(0xf0b070, 0.8).fillRect(x + w * 0.26, y0, w * 0.14, h); };
-    const pw = 12 * D * k;
-    if (hasFan) {   // Fan'ın askısı: tavandan inen boru, tepede pirinç kelepçe
-      const fx = X(0.62), fy = y(Y(0.2)) - m * 0.4;
-      pipe(fx - 5 * D * k, 0, 10 * D * k, y(Y(0.2)));
-      g.fillStyle(0x1c1440, 1).fillRoundedRect(fx - 13 * D * k, fy - 9 * D * k, 26 * D * k, 13 * D * k, 3 * D).fillStyle(0xd9a441, 1).fillRoundedRect(fx - 11 * D * k, fy - 7 * D * k, 22 * D * k, 9 * D * k, 2 * D).fillStyle(0x6e4a10, 1).fillCircle(fx - 7 * D * k, fy - 2.5 * D * k, 1.6 * D * k).fillCircle(fx + 7 * D * k, fy - 2.5 * D * k, 1.6 * D * k);
-    }
-    if (hasFuse) {   // Sigorta'nın pirinç rafı ve iki dirseği
-      const fx = X(0.1), fy = y(Y(0.2)) + m * 0.33, w = m * 0.62;
-      [-0.3, 0.3].forEach(f => g.fillStyle(0x1c1440, 1).fillTriangle(fx + w * f - 5 * D * k, fy, fx + w * f + 5 * D * k, fy, fx + w * f, fy + 15 * D * k));
-      g.fillStyle(0x1c1440, 1).fillRoundedRect(fx - w / 2 - 1.5 * D, fy - 1.5 * D, w + 3 * D, 8 * D, 3 * D).fillStyle(0xd9a441, 1).fillRoundedRect(fx - w / 2, fy, w, 5 * D, 2 * D).fillStyle(0xffe08a, 1).fillRect(fx - w / 2 + 2 * D, fy, w - 4 * D, 1.5 * D);
-    }
-    pipe(X(0.985) - pw / 2, y(Y(0.36)), pw, y(Y(0.86)) - y(Y(0.36)));         // buhar borusu
-    g.fillStyle(0x4a2a18, 1).fillRoundedRect(X(0.985) - pw * 0.8, y(Y(0.355)), pw * 1.6, pw * 0.7, 2 * D).fillStyle(0xd9a441, 1).fillRoundedRect(X(0.985) - pw * 0.7, y(Y(0.355)) + 1 * D, pw * 1.4, pw * 0.5, 2 * D);
-    const leg = (x, y0) => { const w = 9 * D * k; g.fillStyle(0x1c1440, 0.9).fillRect(x - w / 2 - 1.5 * D, y0, w + 3 * D, rh - y0).fillStyle(0x4a3830, 1).fillRect(x - w / 2, y0, w, rh - y0).fillStyle(0x7a6050, 0.8).fillRect(x - w / 2, y0, w * 0.3, rh - y0); };
-    [0.05, 0.29].forEach(f => leg(X(f), y(beltY + lift)));
-    [0.38, 0.62, 0.84].forEach(f => leg(X(f), y(beltY + beltH)));
-    g.fillStyle(0x3a2a24, 1).fillRect(X(0.36), y(beltY + beltH) + 26 * D * k, X(0.5), 5 * D * k);
-    g.fillStyle(0x3a2a24, 1).fillRect(X(0.05), y(beltY + lift) + 26 * D * k, X(0.24), 5 * D * k);
-  })).setOrigin(0, 0);
-  root.add(back);
-
-  const machine = (type, mx, y, s) => {
-    const v: any = drawMachine(sc, type, s, false); v.setPosition(mx, y); v.type = type; prepAnim(v, s); v.kick = -9; root.add(v);
-    const z = sc.add.zone(mx, y, Math.max(44 * D, s), Math.max(44 * D, s)).setInteractive(); root.add(z);
-    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); v.kick = S.t; });
-    return v;
+  // parçayı resimdeki yerine koyar; pivot (px,py) resim pikseli
+  const part = (key, px = null, py = null, dx = 0, dy = 0) => {
+    const b = BOX[key], im = raw(key), x = px == null ? b[0] + b[2] / 2 : px, y = py == null ? b[1] + b[3] / 2 : py;
+    im.setOrigin((x - b[0]) / b[2], (y - b[1]) / b[3]).setScale(b[2] / im.width, b[3] / im.height).setPosition(x + dx, y + dy);
+    im.hx = x + dx; im.hy = y + dy; im.sx = im.scaleX; im.sy = im.scaleY; root.add(im); return im;
   };
-  // sabit gölgeler makineyle birlikte kaymaz: bandın dokusunda
-  const S: any = { t: 0, root };
+  const small = (key, w) => { const im = raw(key); im.k0 = w / im.width; im.setScale(im.k0); root.add(im); return im; };
+  const shadows = sc.add.graphics(); root.add(shadows);
+  [[448, 604, 120, 26], [694, 906, 150, 34], [206, 1008, 150, 32], [862, 890, 190, 34]].forEach(([x, y, w, h]) => shadows.fillStyle(0x1a0c06, 0.16).fillEllipse(x, y, w, h).fillStyle(0x1a0c06, 0.2).fillEllipse(x, y, w * 0.72, h * 0.7));
+  if (!sc.textures.exists('hf_golge')) { const g = shadows; g.generateTexture('hf_golge', 1080, 1100); }
+  shadows.destroy(); root.add(sc.add.image(0, 0, 'hf_golge').setOrigin(0, 0));
 
-  // ---- duvar: Fan, Sigorta ----
-  const fan = hasFan ? machine('fan', X(0.62), Y(0.2), m * 0.8) : null;
-  const fuse = hasFuse ? machine('fuse', X(0.1), Y(0.2), m * 0.7) : null;
+  // ---- arkadan öne ----
+  // Fan: pervane döner, sonra yatayda daralır (perspektif), kafes önde
+  const fanK = sc.add.container(758, 573).setScale(0.69, 1), blade = small('pervane', 142); fanK.add(blade.setPosition(0, 0)); root.add(fanK); const cage = part('fan_kafes_on');
+  const boy = part('govde_cirak', 455, 608), lever = part('krank_kol', 356, 538), boyArm = part('kol_cirak', 472, 472);
+  const nuri = part('govde_nuri', 206, 1012), nuriArm = part('kol_nuri', 146, 775);
+  const cat = part('kedi', 860, 900);
+  const items = Array.from({ length: COUNT }, () => small('plaka', 64));
+  part('pres_on'); const head = part('pres_bas');
+  const mint = part('basici_on', 468, 1118);
+  const girl = part('govde_tamirci', 694, 912), girlArm = part('kol_tamirci', 720, 772);
+  const claw = part('kol_robot', 841, 1023), clawGem = part('kol_robot_elmasli', 841, 1023);
+  const gems = items.map(() => small('elmas', 30));
+  const glow = [[402, 238], [846, 324]].map(([x, y]) => { const g = lamp(sc); g.setPosition(x, y); root.add(g); return g; });
+  const steam = [0, 1, 2].map(() => { const im = iconImg(sc, 'steam', 40).setAlpha(0); im.k0 = im.scaleX; root.add(im); return im; });
+  const stars = [[545, 1040], [612, 1078], [714, 1140], [745, 1178]].map(([x, y]) => small('parilti', 26).setPosition(x, y).setAlpha(0));
+  const spark = [0, 1].map(() => { const im = iconImg(sc, 'sparkle', 26).setAlpha(0); im.k0 = im.scaleX; root.add(im); return im; });
 
-  // ---- ustalar bandın ve platformun arkasında ----
-  const wk = small ? 0.85 : 1;
-  const crankMan = worker(sc, who === 'cirak' ? 'work_crank_nuri' : 'work_crank_cirak', X(0.267), Y(0.512), 1.2 * m * wk);
-  const fixer = !hasMint ? null : worker(sc, who === 'tamirci' ? 'work_tamir_nuri' : 'work_tamir_usta', X(0.588), Y(0.515), 1.24 * m * wk);
-  if (fixer) root.add(fixer);
-
-  // ---- bant: gövde sabit doku, üst yüz kayan döşeme ----
-  const bx = X(0.33), bw = W - bx, gap = 14 * D * k, topH = Math.max(4 * D, beltH * 0.34);
-  const belt = sc.add.image(bx - rollR, beltY, baked(sc, `hf_belt_${Math.round(W)}x${Math.round(H)}`, bw + rollR, beltH + rollR, (g) => {
-    const c = beltH / 2, x0 = rollR;
-    g.fillStyle(0x12141c, 1).fillRect(x0, 0, bw, beltH).fillStyle(0x2a2e38, 1).fillRect(x0, 1.5 * D, bw, beltH - 3 * D);
-    g.fillStyle(0x4a5064, 1).fillRect(x0, topH, bw, 1.5 * D);
-    for (let x = x0 + rollR * 1.6; x < bw; x += 30 * D * k) g.fillStyle(0x12141c, 1).fillCircle(x, topH + (beltH - topH) * 0.52, beltH * 0.2).fillStyle(0x8a93a6, 1).fillCircle(x, topH + (beltH - topH) * 0.52, beltH * 0.13);
-    g.fillStyle(0x12141c, 1).fillCircle(x0, c, c).fillStyle(0xd9a441, 1).fillCircle(x0, c, c - 2 * D).fillStyle(0x9a7424, 1).fillCircle(x0, c, c * 0.5).fillStyle(0xffe08a, 1).fillCircle(x0, c, c * 0.2);
-  })).setOrigin(0, 0);
-  const tread = sc.add.tileSprite(bx, beltY, bw, Math.ceil(topH), baked(sc, `hf_tread_${Math.round(gap)}_${Math.round(topH)}`, gap, topH, (g) => {
-    g.fillStyle(0x4e5670, 1).fillRect(0, 0, gap, topH).fillStyle(0x6e7890, 1).fillRect(0, 0, gap, 1.5 * D).fillStyle(0x232736, 1).fillRect(0, 0, Math.max(2, 3 * D * k), topH);
-  })).setOrigin(0, 0);
-  // Krank'ın göbeğinden banda inen zincir
-  const crank = machine('crank', X(0.12), beltY - m * 0.5, m);
-  const hub = { x: crank.x + (crank.partBase ? crank.partBase.x : 0), y: crank.y + (crank.partBase ? crank.partBase.y : 0) }, rx = bx, rry = beltY + beltH / 2;
-  const cl = Math.hypot(rx - hub.x, rry - hub.y), cg = 8 * D * k, ch = Math.max(3 * D, 5 * D * k);
-  const chain = sc.add.tileSprite(hub.x, hub.y, cl, Math.ceil(ch), baked(sc, `hf_chain_${Math.round(cg)}`, cg, ch, (g) => {
-    g.fillStyle(0x3a2205, 1).fillRect(0, 0, cg * 0.72, ch).fillStyle(0xe0a83e, 1).fillRect(1 * D, 1 * D, cg * 0.72 - 2 * D, ch - 2 * D).fillStyle(0x6e4a10, 1).fillRect(cg * 0.72, ch * 0.3, cg * 0.28, ch * 0.4);
-  })).setOrigin(0, 0.5).setRotation(Math.atan2(rry - hub.y, rx - hub.x));
-  root.add(belt); root.add(tread);
-  root.add(chain); root.moveBelow(chain, crank);
-
-  // makineler bandın arka kenarında; Otomaton ekranın içinde ve Basıcı'nın arkasında kalır
-  const press = machine('press', X(XP), beltY - m * 0.5, m);
-  const auto = lvl >= AUTO_LV ? machine('auto', Math.min(X(0.935), W - m * 0.45 - 6 * D), beltY - m * 0.47, m * 0.9) : null;
-  const mint = hasMint ? machine('mint', X(XM), beltY - m * 0.5, m) : null;
-
-  // ---- plakalar bandın ön kenarında, makinelerin önünden geçer (hep görünür) ----
-  const ps = m * 0.4, pT = plateTex(sc, ps, false), sT = plateTex(sc, ps, true), ph = ps * 0.62, gemKey = hasAsset(sc, 'ic_gem') ? 'asset_ic_gem' : null;
-  const items = FREEZE_AGES.map(() => { const im = sc.add.image(0, 0, pT); root.add(im); return im; });
-  // ---- platform: çırağın belini ve Krank'ın tabanını taşır ----
-  if (crankMan) root.add(crankMan);
-  const plat = sc.add.image(0, beltY, baked(sc, `hf_plat_${Math.round(W)}x${Math.round(H)}`, platW, lift, (g) => {
-    g.fillStyle(0x1c1440, 1).fillRoundedRect(-10 * D, 0, platW + 10 * D, lift, 6 * D);
-    g.fillStyle(0x7a5232, 1).fillRoundedRect(-10 * D, 2 * D, platW + 8 * D, lift - 4 * D, 5 * D);
-    g.fillStyle(0xa87444, 1).fillRoundedRect(-10 * D, 2 * D, platW + 8 * D, lift * 0.24, 4 * D).fillStyle(0xd9a066, 0.7).fillRect(0, 3 * D, platW - 6 * D, 2 * D);
-    for (let i = 1; i < 4; i++) g.fillStyle(0x53351f, 1).fillRect(platW * i / 4, lift * 0.3, 2 * D, lift * 0.62);
-    [0.06, 0.94].forEach(f => { const x = platW * f; g.fillStyle(0xd9a441, 1).fillRect(x - 5 * D * k, lift * 0.28, 10 * D * k, lift * 0.64).fillStyle(0x6e4a10, 1).fillCircle(x, lift * 0.42, 2 * D).fillCircle(x, lift * 0.78, 2 * D); });
-  })).setOrigin(0, 0);
-  root.add(plat);
-  // el, çevirdiği sapın üstünde kalsın: ustanın gövdesi Krank'ın önünde, platform hepsinin önünde
-
-  // ---- kasa ve elmas ----
-  const cs = m, cx = X(0.885), cy = benchY + 3 * D;
-  const crate = (hasMint ? null : plateCrate(sc, cs, sT)) || assetImage(sc, 'home_crate', cs) || sc.add.image(0, 0, baked(sc, `hf_crate_${Math.round(cs)}`, cs, cs * 0.72, (g) => {
-    const h = cs * 0.72; g.fillStyle(0x1c1440, 1).fillRoundedRect(0, h * 0.2, cs, h * 0.8, 5 * D).fillStyle(0xa87444, 1).fillRoundedRect(2 * D, h * 0.2 + 2 * D, cs - 4 * D, h * 0.8 - 4 * D, 4 * D);
-    g.fillStyle(0x6e4628, 1).fillRect(2 * D, h * 0.46, cs - 4 * D, 2 * D).fillRect(2 * D, h * 0.72, cs - 4 * D, 2 * D);
-    [0.03, 0.85].forEach(f => g.fillStyle(0xd9a441, 1).fillRect(cs * f, h * 0.24, cs * 0.12, h * 0.72));
-  }));
-  crate.setOrigin(0.5, 1).setPosition(cx, cy);
-  const cSc = crate.scaleX, mouth = cy - crate.displayHeight * 0.72;
-  root.add(crate);
-  // dolu kasa ödül gibi durur: dokununca Dükkân açılır (en üstte Bugün rafı)
-  const cz = sc.add.zone(cx, cy - cs * 0.42, cs, cs * 0.9).setInteractive(); root.add(cz);
-  cz.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); sc.scene.restart({ tab: 'shop' }); });
-
-  // havadaki elmas her şeyin önünde (banttaki eşi o an gizlenir)
-  const flyer = sc.add.image(0, 0, (hasMint && gemKey) || sT).setVisible(false); root.add(flyer);
-
-  // ---- buhar ve kıvılcım ----
-  const steam = [0, 1, 2].map(() => { const im = iconImg(sc, 'steam', 26 * D * k).setAlpha(0); root.add(im); return im; }), stS = steam[0].scaleX;
-  const spark = fixer ? [0, 1].map(() => { const im = iconImg(sc, 'sparkle', 16 * D * k).setAlpha(0); root.add(im); return im; }) : [], spS = spark.length ? spark[0].scaleX : 1;
-
-  // ---- eşlikçi önde, tezgâhın arkasında ----
-  const ch0 = Math.max(small ? 100 * D : 110 * D, 0.28 * SH), comp = drawCompanion(sc, who, ch0 / 1.95).setPosition(X(0.5), benchY);
-  root.add(comp); companionTap(sc, comp);
-  comp.popped = 0;
-
-  // ustaya dokununca küçük zıplama
-  [crankMan, fixer].forEach(w => {
-    if (!w) return; w.kick = -9;
-    const z = sc.add.zone(w.x, w.y - m * 0.55, m * 0.7, m).setInteractive(); root.add(z);
-    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); w.kick = S.t; });
-  });
+  // ---- dokunma: makine bir tur fazla çalışır, usta zıplar; seçili eşlikçi (sahnede yoksa Nuri) konuşur ----
+  const S: any = { t: EVERY * 12, still: false, root }, kick: any = {};
+  const who = compId(), speaker = { cirak: 'boy', tamirci: 'girl', cat: 'cat', auto: 'robot' }[who] || 'nuri';
+  const tap = (name, x, y, w, h, headY) => {
+    kick[name] = -9;
+    const s = Math.max(1, 40 * D / (Math.min(w, h) * k)), z = sc.add.zone(x, y, w * s, h * s).setInteractive(); root.add(z);
+    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who); });
+  };
+  tap('crank', 312, 540, 150, 230, 0); tap('press', 520, 740, 170, 300, 0); tap('mint', 468, 1010, 190, 210, 0); tap('fan', 760, 580, 160, 240, 0);
+  tap('boy', 455, 450, 120, 200, 352); tap('nuri', 206, 830, 150, 360, 645); tap('girl', 694, 790, 135, 250, 652); tap('cat', 860, 830, 190, 140, 765); tap('robot', 840, 1090, 140, 230, 925);
 
   // ---------- t anındaki sahne ----------
-  const px = (a) => X(X0 + (X1 - X0) * a / RIDE);
-  S.draw = (t, still = false, lite = false) => {
-    const kick = (v, len) => still ? 0 : bump((S.t - v.kick) / len);
-    const n0 = Math.floor(t / EVERY), ages = still ? FREEZE_AGES : items.map((_, i) => t - (n0 - i) * EVERY);
-    let land = 9, near = 0; flyer.setVisible(false);
+  S.draw = (t, lite = false) => {
+    const K = (n, len) => bump((S.t - kick[n]) / len), n0 = Math.floor(t / EVERY), tl = lite ? STILL : t;
+    let grab = -1;   // robot: 0..1 taşıma
     items.forEach((im, i) => {
-      const a = ages[i]; if (a < 0 || a > RIDE + FLY + 0.12 || t < 0) { im.setVisible(false); return; }
-      im.setVisible(true);
-      const gem = hasMint && a >= T_MINT, fly = clamp((a - RIDE) / FLY);
-      if (gem && gemKey) { im.setTexture(gemKey); const g0 = m * 0.32 / im.width, p = 1 + 0.12 * bump((a - T_MINT - 0.3) / 0.35); im.setScale(g0 * p); }
-      else im.setTexture(a >= T_PRESS ? sT : pT).setScale(1 + 0.18 * bump((a - T_PRESS) / 0.22));
-      const y0 = beltY + topH * 0.55 - (gem ? m * 0.13 : ph * 0.46);
-      if (fly > 0) {
-        im.setVisible(false);
-        if (fly < 1) flyer.setVisible(true).setScale(gem && gemKey ? m * 0.32 / flyer.width : 1).setAngle(fly * 200).setPosition(px(RIDE) + (cx - px(RIDE)) * fly, y0 - m * 1.1 * fly * (1 - fly) + (mouth - y0) * fly * fly);
-        if (a - RIDE - FLY >= 0) land = a - RIDE - FLY;
-      }
-      else im.setPosition(px(a), y0).setAngle(0).setAlpha(clamp(a / 0.15));
-      near = Math.max(near, clamp(1 - Math.abs(a - RIDE) / 0.45));
+      const gem = gems[i], n = n0 - i, a = t - n * EVERY; im.setVisible(false); gem.setVisible(false);
+      if (a < A2) {
+        const p = a < A1 ? R1.at(a * SPEED) : R2.at((a - A1) * SPEED), pop = 1;
+        im.setVisible(true).setTexture(a < A1 ? 'asset_hf_plaka' : 'asset_hf_plaka_damga').setPosition(p[0], p[1] - 3).setScale(im.k0 * pop).setAlpha(clamp(a / 0.35));
+      } else if (a < A3) {
+        const p = R3.at((a - A2) * SPEED), u = clamp((a - A2) / 0.25); gem.setVisible(true).setPosition(p[0], p[1] - 10 - 8 * bump(u)).setScale(gem.k0 * (0.5 + 0.5 * u)).setAngle(0).setAlpha(1);
+      } else if (a < A3 + HOP) {
+        const u = (a - A3) / HOP; gem.setVisible(true).setPosition(648 + (700 - 648) * u, 1112 + (1090 - 1112) * u - 34 * bump(u)).setScale(gem.k0 * (1 + 0.15 * u)).setAngle(0);
+        grab = 0;
+      } else if (a < A3 + HOP + HOLD) grab = (a - A3 - HOP) / HOLD + 0.001;
+      else if (a < END) { const u = (a - A3 - HOP - HOLD) / DROP; gem.setVisible(true).setPosition(716, 1112 + 52 * u * u).setScale(gem.k0 * 1.15).setAlpha(1 - clamp((u - 0.75) / 0.25)); grab = 2 + u; }
     });
-    if (still) land = 9;
-    // Pres: plaka altındayken iner (120 ms), kalkar (160 ms)
-    const dp = Math.max(...ages.map(a => a - T_PRESS < 0 ? 1 - clamp(-(a - T_PRESS) / 0.12) : 1 - clamp((a - T_PRESS) / 0.16)), kick(press, 0.35));
-    if (press.part) { const b = press.partBase; press.part.setPosition(b.x, b.y + 0.1 * m * ease(clamp(dp))); }
-    // Basıcı: hunideki elmas tam plaka gelirken düşer
-    const mu = Math.min(...ages.map(a => a <= T_MINT ? (T_MINT - a) / 0.9 : 9));
-    if (mint && mint.part) poseMachine(mint, mu < 1 ? 1 - mu : clamp(0.28 * (1 - (mu - 1) / 0.7), 0, 0.28));
-    if (mint && mint.part && kick(mint, 0.4)) mint.part.y -= m * 0.08 * kick(mint, 0.4);
-    // Krank ve zincir
-    const cu = t / 2 + (still ? 0 : ease(clamp((S.t - crank.kick) / 0.9))), ca = cu * TAU;
-    if (crank.part) crank.part.setRotation(ca);
-    chain.tilePositionX = -cu * TAU * 6 * D * k; tread.tilePositionX = still ? 0 : -(t * (X1 - X0) * W / RIDE) % gap;
-    if (auto) poseMachine(auto, still ? 0.25 : (t / EVERY) % 1, near > 0.3 || kick(auto, 0.6) > 0);
-    if (fuse) poseMachine(fuse, still ? 0.5 : (t / 2) % 1);
-    crate.setScale(cSc * (1 + 0.05 * bump(land / 0.12)), cSc * (1 - 0.06 * bump(land / 0.12)));
-    comp.setScale(comp.scaleX < 0.99 ? comp.scaleX : 1, (comp.scaleX < 0.99 ? comp.scaleX : 1) * (1 + (still ? 0 : 0.0075 * (1 - Math.cos(t / 3 * TAU)))));
+    // robot kolu: pençe elması alır, kasanın üstüne iner, bırakır, geri döner
+    const g = grab < 0 ? 0 : grab === 0 ? 0 : grab <= 1.01 ? ease(clamp(grab)) : 1 - ease(clamp(grab - 2) * 0.5);
+    const back = grab < 0 ? robotBack(t) : 0, ang = 5 - 15 * Math.max(g, back) - 8 * K('robot', 0.6);
+    claw.setAngle(ang).setVisible(!(grab > 0 && grab < 1.02)); clawGem.setAngle(ang).setVisible(grab > 0 && grab < 1.02);
 
-    // yavaş telefonda ilk duran grup: Fan, ustalar, buhar. (Krank'ı tutan el kopmasın diye çırağın kolu Krank'la sürer)
-    const tl = lite ? FREEZE_T : t;
-    if (fan && fan.part) fan.part.setRotation((tl / 1.2 + (still ? 0 : ease(clamp((S.t - fan.kick) / 1)))) * TAU);
-    if (crankMan) {
-      const c = Math.cos(ca + 27 * DEG), s = Math.sin(ca + 27 * DEG);
-      crankMan.setPosition(crankMan.baseX + (c * 7) * D * k, crankMan.baseY + (s * 2.5) * D * k - 6 * D * kick(crankMan, 0.3));
-      const R = 0.407 * (crank.img ? crank.img.displayHeight : m); crankMan.reach(hub.x + c * R, hub.y + s * R);
-    }
-    if (fixer) {
-      const w = still || lite ? 9 : t % 3.5, hit = w < 0.54 ? (w % 0.18) / 0.18 : -1, H1 = hit < 0 ? 0 : bump(hit);
-      const wind = w > 3.2 && w < 3.5 ? ease((w - 3.2) / 0.3) : w < 0.54 ? 1 : w < 0.84 ? 1 - ease((w - 0.54) / 0.3) : 0;
-      fixer.swing(-30 * wind + 34 * H1 * wind + 3 * Math.sin(t * 1.7) * (still || lite ? 0 : 1));
-      fixer.setPosition(fixer.baseX, fixer.baseY - 6 * D * kick(fixer, 0.3) + 1.5 * D * k * H1);
-      spark.forEach((im, i) => { const u = hit < 0.4 ? -1 : (hit - 0.4) / 0.6; im.setAlpha(u < 0 ? 0 : 1 - u).setScale(spS * (0.6 + 0.6 * u)).setPosition(fixer.x + fixer.hit.x + (i ? 9 : -7) * D * k * u, fixer.y + fixer.hit.y - (i ? 10 : 14) * D * k * u); });
-    }
-    steam.forEach((im, i) => {
-      const u = still || lite ? -1 : ((t % 6) - i * 0.22) / 1.2; if (u <= 0 || u >= 1) { im.setAlpha(0); return; }
-      im.setAlpha(0.6 * (1 - u) * clamp(u / 0.15)).setScale(stS * (0.6 + 0.8 * u)).setPosition(X(0.985) - (6 + 10 * i) * D * k * u, Y(0.35) - 46 * D * k * u);
+    // Pres: plaka içine girince iner, basar, yavaş kalkar
+    const pu = mod(t - T_PRESS + 0.35, EVERY), pd = Math.max(pu < 0.2 ? 0 : pu < 0.35 ? ease((pu - 0.2) / 0.15) : pu < 0.47 ? 1 : pu < 1.0 ? 1 - ease((pu - 0.47) / 0.53) : 0, K('press', 0.4));
+    head.setPosition(head.hx, head.hy - 20 + 20 * pd);
+    const st = pu - 0.4; steam.forEach((im, i) => {
+      const u = lite ? -1 : (st - i * 0.07) / 0.9; if (u <= 0 || u >= 1) { im.setAlpha(0); return; }
+      im.setAlpha(0.55 * (1 - u) * clamp(u / 0.12)).setScale(im.k0 * (0.5 + 0.8 * u)).setPosition(438 - 34 * u - 12 * i, 768 - 40 * u - 10 * i);
     });
+
+    // Basıcı: elmas çıkarken hafifçe esner (yalnız ön yüzü)
+    const mu = bump(mod(t - A2 + 0.3, EVERY) / 0.35) + K('mint', 0.35); mint.setScale(mint.sx * (1 + 0.012 * mu), mint.sy * (1 - 0.018 * mu));
+
+    // Krank kolu ve çırağın kolları aynı hareketi yapar (ileri geri pompalama)
+    const c = Math.sin(t / 1.1 * TAU) + 0.9 * K('crank', 0.5), body = Math.sin(t / 1.1 * TAU - 0.5);
+    lever.setAngle(11 * c); boyArm.setAngle(-11 * c).setPosition(boyArm.hx - 2.5 * body, boyArm.hy + 2 * body - 10 * K('boy', 0.3));
+    boy.setPosition(boy.hx, boy.hy - 10 * K('boy', 0.3)).setScale(boy.sx, boy.sy * (1 - 0.008 * body)).setAngle(-1.2 * body);
+
+    blade.setRotation((tl / 0.9 + ease(clamp((S.t - kick.fan) / 0.9))) * TAU);
+
+    // tamirci: 4 sn'de bir üç kez anahtarı çevirir, arada nefes alır
+    const w = mod(tl, 4), turn = w < 1.8 ? Math.sin(w / 0.6 * TAU - Math.PI / 2) * 0.5 + 0.5 : 0, br = (per, ph = 0) => Math.sin(tl / per * TAU + ph);
+    const gj = -10 * K('girl', 0.3), nj = -10 * K('nuri', 0.3);
+    girlArm.setAngle(9 * turn).setPosition(girlArm.hx, girlArm.hy + gj - 0.9 * br(2.8)); girl.setPosition(girl.hx, girl.hy + gj).setScale(girl.sx, girl.sy * (1 + 0.006 * br(2.8)));
+    spark.forEach((im, i) => { const u = lite || w >= 1.8 ? -1 : (mod(w, 0.6) - 0.32) / 0.22; im.setAlpha(u > 0 && u < 1 ? 1 - u : 0).setScale(im.k0 * (0.6 + 0.6 * u)).setPosition(628 + (i ? 14 : -10) * u, 800 - (i ? 20 : 26) * u); });
+    // Nuri not alır, arada başını kaldırır gibi hafif eğilir
+    const nw = mod(tl, 5), wr = nw < 3 ? Math.sin(nw * 9) * 2.2 : 0;
+    nuriArm.setAngle(wr).setPosition(nuriArm.hx, nuriArm.hy + nj - 1.2 * br(3.2)); nuri.setPosition(nuri.hx, nuri.hy + nj).setScale(nuri.sx, nuri.sy * (1 + 0.005 * br(3.2)));
+    cat.setScale(cat.sx * (1 - 0.006 * br(3.6)), cat.sy * (1 + 0.022 * br(3.6))).setPosition(cat.hx, cat.hy - 8 * K('cat', 0.3));
+    glow.forEach((g0, i) => g0.setAlpha(0.42 + (lite ? 0 : 0.07 * Math.sin(t * 1.7 + i * 2) + 0.04 * Math.sin(t * 4.3 + i))));
+    stars.forEach((im, i) => { const u = lite ? -1 : mod(t + i * 0.77, 2.6) / 0.7, s = bump(u); im.setAlpha(s).setScale(im.k0 * s).setAngle(u * 40); });
   };
+  const robotBack = (t) => { const a = mod(t - END, EVERY); return a < 0.3 ? 0.5 * (1 - ease(a / 0.3)) : 0; };
 
   // ---------- saat ve hız koruması ----------
   let lastReal = 0, warm = 0, low = 0;
-  S.t = EVERY * 3; S.still = false;
   const stopped = () => SET.motion === false || slow >= 2;
-  S.draw(S.t); if (stopped()) { S.draw(FREEZE_T, true); S.still = true; }
+  const freeze = () => { S.still = true; Object.keys(kick).forEach(n => { kick[n] = -9; }); S.draw(STILL, true); };
+  if (stopped()) freeze(); else S.draw(S.t);
   S.update = (dtMs) => {
-    if (stopped()) { if (!S.still) { S.still = true; S.draw(FREEZE_T, true); } return; }
+    if (stopped()) { if (!S.still) freeze(); return; }
     S.still = false;
     if (sc.popup || sc.alert) { lastReal = 0; return; }   // pencere açıkken sahne bekler
     const now = performance.now(), r = lastReal ? Math.min(0.5, (now - lastReal) / 1000) : 0; lastReal = now; warm += r;
@@ -300,8 +161,20 @@ export function homeFactory(sc, top, bot) {
     low = warm > 2 && fps < lim ? low + r : 0;
     if (low >= 2 && S.guard !== false) { slow++; low = 0; }
     S.t += Math.min(50, dtMs) / 1000;
-    S.draw(S.t, false, slow > 0);
+    S.draw(S.t, slow > 0);
   };
   S.slow = () => slow;
   return S;
+}
+const mod = (a, b) => ((a % b) + b) % b;
+
+// fener ışığı: bir kez basılan yumuşak hale
+function lamp(sc) {
+  const key = 'hf_hale', R = 128;
+  if (!sc.textures.exists(key)) {
+    const c = sc.textures.createCanvas(key, R * 2, R * 2), x = c.getContext(), g = x.createRadialGradient(R, R, 4, R, R, R);
+    g.addColorStop(0, 'rgba(255,214,120,1)'); g.addColorStop(0.35, 'rgba(255,170,70,.45)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+    x.fillStyle = g; x.fillRect(0, 0, R * 2, R * 2); c.refresh();
+  }
+  return sc.add.image(0, 0, key).setBlendMode('ADD');
 }

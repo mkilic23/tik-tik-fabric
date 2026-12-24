@@ -203,15 +203,18 @@ export function pageShelf(M) {
   // zemin: loş tuğla duvar + lacivert vinyet (kenar .55, orta .2) — statik
   const bg = M.add.graphics();
   bg.fillStyle(0x2a1d22, 1).fillRect(0, 0, W, H);
+  const wall = assetImage(M, 'bg_shop', 1);   // görsel yoksa tuğlalar kodla çizilir
+  if (wall) wall.setPosition(W / 2, H / 2).setScale(Math.max(W / wall.width, H / wall.height));
   const bh = 22 * D, bw = 52 * D;
-  for (let r = 0, yy = 0; yy < H; r++, yy += bh) {
+  if (!wall) for (let r = 0, yy = 0; yy < H; r++, yy += bh) {
     for (let xx = (r % 2 ? -bw / 2 : 0); xx < W; xx += bw) {
       const h = ((r * 7 + Math.round(xx / bw) * 13) % 5);
       bg.fillStyle([0x3b2a2e, 0x382729, 0x3f2d31, 0x35262a, 0x3a292c][h], 1).fillRect(xx + 1.5 * D, yy + 1.5 * D, bw - 3 * D, bh - 3 * D);
     }
   }
-  bg.fillStyle(0x140c2a, 0.2).fillRect(0, 0, W, H);
-  for (let i = 0; i < 10; i++) { const e = (10 - i) * 8 * D; bg.fillStyle(0x140c2a, 0.042).fillRect(0, 0, e, H).fillRect(W - e, 0, e, H); }
+  const vig = wall ? M.add.graphics() : bg;
+  vig.fillStyle(0x140c2a, 0.2).fillRect(0, 0, W, H);
+  for (let i = 0; i < 10; i++) { const e = (10 - i) * 8 * D; vig.fillStyle(0x140c2a, 0.042).fillRect(0, 0, e, H).fillRect(W - e, 0, e, H); }
   const top = M.header(yazi('sekme.dukkan')), bot = H - M.barH;
   const sc = M.add.container(0, 0), A = (o) => { sc.add(o); return o; };
   const ok = () => { const p = M.input.activePointer; return !((M.drag && M.drag.moved) || p.y < top || p.y > bot); };

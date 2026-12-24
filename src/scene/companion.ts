@@ -152,23 +152,25 @@ export function drawCompanion(scene, id, S, soot = false) {
   im.topH = S * 1.85;   // ayaktan kafa üstüne (balon buraya)
   return im;
 }
-// dokununca kazanma ünlemi 1.5 sn kısa balonda; tek seferlik küçük pop (0.95 → 1)
+// 1.5 sn'lik kısa konuşma balonu: ucu (x, y) noktasında, ekranın içinde kalır
+export function companionSay(scene, x, y, who = compId()) {
+  if (scene.sayBub && scene.sayBub.scene) scene.sayBub.destroy();
+  const t = txt(scene, 0, 0, COMP[who] ? COMP[who].win : '', FS.l, '#3a2205').setOrigin(0.5);
+  const bw = t.width + 28 * D, bh = 40 * D, W = scene.scale.width, dx = Math.max(bw / 2 + 8 * D, Math.min(W - bw / 2 - 8 * D, x)) - x;
+  const bub = scene.sayBub = scene.add.container(x, y).setDepth(40), g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.25).fillRoundedRect(dx - bw / 2, -bh - 10 * D + 3 * D, bw, bh, 14 * D);
+  g.fillStyle(0xf3ead8, 1).fillRoundedRect(dx - bw / 2, -bh - 10 * D, bw, bh, 14 * D).fillTriangle(-9 * D, -11 * D, 9 * D, -11 * D, 0, 0);
+  t.setPosition(dx, -bh / 2 - 10 * D);
+  bub.add([g, t]);
+  scene.time.delayedCall(1500, () => { if (bub.scene) bub.destroy(); });
+}
+// dokununca kazanma ünlemi; tek seferlik küçük pop (0.95 → 1)
 export function companionTap(scene, img, who = compId()) {
   img.setInteractive({ useHandCursor: true });
-  let bub = null;
   img.on('pointerup', () => {
     sfx.tap();
-    if (bub && bub.scene) bub.destroy();
-    const bd = img.getBounds(), t = txt(scene, 0, 0, COMP[who] ? COMP[who].win : '', FS.l, '#3a2205').setOrigin(0.5);
-    const bw = t.width + 28 * D, bh = 40 * D;
-    bub = scene.add.container(bd.centerX, bd.bottom - (img.topH || bd.height) + 4 * D).setDepth(40);
-    const g = scene.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillRoundedRect(-bw / 2, -bh - 10 * D + 3 * D, bw, bh, 14 * D);
-    g.fillStyle(0xf3ead8, 1).fillRoundedRect(-bw / 2, -bh - 10 * D, bw, bh, 14 * D).fillTriangle(-9 * D, -11 * D, 9 * D, -11 * D, 0, 0);
-    t.setY(-bh / 2 - 10 * D);
-    bub.add([g, t]);
+    const bd = img.getBounds(); companionSay(scene, bd.centerX, bd.bottom - (img.topH || bd.height) + 4 * D, who);
     img.setScale(0.95); scene.tweens.add({ targets: img, scale: 1, duration: 140, ease: 'Back.out' });
-    const b0 = bub; scene.time.delayedCall(1500, () => { if (b0.scene) b0.destroy(); });
   });
 }
 
