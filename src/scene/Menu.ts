@@ -857,7 +857,8 @@ export class Menu extends Phaser.Scene {
 
   // ===================== DÜKKAN: hurda ile kalıcı yükseltmeler =====================
   pageShop() { pageShelf(this); }
-  lockTip(lv) { sfx.bad(); uiTip(this, this.W / 2, this.H * 0.4, yazi('dukkan.kilit', { n: lv })); }
+  // balon dokunulan ürünün ya da ustanın üstünde çıkar
+  lockTip(lv) { const p = this.input.activePointer; sfx.bad(); uiTip(this, p.x, p.y - 14 * D, yazi('dukkan.kilit', { n: lv })); }
   // satın alma onayı (Pano): büyük resim, etkisi (ikon + sayı hapları), "Al"; hurda yetmezse gri + 🔩 x/y
   buyAsk(title, art, fx, cost, onBuy) {
     const can = META.scrap >= cost;

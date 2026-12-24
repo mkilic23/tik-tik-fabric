@@ -23,7 +23,7 @@ export function boomBurst(scene, id, x, y, w, depth = 95, top = -Infinity) {
   }
   if (id === 'foam') {   // sabun köpükleri: yayılır, yükselir, sonunda söner
     fly(Array.from({ length: 10 }, (_, k) => {
-      const r = (6 + (k * 7 % 5) * 3) * D, a = -Math.PI * (0.05 + 0.1 * k), v = (50 + (k * 53 % 7) * 11) * D, g = scene.add.graphics().setDepth(depth + 1);
+      const r = (6 + (k * 7 % 5) * 3) * D, a = -Math.PI * (0.05 + 0.1 * k), v = (50 + (k * 53 % 7) * 11) * D, g = scene.add.graphics().setPosition(x, y).setDepth(depth + 1);
       g.fillStyle(0xbfe8ff, 0.45).fillCircle(0, 0, r).lineStyle(2 * D, 0xffffff, 0.9).strokeCircle(0, 0, r).fillStyle(0xffffff, 0.95).fillCircle(-r * 0.35, -r * 0.38, r * 0.22);
       return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, o: g };
     }), 800, -160 * D, (p, t) => { p.o.setScale(0.5 + 0.7 * Math.min(1, t * 2)).setAlpha(t > 0.75 ? (1 - t) * 4 : 1); });
