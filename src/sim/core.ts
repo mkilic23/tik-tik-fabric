@@ -171,8 +171,8 @@ export class SimCore {
   // =====================================================================
   // ❄ fiyatı: aynı koşuda her basışta artar, son fiyat tekrarlanır
   ventPrice() { const c = this.isEasy() ? RULES.ventCostsEasy : RULES.ventCosts; return c[Math.min(this.st.ventN || 0, c.length - 1)]; }
-  ventAll(paid = true) { if (paid) this.st.ventN = (this.st.ventN || 0) + 1; this.st.heat = this.st.heat.map(h => Math.max(0, h - RULES.ventCool)); }
-  boomDelay() { return this.lvl().boom + 2 * this.shieldLv() + (this.crew().boom || 0); }
+  ventAll(paid = true) { if (paid) this.st.ventN = (this.st.ventN || 0) + 1; this.st.heat = this.st.heat.map(h => Math.max(0, h - RULES.ventCool * (this.crew().ice || 1))); }
+  boomDelay() { return this.lvl().boom + 2 * this.shieldLv(); }
   // seçili ustanın etkileri; tamirin sonucu (Otomaton hep İyi yapar)
   crew() { return CREW[this.st.eng] || {}; }
   crewGrade(grade) { return this.crew().grade || grade; }

@@ -6,8 +6,8 @@ import { D } from '../theme';
 export const boomId = () => (META.cos && META.cos.boom) || 'smoke';
 const CLOUD = { confetti: 'fx_confetti', foam: 'fx_foam' };
 
-// (x, y) = patlamanın çıktığı yer, w = kazanın genişliği. Efekt 0,8 sn sürer ve kazanın çevresinde kalır, ızgaraya inmez. Vidalı varsayılan patlamada false döner
-export function boomBurst(scene, id, x, y, w, depth = 95) {
+// (x, y) = patlamanın çıktığı yer, w = kazanın genişliği. Efekt 0,8 sn sürer ve kazanın çevresinde kalır, ızgaraya inmez. top: parçalar bu çizginin üstünde görünmez. Vidalı varsayılan patlamada false döner
+export function boomBurst(scene, id, x, y, w, depth = 95, top = -Infinity) {
   const im = assetImage(scene, CLOUD[id] || 'fx_boom', w * 1.7);
   if (im) {
     const s = im.scale; im.setPosition(x, y).setDepth(depth).setScale(s * 0.3);
@@ -15,7 +15,7 @@ export function boomBurst(scene, id, x, y, w, depth = 95) {
     scene.tweens.add({ targets: im, alpha: 0, scale: s * 1.15, delay: 420, duration: 300, onComplete: () => im.destroy() });
   }
   // tek tween bütün parçaları yürütür: x = x0 + vx t, y = y0 + vy t + g t²/2
-  const fly = (list, dur, gy, each = (_p, _t) => {}) => { const o = { t: 0 }; scene.tweens.add({ targets: o, t: dur / 1000, duration: dur, onUpdate: () => list.forEach(p => { if (!p.o.scene) return; p.o.setPosition(p.x + p.vx * o.t, p.y + p.vy * o.t + gy * o.t * o.t / 2); each(p, o.t / (dur / 1000)); }), onComplete: () => list.forEach(p => p.o.destroy()) }); };
+  const fly = (list, dur, gy, each = (_p, _t) => {}) => { const o = { t: 0 }; scene.tweens.add({ targets: o, t: dur / 1000, duration: dur, onUpdate: () => list.forEach(p => { if (!p.o.scene) return; p.o.setPosition(p.x + p.vx * o.t, p.y + p.vy * o.t + gy * o.t * o.t / 2); if (p.o.y < top) p.o.setVisible(false); each(p, o.t / (dur / 1000)); }), onComplete: () => list.forEach(p => p.o.destroy()) }); };
   if (id === 'confetti') {   // 11 renkli parça, dönerek düşer
     const cols = [0xff7ab8, 0x4fd6e0, 0xffd84a, 0x5fd38a];
     fly(Array.from({ length: 11 }, (_, k) => ({ k, x: x + w * (0.07 * k - 0.35), y, vx: (k - 5) * 22 * D, vy: -(240 + (k * 37 % 5) * 40) * D, o: scene.add.rectangle(x, y, 6 * D, 10 * D, cols[k % 4]).setDepth(depth + 1) })), 800, 900 * D, (p, t) => { p.o.angle = t * 648 * (p.k % 2 ? 1 : -1); });

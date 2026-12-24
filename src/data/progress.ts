@@ -17,7 +17,7 @@ export const ENG: Record<string, { name: string; cost: number; lock?: number; fx
   auto:    { name: yazi('kisi.otomaton.ad'), cost: 25, lock: 19, fx: [['up', 'repair', yazi('usta.otomaton.iyi'), yazi('usta.otomaton.arti')], ['down', 'sparkle', '✕', yazi('usta.otomaton.eksi')]] },
   gear:    { name: yazi('kisi.disli.ad'), cost: 30, lock: 25, fx: [['up', 'bolt', yazi('sayi.artiYuzde', { n: pc(CREW.gear.crank) }), yazi('usta.disli.arti', { n: pc(CREW.gear.crank) })], ['down', 'sparkle', yazi('sayi.eksiYuzde', { n: pc(CREW.gear.maker) }), yazi('usta.disli.eksi', { n: pc(CREW.gear.maker) })]] },
   riza:    { name: yazi('kisi.riza.ad'), cost: 40, lock: 30, fx: [['up', 'clock', yazi('sayi.artiYuzde', { n: pc(CREW.riza.speed) }), yazi('usta.riza.arti', { n: pc(CREW.riza.speed) })], ['down', 'repair', yazi('sayi.eksiYuzde', { n: pc(CREW.riza.boost) }), yazi('usta.riza.eksi', { n: pc(CREW.riza.boost) })]] },
-  boiler:  { name: yazi('kisi.kazan.ad'), cost: 50, lock: 50, fx: [['up', 'gauge', yazi('sayi.artiSn', { n: CREW.boiler.boom }), yazi('usta.kazan.arti', { n: CREW.boiler.boom })], slow('boiler')] },
+  boiler:  { name: yazi('kisi.kazan.ad'), cost: 50, lock: 50, fx: [['up', 'snow', yazi('sayi.artiYuzde', { n: pc(CREW.boiler.ice) }), yazi('usta.kazan.arti', { n: pc(CREW.boiler.ice) })], slow('boiler')] },
 };
 // 🏅 ustalık: bir ustayla kazanılan leveller rozet verir (bronz, gümüş, altın). Yalnız görünüş, oyunun gücü değişmez
 export const RANKS = [10, 40, 100];

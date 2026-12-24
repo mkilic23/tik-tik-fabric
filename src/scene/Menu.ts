@@ -318,17 +318,30 @@ export class Menu extends Phaser.Scene {
         // 3) yıldız satırı: 3 yıldız, altında tek ikon; dokununca ipucu
         const tips = [yazi('levelPencere.hedef'), yazi('levelPencere.sure', { n: L.par }), taskText(L.task)];
         const under = ['✦', 'clock', null];
+        const noTask = L.task.type === 'perfect' && !(bits & 4) && !!CREW[crewPick()]?.grade;   // bu ustayla görev yıldızı alınamaz
         const ss = 40 * D, sp3 = Math.min(96 * D, iw / 3);
         for (let i = 0; i < 3; i++) {
           const x = (i - 1) * sp3, st = uiIcon(this, bits & (1 << i) ? 'star' : 'starOff', ss); st.setPosition(x, y + ss / 2); b.add(st);
-          const ui = under[i] ? uiIcon(this, under[i], 24 * D) : (L.task.type === 'perfect' ? uiIcon(this, 'check', 24 * D) : taskIcon(this, L.task.type, 0, 0, 24 * D));
+          const ui = under[i] ? uiIcon(this, under[i], 24 * D) : noTask ? uiIcon(this, 'lock', 22 * D).setAlpha(0.6) : (L.task.type === 'perfect' ? uiIcon(this, 'check', 24 * D) : taskIcon(this, L.task.type, 0, 0, 24 * D));
           ui.setPosition(x, y + ss + 16 * D); b.add(ui);
           const z = this.add.zone(x, y + ss / 2 + 12 * D, sp3 * 0.9, ss + 28 * D).setInteractive(); b.add(z);
           z.on('pointerup', () => { const m = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, m.tx, m.ty - ss / 2 - 8 * D, tips[i]); });
         }
         y += ss + 32 * D + 16 * D;
-        // Mükemmel görevi Otomaton ile yapılamaz: oynamadan önce söyle
-        if (L.task.type === 'perfect' && !(bits & 4) && CREW[crewPick()]?.grade) { b.add(uiPill(this, 0, y + 9 * D, 'lock', yazi('usta.gorevYok'), { h: 32 * D, size: FS.s, fill: UI.danger, alpha: 1 })); y += 40 * D; }
+        // usta satırı: Mükemmel görevi Otomaton ile yapılamaz (oynamadan önce söyle); aynı ustayla iki kayıptan sonra usta simgesi parlar, dokununca Ustalar açılır
+        const pick = crewPick(), lk = META.loseEng, nudge = pick !== 'cirak' && lk && lk.n === n && lk.k === pick && lk.c >= 2;
+        if (noTask || nudge) {
+          const p = noTask ? uiPill(this, 0, 0, 'lock', yazi('usta.gorevYok'), { h: 32 * D, size: FS.s, fill: UI.danger, alpha: 1 }) : null, as = nudge ? 52 * D : 0, h = nudge ? 56 * D : 34 * D, tw = (p ? p.pw : 0) + as + (p && nudge ? 8 * D : 0), cy = y + h / 2 - 8 * D;
+          if (nudge) {
+            const k = this.add.container(-tw / 2 + as / 2, cy), g = this.add.graphics(), im = assetImage(this, 'body_' + pick, 42 * D) || uiIcon(this, 'wrench', 34 * D);
+            g.fillStyle(UI.ink, 1).fillCircle(0, 0, 27 * D).fillStyle(0xffd84a, 1).fillCircle(0, 0, 25 * D).fillStyle(UI.cream, 1).fillCircle(0, 0, 21 * D);
+            k.add([g, im]); b.add(k); this.tweens.add({ targets: k, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+          }
+          if (p) b.add(p.setPosition(tw / 2 - p.pw / 2, cy));
+          const z = this.add.zone(0, cy, tw, 48 * D).setInteractive(); b.add(z);
+          z.on('pointerup', () => { sfx.tap(); this.crewScroll = 0; this.scene.restart({ tab: 'eng' }); });
+          y += h + 6 * D;
+        }
         // 4) güçlendiriciler: 3 kart 72D; sayı ya da fiyat hapı, seçilince yeşil kenar + ✓; basılı tutunca açıklama
         const cs = 72 * D, gap = 12 * D;
         Object.keys(BOOST).forEach((key, i) => {
@@ -869,8 +882,9 @@ export class Menu extends Phaser.Scene {
   buyCosAsk(id, price) {
     const cs = COSMETICS[id];
     // patlama görünümleri açılınca bir kez oynar
-    if (cs.kind === 'boom') this.time.delayedCall(260, () => { if (this.alert) boomBurst(this, id, this.W / 2, this.H * 0.36, 96 * D, 460); });
-    this.buyAsk(cs.name, (sc2, s2) => this.cosArtBig(sc2, id, s2), [], price, () => {
+    let art: any = null;
+    if (cs.kind === 'boom') this.time.delayedCall(260, () => { if (!art || !art.scene) return; const m = art.getWorldTransformMatrix(); boomBurst(this, id, m.tx, m.ty, 60 * D, 460, m.ty - 62 * D); });
+    this.buyAsk(cs.name, (sc2, s2) => (art = this.cosArtBig(sc2, id, s2)), [], price, () => {
       if (!buyCos(META, id, price)) return;
       cosState(META)[cs.kind] = id; saveMeta();
       sfx.buy(); buzz(20);

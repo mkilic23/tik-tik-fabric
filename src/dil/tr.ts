@@ -507,8 +507,8 @@ export const TR = {
   'usta.disli.arti': 'Krank %{n} hızlı',
   'usta.disli.eksi': 'Pres ve Basıcı %{n} yavaş',
   'usta.riza.arti': 'Makineler %{n} hızlı',
-  'usta.riza.eksi': 'Tamir hızı %{n} kısa sürer',
-  'usta.kazan.arti': 'Patlamadan önce +{n} sn',
+  'usta.riza.eksi': 'Tamir desteği %{n} kısa',
+  'usta.kazan.arti': 'Soğutma %{n} güçlü',
 
   // Rekorlar
   'rekor.yildiz': 'Yıldız',

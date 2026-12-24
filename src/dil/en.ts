@@ -510,7 +510,7 @@ export const EN: Record<Anahtar, string> = {
   'usta.disli.eksi': 'Press and Mint {n}% slower',
   'usta.riza.arti': 'Machines {n}% faster',
   'usta.riza.eksi': 'Fix boost {n}% shorter',
-  'usta.kazan.arti': 'Blast timer +{n} s',
+  'usta.kazan.arti': 'Cooling {n}% stronger',
 
   // Rekorlar
   'rekor.yildiz': 'Stars',

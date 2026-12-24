@@ -144,7 +144,7 @@ export class FlowPart {
       if (n >= (META.unlocked || 0)) { META.unlocked = Math.min(n + 1, NLEV - 1); R.opened = true; }
       R.last = n === NLEV - 1;
       // yardım biter, kayıp serisi sıfırlanır
-      META.loseRow = META.loseRow || {}; META.loseRow[n] = 0;
+      META.loseRow = META.loseRow || {}; META.loseRow[n] = 0; META.loseEng = null;
       if (state.help) delete state.help[n];
       if (state.helpVent === n) state.helpVent = -1;
       if (state.helpAuto === n) { R.helpAuto = true; state.helpAuto = -1; }
@@ -170,6 +170,8 @@ export class FlowPart {
   countLoss() {
     META.loseRow = META.loseRow || {};
     META.loseRow[state.round] = (META.loseRow[state.round] || 0) + 1;
+    // aynı ustayla üst üste kayıp: Level penceresi usta değiştirmeyi hatırlatır (Menu.openLevel)
+    const k = META.pick || 'cirak', o = META.loseEng; META.loseEng = { n: state.round, k, c: o && o.n === state.round && o.k === k ? o.c + 1 : 1 };
     saveMeta();
   }
 
