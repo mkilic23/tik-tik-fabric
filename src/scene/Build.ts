@@ -664,7 +664,7 @@ export class Build extends Phaser.Scene {
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
     this.drawLinks();
-    this.drawWalls(); this.drawShift(); this.drawIce(); this.tickRails();
+    this.drawWalls(); this.drawShift(); this.drawIce(); this.tickRails(); this.liftTiles();
     this.drawAuto();
     this.drawFuse();
     this.wrenchTick(dt);
@@ -714,6 +714,7 @@ export class Build extends Phaser.Scene {
     const g = this.gridG, s = this.cell, gap = Math.max(2, s * 0.04), rr = s * 0.14;
     g.clear();
     if (this.tileK) { this.tileK.destroy(); this.tileK = null; }
+    this.tileIc = [];
     if (this.tileBg) { this.tileBg.destroy(); this.tileBg = null; }
     if (this.cellBg) { this.cellBg.destroy(); this.cellBg = null; }
     // 🔩 metal plakalar (görseller yüklüyse): ton ve kenar süsü bölümden gelir; yoksa aşağıdaki kod çizimi
@@ -740,13 +741,13 @@ export class Build extends Phaser.Scene {
     // sabit kareler en son: ana hat kablosu komşu karelerin üstüne taşabilsin
     for (let r = 0; r < this.grows; r++) for (let c = 0; c < this.gcols; c++) {
       const tt = this.tileAt(r * COLS + c);
-      if (tt && !SHIFT[tt] && tt !== 'ice' && tt !== 'chain') this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr);
+      if (tt && !SHIFT[tt] && tt !== 'ice' && tt !== 'chain') this.drawTile(g, tt, this.gx + c * s + gap, this.gy + r * s + gap, s - gap * 2, rr, r * COLS + c);
     }
     [[wx + 10 * D, wy + 10 * D], [wx + ww - 10 * D, wy + 10 * D], [wx + 10 * D, wy + wh - 10 * D], [wx + ww - 10 * D, wy + wh - 10 * D]]
       .forEach(([x, y]) => pl ? stud(g, x, y, 3.5 * D, S.edge) : rivet(g, x, y, 3.5 * D));
   }
   // sabit kare: zemin deseni (ızgarada) + makinenin ÜSTÜNDE köşe parantezleri ve sol altta koyu daire içinde ikon; hepsi sabit
-  drawTile(g, t, x, y, w, rr) {
+  drawTile(g, t, x, y, w, rr, i) {
     const col = TILES[t].color, gap = Math.max(2, this.cell * 0.04);
     const im = assetImage(this, 'tile_' + t, w);
     if (im) {   // Gemini zemin plakası: ızgaranın hemen üstünde, makinelerin altında
@@ -773,18 +774,21 @@ export class Build extends Phaser.Scene {
       [x0, x1].forEach(cx => g.fillStyle(0x1f8a93, 1).fillRoundedRect(cx - 4 * D, cy - 5 * D, 8 * D, 10 * D, 2 * D).lineStyle(1.5 * D, 0x0b0f1c, 1).strokeRoundedRect(cx - 4 * D, cy - 5 * D, 8 * D, 10 * D, 2 * D));
     }
     if (!this.tileK) this.tileK = this.add.container(0, 0).setDepth(26);
-    const top = this.add.graphics(), L = this.cell * 0.22, th = 3 * D;
+    const top = this.add.graphics(), sol = this.add.graphics(), L = this.cell * 0.22, th = 3 * D;   // sol: sol alt köşe, makine gelince gizlenir
     // köşe parantezleri (tam çerçeve değil: durum çerçevelerinden ayrı bir dil)
-    top.fillStyle(col, 1);
     [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + w, 1, -1], [x + w, y + w, -1, -1]].forEach(([cx, cy, sx, sy]) => {
-      top.fillRect(sx > 0 ? cx : cx - L, sy > 0 ? cy : cy - th, L, th);
-      top.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - L, th, L);
+      const b = sx > 0 && sy < 0 ? sol : top;
+      b.fillStyle(col, 1).fillRect(sx > 0 ? cx : cx - L, sy > 0 ? cy : cy - th, L, th);
+      b.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - L, th, L);
     });
     const ix = x + 12 * D, iy = y + w - 12 * D;
-    top.fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
-    this.tileK.add(top);
-    this.tileK.add(this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
+    const dot = this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
+    const ic = this.add.container(0, 0, [dot, this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5)]);
+    this.tileK.add([top, sol, ic]);
+    this.tileIc.push({ i, ic, sol, up: 24 * D - w });
   }
+  // karoda makine varken ikon sol üste çıkar, sol alt köşe parantezi kalkar: orada durum lambası var (Buz, Vardiya ve Zincir'de de aynı)
+  liftTiles() { this.tileIc.forEach(o => { const y = state.grid[o.i] ? o.up : 0; if (o.ic.y !== y) { o.ic.y = y; o.sol.setVisible(!y); } }); }
   // ilk görüldüğü levelde: karenin adı, el ve ne yaptığını söyleyen levha
   tileIntro() {
     if (state.phase !== 'build') return;

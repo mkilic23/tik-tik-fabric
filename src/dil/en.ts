@@ -258,7 +258,7 @@ export const EN: Record<Anahtar, string> = {
   'ray.saat': 'at {n}s',
   'ray.kalis': '{s}s',
   'ray.cevir': 'Tap to face the rail.',
-  'ray.tanitim': 'A machine facing the train makes double.',
+  'ray.tanitim': 'A train doubles any machine facing the rails.',
   'ray.ikinci': 'This train comes at {n} s.',
 
   // Patron levelleri. Adı oyun açılırken büyük harfle de yazılır.

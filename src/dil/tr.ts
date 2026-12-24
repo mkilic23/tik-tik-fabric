@@ -256,7 +256,7 @@ export const TR = {
   'ray.saat': '{n}. sn',
   'ray.kalis': '{s} sn',
   'ray.cevir': 'Dokun, okunu raya çevir.',
-  'ray.tanitim': 'Tren gelince bakan makine iki kat üretir.',
+  'ray.tanitim': 'Raya bakan makine, tren gelince iki kat üretir.',
   'ray.ikinci': 'Bu tren {n}. saniyede gelir.',
 
   // Patron levelleri. Adı oyun açılırken büyük harfle de yazılır.
