@@ -15,7 +15,7 @@ MAP = {
   'ikon_kafatasi': 'ic_skull', 'ikon_kirik_can': 'ic_broken', 'ikon_alev': 'ic_flame', 'ikon_simsek': 'ic_bolt', 'ikon_buhar': 'ic_steam',
   'ikon_bayrak': 'ic_flag', 'ikon_pano': 'ic_clipboard', 'ikon_parca': 'ic_puzzle', 'ikon_hediye': 'ic_gift', 'ikon_kalkan': 'ic_shield',
   'ikon_vana': 'ic_valve', 'ikon_tac': 'ic_crown', 'ikon_kilit': 'ic_lock', 'ikon_tamir': 'ic_repair',
-  'urun_konfeti': 'shop_confetti', 'urun_krom': 'shop_chrome', 'urun_festival': 'shop_festival', 'urun_tezgah': 'shop_bench', 'urun_sigorta': 'shop_shield', 'urun_vana': 'shop_valve',
+  'urun_konfeti': 'shop_confetti', 'urun_krom': 'shop_chrome', 'urun_kopuk': 'shop_foam', 'urun_havai': 'shop_firework', 'kopuk_efekt': 'fx_foam', 'urun_festival': 'shop_festival', 'urun_tezgah': 'shop_bench', 'urun_sigorta': 'shop_shield', 'urun_vana': 'shop_valve',
   'kare_soguk': 'tile_cool', 'kare_sicak': 'tile_hot', 'kare_ana': 'tile_main', 'kare_bos': 'tile_empty',
   'ikon_takvim': 'ic_calendar', 'ikon_kalem': 'ic_pencil', 'ikon_termometre': 'ic_thermo', 'ikon_kazan_gosterge': 'ic_gauge', 'ikon_enerjiyok': 'ic_unplug',
   'el_rehber': 'ic_hand', 'patlama': 'fx_boom', 'konfeti_efekt': 'fx_confetti', 'urun_branda': 'shop_tarp', 'etiket_fiyat': 'shop_tag',

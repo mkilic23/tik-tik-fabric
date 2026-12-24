@@ -5,7 +5,7 @@
 // Kullanan sınıfın sağladıkları: st (durum), cells (kare başına makine nesnesi ya da null), lvl(), goal(), bossFx(),
 // shieldLv() ve isEasy(); rnd() ile rastgelelik (testte tohumlu).
 import { GOLD } from '../data/levels';
-import { DEFAULT_ROT, DIRS, GRADES, PROD, RULES } from '../data/rules';
+import { CREW, DEFAULT_ROT, DIRS, GRADES, PROD, RULES } from '../data/rules';
 
 export const COLS = 6, ROWS = 6;   // ızgara her zaman 6x6 tutulur, levelin şekli maskeyle verilir
 // ısınmayan, tamir istemeyen parçalar
@@ -171,8 +171,11 @@ export class SimCore {
   // =====================================================================
   // ❄ fiyatı: aynı koşuda her basışta artar, son fiyat tekrarlanır
   ventPrice() { const c = this.isEasy() ? RULES.ventCostsEasy : RULES.ventCosts; return c[Math.min(this.st.ventN || 0, c.length - 1)]; }
-  ventAll(paid = true) { if (paid) this.st.ventN = (this.st.ventN || 0) + 1; this.st.heat = this.st.heat.map(h => Math.max(0, h - RULES.ventCool)); }
+  ventAll(paid = true) { if (paid) this.st.ventN = (this.st.ventN || 0) + 1; this.st.heat = this.st.heat.map(h => Math.max(0, h - RULES.ventCool * (this.crew().ice || 1))); }
   boomDelay() { return this.lvl().boom + 2 * this.shieldLv(); }
+  // seçili ustanın etkileri; tamirin sonucu (Otomaton hep İyi yapar)
+  crew() { return CREW[this.st.eng] || {}; }
+  crewGrade(grade) { return this.crew().grade || grade; }
   // Başlat: sayaçlar sıfırlanır, makineler hafif farklı ısıyla başlar (uyarılar aynı anda gelmesin)
   beginRun(time) {
     const st = this.st, L = this.lvl(), B = this.bossFx();
@@ -228,7 +231,7 @@ export class SimCore {
     if (this.hasRingNear(i)) m *= RULES.ringSpeed;
     m *= 1 + RULES.nbSpeed * this.sameNb(i, v.type);   // aynı türden komşular hızlandırır
     if (v.type === 'crank' && this.tileAt(i) === 'main') m *= RULES.tileMain;   // ⚡ ana hat
-    if (this.st.eng === 'tuccar') m *= 0.85;
+    const C = this.crew(); m *= (C.speed || 1) * (v.type === 'crank' ? C.crank || 1 : v.type === 'press' || v.type === 'mint' ? C.maker || 1 : 1);
     if (v.boost && this.st.time > v.boost.until) m *= v.boost.mult; // süre geri sayıyor: time > until iken aktif
     return m;
   }
@@ -258,13 +261,15 @@ export class SimCore {
   applyGrade(i, grade) {
     const st = this.st, v = this.cells[i], R = GRADES[grade];
     if (st.task) { st.task.repairs++; if (grade === 'perfect') st.task.perfect++; }
-    if (grade === 'perfect') this.pushRival();
+    if (grade === 'perfect' || (this.crew().grade && st.task && st.task.repairs % 2 === 0)) this.pushRival();   // Otomaton Mükemmel yapamaz: iki tamirde bir iter
+    const gem = this.crew().gem?.[grade] || 0; if (gem) st.res.money = Math.max(0, st.res.money + gem);
     const hot = (st.heat[i] || 0) >= RULES.needAt;
     st.heat[i] = Math.min(st.heat[i] || 0, RULES.afterGrade[grade]);   // Mükemmel tamamen soğutur
     v.svc = 'ok';
     if (hot && grade !== 'bad') this.chain(i);
     if (R.mult <= 1) return;
-    const boost = (o) => { o.boost = { mult: R.mult, until: st.time - R.secs }; };
+    const secs = R.secs * (this.crew().boost ?? 1);
+    const boost = (o) => { o.boost = { mult: R.mult, until: st.time - secs }; };
     if (v.type === 'fan') this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) boost(this.cells[j]); });
     else boost(v);
   }

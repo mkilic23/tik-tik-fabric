@@ -3,11 +3,13 @@
 // fiziksel nesne, önlerinde iple asılı karton fiyat etiketi. Katlar FLOORS listesinden gelir (ileride "Paketler" en üste eklenebilir).
 import Phaser from 'phaser';
 import { BOOST, UPG } from '../data/progress';
-import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, cosState, dailyOffer, SHOP_LOCK } from '../data/rewards';
+import { COSMETICS, PIECES, PACK_COST, WRENCH_COST, cosLocked, cosState, dailyOffer, shelfIds } from '../data/rewards';
+import { AREAS } from '../data/areas';
 import { dayKey } from '../data/daily';
+import { drawMachine } from '../draw';
 import { META } from '../state';
 import { D, FRAME, FS, UI } from '../theme';
-import { icon as uiIcon, txt as uiTxt } from '../ui';
+import { icon as uiIcon, pill as uiPill, txt as uiTxt } from '../ui';
 import { assetImage, hasAsset } from '../assets';
 const PLATE_H = 52 * D;
 import { drawCosArt, drawPieces } from './cosui';
@@ -15,8 +17,6 @@ import { yazi } from '../dil';
 
 const INK = FRAME.dark;
 const V = (x, y) => new Phaser.Math.Vector2(x, y);
-// ürünün kilidi (sadece görünüm; oynanışı etkilemez): Festival görünümü Festival bölgesinde açılır
-export { SHOP_LOCK };
 
 // ---------- ürün çizimleri: (0,0) = rafa değen alt orta; s = ürün kutusu ----------
 export function drawProduct(sc, kind, s, o: any = {}) {
@@ -27,6 +27,12 @@ export function drawProduct(sc, kind, s, o: any = {}) {
   const shadow = (w) => { const sg = sc.add.graphics(); sg.fillStyle(0x000000, 0.3).fillEllipse(0, -s * 0.01, w, s * 0.08); k.add(sg); };
   const one = { cool: 'shop_cool', time: 'shop_time', wrench: 'shop_wrench' }[kind];
   if (one) { const im = img(one, s); if (im) { shadow(Math.min(im.displayWidth, s) * 0.85); k.add(im); return k; } }
+  if (kind.startsWith('cos:') && COSMETICS[kind.slice(4)].area) {   // bölüm görünümü: o renkte Krank ve Pres doğrudan rafta (Bugün'de kasanın üstünde)
+    const id = kind.slice(4), box = o.big ? img('shop_today', s * 0.8) : null, y0 = box ? -box.displayHeight : 0, ms = s * (o.big ? 0.62 : 0.78);
+    if (box) { shadow(box.displayWidth * 0.9); k.add(box); }
+    [['crank', -0.27, 0.92], ['press', 0.24, 1]].forEach(([t, fx, q]: any) => k.add(drawMachine(sc, t, ms * q, true, id).setPosition(fx * s, y0 - ms * q * 0.48)));
+    return k;
+  }
   if (kind === 'pack' || kind.startsWith('cos:') || kind === 'upg:money') {
     const box = kind === 'pack' ? img('shop_today', s * 0.82) : kind === 'upg:money' ? null : img(o.big ? 'shop_today' : 'shop_cos', s * (o.big ? 0.8 : 0.86));
     if (box) {
@@ -140,8 +146,12 @@ function tarp(sc, s, lv) {
 }
 
 // iple asılı karton etiket (yB = rafın alt kenarı). price null ise ✓ rozeti
-function tag(sc, x, yB, price, o: any = {}) {
+export function tag(sc, x, yB, price, o: any = {}) {
   const k = sc.add.container(x, yB), g = sc.add.graphics(); k.add(g);
+  if (o.on && o.label) {   // seçili usta: yeşil ✓ + yazı
+    k.add(uiPill(sc, 0, 30 * D, 'check', o.label, { h: 36 * D, size: 20 * D, fill: 0x2e8a4a, alpha: 1 }));
+    return k;
+  }
   if (o.owned) {   // sahip olunan: yeşil ✓ rozeti
     g.lineStyle(2 * D, 0x5a4030, 1).lineBetween(0, 0, 0, 12 * D);
     g.fillStyle(INK, 1).fillCircle(0, 30 * D, 19 * D).fillStyle(o.on ? 0x4cc96b : 0x2e8a4a, 1).fillCircle(0, 30 * D, 16.5 * D);
@@ -172,6 +182,13 @@ function tag(sc, x, yB, price, o: any = {}) {
   return k;
 }
 
+// bölüm rozeti: temanın ikonu, bölümün rengindeki yuvarlakta
+function areaBadge(sc, x, y, a) {
+  const k = sc.add.container(x, y), g = sc.add.graphics(), r = 14 * D;
+  g.fillStyle(INK, 1).fillCircle(0, 0, r + 2.5 * D).fillStyle(FRAME.brass, 1).fillCircle(0, 0, r).fillStyle(AREAS[a].map.wall, 1).fillCircle(0, 0, r - 2.5 * D);
+  k.add([g, uiIcon(sc, AREAS[a].icon, r * 1.35)]);
+  return k;
+}
 // ikaz bantlı vidalı metal levha
 function plate(sc, x, y, title) {
   const k = sc.add.container(x, y), g = sc.add.graphics(); k.add(g);
@@ -197,9 +214,9 @@ function plate(sc, x, y, title) {
   return k;
 }
 
-// ---------- sayfa ----------
-export function pageShelf(M) {
-  const W = M.W, H = M.H, pad = 10 * D;
+// ---------- ortak sahne: duvar, tabla, dikmeler (Dükkan ve Ustalar) ----------
+export function wallBg(M) {
+  const W = M.W, H = M.H;
   // zemin: loş tuğla duvar + lacivert vinyet (kenar .55, orta .2) — statik
   const bg = M.add.graphics();
   bg.fillStyle(0x2a1d22, 1).fillRect(0, 0, W, H);
@@ -215,16 +232,55 @@ export function pageShelf(M) {
   const vig = wall ? M.add.graphics() : bg;
   vig.fillStyle(0x140c2a, 0.2).fillRect(0, 0, W, H);
   for (let i = 0; i < 10; i++) { const e = (10 - i) * 8 * D; vig.fillStyle(0x140c2a, 0.042).fillRect(0, 0, e, H).fillRect(W - e, 0, e, H); }
+}
+// raf görseli (shop_shelf): ekrandan geniş (dikmeler kenarda yarım görünür). Üst dilim (dikme) dikey döşenir, alt dilim (köşebent + tabla) her katta
+const FEET = 0.40, FACE = 0.63, FRONT = 0.82;   // alt dilimde ürün tabanı, tabla ön yüzünün ortası ve altı (oran)
+function shelfImg(M) {
+  if (!hasAsset(M, 'shop_shelf')) return 0;
+  const tx = M.textures.get('asset_shop_shelf'); if (!tx.has('mid')) { tx.add('mid', 0, 0, 0, 1024, 140); tx.add('bot', 0, 0, 140, 1024, 216); }
+  return M.W * 1.25 / 1024;
+}
+// tabla: ürün tabanı boardY'de. tagY = etiketlerin asıldığı alt kenar, faceY = ön yüzün ortası
+export function shelfBoard(M, A, boardY) {
+  const mk = shelfImg(M), L = 24 * D, iw = M.W - L * 2;
+  if (mk) {
+    const botH = 216 * mk, bt = boardY - FEET * botH;
+    A(M.add.image(M.W / 2, bt, 'asset_shop_shelf', 'bot').setOrigin(0.5, 0).setScale(mk));
+    return { tagY: bt + FRONT * botH, faceY: bt + FACE * botH };
+  }
+  const bd = A(M.add.graphics());
+  bd.fillStyle(0x000000, 0.28).fillRect(L - 6 * D, boardY + 18 * D, iw + 12 * D, 7 * D);
+  bd.fillStyle(INK, 1).fillRect(L - 8 * D, boardY - 2 * D, iw + 16 * D, 22 * D);
+  bd.fillStyle(0xb07a46, 1).fillRect(L - 6 * D, boardY, iw + 12 * D, 6 * D);
+  bd.fillStyle(0x7a5230, 1).fillRect(L - 6 * D, boardY + 6 * D, iw + 12 * D, 12 * D);
+  bd.fillStyle(0xffffff, 0.18).fillRect(L - 6 * D, boardY, iw + 12 * D, 2 * D);
+  return { tagY: boardY + 18 * D, faceY: boardY + 10 * D };
+}
+// dikmeler: raf görselinin üst dilimi dikey döşenir; görsel yoksa kod çizimi delikli çelik
+export function shelfRails(M, back, top, y1) {
+  const mk = shelfImg(M), W = M.W, pad = 10 * D;
+  if (mk) { back.addAt(M.add.tileSprite(W / 2, top - 20 * D, 1024, (y1 - top + 20 * D) / mk, 'asset_shop_shelf', 'mid').setOrigin(0.5, 0).setScale(mk), 0); return; }
+  const up = M.add.graphics(); back.addAt(up, 0);
+  [pad, W - pad - 14 * D].forEach(x => {
+    up.fillStyle(INK, 1).fillRect(x - 2 * D, top - 20 * D, 18 * D, y1 - top + 20 * D);
+    up.fillStyle(0x4c5466, 1).fillRect(x, top - 20 * D, 14 * D, y1 - top + 20 * D);
+    up.fillStyle(0x7a8496, 1).fillRect(x, top - 20 * D, 9 * D, y1 - top + 20 * D);
+    up.fillStyle(0xa8b0c0, 1).fillRect(x + 2 * D, top - 20 * D, 2 * D, y1 - top + 20 * D);
+    for (let yy = top; yy < y1; yy += 22 * D) up.fillStyle(0x2a2f3c, 1).fillRoundedRect(x + 4 * D, yy, 6 * D, 10 * D, 2 * D);
+  });
+}
+
+// ---------- sayfa ----------
+export function pageShelf(M) {
+  const W = M.W, H = M.H, pad = 10 * D;
+  wallBg(M);
   const top = M.header(yazi('sekme.dukkan')), bot = H - M.barH;
   const sc = M.add.container(0, 0), A = (o) => { sc.add(o); return o; };
   const ok = () => { const p = M.input.activePointer; return !((M.drag && M.drag.moved) || p.y < top || p.y > bot); };
   const tapZone = (x, y, w, h, fn) => { const z = A(M.add.zone(x, y, w, h).setInteractive()); z.on('pointerup', () => { if (ok()) fn(); }); return z; };
   const L = pad + 14 * D, R = W - pad - 14 * D, iw = R - L;
   const c = cosState(META);
-  // raf görseli (shop_shelf): ekrandan geniş (dikmeler kenarda yarım görünür). Üst dilim (dikme) dikey döşenir, alt dilim (köşebent + tabla) her katta
-  const SH = hasAsset(M, 'shop_shelf'), mw = W * 1.25, mk = mw / 1024;
-  if (SH) { const tx = M.textures.get('asset_shop_shelf'); if (!tx.has('mid')) { tx.add('mid', 0, 0, 0, 1024, 140); tx.add('bot', 0, 0, 140, 1024, 216); } }
-  const botH = 216 * mk, FEET = 0.40, FRONT = 0.82;   // alt dilimde ürün tabanı ve tabla ön yüzünün altı (oran)
+  const SH = hasAsset(M, 'shop_shelf');
   // kat düzeni: 24D boşluk + levha + ürün alanı (ürüne göre) + tabla + etiket 50
   let y = top;
   const shelves: number[] = [];
@@ -232,16 +288,16 @@ export function pageShelf(M) {
   const back = M.add.container(0, 0); sc.add(back);   // ışık ve dikmeler ürünlerin arkasında
   // bir kat: levha, ürünler (eşit sütun), tabla, etiketler
   const floor = (title, items, o: any = {}) => {
-    const n = items.length, cw = iw / n;
+    const cw = iw / (o.cols || items.length), ph = title ? PLATE_H : 0, x0 = L + (iw - cw * items.length) / 2;   // eksik kat ortalanır
     const sz = items.map(it => it.big ? 130 * D : Math.min(cw * 1.18, 100 * D));
     const lampH = o.lamp ? 44 * D : 0;
     const PA = Math.max(98 * D, ...items.map((it, i) => PH(it, sz[i]) + 6 * D)) + lampH;
-    const plateY = y + 24 * D + PLATE_H / 2, boardY = plateY + PLATE_H / 2 + PA;
+    const plateY = y + (title ? 24 : 6) * D + ph / 2, boardY = plateY + ph / 2 + PA;
     // raf altı sıcak ışık: levhanın altından ürünlere doğru .22 → 0, ürünlerin arkasında hafif hale
     const lt = M.add.graphics(); back.add(lt);
     const l0 = plateY, steps = 12;
-    for (let j = 0; j < steps; j++) lt.fillStyle(0xffe2a0, 0.22 * (1 - j / steps) / 2.2).fillRect(L, l0 + (PA + PLATE_H / 2) * j / steps, iw, (PA + PLATE_H / 2) / steps + 1);
-    items.forEach((it, i) => { const x = L + cw * (i + 0.5); lt.fillStyle(0xffc870, 0.1).fillEllipse(x, boardY - sz[i] * 0.45, sz[i] * 1.1, sz[i] * 0.9); });
+    for (let j = 0; j < steps; j++) lt.fillStyle(0xffe2a0, 0.22 * (1 - j / steps) / 2.2).fillRect(L, l0 + (PA + ph / 2) * j / steps, iw, (PA + ph / 2) / steps + 1);
+    items.forEach((it, i) => { const x = x0 + cw * (i + 0.5); lt.fillStyle(0xffc870, 0.1).fillEllipse(x, boardY - sz[i] * 0.45, sz[i] * 1.1, sz[i] * 0.9); });
     if (!SH) { const cross = A(M.add.graphics()); cross.fillStyle(0x4c5466, 1).fillRect(L, plateY - 3 * D, iw, 6 * D).fillStyle(0x7a8496, 1).fillRect(L, plateY - 3 * D, iw, 3 * D); }
     if (o.lamp) {   // Bugün: levhanın altından inen lamba, ışık konisi ürünün üstüne (statik)
       const lx = L + iw / 2, ly = plateY + PLATE_H / 2 + 30 * D, lg = A(M.add.graphics());
@@ -253,27 +309,16 @@ export function pageShelf(M) {
       lg.fillStyle(0xffe08a, 1).fillCircle(lx, ly + 2 * D, 6 * D);
     }
     // tabla (ürünlerden önce: ürünler tablanın üst yüzüne oturur)
-    let tagY = boardY + 18 * D;
-    if (SH) {
-      const bt = boardY - FEET * botH;
-      A(M.add.image(W / 2, bt, 'asset_shop_shelf', 'bot').setOrigin(0.5, 0).setScale(mk));
-      tagY = bt + FRONT * botH;
-    } else {
-      const bd = A(M.add.graphics());
-      bd.fillStyle(0x000000, 0.28).fillRect(L - 6 * D, boardY + 18 * D, iw + 12 * D, 7 * D);
-      bd.fillStyle(INK, 1).fillRect(L - 8 * D, boardY - 2 * D, iw + 16 * D, 22 * D);
-      bd.fillStyle(0xb07a46, 1).fillRect(L - 6 * D, boardY, iw + 12 * D, 6 * D);
-      bd.fillStyle(0x7a5230, 1).fillRect(L - 6 * D, boardY + 6 * D, iw + 12 * D, 12 * D);
-      bd.fillStyle(0xffffff, 0.18).fillRect(L - 6 * D, boardY, iw + 12 * D, 2 * D);
-    }
-    A(plate(M, L + iw / 2, plateY, title));
+    const { tagY } = shelfBoard(M, A, boardY);
+    if (title) A(plate(M, L + iw / 2, plateY, title));
     items.forEach((it, i) => {
-      const x = L + cw * (i + 0.5), s = sz[i];
+      const x = x0 + cw * (i + 0.5), s = sz[i];
       if (it.locked) A(tarp(M, s, it.locked).setPosition(x, boardY));
       else {
         A(drawProduct(M, it.kind, s, { big: it.big }).setPosition(x, boardY));
         if (it.n) { const p = A(M.add.container(x + s * 0.34, boardY - s * 0.8)); const t = uiTxt(M, 0, 0, `x${it.n}`, FS.s).setOrigin(0.5); const gg = M.add.graphics(); gg.fillStyle(INK, 1).fillRoundedRect(-t.width / 2 - 8 * D, -13 * D, t.width + 16 * D, 26 * D, 13 * D); p.add([gg, t]); }
         if (it.pieces) A(drawPieces(M, it.kind.slice(4), it.pieces, 8 * D, false).setPosition(x - s * 0.4, boardY - s * 0.86));
+        if (it.area) A(areaBadge(M, x + s * 0.5, boardY - s * 0.78, it.area));
         if (it.badge) A(it.badge(x + s * 0.32, boardY - s * 0.8));
       }
       shelves.push(0);
@@ -297,32 +342,25 @@ export function pageShelf(M) {
     Object.assign(B('pack', PACK_COST, 0, yazi('dukkan.paket'), [['snow', '1'], ['clock', '1'], ['gem', '1']]), { badge: (bx, by) => { const k = M.add.container(bx, by), g = M.add.graphics(), burst = (r0, r1) => Array.from({ length: 20 }, (_, j) => { const a = j * Math.PI / 10 - Math.PI / 2, r = j % 2 ? r1 : r0; return V(Math.cos(a) * r, Math.sin(a) * r); });
       g.fillStyle(INK, 1).fillPoints(burst(20 * D, 15 * D), true).fillStyle(0xffcf4a, 1).fillPoints(burst(17 * D, 12.5 * D), true); k.add([g, uiTxt(M, 0, 1 * D, '%', 20 * D, '#1c1440').setOrigin(0.5)]); return k; } }),
   ]);
-  // 3) Görünüm
-  floor(yazi('dukkan.gorunum'), Object.keys(COSMETICS).map(id => {
-    const cs = COSMETICS[id], own = !!c.own[id], on = own && c[cs.kind] === id, n = c.parts[id] || 0;
-    const locked = !own && SHOP_LOCK[id] && (META.unlocked || 0) < SHOP_LOCK[id] ? SHOP_LOCK[id] + 1 : 0;
-    return { kind: 'cos:' + id, locked, pieces: !own && n > 0 ? n : 0, price: cs.cost,
-      tagO: on ? { owned: true, on: true } : own ? { label: yazi('dukkan.tak') } : { can: META.scrap >= cs.cost },
-      tap: () => { if (locked) { M.lockTip(locked); return; } if (own) M.equipCos(id, !on); else M.buyCosAsk(id, cs.cost); } };
-  }));
-  // 4) Atölye yükseltmeleri
+  // 3) Görünüm ve 4) Patlama: kat başına 3 ürün, levha yalnız ilk katta
+  const cosFloors = (kind, title) => {
+    const items = shelfIds(META, kind).map(id => {
+      const cs = COSMETICS[id], own = !!c.own[id], on = own && c[cs.kind] === id, n = c.parts[id] || 0, locked = cosLocked(META, id) ? cs.lock + 1 : 0;
+      return { kind: 'cos:' + id, locked, pieces: !own && n > 0 ? n : 0, price: cs.cost, area: cs.area,
+        tagO: on ? { owned: true, on: true } : own ? { label: yazi('dukkan.tak') } : { can: META.scrap >= cs.cost },
+        tap: () => { if (locked) { M.lockTip(locked); return; } if (own) M.equipCos(id, !on); else M.buyCosAsk(id, cs.cost); } };
+    });
+    for (let i = 0; i < items.length; i += 3) floor(i ? '' : title, items.slice(i, i + 3), { cols: 3 });
+  };
+  cosFloors('skin', yazi('dukkan.gorunum'));
+  cosFloors('boom', yazi('rekor.patlama'));
+  // 5) Atölye yükseltmeleri
   floor(yazi('sekme.atolye'), Object.keys(UPG).map(key => {
     const u = UPG[key], lv = META.lv[key], full = lv >= u.cost.length;
     return { kind: 'upg:' + key, price: full ? null : u.cost[lv], tagO: full ? { owned: true, on: true } : { can: META.scrap >= u.cost[lv] }, tap: () => M.upgAsk(key) };
   }));
-  // dikmeler: raf görselinin üst dilimi dikey döşenir; görsel yoksa kod çizimi delikli çelik
   const y1 = y + 20 * D;
-  if (SH) back.addAt(M.add.tileSprite(W / 2, top - 20 * D, 1024, (y1 - top + 20 * D) / mk, 'asset_shop_shelf', 'mid').setOrigin(0.5, 0).setScale(mk), 0);
-  else {
-    const up = M.add.graphics(); back.addAt(up, 0);
-    [pad, W - pad - 14 * D].forEach(x => {
-      up.fillStyle(INK, 1).fillRect(x - 2 * D, top - 20 * D, 18 * D, y1 - top + 20 * D);
-      up.fillStyle(0x4c5466, 1).fillRect(x, top - 20 * D, 14 * D, y1 - top + 20 * D);
-      up.fillStyle(0x7a8496, 1).fillRect(x, top - 20 * D, 9 * D, y1 - top + 20 * D);
-      up.fillStyle(0xa8b0c0, 1).fillRect(x + 2 * D, top - 20 * D, 2 * D, y1 - top + 20 * D);
-      for (let yy = top; yy < y1; yy += 22 * D) up.fillStyle(0x2a2f3c, 1).fillRoundedRect(x + 4 * D, yy, 6 * D, 10 * D, 2 * D);
-    });
-  }
+  shelfRails(M, back, top, y1);
   // kaydırma
   const view = bot - top, contentH = y1 - top;
   M.scrollBox = { k: sc, base: 0, min: -Math.max(0, contentH - view), max: 0 };

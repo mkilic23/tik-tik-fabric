@@ -1,16 +1,36 @@
 // ---------- ödüller: vardiya takvimi, harita sandıkları, kozmetikler, dükkan malzemeleri ----------
 // GDD §14: ganimet kutusu yok. Bütün sandıkların içeriği açılmadan önce görünür; çeşitlilik takvimden gelir.
 import { BOOST } from './progress';
+import { AREAS } from './areas';
 import { yazi } from '../dil';
 
-// kozmetikler: oyunun gücünü değiştirmez. Her biri hurdayla alınır ya da 4 parça toplanınca açılır.
-export const COSMETICS = {
-  chrome:   { name: yazi('gorunum.krom'),            kind: 'skin', cost: 30, icon: '✨' },
+// kozmetikler: oyunun gücünü değiştirmez. Her biri hurdayla alınır; Krom, Festival ve patlamalar 4 parça toplanınca da açılır.
+// lock: açılacağı level indeksi (0'dan). area: bölüm görünümünün teması (areas.ts); rengi ve süsü skin.ts'te
+const bolum = (area, name, cost) => ({ name, kind: 'skin', cost, icon: '🎨', area, lock: AREAS[area].from });
+export const COSMETICS: Record<string, { name: string; kind: string; cost: number; icon: string; lock?: number; area?: number }> = {
+  chrome:   { name: yazi('gorunum.krom'),     kind: 'skin', cost: 30, icon: '✨' },
+  festival: { name: yazi('gorunum.festival'), kind: 'skin', cost: 40, icon: '🏮', lock: 20 },
+  liman: bolum(3, yazi('bolge.liman.kisa'), 45),
+  dokum: bolum(4, yazi('bolge.dokum.kisa'), 60),
+  sera:  bolum(5, yazi('bolge.sera.kisa'), 80),
+  kule:  bolum(6, yazi('bolge.kule.kisa'), 80),
+  buz:   bolum(7, yazi('bolge.buz.kisa'), 80),
+  pas:   bolum(8, yazi('gorunum.pas'), 80),
+  gar:   bolum(9, yazi('bolge.gar.kisa'), 80),
+  seker: bolum(10, yazi('bolge.seker.kisa'), 80),
+  fuar:  bolum(11, yazi('bolge.fuar.kisa'), 100),
   confetti: { name: yazi('gorunum.konfeti'), kind: 'boom', cost: 15, icon: '🎉' },
-  festival: { name: yazi('gorunum.festival'),        kind: 'skin', cost: 40, icon: '🏮' },
+  foam:     { name: yazi('gorunum.kopuk'),   kind: 'boom', cost: 20, icon: '💨' },
+  firework: { name: yazi('gorunum.havai'),   kind: 'boom', cost: 35, icon: '✨', lock: 30 },
 };
 export const PIECES = 4;
-const PIECE_ORDER = ['chrome', 'confetti', 'festival'];   // parça her zaman sıradaki açılmamış kozmetiğe gider (önceden belli)
+const PIECE_ORDER = ['chrome', 'confetti', 'festival', 'foam', 'firework'];   // parça her zaman sıradaki açılmamış kozmetiğe gider (önceden belli)
+export const cosLocked = (META, id) => { const c = COSMETICS[id]; return !!c.lock && !(META.cos && META.cos.own && META.cos.own[id]) && (META.unlocked || 0) < c.lock; };
+// rafta görünenler: açık olanların hepsi + sıradaki tek kilitli ürün
+export function shelfIds(META, kind) {
+  const ids = Object.keys(COSMETICS).filter(id => COSMETICS[id].kind === kind), next = ids.find(id => cosLocked(META, id));
+  return ids.filter(id => !cosLocked(META, id) || id === next);
+}
 
 export function cosState(META) {
   META.cos = META.cos || {};
@@ -82,11 +102,9 @@ export const WRENCH_COST = 4;          // 🔧 Anahtar: koşuda bir makineyi an�
 export const CONT_COST = 6;            // Devam et: süre bitince bir kez +15 sn (süre yıldızı gider)
 export const CONT_SECS = 15;
 export const PACK_COST = 8;            // güçlendirici paketi: her türden 1
-// dükkânda kilitli kozmetikler: açılacağı level indeksi (0'dan)
-export const SHOP_LOCK = { festival: 20 };
 // günün teklifi: tarihe göre açılmamış bir kozmetik %30 indirimli (geri sayım yok)
 export function dailyOffer(META, key) {
-  const c = cosState(META), ids = Object.keys(COSMETICS).filter(id => !c.own[id] && !(SHOP_LOCK[id] && (META.unlocked || 0) < SHOP_LOCK[id]));
+  const c = cosState(META), ids = Object.keys(COSMETICS).filter(id => !c.own[id] && !cosLocked(META, id));
   if (!ids.length) return null;
   let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const id = ids[h % ids.length];

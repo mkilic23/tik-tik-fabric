@@ -7,7 +7,7 @@ import { funnelText } from '../analytics';
 import { copyText } from '../copy';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
-import { BOSS, RULES } from '../data/rules';
+import { BOSS, CREW, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, a11yIcon, drawGear, drawMachine, guideHandIcon, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayKey, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
@@ -24,6 +24,8 @@ import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
 import { pageShelf, upgImage } from './shelf';
+import { arrow, crewLocked, crewPick, pageCrew, rankRow } from './crew';
+import { boomBurst } from './boomfx';
 import { hexBadge, mapScrolled, mapSettle, pageMap } from './map';
 import { assetImage, hasAsset, preloadAssets } from '../assets';
 import { homeFactory } from './homefab';
@@ -316,15 +318,30 @@ export class Menu extends Phaser.Scene {
         // 3) yıldız satırı: 3 yıldız, altında tek ikon; dokununca ipucu
         const tips = [yazi('levelPencere.hedef'), yazi('levelPencere.sure', { n: L.par }), taskText(L.task)];
         const under = ['✦', 'clock', null];
+        const noTask = L.task.type === 'perfect' && !(bits & 4) && !!CREW[crewPick()]?.grade;   // bu ustayla görev yıldızı alınamaz
         const ss = 40 * D, sp3 = Math.min(96 * D, iw / 3);
         for (let i = 0; i < 3; i++) {
           const x = (i - 1) * sp3, st = uiIcon(this, bits & (1 << i) ? 'star' : 'starOff', ss); st.setPosition(x, y + ss / 2); b.add(st);
-          const ui = under[i] ? uiIcon(this, under[i], 24 * D) : (L.task.type === 'perfect' ? uiIcon(this, 'check', 24 * D) : taskIcon(this, L.task.type, 0, 0, 24 * D));
+          const ui = under[i] ? uiIcon(this, under[i], 24 * D) : noTask ? uiIcon(this, 'lock', 22 * D).setAlpha(0.6) : (L.task.type === 'perfect' ? uiIcon(this, 'check', 24 * D) : taskIcon(this, L.task.type, 0, 0, 24 * D));
           ui.setPosition(x, y + ss + 16 * D); b.add(ui);
           const z = this.add.zone(x, y + ss / 2 + 12 * D, sp3 * 0.9, ss + 28 * D).setInteractive(); b.add(z);
           z.on('pointerup', () => { const m = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, m.tx, m.ty - ss / 2 - 8 * D, tips[i]); });
         }
         y += ss + 32 * D + 16 * D;
+        // usta satırı: Mükemmel görevi Otomaton ile yapılamaz (oynamadan önce söyle); aynı ustayla iki kayıptan sonra usta simgesi parlar, dokununca Ustalar açılır
+        const pick = crewPick(), lk = META.loseEng, nudge = pick !== 'cirak' && lk && lk.n === n && lk.k === pick && lk.c >= 2;
+        if (noTask || nudge) {
+          const p = noTask ? uiPill(this, 0, 0, 'lock', yazi('usta.gorevYok'), { h: 32 * D, size: FS.s, fill: UI.danger, alpha: 1 }) : null, as = nudge ? 52 * D : 0, h = nudge ? 56 * D : 34 * D, tw = (p ? p.pw : 0) + as + (p && nudge ? 8 * D : 0), cy = y + h / 2 - 8 * D;
+          if (nudge) {
+            const k = this.add.container(-tw / 2 + as / 2, cy), g = this.add.graphics(), im = assetImage(this, 'body_' + pick, 42 * D) || uiIcon(this, 'wrench', 34 * D);
+            g.fillStyle(UI.ink, 1).fillCircle(0, 0, 27 * D).fillStyle(0xffd84a, 1).fillCircle(0, 0, 25 * D).fillStyle(UI.cream, 1).fillCircle(0, 0, 21 * D);
+            k.add([g, im]); b.add(k); this.tweens.add({ targets: k, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+          }
+          if (p) b.add(p.setPosition(tw / 2 - p.pw / 2, cy));
+          const z = this.add.zone(0, cy, tw, 48 * D).setInteractive(); b.add(z);
+          z.on('pointerup', () => { sfx.tap(); this.crewScroll = 0; this.scene.restart({ tab: 'eng' }); });
+          y += h + 6 * D;
+        }
         // 4) güçlendiriciler: 3 kart 72D; sayı ya da fiyat hapı, seçilince yeşil kenar + ✓; basılı tutunca açıklama
         const cs = 72 * D, gap = 12 * D;
         Object.keys(BOOST).forEach((key, i) => {
@@ -840,97 +857,8 @@ export class Menu extends Phaser.Scene {
 
   // ===================== DÜKKAN: hurda ile kalıcı yükseltmeler =====================
   pageShop() { pageShelf(this); }
-  lockTip(lv) { sfx.bad(); uiTip(this, this.W / 2, this.H * 0.4, yazi('dukkan.kilit', { n: lv })); }
-  pageShopOld() {
-    const W = this.W, H = this.H, pad = this.pad;
-    this.pageBg(0x5a3fb0, 0x2e2270);
-    const top = this.header(yazi('sekme.dukkan')), bot = H - this.barH;
-    const sc = this.add.container(0, 0), A = (o) => { sc.add(o); return o; };
-    // kaydırırken ya da görünüm dışında dokunma sayılmaz
-    const ok = () => { const p = this.input.activePointer; return !((this.drag && this.drag.moved) || p.y < top || p.y > bot); };
-    const tapZone = (x, y, w, h, fn) => { const z = A(this.add.zone(x, y, w, h).setInteractive()); z.on('pointerup', () => { if (ok()) fn(); }); return z; };
-    const fw = W - pad * 2, c = cosState(META);
-    const rib = (y, title) => { A(uiRibbon(this, W / 2, y + 26 * D, fw, title, 44 * D)); return y + 60 * D; };
-    // 3 sütun kart ölçüsü
-    const cw3 = (fw - 20 * D) / 3, col = (i) => pad + (i % 3) * (cw3 + 10 * D) + cw3 / 2;
-    let y = top + 8 * D;
-
-    // 1) Bugün: tek geniş kart, arkada statik ışık hüzmesi; eski fiyat çizili + yeşil fiyat düğmesi
-    const off = dailyOffer(META, dayKey());
-    if (off) {
-      y = rib(y, yazi('dukkan.bugun'));
-      const h = 112 * D, cs = COSMETICS[off.id], g = A(this.add.graphics());
-      g.fillStyle(UI.ink, 0.5).fillRoundedRect(pad, y + 4 * D, fw, h, 18 * D);
-      g.fillStyle(UI.card, 1).fillRoundedRect(pad, y, fw, h, 18 * D);
-      g.fillStyle(0xffe9a0, 0.12);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, ax = pad + 66 * D, ay = y + h / 2, L2 = 50 * D; g.fillTriangle(ax, ay, ax + Math.cos(a - 0.14) * L2, ay + Math.sin(a - 0.14) * L2, ax + Math.cos(a + 0.14) * L2, ay + Math.sin(a + 0.14) * L2); }
-      g.lineStyle(3 * D, UI.brass, 1).strokeRoundedRect(pad, y, fw, h, 18 * D);
-      A(drawCosArt(this, off.id, 92 * D).setPosition(pad + 66 * D, y + h / 2 + 6 * D));
-      const can = META.scrap >= off.price, bw = Math.min(130 * D, fw * 0.4), bx = W - pad - 14 * D - bw / 2;
-      const pb = A(this.priceBtn(bx, y + h / 2 + 10 * D, bw, 52 * D, off.price, can, () => { if (ok()) this.buyCosAsk(off.id, off.price); }));
-      const old = A(uiPill(this, bx, y + 22 * D, 'scrap', cs.cost, { h: 26 * D, size: FS.s, alpha: 0.6 }));
-      const sl = A(this.add.graphics()); sl.lineStyle(3 * D, UI.danger, 1).lineBetween(bx - old.pw / 2 - 2 * D, y + 26 * D, bx + old.pw / 2 + 2 * D, y + 18 * D);
-      void pb;
-      y += h + 14 * D;
-    }
-
-    // 2) Güçlendirici: 4 kart (❄ ⏱ 🔧 Paket), altta fiyat hapı, sağ üstte sahip olunan sayı
-    y = rib(y, yazi('dukkan.guclendirici'));
-    const cw4 = (fw - 24 * D) / 4, ch4 = cw4 + 30 * D;
-    const pack = () => { const k = this.add.container(0, 0); [['snow', -0.28, -0.18], ['clock', 0.28, -0.18], ['gem', 0, 0.22]].forEach(([n, fx, fy]: any) => { const i = uiIcon(this, n, cw4 * 0.36); i.setPosition(fx * cw4 * 0.9, fy * cw4 * 0.9); k.add(i); }); return k; };
-    const items = [
-      { k: 'cool', ic: () => uiIcon(this, 'snow', cw4 * 0.5), n: META.boost.cool || 0, cost: BOOST.cool.cost, fx: [['snow', yazi('sayi.yuzde', { n: 25 })]] },
-      { k: 'time', ic: () => uiIcon(this, 'clock', cw4 * 0.5), n: META.boost.time || 0, cost: BOOST.time.cost, fx: [['clock', yazi('sayi.artiSn', { n: 15 })]] },
-      { k: 'wrench', ic: () => uiIcon(this, 'wrench', cw4 * 0.5), n: META.wrench || 0, cost: WRENCH_COST, fx: [['wrench', 'x1']] },
-      { k: 'pack', ic: pack, n: 0, cost: PACK_COST, fx: [['snow', '1'], ['clock', '1'], ['gem', '1']] },
-    ];
-    items.forEach((it, i) => {
-      const x = pad + i * (cw4 + 8 * D) + cw4 / 2, cy = y + ch4 / 2;
-      A(uiCard(this, x, cy, cw4, ch4, it.ic(), 'scrap', it.cost, { isz: cw4 * 0.5 }));
-      if (it.n) A(uiPill(this, x + cw4 / 2 - 10 * D, cy - ch4 / 2 + 4 * D, null, `x${it.n}`, { h: 22 * D, size: FS.s, alpha: 1 }));
-      if (it.k === 'pack') A(badge(this, x + cw4 / 2 - 8 * D, cy - ch4 / 2 + 6 * D, '−1', 12 * D, UI.danger).setText('−1'));
-      tapZone(x, cy, cw4, ch4, () => { sfx.tap(); this.buyAsk(it.k === 'pack' ? yazi('dukkan.paket') : it.k === 'wrench' ? yazi('dukkan.anahtar') : BOOST[it.k].name, (sc2, s2) => { const o = it.ic(); o.setScale(s2 / (cw4 * 0.6)); return o; }, it.fx, it.cost, () => this.buyItem(it.k, it.cost)); });
-    });
-    y += ch4 + 14 * D;
-
-    // 3) Görünüm: 3 sütun; hapta fiyat / parça n/4 / Takılı ✓; parça göstergesi sol üstte
-    y = rib(y, yazi('dukkan.gorunum'));
-    const ids = Object.keys(COSMETICS), ch3 = cw3 + 30 * D;
-    ids.forEach((id, i) => {
-      const cs = COSMETICS[id], x = col(i), cy = y + Math.floor(i / 3) * (ch3 + 12 * D) + ch3 / 2;
-      const own = !!c.own[id], on = own && c[cs.kind] === id, n = c.parts[id] || 0;
-      const val = on ? yazi('dukkan.takili') : own ? yazi('dukkan.tak') : n > 0 ? `${n}/${PIECES}` : cs.cost, pic = on ? 'check' : own ? null : n > 0 ? '🧩' : 'scrap';
-      A(uiCard(this, x, cy, cw3, ch3, drawCosArt(this, id, cw3 * 0.62), pic, val, { sel: on, isz: cw3 * 0.62 }));
-      if (!own && n > 0) A(drawPieces(this, id, n, 9 * D, false).setPosition(x - cw3 / 2 + 18 * D, cy - ch3 / 2 + 18 * D));
-      tapZone(x, cy, cw3, ch3, () => { if (own) this.equipCos(id, !on); else { sfx.tap(); this.buyCosAsk(id, cs.cost); } });
-    });
-    y += Math.ceil(ids.length / 3) * (ch3 + 12 * D) + 2 * D;
-
-    // 4) Atölye yükseltmeleri: 3 sütun; ikon, seviye noktaları, fiyat hapı; dokununca Pano
-    y = rib(y, yazi('sekme.atolye'));
-    const UPI = { money: 'piggy', place: 'plus', shield: 'shield', offer: 'valve' };
-    Object.keys(UPG).forEach((key, i) => {
-      const u = UPG[key], lv = META.lv[key], max = u.cost.length, full = lv >= max, x = col(i), cy = y + Math.floor(i / 3) * (ch3 + 12 * D) + ch3 / 2;
-      A(uiCard(this, x, cy, cw3, ch3, uiIcon(this, UPI[key], cw3 * 0.44), full ? 'check' : 'scrap', full ? yazi('dukkan.tam') : u.cost[lv], { sel: full, isz: cw3 * 0.44 }));
-      const dg = A(this.add.graphics()), dr = 5 * D, dy = cy + ch3 / 2 - 46 * D;
-      for (let j = 0; j < max; j++) { const dx = x + (j - (max - 1) / 2) * dr * 3; dg.fillStyle(UI.ink, 1).fillCircle(dx, dy, dr + 1.5 * D).fillStyle(j < lv ? UI.alt : UI.card, 1).fillCircle(dx, dy, dr); }
-      tapZone(x, cy, cw3, ch3, () => { sfx.tap(); this.upgAsk(key); });
-    });
-    y += Math.ceil(Object.keys(UPG).length / 3) * (ch3 + 12 * D);
-    // dikey kaydırma
-    const view = bot - top, contentH = y - top + 8 * D;
-    this.scrollBox = { k: sc, base: 0, min: -Math.max(0, contentH - view), max: 0 };
-    this.setScroll(this.shopScroll || 0);
-  }
-  // fiyat düğmesi: yeşil (yetmezse gri), içinde çizilmiş 🔩 + sayı
-  priceBtn(x, y, w, h, price, can, fn) {
-    const b = uiButton(this, x, y, w, h, String(price), can ? 'go' : 'off', fn);
-    const ic = uiIcon(this, 'scrap', h * 0.5); b.face.add(ic);
-    const tw = ic.width || h * 0.5; void tw;
-    const total = h * 0.5 + 6 * D + b.label.width;
-    ic.setPosition(-total / 2 + h * 0.25, 0); b.label.setX(-total / 2 + h * 0.5 + 6 * D + b.label.width / 2);
-    return b;
-  }
+  // balon dokunulan ürünün ya da ustanın üstünde çıkar
+  lockTip(lv) { const p = this.input.activePointer; sfx.bad(); uiTip(this, p.x, p.y - 14 * D, yazi('dukkan.kilit', { n: lv })); }
   // satın alma onayı (Pano): büyük resim, etkisi (ikon + sayı hapları), "Al"; hurda yetmezse gri + 🔩 x/y
   buyAsk(title, art, fx, cost, onBuy) {
     const can = META.scrap >= cost;
@@ -954,7 +882,10 @@ export class Menu extends Phaser.Scene {
   // satın alma onayı: art = ürün resmi, satır = fiyat, düğme "Al"
   buyCosAsk(id, price) {
     const cs = COSMETICS[id];
-    this.buyAsk(cs.name, (sc2, s2) => this.cosArtBig(sc2, id, s2), [], price, () => {
+    // patlama görünümleri açılınca bir kez oynar
+    let art: any = null;
+    if (cs.kind === 'boom') this.time.delayedCall(260, () => { if (!art || !art.scene) return; const m = art.getWorldTransformMatrix(); boomBurst(this, id, m.tx, m.ty, 60 * D, 460, m.ty - 62 * D); });
+    this.buyAsk(cs.name, (sc2, s2) => (art = this.cosArtBig(sc2, id, s2)), [], price, () => {
       if (!buyCos(META, id, price)) return;
       cosState(META)[cs.kind] = id; saveMeta();
       sfx.buy(); buzz(20);
@@ -1004,38 +935,20 @@ export class Menu extends Phaser.Scene {
   }
 
   // ===================== USTALAR: mühendis seçimi =====================
-  // Ustalar (sade 4b): 3 sütun portre kart (profil ızgarasıyla aynı); dokununca Pano
-  pageEng() {
-    const W = this.W, pad = this.pad;
-    this.pageBg(0x5a3fb0, 0x2e2270);
-    const y = this.header(yazi('sekme.ustalar')) + 20 * D, fw = W - pad * 2, cw = (fw - 20 * D) / 3, ps = cw * 0.8, ch = ps + 66 * D;
-    Object.keys(ENG).forEach((key, i) => {
-      const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key || (!META.pick && key === 'cirak');
-      const x = pad + i * (cw + 10 * D) + cw / 2, cy = y + ch / 2;
-      const pic = avatarBadge(this, 0, 0, ps, key, 'copper');
-      const c = uiCard(this, x, cy, cw, ch, pic, sel ? 'check' : owned ? null : 'scrap', sel ? yazi('usta.secili') : owned ? yazi('usta.sec') : e.cost, { sel, isz: ps });
-      pic.setPosition(0, -ch / 2 + 7 * D + ps / 2); pic.syncMask();
-      c.add(fit(uiTxt(this, 0, -ch / 2 + 7 * D + ps + 14 * D, e.name, FS.s).setOrigin(0.5), cw - 10 * D));
-      const z = this.add.zone(x, cy, cw, ch).setInteractive();
-      z.on('pointerup', () => { sfx.tap(); this.engAsk(key); });
-    });
-  }
-  // usta Pano'su: büyük portre, ▲ artı ve ▼ eksi (ikon + sayı), düğme Seç ya da fiyat
+  pageEng() { pageCrew(this); }   // scene/crew.ts
+  // usta Pano'su: büyük portre, ▲ artı ve ▼ eksi (ikon + kısa cümle), ustalık çubuğu, düğme Seç ya da fiyat
   engAsk(key) {
-    const e = ENG[key], owned = !!META.eng[key], sel = META.pick === key || (!META.pick && key === 'cirak');
-    const FX = { cirak: [], tamirci: [['up', 'check', yazi('usta.tamirci.kisa')]], tuccar: [['up', 'gem', '+5'], ['down', 'clock', yazi('usta.tuccar.kisa')]] }[key];
-    const rows = this.add.container(0, 0);
-    if (!FX.length) rows.add(uiPill(this, 0, 0, 'star', yazi('usta.cirak.kisa'), { h: 30 * D, size: FS.s, alpha: 1 }));
-    FX.forEach(([d, ic, v], i) => {
-      const yy = (i - (FX.length - 1) / 2) * 36 * D, ar = this.add.graphics(), up = d === 'up', ax = -96 * D;
-      ar.fillStyle(up ? UI.go : UI.danger, 1).fillTriangle(ax - 10 * D, yy + (up ? 7 : -7) * D, ax + 10 * D, yy + (up ? 7 : -7) * D, ax, yy + (up ? -9 : 9) * D);
-      const p = uiPill(this, 0, yy, ic, v, { h: 30 * D, size: FS.s, alpha: 1 }); p.x = ax + 18 * D + p.pw / 2;
-      rows.add([ar, p]);
-    });
+    const e = ENG[key], owned = !!META.eng[key], sel = crewPick() === key;
+    const rows = this.add.container(0, 0), rh = 36 * D, n = Math.max(1, e.fx.length), H = n * rh + (owned ? 34 * D : 0), y0 = -H / 2 + rh / 2;
+    if (!e.fx.length) rows.add(uiPill(this, 0, y0, 'star', yazi('usta.cirak.kisa'), { h: 30 * D, size: FS.s, alpha: 1 }));
+    const ps = e.fx.map(([, ic, , line]) => uiPill(this, 0, 0, ic, line, { h: 30 * D, size: FS.s, alpha: 1 })), pw = Math.max(0, ...ps.map(p => p.pw)), x0 = -(pw + 28 * D) / 2;
+    e.fx.forEach(([d], i) => { const g = this.add.graphics(); arrow(g, x0 + 10 * D, y0 + i * rh, d === 'up'); ps[i].setPosition(x0 + 28 * D + ps[i].pw / 2, y0 + i * rh); rows.add([g, ps[i]]); });
+    rows.setScale(Math.min(1, (this.W - 100 * D) / (pw + 28 * D)));   // 320 px: satır kutudan taşmasın
+    if (owned) rows.add(rankRow(this, key).setPosition(0, H / 2 - 13 * D));
     const can = owned || META.scrap >= e.cost;
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${e.cost}`, { h: 28 * D, size: FS.s, alpha: 1 });
     const a = alertCard(this, {
-      title: e.name, art: (sc2, s2) => avatarBadge(sc2, 0, 0, s2, key, 'copper'), lineObj: rows, line: ' ', lineH: Math.max(1, FX.length) * 36 * D,
+      title: e.name, art: (sc2, s2) => avatarBadge(sc2, 0, 0, s2, key, 'copper'), lineObj: rows, line: ' ', lineH: H,
       primary: sel ? yazi('usta.secili') : owned ? yazi('usta.sec') : yazi('usta.ac', { n: e.cost }), style: sel ? 'off' : can ? 'go' : 'off', extra, extraH: extra ? 30 * D : 0,
       onPrimary: (close) => { if (sel) { close(); return; } if (!can) { sfx.bad(); return; } close(true); this.pickEng(key); },
     });
@@ -1047,12 +960,13 @@ export class Menu extends Phaser.Scene {
   pickEng(key) {
     const e = ENG[key];
     if (!META.eng[key]) {
+      if (crewLocked(key)) { this.lockTip(e.lock + 1); return; }
       if (META.scrap < e.cost) { sfx.bad(); this.scrapAlert(e.cost); return; }
       META.scrap -= e.cost; META.eng[key] = true;
       sfx.buy();
     } else sfx.tap();
     META.pick = key; state.eng = key; saveMeta();
-    this.scene.restart({ tab: 'eng' });
+    this.crewScroll = this.scrollY; this.scene.restart({ tab: 'eng' });
   }
 
   // ===================== REKORLAR =====================

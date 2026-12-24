@@ -10,8 +10,8 @@ export function drawCosArt(scene, id, S) {
     const a = drawMachine(scene, 'crank', S * 0.56, false, id).setPosition(-S * 0.2, S * 0.1);
     const b = drawMachine(scene, 'press', S * 0.6, false, id).setPosition(S * 0.2, S * 0.06);
     k.add([a, b]);
-  } else if (hasAsset(scene, 'shop_confetti') || hasAsset(scene, 'shop_cos')) {   // konfeti: kullanıcı görseli (açık kutudan konfeti)
-    const im = assetImage(scene, hasAsset(scene, 'shop_confetti') ? 'shop_confetti' : 'shop_cos', S); k.add(im);
+  } else if (hasAsset(scene, 'shop_' + id) || hasAsset(scene, 'shop_cos')) {   // patlamalar: kendi görseli (shop_confetti, shop_foam, shop_firework)
+    const im = assetImage(scene, hasAsset(scene, 'shop_' + id) ? 'shop_' + id : 'shop_cos', S); k.add(im);
   } else {   // konfeti: kazan silueti, çatı hafif kalkık, üstünde donmuş renkli parçalar
     const g = scene.add.graphics(), w = S * 0.56, h = S * 0.4, y0 = S * 0.42 - h;
     g.fillStyle(0x2a3456, 1).fillRoundedRect(-w / 2, y0, w, h, S * 0.05);

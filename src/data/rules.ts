@@ -42,6 +42,17 @@ export const RULES = {
   trainFirst: 5, trainStay: 10, trainMult: 2,   // Ray Karosu: ilk tren kaçıncı saniyede gelir, kaç saniye kalır (sonra o kadar yok), oku ona bakan makine kaç kat üretir
   autoTime: 4.5,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
 };
+// ustaların koşudaki etkisi: her artının bir bedeli var (ölçüm: test/usta.test.ts). Çırak ve Tamirci burada yok (Tamirci: state.ts PW)
+// speed: bütün makinelerin hızı, crank: yalnız Krank, maker: Pres ve Basıcı, boost: tamir hızlandırmasının süresi (çarpan), ice: ❄ soğutmasının gücü (çarpan),
+// grade: her tamirin sonucu sabit, gem: tamirden gelen 💎
+export const CREW: Record<string, { speed?: number; crank?: number; maker?: number; boost?: number; ice?: number; grade?: string; gem?: Record<string, number> }> = {
+  tuccar: { speed: 0.98 },
+  riza: { speed: 1.06, boost: 0.2 },
+  gear: { crank: 1.35, maker: 0.96 },
+  cat: { gem: { perfect: 1, bad: -2 } },
+  auto: { grade: 'good' },
+  boiler: { ice: 1.5, speed: 0.99 },
+};
 // her makine: kaç saniyede bir çalışır, ne harcar, ne üretir
 export const PROD = {
   crank: { every: 1.0, cost: null,     out: 'energy' },

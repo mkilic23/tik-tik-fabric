@@ -102,7 +102,7 @@ export function playHuman(sim, R, each = (_s) => {}, dt = 0.1, { react = 0.6, ic
     sim.mg = { i: tgt };
     for (let k = 0; k < 10 && step(); k++);
     const x = R(); sim.mg = null;
-    if (st.phase === 'run') sim.applyGrade(tgt, x < 0.4 ? 'perfect' : x < 0.8 ? 'good' : 'bad');
+    if (st.phase === 'run') sim.applyGrade(tgt, sim.crewGrade(x < 0.4 ? 'perfect' : x < 0.8 ? 'good' : 'bad'));
     tgt = -1;
   }
 }
