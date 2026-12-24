@@ -29,4 +29,4 @@ Gemini'nin magenta zeminli 3x3 sayfası `tools/sayfa.py` ile parçalara ayrılı
 - `cell_dark`, `cell_light` ızgara plakası (koyu / açık tema), `_x` = kullanılamayan kare. Nötr gri/krem tek görsel; bölümün tonu, kenar süsü, perçini ve çerçevesi `data/areas.ts` renklerinden kodla gelir (`scene/gridart.ts`), yeni bölüm görsel istemez. `tools/plaka.py` ile üretilir.
 
 ## Canlı fabrika (ana ekran, scene/homefab.ts)
-`work_*` ustalar: gövde + ayrı kol. Krank ustasının kolu iki parça (`_ust`, `_on`), tamircininki tek (`_arm`). Eklem noktaları `data/homefab.ts` içinde. Hepsi aynı oranda küçülmeli (gorseller.py bunu yapar). `home_crate` elmas kasası. Bu görseller yoksa sahne ustasız da çalışır.
+`hf_*` görselleri tek boyanmış 1080x1920 resimden kesilir: `hf_bg` arka plan, kalanı hareketli parçalar, brandalar (`hf_ortu_*`) ve Nuri'nin yerinde duran eşlikçiler (`hf_govde_*`). Elle eklenmez; `python3 tools/fabrika.py <klasör>` klasördeki `yerler.json` ile görselleri ve `data/homefab.ts` içindeki yerleri birlikte yazar. Brandaların kenarında zemin parçası var, yerinden oynatılmaz. Biri bile eksikse eski sade oda görünür.
