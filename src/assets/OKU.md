@@ -23,8 +23,8 @@ Gemini'nin magenta zeminli 3x3 sayfası `tools/sayfa.py` ile parçalara ayrılı
 - `hud_boiler` basınç göstergesi (pencere ve baca boşluğu saydam, dolgu arkadan kodla çizilir; ölçüler Build.ts WIN / CHIM)
 - `btn_round` yuvarlak düğme çerçevesi, `tile_ice` buz bloğu, `tile_rail` ray (yan yana döşenir), `train_loco|wagon` (nötr çelik, rengi kod verir), `m_wall` Yalıtım Bölmesi
 - `ic_ice|train|train2|chain|candy|trophy|rustgear` ikonlar
-- `bg_shop` Dükkan duvarı
-- `mg_wheel`, `mg_bolt`, `mg_mold` mini oyun parçaları; `mg_press` (pres başı), `mg_blank` (banttaki metal parça), `mg_cage` + `mg_blades` (Fan kafesi ve pervanesi) `tools/minioyun.py` ile makine görsellerinden üretilir. `ic_ring`, `ic_plate` Halka ve Plaka (`scene/modart.ts` her yerde aynı çizimi kullanır), `fx_boom`, `fx_confetti`, `ic_hand` öğretici el (parmak aşağı bakar, kod çevirir)
+- `bg_shop` Dükkan ve Ustalar duvarı. Bölüm görünümleri (Liman, Döküm...) dosya istemez: `src/skin.ts` makine görselini gerektiğinde boyar
+- `mg_wheel`, `mg_bolt`, `mg_mold` mini oyun parçaları; `mg_press` (pres başı), `mg_blank` (banttaki metal parça), `mg_cage` + `mg_blades` (Fan kafesi ve pervanesi) `tools/minioyun.py` ile makine görsellerinden üretilir. `ic_ring`, `ic_plate` Halka ve Plaka (`scene/modart.ts` her yerde aynı çizimi kullanır), `fx_boom`, `fx_confetti`, `fx_foam` patlama bulutları (`scene/boomfx.ts`), `shop_confetti|foam|firework` patlama ürünleri, `ic_hand` öğretici el (parmak aşağı bakar, kod çevirir)
 - `bg_home` atölye odası (tezgâh çizgisi yüksekliğin %63'ünde), `bg_hall_<alan>` oyun salonu, alan = AREAS sırası: 5 Çiçek Serası, 6 Saat Kulesi, 7 Buz Fabrikası, 8 Rıza'nın Eski Fabrikası, 9 Tren Garı, 10 Şeker Fabrikası, 11 Büyük Fuar (yoksa kod çizimi)
 - `cell_dark`, `cell_light` ızgara plakası (koyu / açık tema), `_x` = kullanılamayan kare. Nötr gri/krem tek görsel; bölümün tonu, kenar süsü, perçini ve çerçevesi `data/areas.ts` renklerinden kodla gelir (`scene/gridart.ts`), yeni bölüm görsel istemez. `tools/plaka.py` ile üretilir.
 

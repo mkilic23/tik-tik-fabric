@@ -4,16 +4,18 @@ import Phaser from 'phaser';
 import { ANIM, BODY, MACHINES } from './data/machines';
 import { state } from './state';
 import { C, D, FONT, PAL, UI } from './theme';
+import { PAINT, ensureSkin } from './skin';
 import { button as uiButton, kindOf } from './ui';
 import { yazi } from './dil';
 
 // ---------- çizim yardımcıları ----------
 // 🎨 kozmetik görünümler: sadece palet + küçük detay, siluet aynı. SKIN.id oyuncunun taktığı (copper = varsayılan)
 export const SKIN = { id: 'copper' };
-const SKINS = {
+const SKINS: Record<string, any> = {
   chrome:   { dark: 0x5f6b82, mid: 0x8692a8, base: 0xb4c0d0, hi: 0xffffff, riv: [0x3a4152, 0x5a6378, 0x9aa6b8] },
   festival: { dark: 0x46277a, mid: 0x553088, base: 0x6a3fa0, hi: 0xffd84a, riv: [0x9a7424, 0xffd84a, 0xfff2b0] },
 };
+Object.entries(PAINT).forEach(([id, { c: [dark, mid, hi] }]) => { SKINS[id] = { dark, mid, base: mid, hi, riv: [dark, mid, hi] }; });
 let RIV = null;
 export function rivet(g, x, y, r) {
   g.fillStyle(RIV ? RIV[0] : C.brassDark, 1).fillCircle(x, y + r * 0.25, r);
@@ -37,7 +39,7 @@ export function gauge(g, x, y, r, m) {
 export function drawMachine(scene, type, s, withShadow = true, skin = SKIN.id) {
   if (type === 'wall') skin = '';   // bölme makine değil: görünüm almaz
   { const sk = skin && skin !== 'copper' && SKINS[skin] ? skin : '';
-    // parça görselleri (gövde + hareketli parça, aynı tuvalde): sadece varsayılan görünümde
+    if (sk) ensureSkin(scene, type, sk);   // bölüm görünümleri gerektiğinde boyanır
     // parça görselleri (gövde + hareketli parça, aynı tuvalde): görünüm varsa m_<tip>_body_<skin>, yoksa varsayılan
     const sfx = sk && hasAsset(scene, `m_${type}_body_${sk}`) && hasAsset(scene, `m_${type}_part_${sk}`) ? '_' + sk : '';
     const parts = (!sk || sfx) && hasAsset(scene, `m_${type}_body`) && hasAsset(scene, `m_${type}_part`);

@@ -15,8 +15,9 @@ import { events, funnel } from './analytics';
 import { SET } from './audio';
 import { DIL, yazi } from './dil';
 import { applyPal } from './theme';
+import { drawMachine } from './draw';
 // test ve hata ayıklama için (tarayıcı konsolunda __g.state vb.)
-(window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, dailyFor, DAILY, SET, applyPal, huni: funnel, huniOlay: events, ses: { OUT, wire, clip, clips, sfx } };
+(window as any).__g = { state, META, saveMeta, saveRun, PW, Music, LEVELS, RULES, setupLevel, lifeTick, lifeWait, drawMachine, dailyFor, DAILY, SET, applyPal, huni: funnel, huniOlay: events, ses: { OUT, wire, clip, clips, sfx } };
 
 document.title = yazi('app.name');
 document.documentElement.lang = DIL;

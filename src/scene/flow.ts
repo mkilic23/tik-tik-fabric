@@ -1,4 +1,5 @@
 import { avatarBadge } from './profile';
+import { boomBurst, boomId } from './boomfx';
 import { celikLevha } from './egitim';
 import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
@@ -164,6 +165,7 @@ export class FlowPart {
       R.bits = bits;
       META.bits[n] = bits; META.stars[n] = bitCount(bits);
       // hurda: ilk geçişte 2 (+5 patron, +5 her 5. level), her yeni yıldız +1
+      { const k = META.pick || 'cirak', w = META.engWin = META.engWin || {}; w[k] = (w[k] || 0) + 1; }   // 🏅 ustalık sayacı
       R.scrap = (first ? 2 + (BOSS[n] ? 5 : 0) : 0) + R.newStars;
       META.scrap += R.scrap;
       // 🗺 harita sandığı (her 5 levelde, ilk geçişte): 🔩 5 / güçlendirici x2 / kozmetik parça sırayla
@@ -257,7 +259,7 @@ export class FlowPart {
       smoke.explode(18, cx, cy);
       this.gridG.setAlpha(0.5); if (this.cellBg) this.cellBg.setAlpha(0.5);
       this.boomRoof();
-      this.time.delayedCall(1500, () => this.showDialog([META.cos && META.cos.boom === 'confetti' && compId() === 'nuri' ? yazi('sonuc.konfeti') : comp().boom], () => this.showResult(), { soot: true }));
+      this.time.delayedCall(1500, () => this.showDialog([boomId() === 'confetti' && compId() === 'nuri' ? yazi('sonuc.konfeti') : comp().boom], () => this.showResult(), { soot: true }));
     });
   }
 
@@ -276,22 +278,8 @@ export class FlowPart {
     this.add.graphics().setDepth(4)
       .lineStyle(2.5 * D, 0x8a90a6, 1).beginPath().moveTo(fa.x, roofY).lineTo(fa.x + fa.w * 0.25, roofY - 4 * D).lineTo(fa.x + fa.w * 0.5, roofY + 2 * D).lineTo(fa.x + fa.w * 0.75, roofY - 5 * D).lineTo(fa.x + fa.w, roofY).strokePath();
     this.tweens.add({ targets: roof, y: -fa.h * 2, x: roof.x - fa.w * 0.6, angle: -40, duration: 400, ease: 'Back.easeIn', onComplete: () => roof.destroy() });
-    // tek seferlik patlama bulutu (konfeti kozmetiğinde konfeti saçılması)
-    const bim = assetImage(this, META.cos && META.cos.boom === 'confetti' ? 'fx_confetti' : 'fx_boom', fa.w * 1.7);
-    if (bim) {
-      const bs = bim.scale; bim.setPosition(fa.x + fa.w / 2, roofY).setDepth(95).setScale(bs * 0.3);
-      this.tweens.add({ targets: bim, scale: bs, duration: 180, ease: 'Back.out' });
-      this.tweens.add({ targets: bim, alpha: 0, scale: bs * 1.15, delay: 420, duration: 300, onComplete: () => bim.destroy() });
-    }
-    if (META.cos && META.cos.boom === 'confetti') {   // 🎉 Konfeti: vidalar yerine 18 renkli parça, dönerek düşer
-      const cols = [0xff7ab8, 0x4fd6e0, 0xffd84a, 0x5fd38a];
-      for (let k = 0; k < 18; k++) {
-        const p = this.add.rectangle(fa.x + fa.w * (0.15 + 0.04 * k), roofY, 6 * D, 10 * D, cols[k % 4]).setDepth(96);
-        const vx = (k - 8.5) * 16 * D, vy = -(240 + (k * 37 % 5) * 40) * D, gy = 900 * D, x0 = p.x, y0 = p.y, o = { t: 0 };
-        this.tweens.add({ targets: o, t: 1, duration: 900, onUpdate: () => { p.setPosition(x0 + vx * o.t, y0 + vy * o.t + gy * o.t * o.t / 2); p.angle = o.t * 720 * (k % 2 ? 1 : -1); }, onComplete: () => p.destroy() });
-      }
-      return;
-    }
+    // tek seferlik patlama bulutu ve takılı görünümün parçaları (scene/boomfx.ts); varsayılanda vidalar ve dişliler
+    if (boomBurst(this, boomId(), fa.x + fa.w / 2, roofY, fa.w)) return;
     for (let k = 0; k < 6; k++) {
       const p = this.add.graphics().setDepth(96).setPosition(fa.x + fa.w * (0.2 + 0.12 * k), roofY);
       const r = (5 + (k % 3) * 2) * D;

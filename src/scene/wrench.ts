@@ -117,7 +117,7 @@ export class WrenchPart {
       fly.destroy(); this.wrFly = false;
       const t = state.task ? { r: state.task.repairs, p: state.task.perfect } : null;
       this.mg = { i, v, type: v.type, t: 0, done: false, panel: this.add.container(0, 0), dim: null, vDepth: v.depth };
-      this.closeMinigame('perfect');
+      this.closeMinigame('perfect', true);
       if (t) { state.task.repairs = t.r; state.task.perfect = t.p; }
     } });
     sfx.wrench(); buzz(10);

@@ -1,4 +1,4 @@
-import { fit, hasEmoji, icon as uiIcon, iconText } from '../ui';
+import { fit, hasEmoji, icon as uiIcon, iconText, pill as uiPill } from '../ui';
 import Phaser from 'phaser';
 import { SET, buzz, sfx } from '../audio';
 import { ALERT_SYM, MACHINES } from '../data/machines';
@@ -120,8 +120,10 @@ export class MinigamePart {
     META.mgHint[v.type] = (META.mgHint[v.type] || 0) + 1; saveMeta();
   }
 
-  closeMinigame(grade) {
+  // tool: anahtar gibi araçların sonucu ustadan etkilenmez
+  closeMinigame(grade, tool = false) {
     const mg = this.mg; if (!mg || mg.done) return;
+    if (!tool) grade = this.crewGrade(grade);
     mg.done = true;
     ((window as any).__grades = (window as any).__grades || []).push(mg.type + ':' + grade + '@' + mg.t.toFixed(2));
     const v = mg.v, i = mg.i;
@@ -144,7 +146,9 @@ export class MinigamePart {
     } else if (grade === 'good') { sfx.good(); buzz(15); this.sparks.explode(5, c.x, c.y); }
     else { sfx.fail(); buzz([10, 30, 10]); }
 
-    this.applyGrade(i, grade); this.setAlert(v, null);
+    { const gem = this.crew().gem?.[grade], had = state.res.money;
+      this.applyGrade(i, grade); this.setAlert(v, null);
+      if (gem) this.gemPop(c, state.res.money - had); }
     if (v.type === 'fan' && R.mult > 1) this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) { const nc = this.cellCenter(j); this.sparks.explode(4, nc.x, nc.y); } });
 
     // sonuç hemen işlendi; panel yalnız görüntü olarak kısa süre kalır (Pres'in vuruşu, Fan'ın rüzgârı görünsün)
@@ -153,6 +157,13 @@ export class MinigamePart {
     this.mgCleanup(mg, true, wait);
     this.mgLast = () => { [panel, mg.dim].forEach(o => { if (o && o.scene) { this.tweens.killTweensOf(o); o.destroy(); } }); };
     this.mg = null;
+  }
+
+  // Atölye kedisi: tamirden gelen ya da giden 💎 (sonuç yazısının altında)
+  gemPop(c, n) {
+    if (!n) return;
+    const p = uiPill(this, c.x, c.y + 26 * D, 'gem', n > 0 ? `+${n}` : `−${-n}`, { h: 28 * D, size: FS.s, alpha: 1 }).setDepth(90);
+    this.tweens.add({ targets: p, y: p.y - 26 * D, alpha: 0, delay: 600, duration: 400, onComplete: () => p.destroy() });
   }
 
   // karartmayı kaldır, makinenin katmanını geri ver
