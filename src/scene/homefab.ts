@@ -85,8 +85,9 @@ export function homeFactory(sc, top, bot) {
   const lvl = META.unlocked || 0, has: any = {}, fresh: string[] = [], covers: any = {}, who = compId(), guest = GUEST[who];
   Object.keys(COVER).forEach(n => { has[n] = lvl >= COVER[n][1](); });
   if (!META.fabOpen) META.fabOpen = Object.assign({}, has);   // eski kayıt: açık makineler baştan örtüsüz
-  Object.keys(has).forEach(n => { if (has[n] && !META.fabOpen[n]) { fresh.push(n); META.fabOpen[n] = true; } });
-  if (fresh.length) saveMeta();
+  Object.keys(has).forEach(n => { if (has[n] && !META.fabOpen[n]) fresh.push(n); });
+  // branda tamamen kalkınca kaydedilir: arada sayfa yenilenirse oyuncu açılışı kaçırmaz
+  const opened = () => { if (!fresh.length) return; fresh.forEach(n => { META.fabOpen[n] = true; covers[n].destroy(); }); fresh.length = 0; saveMeta(); };
   const cover = (n) => { if (!has[n] || fresh.includes(n)) covers[n] = part(COVER[n][0]); };
 
   // ---- arkadan öne ----
@@ -177,7 +178,7 @@ export function homeFactory(sc, top, bot) {
     if (nuriArm) nuriArm.setAngle(wr).setPosition(nuriArm.hx, nuriArm.hy + nj - 1.2 * br(3.2)); nuri.setPosition(nuri.hx, nuri.hy + nj).setScale(nuri.sx, nuri.sy * (1 + 0.005 * br(3.2)));
     cat.setScale(cat.sx * (1 - 0.006 * br(3.6)), cat.sy * (1 + 0.022 * br(3.6))).setPosition(cat.hx, cat.hy - 8 * K('cat', 0.3));
     // yeni açılan makinenin brandası 0,6 sn sonra kalkar
-    fresh.forEach(n => { const c = covers[n], u = lite && S.still ? 1 : clamp((S.t - T0 - 0.6) / 0.6); c.setVisible(u < 1).setAlpha(1 - ease(u)).setPosition(c.hx, c.hy - 30 * ease(u)); });
+    fresh.forEach(n => { const c = covers[n], u = lite && S.still ? 1 : clamp((S.t - T0 - 0.6) / 0.6); c.setVisible(u < 1).setAlpha(1 - ease(u)).setPosition(c.hx, c.hy - 30 * ease(u)); if (n === 'auto') { claw.setAlpha(ease(u)); clawGem.setAlpha(ease(u)); } });   // robotun kalkık kolu brandayla birlikte belirir
     glow.forEach((g0, i) => g0.setAlpha(0.42 + (lite ? 0 : 0.07 * Math.sin(t * 1.7 + i * 2) + 0.04 * Math.sin(t * 4.3 + i))));
     stars.forEach((im, i) => { const u = lite ? -1 : mod(t + i * 0.77, 2.6) / 0.7, s = bump(u); im.setAlpha(s).setScale(im.k0 * s).setAngle(u * 40); });
   };
@@ -186,7 +187,7 @@ export function homeFactory(sc, top, bot) {
   // ---------- saat ve hız koruması ----------
   let lastReal = 0, warm = 0, low = 0;
   const stopped = () => SET.motion === false || slow >= 2;
-  const freeze = () => { S.still = true; Object.keys(kick).forEach(n => { kick[n] = -9; }); S.draw(STILL, true); Object.keys(covers).forEach(n => { if (fresh.includes(n)) covers[n].destroy(); }); fresh.length = 0; };   // kalkmış branda geri gelmez
+  const freeze = () => { S.still = true; Object.keys(kick).forEach(n => { kick[n] = -9; }); S.draw(STILL, true); opened(); };   // kalkmış branda geri gelmez
   if (stopped()) freeze(); else S.draw(S.t);
   S.update = (dtMs) => {
     if (stopped()) { if (!S.still) freeze(); return; }
@@ -198,6 +199,7 @@ export function homeFactory(sc, top, bot) {
     if (low >= 2 && S.guard !== false) { slow++; low = 0; }
     S.t += Math.min(50, dtMs) / 1000;
     S.draw(S.t, slow > 0);
+    if (S.t > T0 + 1.3) opened();
   };
   S.slow = () => slow;
   return S;
