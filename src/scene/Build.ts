@@ -778,21 +778,21 @@ export class Build extends Phaser.Scene {
       [x0, x1].forEach(cx => g.fillStyle(0x1f8a93, 1).fillRoundedRect(cx - 4 * D, cy - 5 * D, 8 * D, 10 * D, 2 * D).lineStyle(1.5 * D, 0x0b0f1c, 1).strokeRoundedRect(cx - 4 * D, cy - 5 * D, 8 * D, 10 * D, 2 * D));
     }
     if (!this.tileK) this.tileK = this.add.container(0, 0).setDepth(26);
-    const top = this.add.graphics(), L = this.cell * 0.22, th = 3 * D;
+    const top = this.add.graphics(), sol = this.add.graphics(), L = this.cell * 0.22, th = 3 * D;   // sol: sol alt köşe, makine gelince gizlenir
     // köşe parantezleri (tam çerçeve değil: durum çerçevelerinden ayrı bir dil)
-    top.fillStyle(col, 1);
     [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + w, 1, -1], [x + w, y + w, -1, -1]].forEach(([cx, cy, sx, sy]) => {
-      top.fillRect(sx > 0 ? cx : cx - L, sy > 0 ? cy : cy - th, L, th);
-      top.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - L, th, L);
+      const b = sx > 0 && sy < 0 ? sol : top;
+      b.fillStyle(col, 1).fillRect(sx > 0 ? cx : cx - L, sy > 0 ? cy : cy - th, L, th);
+      b.fillRect(sx > 0 ? cx : cx - th, sy > 0 ? cy : cy - L, th, L);
     });
     const ix = x + 12 * D, iy = y + w - 12 * D;
     const dot = this.add.graphics().fillStyle(0x0b0f1c, 0.9).fillCircle(ix, iy, 10 * D);
     const ic = this.add.container(0, 0, [dot, this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5)]);
-    this.tileK.add([top, ic]);
-    this.tileIc.push({ i, ic, up: 24 * D - w });
+    this.tileK.add([top, sol, ic]);
+    this.tileIc.push({ i, ic, sol, up: 24 * D - w });
   }
-  // karoda makine varken ikon sol üste çıkar: sol altta durum lambası var (Zincir ile aynı)
-  liftTiles() { this.tileIc.forEach(o => { const y = state.grid[o.i] ? o.up : 0; if (o.ic.y !== y) o.ic.y = y; }); }
+  // karoda makine varken ikon sol üste çıkar, sol alt köşe parantezi kalkar: orada durum lambası var (Buz, Vardiya ve Zincir'de de aynı)
+  liftTiles() { this.tileIc.forEach(o => { const y = state.grid[o.i] ? o.up : 0; if (o.ic.y !== y) { o.ic.y = y; o.sol.setVisible(!y); } }); }
   tileInfo(t) {
     const T0 = TILES[t];
     this.setBanner(T0.title, T0.body, T0.color);

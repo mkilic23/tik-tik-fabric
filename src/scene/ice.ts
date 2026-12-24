@@ -50,6 +50,7 @@ export class IcePart {
     [[0x2a5a8a, o], [0xffffff, 0]].forEach(([c, e]) => {
       b.fillStyle(c, 1);
       [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + w, 1, -1], [x + w, y + w, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+        if (state.grid[i] && sx > 0 && sy < 0) return;   // durum lambasının yeri
         b.fillRect((sx > 0 ? cx : cx - L) - e, (sy > 0 ? cy : cy - th) - e, L + e * 2, th + e * 2).fillRect((sx > 0 ? cx : cx - th) - e, (sy > 0 ? cy : cy - L) - e, th + e * 2, L + e * 2);
       });
     });

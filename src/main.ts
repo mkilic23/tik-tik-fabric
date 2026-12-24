@@ -9,6 +9,7 @@ import { OUT, clip, clips, initAudio, sfx, wire } from './audio';
 import { Music } from './music';
 import { preloadAssets, registerAssets } from './assets';
 import { initUpdate } from './update';
+import { loadFonts } from './yazitipi';
 
 import { DAILY, dailyFor } from './data/daily';
 import { events, funnel } from './analytics';
@@ -56,7 +57,7 @@ function boot() {
 }
 // Yazı tipini bekle (en fazla 1.5 sn), sonra başlat
 Promise.race([
-  document.fonts ? Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('500 20px Fredoka')]) : Promise.resolve(),
+  loadFonts(),
   new Promise(r => setTimeout(r, 1500)),
 ]).catch(() => {}).then(() => preloadAssets(META.seenIntro ? 600 : 0)).then(boot);   // ilk açılışta görsel beklenmez
 
