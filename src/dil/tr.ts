@@ -505,6 +505,7 @@ export const TR = {
   // Ustalar
   'usta.secili': 'Seçili',
   'usta.sec': 'Seç',
+  'usta.gorevYok': 'Bu usta ile alınamaz',
   'usta.cirak.kisa': 'Dengeli',
   'usta.ac': 'Aç · {n}',
   'usta.yavas': 'Makineler %{n} yavaş',
@@ -516,9 +517,9 @@ export const TR = {
   'usta.otomaton.arti': 'Her tamir İyi olur',
   'usta.otomaton.eksi': 'Mükemmel olmaz',
   'usta.disli.arti': 'Krank %{n} hızlı',
-  'usta.disli.eksi': 'Krank %{n} çok ısınır',
+  'usta.disli.eksi': 'Pres ve Basıcı %{n} yavaş',
   'usta.riza.arti': 'Makineler %{n} hızlı',
-  'usta.riza.eksi': 'Makineler %{n} çok ısınır',
+  'usta.riza.eksi': 'Tamir hızı %{n} kısa sürer',
   'usta.kazan.arti': 'Patlamadan önce +{n} sn',
 
   // Rekorlar

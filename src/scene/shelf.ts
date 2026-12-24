@@ -9,7 +9,7 @@ import { dayKey } from '../data/daily';
 import { drawMachine } from '../draw';
 import { META } from '../state';
 import { D, FRAME, FS, UI } from '../theme';
-import { icon as uiIcon, txt as uiTxt } from '../ui';
+import { icon as uiIcon, pill as uiPill, txt as uiTxt } from '../ui';
 import { assetImage, hasAsset } from '../assets';
 const PLATE_H = 52 * D;
 import { drawCosArt, drawPieces } from './cosui';
@@ -148,6 +148,10 @@ function tarp(sc, s, lv) {
 // iple asılı karton etiket (yB = rafın alt kenarı). price null ise ✓ rozeti
 export function tag(sc, x, yB, price, o: any = {}) {
   const k = sc.add.container(x, yB), g = sc.add.graphics(); k.add(g);
+  if (o.on && o.label) {   // seçili usta: yeşil ✓ + yazı
+    k.add(uiPill(sc, 0, 30 * D, 'check', o.label, { h: 36 * D, size: 20 * D, fill: 0x2e8a4a, alpha: 1 }));
+    return k;
+  }
   if (o.owned) {   // sahip olunan: yeşil ✓ rozeti
     g.lineStyle(2 * D, 0x5a4030, 1).lineBetween(0, 0, 0, 12 * D);
     g.fillStyle(INK, 1).fillCircle(0, 30 * D, 19 * D).fillStyle(o.on ? 0x4cc96b : 0x2e8a4a, 1).fillCircle(0, 30 * D, 16.5 * D);

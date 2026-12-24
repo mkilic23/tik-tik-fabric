@@ -7,7 +7,7 @@ import { funnelText } from '../analytics';
 import { copyText } from '../copy';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
 import { BOOST, ENG, UPG } from '../data/progress';
-import { BOSS, RULES } from '../data/rules';
+import { BOSS, CREW, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, a11yIcon, drawGear, drawMachine, guideHandIcon, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
 import { DAILY_SCRAP, DAILY_UNLOCK, dailyInfo, dayKey, dayLabel, makeDaily, msToMidnight, streakDots, twistIcon, twistWord } from '../data/daily';
@@ -327,6 +327,8 @@ export class Menu extends Phaser.Scene {
           z.on('pointerup', () => { const m = z.getWorldTransformMatrix(); sfx.tap(); uiTip(this, m.tx, m.ty - ss / 2 - 8 * D, tips[i]); });
         }
         y += ss + 32 * D + 16 * D;
+        // Mükemmel görevi Otomaton ile yapılamaz: oynamadan önce söyle
+        if (L.task.type === 'perfect' && !(bits & 4) && CREW[crewPick()]?.grade) { b.add(uiPill(this, 0, y + 9 * D, 'lock', yazi('usta.gorevYok'), { h: 32 * D, size: FS.s, fill: UI.danger, alpha: 1 })); y += 40 * D; }
         // 4) güçlendiriciler: 3 kart 72D; sayı ya da fiyat hapı, seçilince yeşil kenar + ✓; basılı tutunca açıklama
         const cs = 72 * D, gap = 12 * D;
         Object.keys(BOOST).forEach((key, i) => {
@@ -934,6 +936,7 @@ export class Menu extends Phaser.Scene {
     if (!e.fx.length) rows.add(uiPill(this, 0, y0, 'star', yazi('usta.cirak.kisa'), { h: 30 * D, size: FS.s, alpha: 1 }));
     const ps = e.fx.map(([, ic, , line]) => uiPill(this, 0, 0, ic, line, { h: 30 * D, size: FS.s, alpha: 1 })), pw = Math.max(0, ...ps.map(p => p.pw)), x0 = -(pw + 28 * D) / 2;
     e.fx.forEach(([d], i) => { const g = this.add.graphics(); arrow(g, x0 + 10 * D, y0 + i * rh, d === 'up'); ps[i].setPosition(x0 + 28 * D + ps[i].pw / 2, y0 + i * rh); rows.add([g, ps[i]]); });
+    rows.setScale(Math.min(1, (this.W - 100 * D) / (pw + 28 * D)));   // 320 px: satır kutudan taşmasın
     if (owned) rows.add(rankRow(this, key).setPosition(0, H / 2 - 13 * D));
     const can = owned || META.scrap >= e.cost;
     const extra = can ? null : uiPill(this, 0, 0, 'scrap', `${META.scrap}/${e.cost}`, { h: 28 * D, size: FS.s, alpha: 1 });

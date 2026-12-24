@@ -82,7 +82,7 @@ export function pageCrew(M) {
       // durum
       const sy = ey + eh - 4 * D;
       if (locked) A(uiPill(M, x, sy + 28 * D, 'lock', yazi('genel.lv', { n: e.lock + 1 }), { h: 32 * D, size: FS.s, alpha: 1 }));
-      else A(tag(M, x, sy, e.cost, on ? { owned: true, on: true } : own ? { label: yazi('usta.sec') } : { can: META.scrap >= e.cost }));
+      else A(tag(M, x, sy, e.cost, on ? { on: true, label: yazi('usta.secili') } : own ? { label: yazi('usta.sec') } : { can: META.scrap >= e.cost }));
       const h = sy + 50 * D - y, z = A(M.add.zone(x, y + h / 2, cw - 4 * D, h).setInteractive());
       z.on('pointerup', () => { const p = M.input.activePointer; if ((M.drag && M.drag.moved) || p.y < top || p.y > bot) return; if (locked) { M.lockTip(e.lock + 1); return; } sfx.tap(); M.engAsk(key); });
     });

@@ -507,6 +507,7 @@ export const EN: Record<Anahtar, string> = {
   // Ustalar
   'usta.secili': 'Selected',
   'usta.sec': 'Select',
+  'usta.gorevYok': 'Not with this master',
   'usta.cirak.kisa': 'Balanced',
   'usta.ac': 'Unlock · {n}',
   'usta.yavas': 'Machines {n}% slower',
@@ -518,9 +519,9 @@ export const EN: Record<Anahtar, string> = {
   'usta.otomaton.arti': 'Every fix is Good',
   'usta.otomaton.eksi': 'No Perfect fixes',
   'usta.disli.arti': 'Crank {n}% faster',
-  'usta.disli.eksi': 'Crank heats {n}% more',
+  'usta.disli.eksi': 'Press and Mint {n}% slower',
   'usta.riza.arti': 'Machines {n}% faster',
-  'usta.riza.eksi': 'Machines heat {n}% more',
+  'usta.riza.eksi': 'Fix boost {n}% shorter',
   'usta.kazan.arti': 'Blast timer +{n} s',
 
   // Rekorlar

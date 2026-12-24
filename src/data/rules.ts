@@ -43,15 +43,15 @@ export const RULES = {
   autoTime: 4.5,                         // Otomaton: ok yönündeki komşusunu bu kadar saniyede tamir eder (İyi tamir kadar)
 };
 // ustaların koşudaki etkisi: her artının bir bedeli var (ölçüm: test/usta.test.ts). Çırak ve Tamirci burada yok (Tamirci: state.ts PW)
-// speed: bütün makinelerin hızı, heat: ısınma, crank / crankHeat: yalnız Krank, boom: patlama geri sayımına eklenen sn,
+// speed: bütün makinelerin hızı, crank: yalnız Krank, maker: Pres ve Basıcı, boost: tamir hızlandırmasının süresi (çarpan), boom: patlama geri sayımına eklenen sn,
 // grade: her tamirin sonucu sabit, gem: tamirden gelen 💎
-export const CREW: Record<string, { speed?: number; heat?: number; crank?: number; crankHeat?: number; boom?: number; grade?: string; gem?: Record<string, number> }> = {
+export const CREW: Record<string, { speed?: number; crank?: number; maker?: number; boost?: number; boom?: number; grade?: string; gem?: Record<string, number> }> = {
   tuccar: { speed: 0.95 },
-  riza: { speed: 1.06, heat: 1.15 },
-  gear: { crank: 1.15, crankHeat: 1.25 },
+  riza: { speed: 1.06, boost: 0.2 },
+  gear: { crank: 1.35, maker: 0.93 },
   cat: { gem: { perfect: 1, bad: -2 } },
   auto: { grade: 'good' },
-  boiler: { boom: 4, speed: 0.97 },
+  boiler: { boom: 6, speed: 0.98 },
 };
 // her makine: kaç saniyede bir çalışır, ne harcar, ne üretir
 export const PROD = {

@@ -231,7 +231,7 @@ export class SimCore {
     if (this.hasRingNear(i)) m *= RULES.ringSpeed;
     m *= 1 + RULES.nbSpeed * this.sameNb(i, v.type);   // aynı türden komşular hızlandırır
     if (v.type === 'crank' && this.tileAt(i) === 'main') m *= RULES.tileMain;   // ⚡ ana hat
-    const C = this.crew(); m *= (C.speed || 1) * (v.type === 'crank' ? C.crank || 1 : 1);
+    const C = this.crew(); m *= (C.speed || 1) * (v.type === 'crank' ? C.crank || 1 : v.type === 'press' || v.type === 'mint' ? C.maker || 1 : 1);
     if (v.boost && this.st.time > v.boost.until) m *= v.boost.mult; // süre geri sayıyor: time > until iken aktif
     return m;
   }
@@ -268,7 +268,8 @@ export class SimCore {
     v.svc = 'ok';
     if (hot && grade !== 'bad') this.chain(i);
     if (R.mult <= 1) return;
-    const boost = (o) => { o.boost = { mult: R.mult, until: st.time - R.secs }; };
+    const secs = R.secs * (this.crew().boost ?? 1);
+    const boost = (o) => { o.boost = { mult: R.mult, until: st.time - secs }; };
     if (v.type === 'fan') this.fanArea(i).forEach(j => { if (this.cells[j] && j !== i) boost(this.cells[j]); });
     else boost(v);
   }
@@ -308,7 +309,6 @@ export class SimCore {
         }
         if (v.boost && st.time > v.boost.until) rate *= 1.25;
         if (this.hasRingNear(i)) rate *= RULES.ringHeat;
-        const C = this.crew(); rate *= (C.heat || 1) * (v.type === 'crank' ? C.crankHeat || 1 : 1);
         if (st.mod[i] === 'plate') rate *= RULES.plateHeat;
         rate *= this.tileHeat(i) * (this.isEasy() ? 0.8 : 1);   // ❄ serin / 🔥 sıcak kare; 🐢 Kolay mod: %20 yavaş ısınma
         rate *= L.heat * ((B && B.heat) || 1);
