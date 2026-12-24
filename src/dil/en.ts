@@ -209,7 +209,7 @@ export const EN: Record<Anahtar, string> = {
   'makine.basici.bilgi': 'Makes money. Aim it at an empty tile.',
   'makine.otomaton.bilgi': 'Fixes the machine it faces.',
   'makine.sigorta.bilgi': 'Once charged, stops 1 explosion.',
-  'makine.bolme.bilgi': 'Machines touching it catch no heat.',
+  'makine.bolme.bilgi': 'Blocks heat from neighbors.',
   'makine.fan.bilgi': 'Cools the 3 tiles it faces.',
   'makine.cakili.tanitim': 'This machine is bolted down. It can\'t move.',
   'makine.bolme.tanitim': 'Machines touching it catch no heat from neighbors.',
