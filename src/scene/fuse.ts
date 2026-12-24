@@ -145,6 +145,6 @@ export class FusePart {
     let j = -1; for (let i = 0; i < 36; i++) if (this.free(i)) { j = i; break; }
     if (j < 0) return null;
     const c = this.cellCenter(j);
-    return { key: 'fuse' + j, drag: [{ x: sl.x, y: sl.y }, c], cells: [j], ring: 'fuse', bubble: yazi('sigorta.tanitim'), tap: c, by: this.gy - 10 * D };
+    return { key: 'fuse' + j, drag: [{ x: sl.x, y: sl.y }, c], cells: [j], ring: 'fuse', say: yazi('sigorta.tanitim') };
   }
 }

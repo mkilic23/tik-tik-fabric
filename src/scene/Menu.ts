@@ -19,7 +19,7 @@ import { drawWrench } from './wrench';
 import { C, D, FONT, FRAME, FS, PAL, THEMES, T, UI, applyPal } from '../theme';
 import { modCard } from './modart';
 import { DialogPart } from './dialog';
-import { ICON, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, statPill, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
+import { ICON, fit, hasEmoji, iconText, ribbon as uiRibbon, button as uiButton, roundBtn as uiRoundBtn, statPill, card as uiCard, creamBox, icon as uiIcon, pano, pill as uiPill, timeBadge, tip as uiTip, txt as uiTxt } from '../ui';
 import { avatarBadge, openProfile, pencil, profile } from './profile';
 import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
@@ -28,7 +28,7 @@ import { hexBadge, mapScrolled, mapSettle, pageMap } from './map';
 import { assetImage, hasAsset, preloadAssets } from '../assets';
 import { homeFactory } from './homefab';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
-import { yazi } from '../dil';
+import { DIL, setDil, yazi, type Dil } from '../dil';
 
 // Menü sahnesi: alt çubukta 5 sekme. Ortadaki Atölye ana sayfadır.
 const TABS = [
@@ -149,7 +149,7 @@ export class Menu extends Phaser.Scene {
         g.fillStyle(0xffd84a, 1).fillRoundedRect(tx + 6 * D, ty + 6 * D, tw - 12 * D, th - 10 * D, { tl: R - 6 * D, tr: R - 6 * D, bl: 4 * D, br: 4 * D });
         g.fillStyle(0xffffff, 0.4).fillRoundedRect(tx + 12 * D, ty + 9 * D, tw - 24 * D, 6 * D, 3 * D);
         const isz = Math.min(64 * D, th - 42 * D); this.tabIcon(ic, t.key, cx, ty + 6 * D + isz / 2, isz);
-        uiTxt(this, cx, ty + th - 16 * D, t.label, FS.s, UI.dark).setOrigin(0.5).setDepth(203);
+        fit(uiTxt(this, cx, ty + th - 16 * D, t.label, FS.s, UI.dark).setOrigin(0.5).setDepth(203), tw - 10 * D);
       } else this.tabIcon(ic, t.key, cx, y0 + bh * 0.5, 52 * D);
       const hit = this.add.rectangle(cx, y0 + bh / 2, sw, bh, 0, 0).setDepth(204).setInteractive();
       hit.on('pointerup', () => { if (t.key !== this.tab) { sfx.tap(); this.scene.restart({ tab: t.key }); } });
@@ -786,9 +786,18 @@ export class Menu extends Phaser.Scene {
           c.on('pointerdown', () => c.setScale(0.92));
           c.on('pointerout', () => c.setScale(1));
           c.on('pointerup', () => { c.setScale(1); SET[key] = !SET[key]; if (key === 'cb') applyPal(SET.cb); this.a11yLast = key; sfx.tap(); this.setNoAnim = true; re(); });
-          b.add([c, uiTxt(this, x, aby + ab / 2 + 12 * D, lab, FS.s).setOrigin(0.5)]);
+          b.add([c, fit(uiTxt(this, x, aby + ab / 2 + 12 * D, lab, FS.s).setOrigin(0.5), ab * 1.6 - 8 * D)]);
         });
         y = aby + ab / 2 + 30 * D;
+        // dil: seçili olan yeşil; değişince sayfa yeni dille yeniden açılır
+        const lw = ab * 2.2, lh = 44 * D;
+        y += 6 * D;
+        [['tr', yazi('ayar.turkce')], ['en', yazi('ayar.ingilizce')]].forEach(([d, lab], i) => {
+          const x = (i - 0.5) * (lw + 14 * D);
+          b.add(uiButton(this, x, y + lh / 2, lw, lh, lab, d === DIL ? 'go' : 'off', () => { if (d === DIL) return; sfx.pick(); setDil(d as Dil); }));
+          if (d === DIL) { const ck = uiIcon(this, 'check', 20 * D); ck.setPosition(x + lw / 2 - 6 * D, y + 2 * D); b.add(ck); }
+        });
+        y += lh + 12 * D;
         aPrev = y + 4 * D;
         y += 28 * D;
         // geliştirici menüsü: sürüm yazısına 5 kez dokununca kurulumu temizle ve test modu görünür
@@ -1014,7 +1023,7 @@ export class Menu extends Phaser.Scene {
       const pic = avatarBadge(this, 0, 0, ps, key, 'copper');
       const c = uiCard(this, x, cy, cw, ch, pic, sel ? 'check' : owned ? null : 'scrap', sel ? yazi('usta.secili') : owned ? yazi('usta.sec') : e.cost, { sel, isz: ps });
       pic.setPosition(0, -ch / 2 + 7 * D + ps / 2); pic.syncMask();
-      c.add(uiTxt(this, 0, -ch / 2 + 7 * D + ps + 14 * D, e.name, FS.s).setOrigin(0.5));
+      c.add(fit(uiTxt(this, 0, -ch / 2 + 7 * D + ps + 14 * D, e.name, FS.s).setOrigin(0.5), cw - 10 * D));
       const z = this.add.zone(x, cy, cw, ch).setInteractive();
       z.on('pointerup', () => { sfx.tap(); this.engAsk(key); });
     });

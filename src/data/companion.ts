@@ -23,7 +23,7 @@ export const RIZA_LINES = {
 };
 
 // oyuncu isim girmediyse kayıtta '' durur; eski sürümler 'Usta' yazıyordu, o da boş sayılır
-export const cleanName = (n) => { const s = (n || '').trim(); return s === 'Usta' ? '' : s; };
+export const cleanName = (n) => { const s = (n || '').trim(); return s === 'Usta' || s === 'Boss' ? '' : s; };
 export const compId = () => (META.profile && META.profile.avatar) || 'nuri';
 export const comp = (who = compId()) => COMP[who] || COMP.nuri;
 // oyuncunun ismi; boşsa eşlikçinin hitabı ('' olabilir)

@@ -6,6 +6,7 @@ import { META, TEST, saveMeta, state } from '../state';
 import { COLS, D, FONT, PAL, FS } from '../theme';
 import { drawMachine, makeButton, noTimeBadge } from '../draw';
 import { compBadge } from './companion';
+import { celikLevha } from './egitim';
 import { sfx } from '../audio';
 import { KIT_TYPES, addMachines, idleCells } from '../sim/bot';
 import { isCold } from '../sim/core';
@@ -289,13 +290,12 @@ export class BadgeIntroPart {
     const cy = Math.max(band.top + h / 2, Math.min((band.top + band.bottom) / 2, band.bottom - h / 2));
     const k = this.add.container(0, 0).setDepth(125).setAlpha(0);
     const g = compBadge(this, pad + ps * 0.5, cy - 8 * D, ps); k.add(g);   // eşlikçi portresi
-    const bx = pad + ps + 10 * D, bw = Math.min(this.W - bx - pad, Math.max(content.w + 24 * D, 0));
+    const bx = pad + ps + 10 * D, bw = Math.min(this.W - bx - pad, Math.max(content.w + 36 * D, 0));
     const bg = this.add.graphics();
-    bg.fillStyle(0x000000, 0.3).fillRoundedRect(bx, cy - h / 2 + 3 * D, bw, h, 14 * D);
-    bg.fillStyle(0xfff6e4, 1).fillRoundedRect(bx, cy - h / 2, bw, h, 14 * D).fillTriangle(bx + 2, cy - 7 * D, bx + 2, cy + 7 * D, bx - 10 * D, cy);
-    bg.lineStyle(2 * D, 0xe0b450, 1).strokeRoundedRect(bx, cy - h / 2, bw, h, 14 * D);
+    bg.fillStyle(0xd9a441, 1).fillTriangle(bx + 2, cy - 8 * D, bx + 2, cy + 8 * D, bx - 11 * D, cy);
+    celikLevha(bg, bx, cy - h / 2, bw, h);
     k.add(bg);
-    content.k.setPosition(bx + 12 * D, cy - h / 2); k.add(content.k);
+    content.k.setPosition(bx + 18 * D, cy - h / 2 + (content.k.y || 0)); k.add(content.k);
     this.tweens.add({ targets: k, alpha: 1, duration: 150 });
     return k;
   }
@@ -306,8 +306,8 @@ export class BadgeIntroPart {
   }
   biBubble(text, ms = 0) {
     this.biClear('bub');
-    const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 56 * D - 40 * D } });
-    const h = t.height + 18 * D; t.setY(9 * D);
+    const t = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#fff3dc', wordWrap: { width: this.W - this.pad * 2 - 56 * D - 52 * D } });
+    const h = t.height + 26 * D; t.setY(13 * D);
     const c = this.add.container(0, 0, [t]);
     this.bi.bub = this.biFrame({ k: c, w: t.width }, h);
     if (ms) this.time.delayedCall(ms, () => { if (this.bi) { this.biClear('bub'); this.bi = null; } });
@@ -318,9 +318,9 @@ export class BadgeIntroPart {
     this.biClear('bub');
     this.bi.leg = this.legendCard(true);
   }
-  legendArt(scene, helpTag = false) {
+  legendArt(scene, helpTag = false, ink = '#2a1a05') {
     const rh = 26 * D, k = scene.add.container(0, 0), fs = Math.round(FS.s) + 'px';
-    const rows: any[] = [['g', yazi('rozet.coklu')], ['gold', yazi('rozet.enIyi')], ['r', 'zarar'], ['f', yazi('rozet.isinir')]];
+    const rows: any[] = [['g', yazi('rozet.coklu')], ['gold', yazi('rozet.enIyi')], ['r', yazi('rozet.zarar')], ['f', yazi('rozet.isinir')]];
     let mw = 0;
     rows.forEach(([kind, word], n) => {
       const y = n * rh + rh / 2, g = scene.add.graphics(); k.add(g);
@@ -334,20 +334,20 @@ export class BadgeIntroPart {
         const fx = 17 * D, fy = y + 3 * D, r = 6 * D;
         g.fillStyle(0xff8a3c, 1).fillCircle(fx, fy, r).fillTriangle(fx - r, fy - 1, fx + r, fy - 1, fx, fy - r * 2.4).fillStyle(0xffd84a, 1).fillCircle(fx, fy + 1 * D, r * 0.5);
       }
-      const t = scene.add.text(44 * D, y, word, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: '#2a1a05' }).setOrigin(0, 0.5);
+      const t = scene.add.text(44 * D, y, word, { fontFamily: FONT, fontSize: fs, fontStyle: '700', color: ink }).setOrigin(0, 0.5);
       k.add(t); mw = Math.max(mw, 44 * D + t.width);
       if (helpTag && kind === 'gold') { const tg = scene.add.text(t.x + t.width + 6 * D, y + 1 * D, yazi('rozet.yardimda'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#8a8fa0' }).setOrigin(0, 0.5); k.add(tg); mw = Math.max(mw, tg.x + tg.width); }
     });
     return { k, w: mw, h: rows.length * rh };
   }
   legendCard(withNuri) {
-    const a = this.legendArt(this);
-    a.k.setY(6 * D);
-    return withNuri ? this.biFrame({ k: a.k, w: a.w }, a.h + 12 * D) : a;
+    const a = this.legendArt(this, false, '#fff3dc');
+    a.k.setY(10 * D);
+    return withNuri ? this.biFrame({ k: a.k, w: a.w }, a.h + 20 * D) : a;
   }
   // sürükleme başladı (Pres): lejant gelir, altın çerçeve bir kez büyüyüp küçülür
   biDragStart(type) {
-    if (!this.bi || type === 'fan') return;
+    if (!this.bi || this.bi.step > 2 || type === 'fan') return;   // tanıtım bittiyse (kapanış balonu) kart yeniden açılmaz
     this.bi.step = 2;
     this.setGuide(null);   // sürüklerken el gizlenir; iptal edilirse geri gelir
     this.biLegend();

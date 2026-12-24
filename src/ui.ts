@@ -3,11 +3,34 @@
 import Phaser from 'phaser';
 import { sfx } from './audio';
 import { assetImage } from './assets';
+import { DIL, kisa, yazi } from './dil';
 import { PAL, D, FONT, FRAME, FS, UI } from './theme';
 
 const V = (x, y) => new Phaser.Math.Vector2(x, y);
 export const txt = (scene, x, y, s, size = FS.l, color = '#ffffff', o: any = {}) =>
   scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: Math.round(size) + 'px', fontStyle: '700', color }, color === '#ffffff' ? { stroke: UI.inkS, strokeThickness: 3 * D } : {}, o));
+
+/** Çevrilen metin yerine sığmazsa: %80'e kadar küçült (en az 13D) → izin varsa `lines` satıra böl → kısa hali → konsola uyarı. Asla kesilmez. Türkçe ekranlar elle ayarlı, dokunulmaz. */
+export function fit(t: any, room, lines = 1) {
+  if (DIL === 'tr') return t;
+  if (t.tw != null) {   // iconText: parçalı olduğu için ölçekle küçülür
+    if (t.tw > room) t.setScale(Math.max(0.8, room / t.tw));
+    if (t.tw * 0.8 > room + 1) console.warn('SIĞMADI', t.list.map(c => c.text || '').join(''), Math.round(t.tw / D), Math.round(room / D));
+    return t;
+  }
+  const fs0 = parseFloat(t.style.fontSize), low = Math.min(fs0, Math.max(fs0 * 0.8, 13 * D));
+  const shrink = () => { for (let f = fs0; ; f = Math.max(low, f - 1 * D)) { t.setFontSize(Math.round(f)); if (t.width <= room) return true; if (f <= low) return false; } };
+  if (shrink()) return t;
+  if (lines > 1) {
+    t.setAlign('center').setLineSpacing(-Math.round(low * 0.1)).setWordWrapWidth(room);
+    if (t.width <= room && t.getWrappedText(t.text).length <= lines) return t;
+    t.setWordWrapWidth(null);
+  }
+  const s = kisa(t.text);
+  if (s) { t.setText(s); if (shrink()) return t; }
+  console.warn('SIĞMADI', t.text, Math.round(t.width / D), Math.round(room / D));
+  return t;
+}
 
 // ===== çizilmiş ikonlar (s = boy). 3D koyu kontur, düz renk + 1 parlama =====
 // emoji → çizilmiş ikon adı (cihazdan cihaza aynı görünsün)
@@ -209,6 +232,7 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
   const fsz = h >= 60 * D ? 28 * D : h >= 40 * D ? 22 * D : FS.s;
   const to = { stroke: UI.inkS, strokeThickness: 3.5 * D, shadow: { offsetX: 0, offsetY: 2 * D, color: '#1c1440', blur: 0, fill: true, stroke: true } };
   const t: any = hasEmoji(label) ? iconText(scene, 0, -lip / 2, label, fsz, '#ffffff', to) : txt(scene, 0, -lip / 2, label, fsz, '#ffffff', to).setOrigin(0.5);
+  fit(t, w - 20 * D, h >= 56 * D ? 2 : 1);
   face.add([top, t]);
   k.add([g, face]); k.label = t; k.face = face;
   k.setKind = (kd) => {   // rengi sonradan değiştir (pasif gri ↔ canlı yeşil)
@@ -225,13 +249,13 @@ export function button(scene, x, y, w, h, label, kind: any = 'go', onTap = () =>
 }
 
 // B1 üst bar hapı: krem gövde, 3D pirinç iç kenar, 2.5D koyu dış kontur, üst yarıda parlama; 54D ikon soldan 14D taşar; sağda yeşil + (plus)
-// sayı kısaltma (üst bar): 1000 → "1,0B", 12500 → "12B"
+// sayı kısaltma (üst bar): 1000 → "1,0B" (İngilizce "1.0K"), 12500 → "12B"
 export function shortNum(n) {
+  const dec = (v) => (Math.floor(v * 10) / 10).toFixed(1).replace('.', yazi('sayi.virgul'));
   n = Math.floor(+n || 0);
   if (n < 1000) return String(n);
-  if (n < 10000) return (Math.floor(n / 100) / 10).toFixed(1).replace('.', ',') + 'B';
-  if (n < 1e6) return Math.floor(n / 1000) + 'B';
-  return (Math.floor(n / 1e5) / 10).toFixed(1).replace('.', ',') + 'M';
+  if (n < 1e6) return yazi('sayi.bin', { n: n < 10000 ? dec(n / 1000) : Math.floor(n / 1000) });
+  return dec(n / 1e6) + 'M';
 }
 // Üst bar hapı (03-gorseller-ve-tek-satir §2): 34D krem gövde, çift çerçeve; ikon 44D soldan 10D taşar; sayı sağa hizalı FS 20,
 // sığmazsa 16'ya (o.minFs) küçülür, yine sığmazsa kısaltılır, asla "…" ile kesilmez. + (20D) gövdenin sağ ucuna yarı biner (genişliğe dahil)
@@ -290,7 +314,7 @@ export function ribbon(scene, x, y, w, title, h = 44 * D, col = UI.ribbon, lo = 
   g.fillStyle(lo, 1).fillRoundedRect(-w / 2, -h / 2 + 4 * D, w, h, h / 2);
   g.fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   g.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + h * 0.4, -h / 2 + 4 * D, w - h * 0.8, 6 * D, 3 * D);
-  k.add([g, txt(scene, 0, 0, title, size).setOrigin(0.5)]);
+  k.add([g, fit(txt(scene, 0, 0, title, size).setOrigin(0.5), w - h * 0.6)]);
   return k;
 }
 
@@ -305,7 +329,7 @@ export function card(scene, x, y, w, h, ic, pillIcon, pillVal, o: any = {}) {
   const isz = o.isz || Math.min(56 * D, w * 0.5), iy = -h / 2 + (h - 28 * D) * 0.48;
   const i = typeof ic === 'string' ? icon(scene, ic, isz, o.locked) : ic;
   i.setPosition(0, iy); k.add(i);
-  if (pillVal != null) { const p = pill(scene, 0, h / 2 - 18 * D, pillIcon, pillVal, { h: 26 * D, size: FS.s }); k.add(p); }
+  if (pillVal != null) { const p = pill(scene, 0, h / 2 - 18 * D, pillIcon, pillVal, { h: 26 * D, size: FS.s }); if (DIL !== 'tr' && p.pw > w - 14 * D) p.setScale((w - 14 * D) / p.pw); k.add(p); }
   if (o.sel) { const c = icon(scene, 'check', 22 * D); c.setPosition(w / 2 - 6 * D, h / 2 - 6 * D); k.add(c); }
   return k;
 }
@@ -317,7 +341,8 @@ export function tip(scene, x, y, text, depth = 600, below = false, ms = 1500) {
   if (TIP && TIP.scene) TIP.destroy();
   const W = scene.scale.width;
   const t: any = hasEmoji(text) ? iconText(scene, 0, 0, text, FS.s, UI.dark) : txt(scene, 0, 0, text, FS.s, UI.dark).setOrigin(0.5);
-  const w = t.width + 24 * D, h = 34 * D, up = !below && y > 120 * D;   // yer varsa ikonun üstünde
+  fit(t, W - 40 * D, 2);
+  const w = (t.tw ? t.tw * t.scale : t.width) + 24 * D, h = Math.max(34 * D, t.tw ? 0 : t.height + 14 * D), up = !below && y > 120 * D;   // yer varsa ikonun üstünde
   const bx = Phaser.Math.Clamp(x, w / 2 + 8 * D, W - w / 2 - 8 * D), by = up ? y - 22 * D - h / 2 : y + 22 * D + h / 2;
   const k = scene.add.container(bx, by).setDepth(depth), g = scene.add.graphics();
   g.fillStyle(UI.ink, 0.35).fillRoundedRect(-w / 2, -h / 2 + 3 * D, w, h, 12 * D);
