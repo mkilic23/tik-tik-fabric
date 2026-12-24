@@ -26,7 +26,12 @@ function step(v, dt, speed, heat, busy) {
   const A = ANIM[v.type], o = v.part || v.img, b = v.part ? v.partBase : v.base; if (!A || !o || !b) return;
   const per = v.type === 'fan' ? A.period + (A.hotPeriod - A.period) * Math.min(1, heat) : busy && A.busyPeriod ? A.busyPeriod : v.part && A.partPeriod ? A.partPeriod : A.period;
   v.animT = (v.animT + dt * speed / per) % 1000; v.animOn = true;
-  const u = v.animT % 1, kind = v.part ? A.part : A.kind, amp = v.part ? (busy && A.partBusyAmp ? A.partBusyAmp : A.partAmp) : busy && A.busyAmp ? A.busyAmp : A.amp;
+  poseMachine(v, v.animT % 1, busy);
+}
+// u (0-1) anındaki duruş; ana ekrandaki fabrika (homefab.ts) da bunu kullanır
+export function poseMachine(v, u, busy = false) {
+  const A = ANIM[v.type], o = v.part || v.img, b = v.part ? v.partBase : v.base; if (!A || !o || !b) return;
+  const kind = v.part ? A.part : A.kind, amp = v.part ? (busy && A.partBusyAmp ? A.partBusyAmp : A.partAmp) : busy && A.busyAmp ? A.busyAmp : A.amp;
   if (kind === 'spin') o.setAngle((u * amp) % 360);
   else if (kind === 'press') { const d = u < 0.25 ? ease(u / 0.25) : 1 - ease((u - 0.25) / 0.75); o.setScale(b.sx * (1 + A.squash * d), b.sy * (1 - amp * d)); }
   else if (kind === 'ratchet') { const e = u < 0.3 ? ease(u / 0.3) : 1 - ease((u - 0.3) / 0.7); o.setAngle(-amp + 2 * amp * e); }
