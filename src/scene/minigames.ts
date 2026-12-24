@@ -54,11 +54,6 @@ export class MinigamePart {
     this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
     this.tweens.add({ targets: t, alpha: 0, y: cy - 14 * D, delay: ms - 200, duration: 200, onComplete: () => { t.destroy(); if (this.popW === t) this.popW = null; } });
   }
-  flashTip(title, body, accent, ms, done) {
-    this.setBanner(title, body, accent);
-    this.infoUntil = this.time.now + ms;
-    if (done) this.time.delayedCall(ms, done);
-  }
 
   // ---------- mini oyun paneli ----------
   openMinigame(i) {
