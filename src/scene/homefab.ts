@@ -82,13 +82,13 @@ export function homeFactory(sc, top, bot) {
   const stars = [[545, 1040], [612, 1078], [714, 1140], [745, 1178]].map(([x, y]) => small('parilti', 26).setPosition(x, y).setAlpha(0));
   const spark = [0, 1].map(() => { const im = iconImg(sc, 'sparkle', 26).setAlpha(0); im.k0 = im.scaleX; root.add(im); return im; });
 
-  // ---- dokunma: makine bir tur fazla çalışır, usta zıplar; seçili eşlikçi (sahnede yoksa Nuri) konuşur ----
+  // ---- dokunma: makine bir tur fazla çalışır, usta zıplar; seçili eşlikçi (sahnede yoksa portresiyle, Nuri'ye dokununca) konuşur ----
   const S: any = { t: EVERY * 12, still: false, root }, kick: any = {};
-  const who = compId(), speaker = { cirak: 'boy', tamirci: 'girl', cat: 'cat', auto: 'robot' }[who] || 'nuri';
+  const who = compId(), present = { cirak: 'boy', tamirci: 'girl', cat: 'cat', auto: 'robot', nuri: 'nuri' }[who], speaker = present || 'nuri';
   const tap = (name, x, y, w, h, headY) => {
     kick[name] = -9;
     const s = Math.max(1, 40 * D / (Math.min(w, h) * k)), z = sc.add.zone(x, y, w * s, h * s).setInteractive(); root.add(z);
-    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who); });
+    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who, !present); });
   };
   tap('crank', 312, 540, 150, 230, 0); tap('press', 520, 740, 170, 300, 0); tap('mint', 468, 1010, 190, 210, 0); tap('fan', 760, 580, 160, 240, 0);
   tap('boy', 455, 450, 120, 200, 352); tap('nuri', 206, 830, 150, 360, 645); tap('girl', 694, 790, 135, 250, 652); tap('cat', 860, 830, 190, 140, 765); tap('robot', 840, 1090, 140, 230, 925);

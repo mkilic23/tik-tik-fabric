@@ -430,7 +430,9 @@ export class Menu extends Phaser.Scene {
     if (!this.fab) { sTop = this.homeSimple(barTop, levelTop, A); this.whenArt(); }
 
     // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
-    this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
+    // kısa ekranda düğme küçülür ve hapı soluna geçer: fabrikanın Fan'ı açıkta kalsın
+    if (this.fab && H < 620 * D) this.dailyIcon(W - 28 * D, barTop + 26 * D, 44 * D, true);
+    else this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
 
     // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
     if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
@@ -575,17 +577,17 @@ export class Menu extends Phaser.Scene {
 
   // ===================== 📅 GÜNLÜK VARDİYA =====================
   // Atölye etkinlik ikonu (64D yuvarlak): takvim yaprağı + günün sayısı, altında geri sayım hapı, oynanmadıysa kırmızı nokta
-  dailyIcon(x, y) {
-    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META), d = 64 * D;
+  dailyIcon(x, y, d = 64 * D, side = false) {
+    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META), px = side ? x - d / 2 - 40 * D : x, py = side ? y : y + d / 2 + 10 * D;
     const cal = drawCalendar(this, 0, 0, d * 0.52, new Date().getDate(), locked);
     uiRoundBtn(this, x, y, d, cal, () => {
       if (locked) { sfx.bad(); uiTip(this, x, y + d / 2 + 26 * D, yazi('menu.vardiyaKilit', { n: DAILY_UNLOCK })); return; }
       sfx.tap(); this.openDaily();
     }).setDepth(30);
     this.dailyCd = null;
-    if (locked) uiPill(this, x, y + d / 2 + 10 * D, null, yazi('genel.lvKilit', { n: DAILY_UNLOCK }), { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
+    if (locked) uiPill(this, px, py, null, yazi('genel.lvKilit', { n: DAILY_UNLOCK }), { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
     else {
-      const p = uiPill(this, x, y + d / 2 + 10 * D, 'clock', '0:00', { h: 24 * D, size: FS.s, w: 74 * D, alpha: 1 }).setDepth(31);
+      const p = uiPill(this, px, py, 'clock', '0:00', { h: 24 * D, size: FS.s, w: 74 * D, alpha: 1 }).setDepth(31);
       this.dailyCd = p.t; this.updateDailyCd();
       if (!info.played) { const g = this.add.graphics().setDepth(32); g.fillStyle(UI.ink, 1).fillCircle(x + d * 0.36, y - d * 0.36, 9 * D).fillStyle(0xe0564a, 1).fillCircle(x + d * 0.36, y - d * 0.36, 7 * D); }
     }

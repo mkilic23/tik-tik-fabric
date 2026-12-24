@@ -153,15 +153,17 @@ export function drawCompanion(scene, id, S, soot = false) {
   return im;
 }
 // 1.5 sn'lik kısa konuşma balonu: ucu (x, y) noktasında, ekranın içinde kalır
-export function companionSay(scene, x, y, who = compId()) {
+// face: konuşan sahnede yoksa balonda portresi ve adı görünür
+export function companionSay(scene, x, y, who = compId(), face = false) {
   if (scene.sayBub && scene.sayBub.scene) scene.sayBub.destroy();
   const t = txt(scene, 0, 0, COMP[who] ? COMP[who].win : '', FS.l, '#3a2205').setOrigin(0.5);
-  const bw = t.width + 28 * D, bh = 40 * D, W = scene.scale.width, dx = Math.max(bw / 2 + 8 * D, Math.min(W - bw / 2 - 8 * D, x)) - x;
+  const fw = face ? 64 * D : 0, bw = t.width + 28 * D + fw, bh = face ? 72 * D : 40 * D, W = scene.scale.width, dx = Math.max(bw / 2 + 8 * D, Math.min(W - bw / 2 - 8 * D, x)) - x;
   const bub = scene.sayBub = scene.add.container(x, y).setDepth(40), g = scene.add.graphics();
   g.fillStyle(0x000000, 0.25).fillRoundedRect(dx - bw / 2, -bh - 10 * D + 3 * D, bw, bh, 14 * D);
   g.fillStyle(0xf3ead8, 1).fillRoundedRect(dx - bw / 2, -bh - 10 * D, bw, bh, 14 * D).fillTriangle(-9 * D, -11 * D, 9 * D, -11 * D, 0, 0);
-  t.setPosition(dx, -bh / 2 - 10 * D);
+  t.setPosition(dx + fw / 2, -bh / 2 - 10 * D);
   bub.add([g, t]);
+  if (face) bub.add(compBadge(scene, dx - bw / 2 + 38 * D, -bh / 2 - 15 * D, 46 * D, who));
   scene.time.delayedCall(1500, () => { if (bub.scene) bub.destroy(); });
 }
 // dokununca kazanma ünlemi; tek seferlik küçük pop (0.95 → 1)
