@@ -22,14 +22,14 @@ export const BODY = {
 };
 export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: '❄', auto: '🔧', fuse: '⚡', wall: '' };
 // oyuncuya gösterilen tarif ve açıklama
-// tarif: başlıktaki simgeler ('>' ok, '!' üstü çizili); pair: aynı tür yan yana bonusu var; turn: dokununca döner
+// tarif: başlıktaki simgeler ('>' ok, '!' üstü çizili); pair: aynı tür yan yana bonusu var; turn: dokununca döner; haplar: alt satır [ikon, yazı]
 export const INFO = {
   crank: { tarif: ['>', '⚡', '⚡'], body: yazi('makine.krank.bilgi'), pair: true, turn: true },
-  press: { tarif: ['⚡', '>', '✦'], body: yazi('makine.pres.bilgi'), pair: true, turn: true },
-  mint:  { tarif: ['⚡', '>', '💎'], body: yazi('makine.basici.bilgi'), pair: true, turn: true },
+  press: { tarif: ['m_crank', '⚡', '>', '✦'], body: yazi('makine.pres.bilgi'), pair: true, turn: true },
+  mint:  { tarif: ['m_crank', '⚡', '>', '💎'], body: yazi('makine.basici.bilgi'), pair: true, turn: true },
   auto:  { tarif: ['>', '🔧'], body: yazi('makine.otomaton.bilgi'), turn: true },
   fuse:  { tarif: ['>', 'shield'], body: yazi('makine.sigorta.bilgi') },
-  wall:  { tarif: ['!🔥'], body: yazi('makine.bolme.bilgi') },
+  wall:  { tarif: ['!🔥'], haplar: [['fast', '✓']], body: yazi('makine.bolme.bilgi') },
   fan:   { tarif: ['>', '❄', '❄', '❄'], body: yazi('makine.fan.bilgi'), turn: true },
 };
 

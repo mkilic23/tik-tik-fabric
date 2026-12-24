@@ -13,7 +13,7 @@ import { BADGE_LV } from './preview';
 
 const INK = '#3a2205', SURE = 4000;   // parmak kalktıktan sonra okunacak süre (ms); sonraki dokunuş hemen kapatır
 
-// tarif simgeleri: '>' ok, '!flame' üstü çizili alev, gerisi ikon adı. Genişliği k.ww
+// tarif simgeleri: '>' ok, 'el' dokunan el, 'm_<tür>' makine resmi, '!flame' üstü çizili alev, gerisi ikon adı. Genişliği k.ww
 function tarif(scene, list, s) {
   const k: any = scene.add.container(0, 0); let x = 0;
   list.forEach(n => {
@@ -22,7 +22,8 @@ function tarif(scene, list, s) {
       g.fillStyle(UI.ink, 1).fillRoundedRect(x, -s * 0.09, w * 0.6, s * 0.18, s * 0.05).fillTriangle(x + w * 0.5, -s * 0.28, x + w, 0, x + w * 0.5, s * 0.28);
       k.add(g); x += w + 4 * D; return;
     }
-    const no = n[0] === '!', ic = icon(scene, no ? n.slice(1) : n, s); ic.x = x + s / 2; k.add(ic);
+    const no = n[0] === '!', el = n === 'el' ? assetImage(scene, 'ic_hand', s) : null;   // el ikonunda parmak aşağı bakar, ters çevrilir
+    const ic = el ? el.setFlipY(true) : n.startsWith('m_') ? drawMachine(scene, n.slice(2), s, false) : icon(scene, no ? n.slice(1) : n === 'el' ? '👆' : n, s); ic.x = x + s / 2; k.add(ic);
     if (no) k.add(scene.add.graphics().lineStyle(6 * D, UI.ink, 1).lineBetween(x + s * 0.08, -s * 0.42, x + s * 0.92, s * 0.42).lineStyle(3 * D, PAL.bad, 1).lineBetween(x + s * 0.08, -s * 0.42, x + s * 0.92, s * 0.42));
     x += s + 4 * D;
   });
@@ -86,8 +87,10 @@ export class BilgiPart {
       K.add(row); h += 38 * D;
     }
     levha(g, w, h);
-    // ızgarayı örtmez: hemen üstünde durur, yer yetmezse hedef çubuğunun üstüne biner
-    K.setPosition(16 * D, Math.max(8 * D, this.gy - 14 * D - h));
+    // kurulumda ızgaranın hemen üstünde durur, yer yetmezse hedef çubuğuna biner; koşuda hedef ve süre hep görünür
+    const run = state.phase === 'run', hud = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 8 * D;
+    K.setPosition(16 * D, Math.max(run ? hud : 8 * D, this.gy - 14 * D - h));
+    this.infoCell = o.cell ?? -1;
     if (o.cell != null) {
       const c = this.cellCenter(o.cell), q = this.cell + 2 * D, rg = this.add.graphics(); K.add(rg);
       [[7, UI.ink], [4, PAL.warn]].forEach(([lw, col]) => rg.lineStyle(lw * D, col, 1).strokeRoundedRect(c.x - q / 2 - K.x, c.y - q / 2 - K.y, q, q, this.cell * 0.16));
@@ -95,13 +98,14 @@ export class BilgiPart {
     K.setVisible(true).setAlpha(0); this.tweens.add({ targets: K, alpha: 1, duration: 100 });
     this.infoUntil = this.time.now + SURE;
   }
+  bilgiAcik() { return this.banner.visible && this.time.now < (this.infoUntil || 0); }
   bilgiKapat() { this.infoUntil = 0; this.banner.setVisible(false); }
-  // parmak basılıyken süre işlemez
-  bilgiTut() { if (this.pending && this.pendingInfo) this.infoUntil = this.time.now + SURE; }
+  // parmak basılıyken süre işlemez; koşuda parmak kalkınca kısa sürede kapanır, altındaki makineler açılsın
+  bilgiTut() { if (this.pending && this.pendingInfo) this.infoUntil = this.time.now + (state.phase === 'run' ? 700 : SURE); }
 
   showInfo(type, cell = null) {
     const F: any = INFO[type];
-    this.bilgiKarti(MACHINES[type].name, F.body, { art: s => drawMachine(this, type, s, false), renk: MACHINES[type].color, tarif: F.tarif, turn: F.turn && !(cell != null && this.isFixed(cell)), pair: F.pair && state.round >= BADGE_LV ? type : null, cell });
+    this.bilgiKarti(MACHINES[type].name, F.body, { art: s => drawMachine(this, type, s, false), renk: MACHINES[type].color, tarif: F.tarif, turn: F.turn && !(cell != null && this.isFixed(cell)), haplar: F.haplar, pair: F.pair && state.round >= BADGE_LV ? type : null, cell });
   }
   tileInfo(t, cell = null) {
     const T0: any = TILES[t];

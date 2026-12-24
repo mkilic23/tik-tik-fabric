@@ -131,7 +131,7 @@ export class ShopPart {
       // modül: dükkanı kapat, makine seçtir
       if (this.shop) { this.shop.destroy(); this.shop = null; }
       this.pickMod = o.key;
-      this.bilgiKarti(yazi('modul.dokun', { ad: o.key === 'ring' ? yazi('modul.halka.ad') : yazi('modul.plaka.ad') }), o.key === 'ring' ? yazi('modul.halka.kisa') : yazi('modul.plaka.kisa'), { renk: it.color, art: s => modIcon(this, o.key, s) });
+      this.bilgiKarti(o.key === 'ring' ? yazi('modul.halka.ad') : yazi('modul.plaka.ad'), o.key === 'ring' ? yazi('modul.halka.kisa') : yazi('modul.plaka.kisa'), { renk: it.color, tarif: ['el', '>', 'm_press'], art: s => modIcon(this, o.key, s) });
       this.infoUntil = this.time.now + 1e9;
     }
     this.updateHud(true);
