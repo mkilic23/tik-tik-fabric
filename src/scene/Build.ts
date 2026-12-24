@@ -6,7 +6,7 @@ import { animMachines, prepAnim } from './motion';
 import { levelQuit } from '../analytics';
 import { SET, buzz, saveSet, sfx } from '../audio';
 import { Music } from '../music';
-import { INFO, MACHINES, ORDER, TILES } from '../data/machines';
+import { MACHINES, ORDER, TILES } from '../data/machines';
 import { BOSS, PROD, RULES, SHOP } from '../data/rules';
 import { STORY } from '../data/story';
 import { AREAS } from '../data/areas';
@@ -15,7 +15,8 @@ import { BTN_BRASS, BTN_GO, badge, drawGear, drawMachine, drawTaskStar, failMark
 import { CHAIN_LV, ICE_LV, STEAM_SPOTS } from '../data/levels';
 import { META, levelRef, levelTime, restoreStart, saveMeta, saveRun, state } from '../state';
 import { C, COLS, D, FONT, FS, PAL, ROWS, T, THEMES, UI } from '../theme';
-import { modCard } from './modart';
+import { modCard, modIcon } from './modart';
+import { BilgiPart } from './bilgi';
 import { SHIFT, SimCore, isCold, mixin } from '../sim/core';
 import { ShopPart } from './shop';
 import { FlowPart } from './flow';
@@ -186,13 +187,7 @@ export class Build extends Phaser.Scene {
 
     // bilgi kartı (makine açıklaması ve öğretici)
     // bilgi kartı ızgaranın üstünde durur: alt sıradaki makineleri kapatmaz
-    const bnW = W - pad * 2;
-    this.banner = this.add.container(pad, Math.max(topH + 4 * D, this.gy - bnH - 10 * D)).setDepth(40).setVisible(false);
-    this.bannerG = this.add.graphics();
-    this.bannerT1 = this.add.text(20 * D, bnH * 0.3, '', { fontFamily: FONT, fontSize: Math.round(Math.min(W * 0.042, 17 * D)) + 'px', fontStyle: '700', color: '#ffe3a8' }).setOrigin(0, 0.5);
-    this.bannerT2 = this.add.text(20 * D, bnH * 0.66, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '500', color: C.cream, wordWrap: { width: bnW - 40 * D } }).setOrigin(0, 0.5);
-    this.banner.add([this.bannerG, this.bannerT1, this.bannerT2]);
-    this.bannerSize = { w: bnW, h: bnH, y: this.banner.y, top: topH + 4 * D };
+    this.banner = this.add.container(pad, 0).setDepth(40).setVisible(false);   // içi ve yeri: bilgi.ts
     this.goRing = this.add.graphics().setDepth(4).setVisible(false);
     this.goRing.lineStyle(3 * D, 0x5fd38a, 1).strokeRoundedRect(this.goBtn.x - this.goBtn.width / 2 - 6 * D, this.goBtn.y - this.goBtn.height / 2 - 6 * D, this.goBtn.width + 12 * D, this.goBtn.height + 12 * D, this.goBtn.height / 2 + 6 * D);
     this.tweens.add({ targets: this.goRing, alpha: { from: 1, to: 0.2 }, duration: 600, yoyo: true, repeat: -1 });
@@ -661,9 +656,10 @@ export class Build extends Phaser.Scene {
     }
     this.drawGold();
     // basılı tutunca makinenin bilgi kartı
-    if (this.pending && !this.drag && state.phase === 'build' && !this.pendingInfo && this.time.now - (this.pending.t || 0) > 550) {
-      const t = state.grid[this.pending.i]; if (t) { this.showInfo(t); this.pendingInfo = true; buzz(10); if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.egOgren('basili'); } }
+    if (this.pending && !this.drag && (state.phase === 'build' || (state.phase === 'run' && isCold(state.grid[this.pending.i]))) && !this.pendingInfo && this.time.now - (this.pending.t || 0) > 550) {
+      const t = state.grid[this.pending.i]; if (t) { this.showInfo(t, this.pending.i); this.pendingInfo = true; buzz(10); if (!META.holdTipSeen) { META.holdTipSeen = true; saveMeta(); this.egOgren('basili'); } }
     }
+    this.bilgiTut();
     this.drawSteam();
     this.drawDanger(dtMs);
     this.cells.forEach((v, i) => { if (v) this.drawHeat(v, i); });
@@ -789,11 +785,6 @@ export class Build extends Phaser.Scene {
     this.tileK.add(top);
     this.tileK.add(this.add.text(ix, iy, TILES[t].icon, { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0.5));
   }
-  tileInfo(t) {
-    const T0 = TILES[t];
-    this.setBanner(T0.title, T0.body, T0.color);
-    this.infoUntil = this.time.now + 2800;
-  }
   // ilk görüldüğü levelde: karenin adı, el ve ne yaptığını söyleyen levha
   tileIntro() {
     if (state.phase !== 'build') return;
@@ -914,11 +905,11 @@ export class Build extends Phaser.Scene {
       z.on('pointerup', () => {
         if (state.phase !== 'build' || this.dialog) return;
         sfx.tap();
-        if (this.pickMod === m) { this.pickMod = null; this.infoUntil = 0; this.setBanner('', '', 0); this.banner.setVisible(false); }
+        if (this.pickMod === m) { this.pickMod = null; this.bilgiKapat(); }
         else {
           this.pickMod = m;
           const it = SHOP[m];
-          this.setBanner(yazi('modul.dokun', { ad: it.name }), m === 'ring' ? yazi('modul.halka.kisa') : yazi('modul.plaka.kisa'), it.color);
+          this.bilgiKarti(m === 'ring' ? yazi('modul.halka.ad') : yazi('modul.plaka.ad'), m === 'ring' ? yazi('modul.halka.kisa') : yazi('modul.plaka.kisa'), { renk: it.color, tarif: ['el', '>', 'm_press'], art: q => modIcon(this, m, q) });
           this.infoUntil = this.time.now + 1e9;
         }
         this.drawModChips(true);
@@ -1037,6 +1028,9 @@ export class Build extends Phaser.Scene {
   onDown(p) {
     if (this.dialog || this.shop) return;
     if (state.phase === 'end' || state.phase === 'boom') return;
+    // kart açıkken dokunuş onu kapatır; başka yere dokunulduysa o dokunuşun işi de yapılır, aynı kareye dokunulduysa yalnız kapanır
+    const same = this.bilgiAcik() && !this.pickMod && this.infoCell >= 0 && this.infoCell === this.cellAt(p.x, p.y);
+    if (this.infoUntil && !this.pickMod) this.bilgiKapat();
     if (this.mg) { const f = this['mgDown_' + this.mg.type]; if (f) f.call(this, this.mg, p); return; }
     if (state.phase === 'build' && p.y > this.slotTop) {
       const slot = this.slots.find(s => Math.abs(p.x - s.x) < s.r);
@@ -1052,13 +1046,14 @@ export class Build extends Phaser.Scene {
     }
     const i = this.cellAt(p.x, p.y);
     if (i >= 0 && this.isSteam(i)) { sfx.tap(); this.steamInfo(); return; }
-    if (i >= 0 && !state.grid[i] && this.tileAt(i) && !this.mg) { sfx.tap(); this.tileInfo(this.tileAt(i)); return; }
+    if (i >= 0 && !state.grid[i] && this.tileAt(i) && !this.mg) { if (same) return; sfx.tap(); this.tileInfo(this.tileAt(i), i); return; }
     if (i < 0 && !this.mg) { const R = this.trackAt(p.x, p.y); if (R) { sfx.tap(); this.trackInfo(R); return; } }
-    if (i >= 0 && state.grid[i]) this.pending = { i, x: p.x, y: p.y, t: this.time.now };
+    if (i >= 0 && state.grid[i]) { this.pending = { i, x: p.x, y: p.y, t: this.time.now, same }; this.pendingInfo = false; }
   }
 
   startDrag(type, from, p) {
     this.pendingInfo = false;
+    if (this.infoUntil && !this.pickMod) this.bilgiKapat();
     const ghost = drawMachine(this, type, this.cell * 0.86).setDepth(30);
     ghost.setPosition(p.x, this.ghostY(p.y));
     this.tweens.add({ targets: ghost, angle: { from: -4, to: 4 }, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -1116,14 +1111,15 @@ export class Build extends Phaser.Scene {
     if (this.dialog || this.shop) return;
     if (this.mg) { const f = this['mgUp_' + this.mg.type]; if (f) f.call(this, this.mg, p); return; }
     if (this.pending && !this.drag) {
-      const i = this.pending.i, v = this.cells[i];
+      const { i, same } = this.pending, v = this.cells[i];
       this.pending = null;
+      if (same) { this.pendingInfo = false; return; }
       if (v) {
         this.tweens.killTweensOf(v); v.setScale(1);
         this.tweens.add({ targets: v, scaleX: 1.1, scaleY: 0.88, duration: 55, yoyo: true });
         this.sparks.explode(5, p.x, p.y);
         sfx.tap();
-        if (state.phase === 'run' && isCold(v.type)) this.showInfo(v.type);   // Otomaton ve bölmenin mini oyunu yok
+        if (state.phase === 'run' && isCold(v.type)) { if (!this.pendingInfo) this.popWord(MACHINES[v.type].name, '#ffffff', '#3a2205', 700, i); }   // Otomaton ve bölmenin mini oyunu yok: adı, basılı tutunca kartı
         else if (state.phase === 'run') {
           if (this.wrenchSel && this.useWrench(i)) return;
           if ((state.heat[i] || 0) >= RULES.tapAt) this.openMinigame(i);
@@ -1184,4 +1180,4 @@ export class Build extends Phaser.Scene {
 }
 
 // kural çekirdeği ve parçalar sahneye eklenir; parçalar çekirdeğin boş fx* kancalarının üstüne yazar
-mixin(Build, SimCore, ShopPart, FlowPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, EgitimPart, AutoPart, FusePart, WallPart, ShiftPart, IcePart, RailPart, DailyPart, WrenchPart, ContPart);
+mixin(Build, SimCore, ShopPart, FlowPart, BilgiPart, PlacementPart, HeatPart, DialogPart, MinigamePart, PreviewPart, BadgeIntroPart, EgitimPart, AutoPart, FusePart, WallPart, ShiftPart, IcePart, RailPart, DailyPart, WrenchPart, ContPart);

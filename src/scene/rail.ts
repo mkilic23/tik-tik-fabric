@@ -123,7 +123,7 @@ export class RailPart {
   trackAt(x, y) { return (this.rails || []).find(R => x >= R.x && x <= R.x1 && y >= R.y && y <= R.y + R.w); }
   trackInfo(R) {
     const s = RULES.trainStay, f = RULES.trainFirst + (R.k === 2 ? s : 0);
-    this.setBanner(R.k === 2 ? yazi('ray.ad2') : yazi('ray.ad'), yazi('ray.bilgi', { n: f, s }), LINE[R.k].col); this.infoUntil = this.time.now + 2800;
+    this.bilgiKarti((R.k === 2 ? yazi('ray.ad2') : yazi('ray.ad')).replace(/^\S+\s/, ''), yazi('ray.tanitim'), { renk: LINE[R.k].col, haplar: [[LINE[R.k].icon, yazi('ray.saat', { n: f })], [R.k === 2 ? 'train2' : 'train', yazi('ray.kalis', { s })]], art: q => uiIcon(this, R.k === 2 ? 'train2' : 'train', q) });
   }
   // tren perondayken ona bakan makine: çift ok ve raya bakan kenarda şerit, trenin renginde
   trainPort(g, i) {
