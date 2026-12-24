@@ -54,11 +54,18 @@ export function homeFactory(sc, top, bot) {
   if (!KEYS.every(k => hasAsset(sc, 'hf_' + k))) return null;
   const W = sc.W, H = sc.H, floorEnd = H - sc.barH;
   // ölçek: üretim hattı üst bar ile düğme arasına sığar; resim ekranı doldurur
-  const k = Math.max(W / 1080, Math.min(W / (VIEW.x1 - VIEW.x0), (bot - top) / (VIEW.bot - VIEW.top)));
+  // geniş ekranda (tablet, yan telefon) resim yüksekliğe göre küçülür, yanları aynı duvarın koyu hali doldurur
+  const fitH = (bot - top) / (VIEW.bot - VIEW.top), wide = W / 1080 > fitH * 1.2 && fitH * 1080 > 240 * D;   // yan telefonda sığmaz, orada resim ekranı doldurur
+  const k = wide ? fitH : Math.max(W / 1080, Math.min(W / (VIEW.x1 - VIEW.x0), fitH));
   const ox = W / 2 - VIEW.cx * k, oy = Math.min(0, bot - 4 * D - VIEW.bot * k);
   const root = sc.add.container(ox, oy).setScale(k);
   const under = sc.add.graphics(); under.fillStyle(0x3a2116, 1).fillRect(0, 0, W, H); sc.children.moveBelow(under, root);   // resmin yetmediği yer (çok uzun ekran)
   const raw = (key) => assetImage(sc, 'hf_' + key, 1).setScale(1);
+  if (wide) {
+    const c = W / 1080, back = raw('bg').setOrigin(0.5, 0.3).setScale(c).setPosition(W / 2, H * 0.3).setTint(0x4a3a40), post = sc.add.graphics(), pw = 12 * D;
+    [ox - pw, ox + 1080 * k].forEach(x => post.fillStyle(0x1f1210, 1).fillRect(x, 0, pw, H).fillStyle(0x7a4a2c, 1).fillRect(x + 2 * D, 0, pw - 4 * D, H));
+    sc.children.moveBelow(back, root); sc.children.moveBelow(post, root);
+  }
   const bg = raw('bg').setOrigin(0, 0); root.add(bg);
   if (oy + 1920 * k < floorEnd) bg.setCrop(0, 0, 1080, 1918);
 
@@ -113,7 +120,7 @@ export function homeFactory(sc, top, bot) {
     z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap();
       const lock = { mint: 'mint', fan: 'fan', robot: 'auto', fuse: 'fuse' }[name];
       if (lock && !has[lock]) { tip(sc, ox + x * k, oy + (y - h / 2) * k, yazi('genel.lvKilit', { n: COVER[lock][1]() + 1 })); return; }
-      kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who, who === 'auto' && !present); });
+      kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who, who === 'auto' && !present, top); });
   };
   tap('crank', 312, 540, 150, 230, 0); tap('press', 520, 740, 170, 300, 0); tap('mint', 468, 1010, 190, 210, 0); tap('fan', 760, 580, 160, 240, 0);
   tap('boy', 455, 450, 120, 200, 352); tap('nuri', 206, 830, 150, 360, 645); tap('girl', 694, 790, 135, 250, 652); tap('cat', 860, 830, 190, 140, 765); tap('robot', 840, 1090, 140, 230, 925); if (!has.fuse) tap('fuse', 610, 370, 150, 240, 0);
@@ -179,7 +186,7 @@ export function homeFactory(sc, top, bot) {
   // ---------- saat ve hız koruması ----------
   let lastReal = 0, warm = 0, low = 0;
   const stopped = () => SET.motion === false || slow >= 2;
-  const freeze = () => { S.still = true; Object.keys(kick).forEach(n => { kick[n] = -9; }); S.draw(STILL, true); };
+  const freeze = () => { S.still = true; Object.keys(kick).forEach(n => { kick[n] = -9; }); S.draw(STILL, true); Object.keys(covers).forEach(n => { if (fresh.includes(n)) covers[n].destroy(); }); fresh.length = 0; };   // kalkmış branda geri gelmez
   if (stopped()) freeze(); else S.draw(S.t);
   S.update = (dtMs) => {
     if (stopped()) { if (!S.still) freeze(); return; }
