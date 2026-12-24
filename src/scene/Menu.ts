@@ -25,7 +25,8 @@ import { RIZA_LINES, compId } from '../data/companion';
 import { companionTap, drawCompanion } from './companion';
 import { pageShelf, upgImage } from './shelf';
 import { hexBadge, mapScrolled, mapSettle, pageMap } from './map';
-import { assetImage, hasAsset } from '../assets';
+import { assetImage, hasAsset, preloadAssets } from '../assets';
+import { homeFactory } from './homefab';
 import { alertCard, artClear, artHeart, artNoLives, artScrap } from '../alert';
 import { DIL, setDil, yazi, type Dil } from '../dil';
 
@@ -63,7 +64,8 @@ export class Menu extends Phaser.Scene {
     this.drawPage();
     this.drawBar();
     if (TEST) this.add.text(W / 2, 4 * D, yazi('test.uyari'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff', backgroundColor: '#c0392b', padding: { x: 6 * D, y: 2 * D } }).setOrigin(0.5, 0).setDepth(260);
-    this.scale.once('resize', () => this.scene.restart({ tab: this.tab }));
+    const onSize = () => this.scene.restart({ tab: this.tab });
+    this.scale.once('resize', onSize); this.events.once('shutdown', () => this.scale.off('resize', onSize));   // kapanan menünün dinleyicisi birikmesin
     // can bitince oyundan gelindiyse ya da can dolduruldaysa level penceresini aç
     const ro = this.reopen != null ? this.reopen : state.lifeAsk;
     state.lifeAsk = null;
@@ -422,28 +424,15 @@ export class Menu extends Phaser.Scene {
     const bh2 = 92 * D, lw = W - 56 * D, lx = W / 2;   // B3: ekranın en büyük ögesi
     const by2 = H - this.barH - 16 * D - 34 * D - bh2 / 2,   // seçili sekme plakası (16D) + zor rozeti (24D) için yer
       levelTop = by2 - bh2 / 2 - 18 * D, ly = by2;
-    const top0 = H * 0.18 - 56 * D, sH = H * 0.6 - top0, avail = levelTop - barTop - 12 * D;
-    const SC = Math.min(1, avail / sH), sTop = barTop + 12 * D + Math.max(0, avail - sH * SC) * 0.3;
-    const oy = sTop - top0 * SC, Y = (v) => oy + v * SC;
-    const wg = this.add.graphics();   // duvar ve zemin tam genişlikte, ölçeksiz (sahnenin altında)
-    const sc = this.add.container(W * (1 - SC) / 2, oy).setScale(SC);
-    const g = this.add.graphics(); sc.add(g);
-    const floorY = H * 0.6, homeBg = assetImage(this, 'bg_home', 1);
-    if (homeBg) {   // Gemini atölye odası: tezgâhın üst çizgisi (görselin %63'ü) zemine oturur, ekranı kaplar
-      const f0 = Y(floorY), iw = homeBg.width, ih = homeBg.height, L0 = 0.632;
-      homeBg.setOrigin(0.5, L0).setPosition(W / 2, f0).setScale(Math.max(W / iw, f0 / (ih * L0), (H - this.barH - f0) / (ih * (1 - L0))));
-      this.children.moveBelow(homeBg, wg);
-    } else this.homeRoom(sc, g, wg, A, SC, Y);
-    // eşlikçi (profilde seçilen; pişirilmiş tek resim, dokununca kazanma ünlemi) ve iki makine (statik)
-    const s = Math.min(W * 0.24, H * 0.115);
-    const og = drawCompanion(this, compId(), s).setPosition(W * 0.5, floorY); sc.add(og);
-    companionTap(this, og);
-    // yandaki iki makine her ekranda görünür; kısa ekranda eşlikçiyle birlikte küçülür (kullanıcı isteği)
-    const ms = Math.min(W * 0.2, 90 * D, s * 0.95);
-    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const ex = (12 * D + ms * 0.5 - sc.x) / SC, x = H < 760 * D ? (fx as number) < 0.5 ? ex : W - ex : W * (fx as number); const m = drawMachine(this, t, ms).setPosition(x, floorY - ms * 0.3); sc.add(m); return m; });   // kısa ekranda tezgâhın uçlarında (kenardan 12D)
+    // çalışan fabrika (scene/homefab.ts). Görseller henüz yüklenmediyse (ilk açılış) kod çizimi oda; görseller gelince sayfa yenilenir
+    this.fab = homeFactory(this, barTop, levelTop);
+    let sTop = barTop + 12 * D;
+    if (!this.fab) { sTop = this.homeSimple(barTop, levelTop, A); this.whenArt(); }
 
     // 📅 sahnenin sağ üstünde Günlük Vardiya ikonu (sol üst 64D yer ileride gelecek etkinliklere ayrıldı)
-    this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
+    // kısa ekranda düğme küçülür ve hapı soluna geçer: fabrikanın Fan'ı açıkta kalsın
+    if (this.fab && H < 620 * D) this.dailyIcon(W - 28 * D, barTop + 26 * D, 44 * D, true);
+    else this.dailyIcon(W - pad - 32 * D, sTop + 36 * D);
 
     // can tanıtımı: can harcanan ilk levele gelince el kalp hapını gösterir (bir kez)
     if (n === LIFE.freeUntil && !META.lifeSeen && !TEST && this.heartPill) {
@@ -462,6 +451,32 @@ export class Menu extends Phaser.Scene {
         hexBadge(this, 26 * D, !!BOSS[n]).setPosition(lx, by2 + bh2 / 2).setDepth(32);   // 52D, alt kenara yarı yarıya biner
       }
     }
+  }
+
+  // görseller yokken: oda, eşlikçi ve iki duran makine
+  homeSimple(barTop, levelTop, A) {
+    const W = this.W, H = this.H;
+    const top0 = H * 0.18 - 56 * D, sH = H * 0.6 - top0, avail = levelTop - barTop - 12 * D;
+    const SC = Math.min(1, avail / sH), sTop = barTop + 12 * D + Math.max(0, avail - sH * SC) * 0.3;
+    const oy = sTop - top0 * SC, Y = (v) => oy + v * SC;
+    const wg = this.add.graphics();   // duvar ve zemin tam genişlikte, ölçeksiz (sahnenin altında)
+    const sc = this.add.container(W * (1 - SC) / 2, oy).setScale(SC);
+    const g = this.add.graphics(); sc.add(g);
+    const floorY = H * 0.6;
+    this.homeRoom(sc, g, wg, A, SC, Y);
+    // eşlikçi (profilde seçilen; pişirilmiş tek resim, dokununca kazanma ünlemi) ve iki makine (statik)
+    const s = Math.min(W * 0.24, H * 0.115);
+    const og = drawCompanion(this, compId(), s).setPosition(W * 0.5, floorY); sc.add(og);
+    companionTap(this, og);
+    // yandaki iki makine her ekranda görünür; kısa ekranda eşlikçiyle birlikte küçülür (kullanıcı isteği)
+    const ms = Math.min(W * 0.2, 90 * D, s * 0.95);
+    this.homeMachines = [['crank', 0.17], ['press', 0.83]].map(([t, fx]) => { const ex = (12 * D + ms * 0.5 - sc.x) / SC, x = H < 760 * D ? (fx as number) < 0.5 ? ex : W - ex : W * (fx as number); const m = drawMachine(this, t, ms).setPosition(x, floorY - ms * 0.3); sc.add(m); return m; });   // kısa ekranda tezgâhın uçlarında (kenardan 12D)
+    return sTop;
+  }
+  // görseller açılıştan sonra geldiyse ve oyuncu daha bir şeye dokunmadıysa sayfayı bir kez yenile
+  whenArt() {
+    let touched = false; this.input.once('pointerdown', () => { touched = true; });
+    preloadAssets(20000).then(() => { if (this.scene.isActive() && this.tab === 'home' && !touched && this.idle() && hasAsset(this, 'hf_bg')) this.scene.restart({ tab: 'home' }); });
   }
 
   // görsel yokken kodla çizilen oda (pencere, tuğla duvar, tezgâh, fener)
@@ -562,17 +577,17 @@ export class Menu extends Phaser.Scene {
 
   // ===================== 📅 GÜNLÜK VARDİYA =====================
   // Atölye etkinlik ikonu (64D yuvarlak): takvim yaprağı + günün sayısı, altında geri sayım hapı, oynanmadıysa kırmızı nokta
-  dailyIcon(x, y) {
-    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META), d = 64 * D;
+  dailyIcon(x, y, d = 64 * D, side = false) {
+    const locked = (META.unlocked || 0) < DAILY_UNLOCK && !TEST, info = dailyInfo(META), px = side ? x - d / 2 - 40 * D : x, py = side ? y : y + d / 2 + 10 * D;
     const cal = drawCalendar(this, 0, 0, d * 0.52, new Date().getDate(), locked);
     uiRoundBtn(this, x, y, d, cal, () => {
       if (locked) { sfx.bad(); uiTip(this, x, y + d / 2 + 26 * D, yazi('menu.vardiyaKilit', { n: DAILY_UNLOCK })); return; }
       sfx.tap(); this.openDaily();
     }).setDepth(30);
     this.dailyCd = null;
-    if (locked) uiPill(this, x, y + d / 2 + 10 * D, null, yazi('genel.lvKilit', { n: DAILY_UNLOCK }), { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
+    if (locked) uiPill(this, px, py, null, yazi('genel.lvKilit', { n: DAILY_UNLOCK }), { h: 24 * D, size: FS.s, alpha: 1 }).setDepth(31);
     else {
-      const p = uiPill(this, x, y + d / 2 + 10 * D, 'clock', '0:00', { h: 24 * D, size: FS.s, w: 74 * D, alpha: 1 }).setDepth(31);
+      const p = uiPill(this, px, py, 'clock', '0:00', { h: 24 * D, size: FS.s, w: 74 * D, alpha: 1 }).setDepth(31);
       this.dailyCd = p.t; this.updateDailyCd();
       if (!info.played) { const g = this.add.graphics().setDepth(32); g.fillStyle(UI.ink, 1).fillCircle(x + d * 0.36, y - d * 0.36, 9 * D).fillStyle(0xe0564a, 1).fillCircle(x + d * 0.36, y - d * 0.36, 7 * D); }
     }
@@ -691,7 +706,8 @@ export class Menu extends Phaser.Scene {
   update(_, dt) {
     this.lifeAcc = (this.lifeAcc || 0) + dt;
     if (this.lifeAcc > 500) { this.lifeAcc = 0; this.updateLives(); this.cdAcc = (this.cdAcc || 0) + 1; if (this.cdAcc >= 20) { this.cdAcc = 0; this.updateDailyCd(); } }
-    if (this.homeMachines) this.homeMachines.forEach(m => m.tick && m.tick(dt, 1));
+    if (this.tab === 'home' && this.fab) this.fab.update(dt);
+    else if (this.tab === 'home' && this.homeMachines) this.homeMachines.forEach(m => m.tick && m.tick(dt, 1));
   }
 
   // ayarlar: tema ve yeni fabrika
