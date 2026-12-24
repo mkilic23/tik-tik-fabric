@@ -13,5 +13,13 @@ export const BOX: Record<string, number[]> = {
   'kol_robot': [ 667.1, 932.0, 193, 174],
   'pres_bas': [ 433.1, 580.3, 181, 174],
   'fan_kafes_on': [ 697, 490, 128, 171],
-  'kol_robot_elmasli': [ 667.1, 932.0, 193, 174]
+  'kol_robot_elmasli': [ 667.1, 932.0, 193, 174],
+  'ortu_basici': [ 359.5, 901.0, 241, 273],
+  'ortu_robot': [ 755.4, 1021.1, 186, 207],
+  'ortu_fan': [ 684.9, 467.2, 191, 270],
+  'ortu_sigorta': [ 534.6, 258.8, 160, 256],
+  'govde_riza': [ 100.7, 664.0, 160, 352],
+  'govde_tuccar': [ 77.7, 654.0, 229, 362],
+  'govde_disli': [ 67.7, 744.0, 246, 272],
+  'govde_kazan': [ 81.7, 706.0, 229, 310]
 };

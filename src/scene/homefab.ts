@@ -6,8 +6,11 @@ import { SET, sfx } from '../audio';
 import { assetImage, hasAsset } from '../assets';
 import { compId } from '../data/companion';
 import { BOX } from '../data/homefab';
+import { AUTO_LV, FUSE_LV, LEVELS } from '../data/levels';
+import { yazi } from '../dil';
+import { META, saveMeta } from '../state';
 import { D } from '../theme';
-import { iconImg } from '../ui';
+import { iconImg, tip } from '../ui';
 import { companionSay } from './companion';
 
 const TAU = Math.PI * 2;
@@ -37,6 +40,12 @@ const STILL = EVERY * 8 + ((T_PRESS + 0.25) % EVERY);   // durağan an: plakalar
 const VIEW = { x0: 112, x1: 966, cx: 540, top: 330, bot: 1312, bodyTop: 250 };   // hep görünmesi gereken alan
 const KEYS = ['bg', ...Object.keys(BOX), 'pervane', 'plaka', 'plaka_damga', 'elmas', 'parilti'];
 
+// makine, oyuncu onu ilk kullandığı levele gelene kadar brandayla örtülü durur; o levelde branda bir kez kalkar
+const firstLv = (type) => LEVELS.findIndex(L => L.kit && L.kit[type] > 0);
+const COVER = { mint: ['ortu_basici', () => firstLv('mint')], fan: ['ortu_fan', () => firstLv('fan')], auto: ['ortu_robot', () => AUTO_LV], fuse: ['ortu_sigorta', () => FUSE_LV] } as Record<string, [string, () => number]>;
+// Nuri'nin yerinde duran eşlikçiler (diğerleri zaten sahnede)
+const GUEST = { riza: 'govde_riza', tuccar: 'govde_tuccar', gear: 'govde_disli', boiler: 'govde_kazan' };
+
 // telefonun hızı oturum boyunca hatırlanır: 0 tam, 1 ustalar ve süsler durur, 2 her şey durur
 let slow = 0;
 
@@ -65,33 +74,49 @@ export function homeFactory(sc, top, bot) {
   if (!sc.textures.exists('hf_golge')) { const g = shadows; g.generateTexture('hf_golge', 1080, 1100); }
   shadows.destroy(); root.add(sc.add.image(0, 0, 'hf_golge').setOrigin(0, 0));
 
+  // ---- kilitler ----
+  const lvl = META.unlocked || 0, has: any = {}, fresh: string[] = [], covers: any = {}, who = compId(), guest = GUEST[who];
+  Object.keys(COVER).forEach(n => { has[n] = lvl >= COVER[n][1](); });
+  if (!META.fabOpen) META.fabOpen = Object.assign({}, has);   // eski kayıt: açık makineler baştan örtüsüz
+  Object.keys(has).forEach(n => { if (has[n] && !META.fabOpen[n]) { fresh.push(n); META.fabOpen[n] = true; } });
+  if (fresh.length) saveMeta();
+  const cover = (n) => { if (!has[n] || fresh.includes(n)) covers[n] = part(COVER[n][0]); };
+
   // ---- arkadan öne ----
   // Fan: pervane döner, sonra yatayda daralır (perspektif), kafes önde
-  const fanK = sc.add.container(758, 573).setScale(0.69, 1), blade = small('pervane', 142); fanK.add(blade.setPosition(0, 0)); root.add(fanK); const cage = part('fan_kafes_on');
+  const fanK = sc.add.container(758, 573).setScale(0.69, 1), blade = small('pervane', 142); fanK.add(blade.setPosition(0, 0)); root.add(fanK); const cage = part('fan_kafes_on'); cover('fan'); cover('fuse');
+  if (!has.fan) { fanK.setVisible(false); cage.setVisible(false); }
   const boy = part('govde_cirak', 455, 608), lever = part('krank_kol', 356, 538), boyArm = part('kol_cirak', 472, 472);
-  const nuri = part('govde_nuri', 206, 1012), nuriArm = part('kol_nuri', 146, 775);
+  const nuri = guest ? part(guest, 206, 1012, Math.max(0, VIEW.x0 + 4 - BOX[guest][0])) : part('govde_nuri', 206, 1012), nuriArm = guest ? null : part('kol_nuri', 146, 775);
   const cat = part('kedi', 860, 900);
   const items = Array.from({ length: COUNT }, () => small('plaka', 64));
   part('pres_on'); const head = part('pres_bas');
-  const mint = part('basici_on', 468, 1118);
+  const mint = part('basici_on', 468, 1118); cover('mint');
   const girl = part('govde_tamirci', 694, 912), girlArm = part('kol_tamirci', 720, 772);
   const claw = part('kol_robot', 841, 1023), clawGem = part('kol_robot_elmasli', 841, 1023);
-  const gems = items.map(() => small('elmas', 30));
+  if (!has.auto) { claw.setVisible(false); clawGem.setVisible(false); }
+  cover('auto');
+  // Basıcı gelmeden kasada damgalı plakalar durur
+  if (!has.mint) [[690, 1158, -10], [728, 1160, 12], [708, 1172, 0], [684, 1180, 8], [736, 1180, -8], [711, 1192, 3]].forEach(([x, y, a]) => small('plaka_damga', 62).setPosition(x, y).setAngle(a));
+  const gems = items.map(() => small(has.mint ? 'elmas' : 'plaka_damga', has.mint ? 30 : 60));
   const glow = [[402, 238], [846, 324]].map(([x, y]) => { const g = lamp(sc); g.setPosition(x, y); root.add(g); return g; });
   const steam = [0, 1, 2].map(() => { const im = iconImg(sc, 'steam', 40).setAlpha(0); im.k0 = im.scaleX; root.add(im); return im; });
   const stars = [[545, 1040], [612, 1078], [714, 1140], [745, 1178]].map(([x, y]) => small('parilti', 26).setPosition(x, y).setAlpha(0));
   const spark = [0, 1].map(() => { const im = iconImg(sc, 'sparkle', 26).setAlpha(0); im.k0 = im.scaleX; root.add(im); return im; });
 
-  // ---- dokunma: makine bir tur fazla çalışır, usta zıplar; seçili eşlikçi (sahnede yoksa portresiyle, Nuri'ye dokununca) konuşur ----
-  const S: any = { t: EVERY * 12, still: false, root }, kick: any = {};
-  const who = compId(), present = { cirak: 'boy', tamirci: 'girl', cat: 'cat', auto: 'robot', nuri: 'nuri' }[who], speaker = present || 'nuri';
+  // ---- dokunma: makine bir tur fazla çalışır, usta zıplar; seçili eşlikçi konuşur; örtülü makine hangi levelde açılacağını söyler ----
+  const T0 = EVERY * 12, S: any = { t: T0, still: false, root }, kick: any = {};
+  const present = { cirak: 'boy', tamirci: 'girl', cat: 'cat', auto: has.auto ? 'robot' : null }[who], speaker = present || 'nuri';   // robot eşlikçi ama sahnede henüz örtülüyse portresiyle konuşur
   const tap = (name, x, y, w, h, headY) => {
     kick[name] = -9;
     const s = Math.max(1, 40 * D / (Math.min(w, h) * k)), z = sc.add.zone(x, y, w * s, h * s).setInteractive(); root.add(z);
-    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap(); kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who, !present); });
+    z.on('pointerup', () => { if (sc.popup || sc.alert) return; sfx.tap();
+      const lock = { mint: 'mint', fan: 'fan', robot: 'auto', fuse: 'fuse' }[name];
+      if (lock && !has[lock]) { tip(sc, ox + x * k, oy + (y - h / 2) * k, yazi('genel.lvKilit', { n: COVER[lock][1]() + 1 })); return; }
+      kick[name] = S.t; if (name === speaker) companionSay(sc, ox + x * k, oy + headY * k, who, who === 'auto' && !present); });
   };
   tap('crank', 312, 540, 150, 230, 0); tap('press', 520, 740, 170, 300, 0); tap('mint', 468, 1010, 190, 210, 0); tap('fan', 760, 580, 160, 240, 0);
-  tap('boy', 455, 450, 120, 200, 352); tap('nuri', 206, 830, 150, 360, 645); tap('girl', 694, 790, 135, 250, 652); tap('cat', 860, 830, 190, 140, 765); tap('robot', 840, 1090, 140, 230, 925);
+  tap('boy', 455, 450, 120, 200, 352); tap('nuri', 206, 830, 150, 360, 645); tap('girl', 694, 790, 135, 250, 652); tap('cat', 860, 830, 190, 140, 765); tap('robot', 840, 1090, 140, 230, 925); if (!has.fuse) tap('fuse', 610, 370, 150, 240, 0);
 
   // ---------- t anındaki sahne ----------
   S.draw = (t, lite = false) => {
@@ -103,7 +128,9 @@ export function homeFactory(sc, top, bot) {
         const p = a < A1 ? R1.at(a * SPEED) : R2.at((a - A1) * SPEED), pop = 1;
         im.setVisible(true).setTexture(a < A1 ? 'asset_hf_plaka' : 'asset_hf_plaka_damga').setPosition(p[0], p[1] - 3).setScale(im.k0 * pop).setAlpha(clamp(a / 0.35));
       } else if (a < A3) {
-        const p = R3.at((a - A2) * SPEED), u = clamp((a - A2) / 0.25); gem.setVisible(true).setPosition(p[0], p[1] - 10 - 8 * bump(u)).setScale(gem.k0 * (0.5 + 0.5 * u)).setAngle(0).setAlpha(1);
+        const p = R3.at((a - A2) * SPEED), u = clamp((a - A2) / 0.25); gem.setVisible(true).setPosition(p[0], p[1] - (has.mint ? 10 : 3) - 8 * bump(u)).setScale(gem.k0 * (has.mint ? 0.5 + 0.5 * u : 1)).setAngle(0).setAlpha(1);
+      } else if (!has.auto) {   // robot yokken bandın sonundan kasaya düşer
+        const u = (a - A3) / 0.36; if (u < 1) gem.setVisible(true).setPosition(648 + 58 * u, 1112 - 26 * bump(u) + 56 * u * u).setAngle(has.mint ? 0 : 25 * u).setAlpha(1 - clamp((u - 0.8) / 0.2));
       } else if (a < A3 + HOP) {
         const u = (a - A3) / HOP; gem.setVisible(true).setPosition(648 + (700 - 648) * u, 1112 + (1090 - 1112) * u - 34 * bump(u)).setScale(gem.k0 * (1 + 0.15 * u)).setAngle(0);
         grab = 0;
@@ -113,7 +140,7 @@ export function homeFactory(sc, top, bot) {
     // robot kolu: pençe elması alır, kasanın üstüne iner, bırakır, geri döner
     const g = grab < 0 ? 0 : grab === 0 ? 0 : grab <= 1.01 ? ease(clamp(grab)) : 1 - ease(clamp(grab - 2) * 0.5);
     const back = grab < 0 ? robotBack(t) : 0, ang = 5 - 15 * Math.max(g, back) - 8 * K('robot', 0.6);
-    claw.setAngle(ang).setVisible(!(grab > 0 && grab < 1.02)); clawGem.setAngle(ang).setVisible(grab > 0 && grab < 1.02);
+    if (has.auto) claw.setAngle(ang).setVisible(!(grab > 0 && grab < 1.02)), clawGem.setAngle(ang).setVisible(grab > 0 && grab < 1.02);
 
     // Pres: plaka içine girince iner, basar, yavaş kalkar
     const pu = mod(t - T_PRESS + 0.35, EVERY), pd = Math.max(pu < 0.2 ? 0 : pu < 0.35 ? ease((pu - 0.2) / 0.15) : pu < 0.47 ? 1 : pu < 1.0 ? 1 - ease((pu - 0.47) / 0.53) : 0, K('press', 0.4));
@@ -124,7 +151,7 @@ export function homeFactory(sc, top, bot) {
     });
 
     // Basıcı: elmas çıkarken hafifçe esner (yalnız ön yüzü)
-    const mu = bump(mod(t - A2 + 0.3, EVERY) / 0.35) + K('mint', 0.35); mint.setScale(mint.sx * (1 + 0.012 * mu), mint.sy * (1 - 0.018 * mu));
+    const mu = !has.mint ? 0 : bump(mod(t - A2 + 0.3, EVERY) / 0.35) + K('mint', 0.35); mint.setScale(mint.sx * (1 + 0.012 * mu), mint.sy * (1 - 0.018 * mu));
 
     // Krank kolu ve çırağın kolları aynı hareketi yapar (ileri geri pompalama)
     const c = Math.sin(t / 1.1 * TAU) + 0.9 * K('crank', 0.5), body = Math.sin(t / 1.1 * TAU - 0.5);
@@ -140,8 +167,10 @@ export function homeFactory(sc, top, bot) {
     spark.forEach((im, i) => { const u = lite || w >= 1.8 ? -1 : (mod(w, 0.6) - 0.32) / 0.22; im.setAlpha(u > 0 && u < 1 ? 1 - u : 0).setScale(im.k0 * (0.6 + 0.6 * u)).setPosition(628 + (i ? 14 : -10) * u, 800 - (i ? 20 : 26) * u); });
     // Nuri not alır, arada başını kaldırır gibi hafif eğilir
     const nw = mod(tl, 5), wr = nw < 3 ? Math.sin(nw * 9) * 2.2 : 0;
-    nuriArm.setAngle(wr).setPosition(nuriArm.hx, nuriArm.hy + nj - 1.2 * br(3.2)); nuri.setPosition(nuri.hx, nuri.hy + nj).setScale(nuri.sx, nuri.sy * (1 + 0.005 * br(3.2)));
+    if (nuriArm) nuriArm.setAngle(wr).setPosition(nuriArm.hx, nuriArm.hy + nj - 1.2 * br(3.2)); nuri.setPosition(nuri.hx, nuri.hy + nj).setScale(nuri.sx, nuri.sy * (1 + 0.005 * br(3.2)));
     cat.setScale(cat.sx * (1 - 0.006 * br(3.6)), cat.sy * (1 + 0.022 * br(3.6))).setPosition(cat.hx, cat.hy - 8 * K('cat', 0.3));
+    // yeni açılan makinenin brandası 0,6 sn sonra kalkar
+    fresh.forEach(n => { const c = covers[n], u = lite && S.still ? 1 : clamp((S.t - T0 - 0.6) / 0.6); c.setVisible(u < 1).setAlpha(1 - ease(u)).setPosition(c.hx, c.hy - 30 * ease(u)); });
     glow.forEach((g0, i) => g0.setAlpha(0.42 + (lite ? 0 : 0.07 * Math.sin(t * 1.7 + i * 2) + 0.04 * Math.sin(t * 4.3 + i))));
     stars.forEach((im, i) => { const u = lite ? -1 : mod(t + i * 0.77, 2.6) / 0.7, s = bump(u); im.setAlpha(s).setScale(im.k0 * s).setAngle(u * 40); });
   };
