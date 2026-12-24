@@ -396,18 +396,18 @@ export class FlowPart {
     const inner = this.add.container(0, 0); card.add(inner);
     let missed: any[] = [];
     let t2: any;
-    if (good) {   // üç yıldız ayrı çizilir: ★1 hedef, ★2 süre, ★3 görev; kaçanın altında sebep rozeti (sade 6)
-      const ss = 46 * D, sp = 54 * D, on = [true, !!R.starTime, !!R.starTask];
+    if (good) {   // (ox: dar ekranda yıldızlar portreye binmesin) üç yıldız ayrı çizilir: ★1 hedef, ★2 süre, ★3 görev; kaçanın altında sebep rozeti (sade 6)
+      const ss = 46 * D, sp = 54 * D, ox = Math.max(0, 54 * D + 6 * D + sp + ss / 2 - iw / 2), on = [true, !!R.starTime, !!R.starTask];
       t2 = { height: ss, width: sp * 3 };
-      on.forEach((o, j) => inner.add(uiIcon(this, o ? 'star' : 'starOff', ss).setPosition((j - 1) * sp, y + ss / 2)));
+      on.forEach((o, j) => inner.add(uiIcon(this, o ? 'star' : 'starOff', ss).setPosition(ox + (j - 1) * sp, y + ss / 2)));
       const by = y + ss + 18 * D;
-      if (!on[1]) missed.push({ x: 0, ic: 'clock', tip: R.helpAuto ? yazi('sonuc.hepsiniKoydun') : state.contUsed ? yazi('sonuc.devamEttin', { n: CONT_SECS }) : yazi('sonuc.sureYetmedi', { a: R.took, n: LEVELS[R.round].par }) });
+      if (!on[1]) missed.push({ x: ox, ic: 'clock', tip: R.helpAuto ? yazi('sonuc.hepsiniKoydun') : state.contUsed ? yazi('sonuc.devamEttin', { n: CONT_SECS }) : yazi('sonuc.sureYetmedi', { a: R.took, n: LEVELS[R.round].par }) });
       if (!on[2]) {
         const t = LEVELS[R.round].task, ts = state.task || {};
-        if (R.nearBoom) missed.push({ x: sp, ic: 'flame', red: true, tip: yazi('sonuc.basincCikti') });
+        if (R.nearBoom) missed.push({ x: ox + sp, ic: 'flame', red: true, tip: yazi('sonuc.basincCikti') });
         else {
           const m = { perfect: ['check', yazi('sonuc.mukemmel', { a: ts.perfect || 0, n: t.n })], money: ['gem', `💎 ${ts.earned || 0} → ${t.n}`], cool: ['cool', yazi('sonuc.makineKizdi')], pressure: ['pressure', yazi('sonuc.basinc', { a: Math.round(ts.maxP || 0), n: t.n })], maxRep: ['wrench', yazi('sonuc.tamir', { a: ts.repairs || 0, n: t.n })] }[t.type] || ['clipboard', taskText(t)];
-          missed.push({ x: sp, ic: m[0], tip: m[1] });
+          missed.push({ x: ox + sp, ic: m[0], tip: m[1] });
         }
       }
       missed.forEach(b => {
