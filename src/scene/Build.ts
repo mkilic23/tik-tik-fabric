@@ -1053,6 +1053,7 @@ export class Build extends Phaser.Scene {
 
   startDrag(type, from, p) {
     this.pendingInfo = false;
+    if (this.infoUntil && !this.pickMod) this.bilgiKapat();
     const ghost = drawMachine(this, type, this.cell * 0.86).setDepth(30);
     ghost.setPosition(p.x, this.ghostY(p.y));
     this.tweens.add({ targets: ghost, angle: { from: -4, to: 4 }, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
