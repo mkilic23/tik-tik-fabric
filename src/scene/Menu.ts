@@ -6,7 +6,7 @@ import { Music } from '../music';
 import { funnelText } from '../analytics';
 import { copyText } from '../copy';
 import { AREAS, LEVELS, NLEV, RES_SYM, goalText, kitText, levelTags, taskShort, taskText } from '../data/levels';
-import { BOOST, ENG, UPG } from '../data/progress';
+import { BOOST, BOOST_FROM, ENG, UPG } from '../data/progress';
 import { BOSS, CREW, RULES } from '../data/rules';
 import { BTN_BRASS, BTN_GO, badge, a11yIcon, drawGear, drawMachine, guideHandIcon, makeButton, setToggles, taskIcon } from '../draw';
 import { LIFE, META, TEST, bitCount, canPlay, fmtMs, infLeft, lifeFree, lifeWait, refillLives, saveMeta, saveRun, setTestMode, setupDaily, setupLevel, starBits, state } from '../state';
@@ -45,6 +45,8 @@ const BTN_OFF = { base: 0x3a4466, dark: 0x252d47, text: '#8e97b8' };
 const BTN_RED = { base: 0xe0564a, dark: 0x8a2a22, text: '#fff2e8' };
 const drawOwner = (g, x, y, s) => DialogPart.prototype.drawOwner.call(null, g, x, y, s);
 
+let ILK = true;   // sayfa yeni açıldı
+
 export class Menu extends Phaser.Scene {
   [key: string]: any;
   constructor() { super('menu'); }
@@ -53,6 +55,12 @@ export class Menu extends Phaser.Scene {
 
   create() {
     const W = this.scale.width, H = this.scale.height;
+    // ilk açılış: ana ekran ve level penceresi yok, oyun doğrudan Level 1'de başlar (sayfa başına bir kez)
+    const ilk = ILK; ILK = false;
+    if (ilk && !TEST && !META.seenIntro && !META.unlocked && !starBits(0)) {
+      setupLevel(0); saveRun(); state.enterFx = true; state.menuTab = 'home';
+      this.scene.start('build'); return;
+    }
     Music.play('menu');
     this.W = W; this.H = H; this.pad = 16 * D;
     this.barH = Math.min(84 * D, H * 0.11);
@@ -231,13 +239,18 @@ export class Menu extends Phaser.Scene {
 
   // durum: şu anki level, bitti mi
   curLevel() { return Math.min(META.unlocked || 0, NLEV - 1); }
-  allDone() { return false; }
+  // son level de geçildi: ana düğme yıldızı eksik ilk levele götürür (hepsi tamsa son level)
+  allDone() { return this.curLevel() === NLEV - 1 && starBits(NLEV - 1) > 0; }
+  homeLevel() {
+    if (!this.allDone()) return this.curLevel();
+    for (let n = 0; n < NLEV; n++) if (starBits(n) !== 7) return n;
+    return NLEV - 1;
+  }
   totalStars() { return META.stars.reduce((a, b) => a + (b || 0), 0); }
 
   // level penceresi: bilgi, ödül ve güçlendirici seçimi; Oyna ile geçiş efekti
   play(n = this.curLevel()) {
     sfx.tap();
-    if (n === this.curLevel() && this.allDone()) { this.startLevel(); return; }
     this.pick = this.pick || {};
     this.sel = n;
     this.openLevel();
@@ -253,7 +266,7 @@ export class Menu extends Phaser.Scene {
     if (!noAnim) this.scrap0 = META.scrap;
     const W = this.W, n = this.sel != null ? this.sel : this.curLevel(), L = LEVELS[n], boss = BOSS[n];
     if (!canPlay(n)) { this.popup = null; this.noLivesAlert(n); return; }
-    const bits = starBits(n), again = TEST || n < this.curLevel(), hard = !!(boss || L.hard);
+    const bits = starBits(n), again = TEST || n < this.curLevel() || bits > 0, hard = !!(boss || L.hard);
     // −1 kırık kalp rozeti: can gidecekse Oyna'nın sol üst köşesinde
     let lifeBadge = null;
     if (!lifeFree(n)) {
@@ -342,6 +355,7 @@ export class Menu extends Phaser.Scene {
           z.on('pointerup', () => { sfx.tap(); this.crewScroll = 0; this.scene.restart({ tab: 'eng' }); });
           y += h + 6 * D;
         }
+        if (n < BOOST_FROM) return y - 16 * D;   // ilk levellerde güçlendirici yok, pencere kısa
         // 4) güçlendiriciler: 3 kart 72D; sayı ya da fiyat hapı, seçilince yeşil kenar + ✓; basılı tutunca açıklama
         const cs = 72 * D, gap = 12 * D;
         Object.keys(BOOST).forEach((key, i) => {
@@ -433,7 +447,7 @@ export class Menu extends Phaser.Scene {
   // ===================== ATÖLYE (ana sayfa) =====================
   pageHome() {
     const W = this.W, H = this.H, pad = this.pad;
-    const n = this.curLevel(), L = LEVELS[n], A = AREAS[L.area];
+    const n = this.homeLevel(), L = LEVELS[n], A = AREAS[L.area];
     // gece gökyüzü ve atölye duvarı
     this.pageBg(A.sky, 0x2e2270);
     const barTop = this.topBar();
@@ -458,14 +472,17 @@ export class Menu extends Phaser.Scene {
     }
 
     // ana düğme: birincil yeşil, tek satır 'Level N', nabız yok
-    if (this.allDone()) {
-      uiButton(this, lx, ly, lw, bh2, yazi('menu.hepsiBitti'), 'go', () => this.play()).setDepth(30);
-    } else {
+    {
+      const done = this.allDone(), full = done && starBits(n) === 7;   // full: bütün yıldızlar tamam, düğme altın
       const hard = !!(BOSS[n] || L.hard);   // zor/boss: kırmızı düğme + altında ortalı 40D altıgen rozet (kafatası / taç)
-      const btn = uiButton(this, lx, by2, lw, bh2, yazi('genel.level', { n: n + 1 }), hard ? 'danger' : 'go', () => this.play()).setDepth(31);
+      const btn = uiButton(this, lx, by2, lw, bh2, yazi('genel.level', { n: n + 1 }), full ? 'alt' : hard ? 'danger' : 'go', () => this.play(n)).setDepth(31);
       btn.label.setFontSize(Math.round(40 * D));   // kullanıcı isteği: sadece 'Level N' (süre/hedef level penceresinde)
       if (hard) {
         hexBadge(this, 26 * D, !!BOSS[n]).setPosition(lx, by2 + bh2 / 2).setDepth(32);   // 52D, alt kenara yarı yarıya biner
+      }
+      if (done && !full) {   // yıldızı eksik level: sağ üst köşede boş yıldız
+        const k = this.add.container(lx + lw / 2 - 12 * D, by2 - bh2 / 2 + 4 * D).setDepth(32);
+        k.add([this.add.graphics().fillStyle(UI.ink, 1).fillCircle(0, 0, 18 * D), uiIcon(this, 'starLine', 25 * D)]);
       }
     }
   }
@@ -752,7 +769,7 @@ export class Menu extends Phaser.Scene {
     if (this.popup) (this.popup.body || this.popup).add(k);
     this.time.delayedCall(2000, () => { if (k.scene) this.tweens.add({ targets: k, alpha: 0, duration: 150, onComplete: () => k.destroy() }); });
   }
-  // Ayarlar (Pano): ses/titreşim/müzik, bildirim/tema ikon düğmeleri, erişilebilirlik, küçük tema önizlemesi
+  // Ayarlar (Pano): ses/titreşim/müzik, tema ikon düğmeleri, erişilebilirlik, küçük tema önizlemesi
   openSettings() {
     sfx.tap();
     if (this.popup) this.popup.destroy();
@@ -767,17 +784,16 @@ export class Menu extends Phaser.Scene {
         y += 8 * D + ib / 2;
         b.add(setToggles(this, 0, y, ib, SET, (key) => { if (key === 'vib' && SET.vib) buzz(30); this.setNoAnim = true; re(); sfx.tap(); }));
         y += ib / 2 + 18 * D + ib / 2;
-        // 🔔 bildirim (üstü çizili = kapalı) ve tema (ay / güneş)
+        // tema (ay / güneş)
         b.add(setToggles(this, 0, y, ib, SET, (key) => {
           sfx.tap(); this.setNoAnim = true;
-          if (key === 'notif') { re(); return; }
           const nt = state.theme === 'dark' ? 'light' : 'dark';
           state.theme = nt; Object.assign(T, THEMES[nt]);
           try { localStorage.setItem('tiktik-theme', nt); } catch (e) {}
           const c = nt === 'light' ? [255, 244, 224] : [14, 19, 34];
           this.cameras.main.flash(280, c[0], c[1], c[2]);
           this.openSettings();
-        }, ['notif', state.theme === 'dark' ? 'dark' : 'light']));
+        }, [state.theme === 'dark' ? 'dark' : 'light']));
         y += ib / 2 + 16 * D;
         // tema önizlemesi: 3 kare + 2 makine (yazısız)
         const ph = 56 * D, pw2 = pw - 48 * D, pg = this.add.graphics();

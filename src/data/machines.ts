@@ -20,7 +20,7 @@ export const BODY = {
   fuse:  { dark: 0x6e1f45, mid: 0xa8306a, base: 0xff5fa8, hi: 0xffb3d6 },
   wall:  { dark: 0x4a5060, mid: 0x6a7080, base: 0xe8e2d4, hi: 0xfff8ea },
 };
-export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: '❄', auto: '🔧', fuse: '⚡', wall: '' };
+export const ALERT_SYM = { crank: '⚡', press: '✦', mint: '💎', fan: 'pervane', auto: '🔧', fuse: '⚡', wall: '' };
 // oyuncuya gösterilen tarif ve açıklama
 // tarif: başlıktaki simgeler ('>' ok, '!' üstü çizili); pair: aynı tür yan yana bonusu var; turn: dokununca döner; haplar: alt satır [ikon, yazı]
 export const INFO = {
@@ -30,7 +30,7 @@ export const INFO = {
   auto:  { tarif: ['>', '🔧'], body: yazi('makine.otomaton.bilgi'), turn: true },
   fuse:  { tarif: ['>', 'shield'], body: yazi('makine.sigorta.bilgi') },
   wall:  { tarif: ['!🔥'], haplar: [['fast', '✓']], body: yazi('makine.bolme.bilgi') },
-  fan:   { tarif: ['>', '❄', '❄', '❄'], body: yazi('makine.fan.bilgi'), turn: true },
+  fan:   { tarif: ['>', 'pervane', 'pervane', 'pervane'], body: yazi('makine.fan.bilgi'), turn: true },
 };
 
 // sabit kareler (Y4): zemin sanatı + bilgi

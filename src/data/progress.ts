@@ -23,6 +23,7 @@ export const ENG: Record<string, { name: string; cost: number; lock?: number; fx
 export const RANKS = [10, 40, 100];
 export const rankOf = (wins) => RANKS.filter(n => wins >= n).length;
 // level öncesi güçlendiriciler: level penceresinde seçilir, o levelin denemesinde kullanılır
+export const BOOST_FROM = 4;   // ilk göründüğü level indeksi (Level 5)
 export const BOOST = {
   time: { name: yazi('sayi.artiSn', { n: 15 }),     icon: '⏱', color: 0x8fb4ff, desc: yazi('guclendirici.sure.bilgi'), cost: 3 },
   cool: { name: yazi('guclendirici.soguk.ad'), icon: '❄', color: 0x7fd4e0, desc: yazi('guclendirici.soguk.bilgi'), cost: 3 },

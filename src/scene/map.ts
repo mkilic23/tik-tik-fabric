@@ -42,9 +42,9 @@ export function hexBadge(scene, R, boss) {
   return k;
 }
 // 56D tema rozeti: duvar renginde daire, pirinç halka, temanın ikonu
-function themeBadge(scene, A, d, grey = false) {
+export function themeBadge(scene, A, d, grey = false, ring = FRAME.brass) {
   const k = scene.add.container(0, 0), g = scene.add.graphics(), r = d / 2; k.add(g);
-  g.fillStyle(FRAME.dark, 1).fillCircle(0, 0, r).fillStyle(grey ? 0x8a8ea0 : FRAME.brass, 1).fillCircle(0, 0, r * 0.93).fillStyle(grey ? 0x5a5a68 : A.wall[1], 1).fillCircle(0, 0, r * 0.76);
+  g.fillStyle(FRAME.dark, 1).fillCircle(0, 0, r).fillStyle(grey ? 0x8a8ea0 : ring, 1).fillCircle(0, 0, r * 0.93).fillStyle(grey ? 0x5a5a68 : A.wall[1], 1).fillCircle(0, 0, r * 0.76);
   k.add(uiIcon(scene, A.icon, d * 0.5, grey));
   return k;
 }

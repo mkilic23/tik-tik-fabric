@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { SET } from '../audio';
 import { AUTO_LV, LEVELS } from '../data/levels';
-import { RULES } from '../data/rules';
+import { RULES, WRENCH_FROM } from '../data/rules';
 import { guideHandIcon } from '../draw';
 import { META, levelTime, saveMeta, state } from '../state';
 import { isCold } from '../sim/core';
 import { COLS, D, FS, PAL, ROWS } from '../theme';
-import { iconText, tip as uiTip } from '../ui';
+import { iconText, pervane, tip as uiTip } from '../ui';
 import { compId } from '../data/companion';
 import { yazi } from '../dil';
 import { compBadge } from './companion';
@@ -30,10 +30,10 @@ export function celikLevha(g, x, y, w, h, frame = BRASS) {
     g.fillStyle(INK, 1).fillCircle(cx, cy, 4 * D).fillStyle(BRASS, 1).fillCircle(cx, cy, 3 * D).fillStyle(0xfff0c0, 0.9).fillCircle(cx - 1 * D, cy - 1 * D, 1.1 * D);
   });
 }
-// ❄: koyu daire içinde kar yıldızı (Fan alanı ve soğuyan makine)
-export function karRozeti(g, x, y, r) {
-  g.fillStyle(0x0b0f1c, 0.8).fillCircle(x, y, r).lineStyle(1.6 * D, ICE, 1);
-  for (let n = 0; n < 3; n++) { const a = n * Math.PI / 3 + Math.PI / 6, dx = Math.cos(a) * r * 0.68, dy = Math.sin(a) * r * 0.68; g.lineBetween(x - dx, y - dy, x + dx, y + dy); }
+// koyu daire içinde küçük pervane (Fan alanı ve soğuyan makine)
+export function pervaneRozeti(g, x, y, r) {
+  g.fillStyle(0x0b0f1c, 0.8).fillCircle(x, y, r);
+  pervane(g, r * 0.86, ICE, x, y);
 }
 
 // Build sahnesinin bir parçası: 👆 eğitim. Her adım el + tek kısa levha; adım yapılınca ✓ damgası ve sıradaki.
@@ -216,6 +216,10 @@ export class EgitimPart {
     state.grid.forEach((t, i) => { const h = state.heat[i] || 0; if (t && h >= RULES.needAt) { nh++; if (h > hh) { hh = h; hot = i; } } });
     if (n === 3 && state.task && state.task.vents) this.egOgren('vana');
     if (n === 3 && (hh >= 0.85 || nh > 1) && state.res.money >= this.ventCost() && !this.egBildi('vana')) return { key: 'vent', adim: 'vana', tap: { x: this.ventBtn.x, y: this.ventBtn.y }, say: yazi('egitim.vana') };
+    // 🔧 ilk kez: önce düğme, sonra ısınan makine. Harcamak istemeyen için süreli
+    if (n === WRENCH_FROM && hot >= 0 && !this.wrenchUsed && this.wrenchHave() && !this.egBildi('anahtar') && this.egSure('anahtar', 12000))
+      return this.wrenchSel ? { key: 'anahtarHedef' + hot, adim: 'anahtar', tap: this.cellCenter(hot), cells: [hot], say: yazi('egitim.anahtarHedef') }
+        : { key: 'anahtar', adim: 'anahtar', tap: { x: this.wrB.k.x, y: this.wrB.k.y }, say: yazi('egitim.anahtar') };
     if (n === 5 && state.pressure >= 30 && this.egSure('kazan', 4500)) return { key: 'boil', adim: 'kazan', tap: { x: this.fac.x + this.fac.w * 0.4, y: this.fac.y + this.fac.h * 0.75 }, up: true, say: yazi('egitim.kazan') };
     if (hot >= 0 && n <= 1) {
       const adim = !this.egBildi('dokun') ? 'dokun' : !this.egBildi('orta') ? 'orta' : null;
@@ -355,7 +359,7 @@ export class EgitimPart {
       const x = this.gx + (j % COLS) * s + gap, y = this.gy + Math.floor(j / COLS) * s + gap;
       g.fillStyle(ICE, 0.18).fillRoundedRect(x, y, w, w, s * 0.14);
       top.lineStyle(2 * D, ICE, 0.9).strokeRoundedRect(x + 1 * D, y + 1 * D, w - 2 * D, w - 2 * D, s * 0.14);
-      karRozeti(top, x + w - 11 * D, y + 11 * D, 8 * D);
+      pervaneRozeti(top, x + w - 11 * D, y + 11 * D, 8 * D);
     });
     this.fanOk(top, i, r);
   }
@@ -368,14 +372,14 @@ export class EgitimPart {
       g.lineStyle(w, col, 1).beginPath().moveTo(x1, y1).lineTo(tx, ty).lineTo(x2, y2).strokePath();
     }));
   }
-  // koşuda çalışan bir Fan'ın soğuttuğu makine: sol üstte ❄ (orada modül ya da karo ikonu varsa üst ortada)
+  // koşuda çalışan bir Fan'ın soğuttuğu makine: sol üstte pervane (orada modül ya da karo ikonu varsa üst ortada)
   drawCooled(g) {
     if (state.phase !== 'run') return;
     const s = this.cell;
     state.grid.forEach((t, i) => {
       if (!t || t === 'fan' || isCold(t) || !this.cooled(i)) return;
       const c = this.cellCenter(i), orta = state.mod[i] || ['cool', 'hot', 'main', 'ice', 'chain'].includes(this.tileAt(i));
-      karRozeti(g, orta ? c.x : c.x - s * 0.5 + 13 * D, c.y - s * 0.5 + 13 * D, 8.5 * D);
+      pervaneRozeti(g, orta ? c.x : c.x - s * 0.5 + 13 * D, c.y - s * 0.5 + 13 * D, 8.5 * D);
     });
   }
 }

@@ -13,7 +13,7 @@ const V2 = (x, y) => new Phaser.Math.Vector2(x, y);
 
 // kurdele renkleri (Pano ailesi): normal pirinç, kazanma yeşil, kaybetme/zor kırmızı, patlama turuncu, vardiya camgöbeği
 export const RIB = {
-  normal: [UI.ribbon, UI.ribbonLo], win: [UI.go, UI.goLo], lose: [UI.hard, UI.hardLo], hard: [UI.hard, UI.hardLo],
+  normal: [UI.ribbon, UI.ribbonLo], win: [UI.go, UI.goLo], end: [0xd9a441, 0x8a6420], lose: [UI.hard, UI.hardLo], hard: [UI.hard, UI.hardLo],
   boom: [0xf08a3c, 0xa8501a], daily: [UI.daily, UI.dailyLo],
 };
 // Pano çerçevesi: pirinç kenar, mor gövde, 4 perçin (g'ye L..L+w, T..T+h)

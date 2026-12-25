@@ -7,7 +7,7 @@ import { levelQuit } from '../analytics';
 import { SET, buzz, saveSet, sfx } from '../audio';
 import { Music } from '../music';
 import { MACHINES, ORDER, TILES } from '../data/machines';
-import { BOSS, PROD, RULES, SHOP } from '../data/rules';
+import { BOSS, PROD, RULES, SHOP, VENT_FROM } from '../data/rules';
 import { STORY } from '../data/story';
 import { AREAS } from '../data/areas';
 import { alertCard, artHeart, artRestart, panoFrame } from '../alert';
@@ -1011,9 +1011,20 @@ export class Build extends Phaser.Scene {
   }
   updateVent() {
     const run = state.phase === 'run', cost = this.ventCost();
-    this.ventBtn.setVisible(run).setAlpha(state.res.money >= cost ? 1 : 0.5);
+    const show = run && (state.round >= VENT_FROM || state.helpVent === state.round);   // öğretildiği levele kadar gizli
+    this.ventBtn.setVisible(show).setAlpha(state.res.money >= cost ? 1 : 0.5);
+    if (show) this.btnIntro('vent', VENT_FROM, this.ventBtn, 28 * D);
     const up = cost > 0 && state.ventN > 0, pk = cost ? `${cost}💎` : yazi('kosu.bedava'), key = pk + up;
     if (key !== this.ventPk) { this.ventPk = key; this.ventUp = up; this.ventTxt = pk; this.ventBtn.setPill(pk, { up }); }
+  }
+  // yeni düğme ilk göründüğü levelde bir kez: küçük büyüme + amber halka
+  btnIntro(key, from, k, r) {
+    const seen = META.btnSeen = META.btnSeen || {}; if (seen[key]) return;
+    seen[key] = 1; saveMeta();
+    if (state.round !== from) return;   // eski oyuncu düğmeyi zaten tanıyor
+    k.setScale(0.3); this.tweens.add({ targets: k, scale: 1, duration: 300, ease: 'Back.out' });
+    const h = this.add.graphics().setPosition(k.x, k.y).setDepth(7).lineStyle(4 * D, PAL.warn, 1).strokeCircle(0, 0, r + 6 * D);
+    this.tweens.add({ targets: h, alpha: 0, delay: 3000, duration: 300, onComplete: () => h.destroy() });
   }
   // fiyat arttı: rakam hemen değişir (hızlı basan eski fiyatı görmesin), ❄ efektinden sonra hap bir kez büyür ve parlar (300 ms, döngü yok)
   ventPulse() {

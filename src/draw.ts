@@ -360,10 +360,6 @@ export function drawSetIcon(gr, key, r) {
     gr.lineStyle(r * 0.13, 0xffffff, 1).strokeRoundedRect(-r * 0.28, -r * 0.55, r * 0.56, r * 1.1, r * 0.12);
     gr.fillRect(-r * 0.1, r * 0.36, r * 0.2, r * 0.07);
     [-1, 1].forEach(sd => { gr.lineBetween(sd * r * 0.48, -r * 0.3, sd * r * 0.58, -r * 0.12).lineBetween(sd * r * 0.58, -r * 0.12, sd * r * 0.48, r * 0.06).lineBetween(sd * r * 0.48, r * 0.06, sd * r * 0.58, r * 0.24); });
-  } else if (key === 'notif') {   // zil
-    gr.fillCircle(0, -r * 0.08, r * 0.42).fillRect(-r * 0.42, -r * 0.08, r * 0.84, r * 0.4);
-    gr.fillTriangle(-r * 0.62, r * 0.44, r * 0.62, r * 0.44, 0, r * 0.1).fillRoundedRect(-r * 0.62, r * 0.3, r * 1.24, r * 0.16, r * 0.08);
-    gr.fillCircle(0, r * 0.6, r * 0.14).fillCircle(0, -r * 0.56, r * 0.1);
   } else if (key === 'motion') {   // hareket: dişli + üstünde durdur işareti (kapalıyken üstü çizili = Az hareket)
     for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; gr.fillCircle(Math.cos(an) * r * 0.5, Math.sin(an) * r * 0.5, r * 0.15); }
     gr.fillCircle(0, 0, r * 0.52); gr.fillStyle(0x2e8a52, 1).fillCircle(0, 0, r * 0.32);
@@ -380,10 +376,10 @@ export function drawSetIcon(gr, key, r) {
   }
 }
 // ses / titreşim / müzik anahtarları: yeşil açık, gri üstü çizili kapalı. Dokununca SET değişir, onChange çağrılır.
-const SET_IMG = { sfx: 'set_sound', music: 'set_music', vib: 'set_vib', notif: 'set_bell' };
+const SET_IMG = { sfx: 'set_sound', music: 'set_music', vib: 'set_vib' };
 export function setToggles(scene, cx, iy, ib, SET, onChange, keys = ['sfx', 'vib', 'music', 'motion']) {
   return keys.map((key, i) => {
-    const x = cx + (i - (keys.length - 1) / 2) * ib * (keys.length > 3 ? 1.22 : 1.35), flag = key in SET || key === 'notif', on = flag ? !!SET[key] : true;
+    const x = cx + (i - (keys.length - 1) / 2) * ib * (keys.length > 3 ? 1.22 : 1.35), flag = key in SET, on = flag ? !!SET[key] : true;
     const c = scene.add.container(x, iy).setSize(ib, ib).setInteractive();
     const bg = scene.add.graphics();
     bg.fillStyle(0x1a1030, 1).fillRoundedRect(-ib / 2 - 3 * D, -ib / 2 - 3 * D + 4 * D, ib + 6 * D, ib + 6 * D, ib * 0.28);

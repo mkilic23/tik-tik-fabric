@@ -1,7 +1,7 @@
 // ---------- ses ve titreşim ----------
 // Kayıtlar src/sesler/*.mp3 (kaynak ve lisans: src/sesler/OKU.md, üretim: tools/sesler.py). Müzik: music.ts
 // ayarlar: ses efektleri, müzik, titreşim, bildirim (cihazda saklanır)
-export const SET: any = { sfx: true, music: true, vib: true, notif: false, motion: true };   // motion false = Az hareket
+export const SET: any = { sfx: true, music: true, vib: true, motion: true };   // motion false = Az hareket
 try { Object.assign(SET, JSON.parse(localStorage.getItem('tiktik-set') || '{}')); } catch (e) {}
 export function saveSet() { try { localStorage.setItem('tiktik-set', JSON.stringify(SET)); } catch (e) {} }
 export function buzz(ms) { if (!SET.vib) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }

@@ -88,8 +88,9 @@ export class MinigamePart {
     steelPanel(g, pw, ph, PS);
     const timer = this.add.graphics(), low = ph < 240 * D, tw = pw * 0.22, side = 22 * D;   // low: kısa ekranda başlık daha alçak
     const plH = low ? 30 * D : 36 * D, plY = low ? 8 * D : 12 * D;
+    const covHud = py < hudBottom, dar = pw < 340 * D, capRoom = covHud && !dar ? Math.max(0, 130 * D - tw) : 0;   // panel HUD'u örterse süre ve kazan hapları başlığın yanına gelir; dar ekranda alt alta durur
     panel.add(g);
-    titlePlate(this, panel, MG_TEXT[v.type], SET.left ? pw - side : side, plY, plH, pw - side * 2 - tw - 12 * D, SET.left);   // Solak: başlık sağda, süre ve kazan solda
+    titlePlate(this, panel, MG_TEXT[v.type], SET.left ? pw - side : side, plY, plH, pw - side * 2 - tw - 12 * D - capRoom, SET.left);   // Solak: başlık sağda, süre ve kazan solda
     panel.add(timer);
     const mg: any = {
       i, v, type: v.type, panel, pw, ph, timer, t: 0, limit: RULES.mgTime * (SET.easy ? 1.5 : 1), done: false, dim, vDepth, low,
@@ -99,11 +100,13 @@ export class MinigamePart {
     };
     panel.add(mg.gfx);
     // panel HUD'u örtüyorsa kazanın yüzdesi / patlama geri sayımı süre çubuğunun altında küçük rozet olarak
-    if (py < hudBottom) {
+    if (covHud) {
       const bg = this.add.graphics(), bt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5);
       const bk = this.add.container(0, mg.tm.y + 27 * D, [bg, bt]);
       panel.add(bk);
       mg.pBadge = { bg, bt, bk, right: mg.tm.x + tw, left: SET.left ? mg.tm.x : null, key: '' };
+      const tg = this.add.graphics(), tt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#ffffff' }).setOrigin(0, 0.5), tk = this.add.container(0, bk.y + (dar ? 28 * D : 0), [tg, uiIcon(this, 'clock', 16 * D), tt]);
+      panel.add(tk); mg.tBadge = { dar, tg, tt, tk, sec: -1, w: 0 };
       this.mgBadge(mg);
     }
     this.mg = mg;
@@ -172,15 +175,31 @@ export class MinigamePart {
     else d.destroy();
   }
 
+  // kalan süre hapı: kazan hapının yanında; son 10 saniyede kırmızı ve her saniye bir kez büyür
+  mgTime(mg) {
+    const t = mg.tBadge, b = mg.pBadge, sec = Math.max(0, Math.ceil(state.time)), hot = sec <= 10;
+    if (sec !== t.sec) {
+      t.sec = sec; t.tt.setText(String(sec));
+      const h = 24 * D, w = t.w = t.tt.width + 34 * D;
+      t.tk.list[1].setX(-w / 2 + 15 * D); t.tt.setX(-w / 2 + 26 * D);
+      t.tg.clear().fillStyle(hot ? PAL.bad : 0x0b0f1c, hot ? 1 : 0.85).fillRoundedRect(-w / 2, -h / 2, w, h, 12 * D);
+      if (hot) { this.tweens.killTweensOf(t.tk); t.tk.setScale(1.08); this.tweens.add({ targets: t.tk, scale: 1, duration: 200 }); }
+    }
+    const yan = t.dar ? 0 : b.w + 6 * D;
+    t.tk.setX(b.left != null ? b.left + yan + t.w / 2 : b.right - yan - t.w / 2);
+  }
   mgBadge(mg) {
     const b = mg.pBadge; if (!b) return;
+    this.mgPct(mg, b); this.mgTime(mg);
+  }
+  mgPct(mg, b) {
     const p = Math.floor(state.pressure || 0), cd = p >= 100 && this.lastCount != null;
     const key = cd ? `⚠ ${this.lastCount}` : yazi('sayi.yuzde', { n: p });
     if (key === b.key) return;
     const first = !b.key; b.key = key;
     b.bt.setText(key).setColor(cd ? '#ffffff' : p > 85 ? '#ff8a7c' : p > 65 ? '#ffb36b' : '#7cc8ff');
     const h = 24 * D, w = Math.max(52 * D, b.bt.width + 16 * D), x = b.left != null ? b.left : b.right - w;
-    b.bk.setX(x + w / 2);
+    b.w = w; b.bk.setX(x + w / 2);
     b.bg.clear().fillStyle(cd ? 0xe0564a : 0x0b0f1c, cd ? 1 : 0.85).fillRoundedRect(-w / 2, -h / 2, w, h, 12 * D);
     if (!first) { this.tweens.killTweensOf(b.bk); b.bk.setScale(1.15); this.tweens.add({ targets: b.bk, scale: 1, duration: 120 }); }
   }
