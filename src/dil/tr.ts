@@ -10,6 +10,7 @@ export const TR = {
   // Hikâye. {ad}: oyuncunun ismi (yalnız hitap, virgülle; isim yoksa virgülüyle düşer). {ben}: konuşan eşlikçi. {win}: onun sevinç sözü.
   'hikaye.giris': 'Hoş geldin, {ad}! Ben {ben}. Makineleri yerleştir, ısınınca soğut, kazanı patlatma!',
   'hikaye.festivalSonu': 'Helal olsun, {ad}! Festival fenerleri senin sayende yanıyor! Ama dur, limandan bir haber var...',
+  'hikaye.son': 'Bütün fabrikalar çalışıyor, {ad}! Sana öğretecek bir şeyim kalmadı. Artık usta sensin!',
   'hikaye.yeniden': 'Yeni fabrika, {ad}! Makineler sıfırdan, bakalım bu sefer kaç yıldız toplayacaksın. Hadi bakalım!',
   'hikaye.level11': '{ad}, şehir sırayla istiyor: önce ✦, sonra 💎, sonra yine ✦.',
   'hikaye.level12': 'Belediye bütün sokak fenerlerini bize emanet etti!',
@@ -117,7 +118,6 @@ export const TR = {
 
   // Ana ekran
   'menu.yeniSurum': '✨ Yeni sürüm · {v}',
-  'menu.hepsiBitti': 'Hepsi bitti! ★',
   'menu.vardiyaKilit': 'Level {n}\'da açılır',
 
   // Can
@@ -359,6 +359,7 @@ export const TR = {
 
   // İngiliz anahtarı
   'anahtar.dokun': 'Makineye dokun',
+  'anahtar.ilk': 'Bir makineyi anında tamir eder',
 
   // Duraklatma penceresi
   'durak.baslik': 'Duraklatıldı',
@@ -386,13 +387,14 @@ export const TR = {
   'sonuc.patladi': 'Patladı!',
   'sonuc.konfeti': 'Eyvah… ama güzel!',
   'sonuc.duzen': 'Düzen',
+  'sonuc.dizilisYeter': 'Diziliş iyi, daha hızlı tamir et',
+  'sonuc.dizilisDegis': 'Dizilişi değiştir',
   'sonuc.rizaKazandi': 'Rıza kazandı',
   'sonuc.hedefTutmadi': 'Hedef tutmadı',
   'sonuc.tekrarDene': '↻  Tekrar dene',
-  'sonuc.sonLevel': 'Bitti!',
+  'sonuc.sonLevel': 'Bütün fabrikalar senin!',
   'sonuc.tamam': 'Tamam!',
   'sonuc.sinirsizCan': '∞ {n} dk',
-  'sonuc.haritayaDon': 'Haritaya dön',
   'sonuc.sonrakiLevel': 'Sonraki level  ▶',
   'sonuc.hepsiniKoydun': '🧩 Hepsini koy',
   'sonuc.devamEttin': '⏱ Devam et +{n} sn',

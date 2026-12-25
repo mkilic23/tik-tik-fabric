@@ -2,6 +2,8 @@ import { LEVELS } from './levels';
 import { yazi } from '../dil';
 
 // ---------- oyun kuralları (denge için tek yer) ----------
+// koşudaki yardım düğmelerinin ilk göründüğü level indeksleri: ❄ Level 4'te öğretilir, 🔧 ilk zor levelde (Level 7) gelir
+export const VENT_FROM = 3, WRENCH_FROM = 6;
 export const RULES = {
   roundTime: 60,                       // varsayılan; her levelin süresi LEVELS içinde
   goals: LEVELS.map(l => l.goal),      // level hedefleri (✦), bkz. data/levels.ts

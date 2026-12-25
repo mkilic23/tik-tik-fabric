@@ -12,6 +12,7 @@ export const EN: Record<Anahtar, string> = {
   // Hikâye. {ad}: oyuncunun ismi (yalnız hitap, virgülle; isim yoksa virgülüyle düşer). {ben}: konuşan eşlikçi. {win}: onun sevinç sözü.
   'hikaye.giris': 'Welcome, {ad}! I\'m {ben}. Place the machines, cool them when they heat up, and don\'t blow the boiler!',
   'hikaye.festivalSonu': 'Bravo, {ad}! The festival lanterns are glowing thanks to you! But wait, there\'s news from the harbor...',
+  'hikaye.son': 'Every factory is running, {ad}! I have nothing left to teach you. You are the master now!',
   'hikaye.yeniden': 'A new factory, {ad}! Fresh machines, so let\'s see how many stars you get this time. Here we go!',
   'hikaye.level11': '{ad}, the city wants things in order: first ✦, then 💎, then ✦ again.',
   'hikaye.level12': 'City Hall has trusted us with every street lamp in town!',
@@ -119,7 +120,6 @@ export const EN: Record<Anahtar, string> = {
 
   // Ana ekran
   'menu.yeniSurum': '✨ New version · {v}',
-  'menu.hepsiBitti': 'All done! ★',
   'menu.vardiyaKilit': 'Opens at Level {n}',
 
   // Can
@@ -361,6 +361,7 @@ export const EN: Record<Anahtar, string> = {
 
   // İngiliz anahtarı
   'anahtar.dokun': 'Tap a machine',
+  'anahtar.ilk': 'Fixes one machine instantly',
 
   // Duraklatma penceresi
   'durak.baslik': 'Paused',
@@ -388,13 +389,14 @@ export const EN: Record<Anahtar, string> = {
   'sonuc.patladi': 'Boom!',
   'sonuc.konfeti': 'Uh-oh… but pretty!',
   'sonuc.duzen': 'Layout',
+  'sonuc.dizilisYeter': 'Good layout, repair faster',
+  'sonuc.dizilisDegis': 'Change the layout',
   'sonuc.rizaKazandi': 'Rıza won',
   'sonuc.hedefTutmadi': 'Goal missed',
   'sonuc.tekrarDene': '↻  Try again',
-  'sonuc.sonLevel': 'All done!',
+  'sonuc.sonLevel': 'Every factory is yours!',
   'sonuc.tamam': 'Complete!',
   'sonuc.sinirsizCan': '∞ {n} min',
-  'sonuc.haritayaDon': 'Back to map',
   'sonuc.sonrakiLevel': 'Next level  ▶',
   'sonuc.hepsiniKoydun': '🧩 Place all',
   'sonuc.devamEttin': '⏱ Continue +{n} s',

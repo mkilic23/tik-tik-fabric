@@ -6,6 +6,9 @@ export const STORY = {
   win: [
     yazi('hikaye.festivalSonu'),
   ],
+  end: [
+    yazi('hikaye.son'),
+  ],
   again: [
     yazi('hikaye.yeniden'),
   ],

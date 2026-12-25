@@ -1,10 +1,11 @@
 import { avatarBadge } from './profile';
-import { boomBurst, boomId } from './boomfx';
+import { boomBurst, boomId, confettiRain } from './boomfx';
+import { themeBadge } from './map';
 import { RIZA_LINES, comp, compId, fillLine, hasName } from '../data/companion';
 import { NAME_HELLO, askName, compBadge, drawCompanion } from './companion';
 import { RIB, panoFrame, panoX } from '../alert';
-import { fit, hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon } from '../ui';
-import { AUTO_LV, LEVELS, NLEV, RES_SYM, goalText, inPar, taskState, taskText, tookSecs } from '../data/levels';
+import { fit, hideTip, icon as uiIcon, iconImg, tip as uiTip, iconText, pill as uiPill, ribbon as uiRibbon, txt } from '../ui';
+import { AREAS, AUTO_LV, LCLASS, LEVELS, NLEV, RES_SYM, goalText, inPar, taskState, taskText, tookSecs } from '../data/levels';
 import Phaser from 'phaser';
 import { assetImage } from '../assets';
 import { VERSION } from '../version';
@@ -153,6 +154,7 @@ export class FlowPart {
     this.refreshPhase();
     if (state.result.daily) { this.dailyResult(); if (won) { sfx.win(); buzz([20, 40, 20]); } return; }
     if (won && LEVELS[state.result.round].id === 'p1-30' && state.result.first) this.showDialog(STORY.win, () => this.showResult(), { who: 'nuri', guest: true });   // final hep Nuri'den
+    else if (won && state.result.last && state.result.first) this.showDialog(STORY.end, () => this.showResult(), { who: 'nuri', guest: true });   // bütün leveller bitti
     else this.showResult();
     if (won) { sfx.win(); buzz([20, 40, 20]); }
     else { sfx.lose(); buzz(120); }
@@ -166,7 +168,7 @@ export class FlowPart {
     if (why) levelLose(levelRef(), why, ex); else levelWin(levelRef(), ex);
   }
 
-  // aynı levelde üst üste kayıp sayısı (3., 6.… kayıpta yardım teklifi)
+  // aynı levelde üst üste kayıp sayısı (showResult yardım teklifini buna göre verir)
   countLoss() {
     META.loseRow = META.loseRow || {};
     META.loseRow[state.round] = (META.loseRow[state.round] || 0) + 1;
@@ -291,8 +293,13 @@ export class FlowPart {
       const lx = bx - 62 * D, s3 = 4 * D;
       for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) ig.fillStyle(0x5b6b9a, 1).fillRect(lx + c2 * (s3 + 1 * D), y + h / 2 - 6.5 * D + a * (s3 + 1 * D), s3, s3);
       k.add(fit(this.add.text(lx + 16 * D, y + h / 2, yazi('sonuc.duzen'), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#3a2a1a' }).setOrigin(0, 0.5), 43 * D));
-      if (ok) k.add(this.add.text(bx + bw + 6 * D, y + h / 2, '🔧', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 0.5));
       y += h;
+      // tek kısa öğüt; tahmin hedefe yakınsa (0,9-1,1) söylenmez, yanlış yönlendirebilir
+      const say = est >= goal * 1.1 ? '🔧 ' + yazi('sonuc.dizilisYeter') : est < goal * 0.9 ? yazi('sonuc.dizilisDegis') : null;
+      if (say) {
+        const t: any = iconText(this, cx, 0, say, FS.s, '#3a2a1a', { strokeThickness: 0 }), room = (cx ? this.W * 0.44 : Math.min(this.W - 64 * D, 328 * D) - 16 * D), tw = t.tw != null ? t.tw : t.width, z = Math.min(1, room / tw);
+        k.add(t.setScale(z).setY(y + 17 * D)); y += 28 * D;
+      }
     }
     return y;
   }
@@ -316,6 +323,18 @@ export class FlowPart {
     let x = cx - tw / 2; pills.forEach(p => { p.x = x; x += p.w + gap; });
   }
 
+  // Level 200 kartı: bütün dünyaların rozetleri; leveller 3 yıldızlıysa halkası altın
+  worldRow(card, y0) {
+    const d = 28 * D, gap = 10 * D, per = 6;
+    AREAS.forEach((A, a) => {
+      let full = true; for (let n = A.from; n <= Math.min(A.to, NLEV - 1); n++) if (starBits(n) !== 7) { full = false; break; }
+      const n = Math.min(per, AREAS.length - Math.floor(a / per) * per);
+      card.add(themeBadge(this, A, d, false, full ? 0xffd84a : 0x9a8a6a).setPosition(((a % per) - (n - 1) / 2) * (d + gap), y0 + d / 2 + Math.floor(a / per) * (d + gap)));
+    });
+    const rows = Math.ceil(AREAS.length / per);
+    return y0 + rows * d + (rows - 1) * gap;
+  }
+
   showResult() {
     if (state.result && state.result.daily) { this.dailyResult(); return; }
     if (this.resultBox) this.resultBox.destroy();
@@ -326,9 +345,10 @@ export class FlowPart {
     const good = R.won && !R.boom;
     const cw = Math.min(W - this.pad * 2, 360 * D), cx = W / 2;
     const n = R.round + 1;
-    // üst üste 3. kayıpta yardım teklifi (reddedilirse sonraki 3 kayıpta yine)
+    // üst üste 3. kayıpta (zor, patron ve bulmaca levelinde 2.) yardım teklifi; reddedilirse sonraki 3 kayıpta yine
     META.loseRow = META.loseRow || {};
-    const offerHelp = !good && (META.loseRow[R.round] || 0) >= 3 && (META.loseRow[R.round] % 3 === 0) && !(state.help && state.help[R.round]);
+    const Lr = LEVELS[R.round], helpAt = Lr.hard || BOSS[R.round] || LCLASS[R.round] === 'P' ? 2 : 3, lost = META.loseRow[R.round] || 0;
+    const offerHelp = !good && lost >= helpAt && (lost - helpAt) % 3 === 0 && !(state.help && state.help[R.round]);
     let title, big, sub, label, style, action; const pills: any[] = [];
     if (!good) {
       title = R.boom ? yazi('sonuc.patladi') : R.rival ? yazi('sonuc.rizaKazandi') : yazi('sonuc.hedefTutmadi');
@@ -339,11 +359,12 @@ export class FlowPart {
       title = R.last ? yazi('sonuc.sonLevel') : yazi('sonuc.tamam');
       big = '★'.repeat(R.stars) + '☆'.repeat(3 - R.stars);
       if (R.bonus) pills.push(['💎', `+${R.bonus}`]);
+      if (R.last) pills.push(['star', `${META.stars.slice(0, NLEV).reduce((a, b) => a + (b || 0), 0)}/${NLEV * 3}`]);
       pills.push(['scrap', `+${R.scrap}`]);
       if (R.inf) pills.push(['heart', yazi('sonuc.sinirsizCan', { n: 30 })]);
       if (R.chestGot) pills.push(['🎁', R.chestGot.join(' ')]);
       sub = '';
-      label = R.last ? yazi('sonuc.haritayaDon') : yazi('sonuc.sonrakiLevel'); style = BTN_GO; action = R.last ? 'map' : 'next';
+      label = R.last ? yazi('genel.tamam') : yazi('sonuc.sonrakiLevel'); style = BTN_GO; action = R.last ? 'map' : 'next';
     }
     // kart: alertCard stili (bakır çerçeve, pirinç başlık levhası, krem resim alanı); içerik yukarıdan aşağı dizilir
     const card = this.add.container(cx, 0);
@@ -401,7 +422,8 @@ export class FlowPart {
     const cBot = y + 12 * D;
     if (av) av.y = (cTop + cBot) / 2;   // portre krem kutuda dikey ortalı
     y = cBot + 14 * D;
-    if (good) { this.statPills(card, 0, y + 13 * D, R); card.list.slice(-3).forEach((o: any) => { o.x -= 0; }); y += 26 * D + 12 * D; }
+    if (good && R.last) y = this.worldRow(card, y) + 14 * D;
+    else if (good) { this.statPills(card, 0, y + 13 * D, R); card.list.slice(-3).forEach((o: any) => { o.x -= 0; }); y += 26 * D + 12 * D; }
     if (pills.length) {   // ödüller: yan yana haplar (cümle yok)
       const gp = 8 * D, room = cw - 24 * D, rows: any[] = [];   // karta sığmayan hap alt satıra iner (320'de patron ödülleri)
       pills.forEach(([ic, v]) => {
@@ -430,9 +452,10 @@ export class FlowPart {
       y += bh + 14 * D;
       const sw = cw * 0.38, canAgain = good && R.bits !== 7;
       if (canAgain) {
-        card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.tekrar'), BTN_BRASS, () => this.afterResult('again')));
+        const ax = action === 'map' ? 0 : -sw / 2 - 9 * D;   // Harita düğmesi yoksa ortada
+        card.add(makeButton(this, ax, y + 28 * D, sw, 56 * D, yazi('sonuc.tekrar'), BTN_BRASS, () => this.afterResult('again')));
         if (missed.length) {   // koyu yuvarlak içinde açık konturlu yıldız, düğmenin sağ üst köşesinde
-          const bx = -9 * D - 9 * D, byy = y + 3 * D;
+          const bx = ax + sw / 2 - 9 * D, byy = y + 3 * D;
           card.add([this.add.graphics().fillStyle(0x1c1440, 1).fillCircle(bx, byy, 11 * D), uiIcon(this, 'starLine', 15 * D).setPosition(bx, byy)]);
         }   // kaçan yıldız: Tekrar biraz öne çıksın
         if (action !== 'map') card.add(makeButton(this, sw / 2 + 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.harita'), BTN_BRASS, () => this.afterResult('map')));
@@ -444,10 +467,16 @@ export class FlowPart {
     panoFrame(frame, L0, 0, cw, ch);
     frame.fillStyle(UI.creamLo, 1).fillRoundedRect(-iw / 2, cTop, iw, cBot - cTop, 16 * D);
     frame.fillStyle(UI.cream, 1).fillRoundedRect(-iw / 2, cTop + 2 * D, iw, cBot - cTop - 2 * D, 16 * D);
-    const th = 56 * D, rc = RIB[good ? 'win' : R.boom ? 'boom' : 'lose'];
-    card.add(uiRibbon(this, 0, 0, cw * 0.8, title, th, rc[0], rc[1], FS.h));
+    const end = good && R.last, th = (end ? 76 : 56) * D, rc = RIB[end ? 'end' : good ? 'win' : R.boom ? 'boom' : 'lose'];
+    card.add(uiRibbon(this, 0, 0, cw * (end ? 0.86 : 0.8), end ? '' : title, th, rc[0], rc[1], FS.h));
+    if (end) {   // uzun başlık: iki satıra iner, kısalmaz
+      const tt = txt(this, 0, 0, title, 26 * D, '#ffffff', { align: 'center', wordWrap: { width: cw * 0.86 - 24 * D }, lineSpacing: -4 * D }).setOrigin(0.5);
+      card.add(tt.setScale(Math.min(1, (th - 8 * D) / tt.height)));
+      if (SET.motion !== false) confettiRain(this);
+    }
     card.add(panoX(this, -L0 - 10 * D, 6 * D, () => this.afterResult('map')));
-    card.y = Math.max(th / 2 + 8 * D, H * 0.46 - ch / 2);
+    const fitS = Math.min(1, (H - 16 * D) / (ch + th / 2));   // kısa ekranda kart küçülür
+    card.y = Math.max(th / 2 * fitS + 8 * D, H * 0.46 - ch * fitS / 2);
     k.add([dim, card]);
     // kaybedince can kırılır: kalp iki yarıya ayrılıp düşer, yerinde "−1" kalır
     if (!good && state.lifeTaken) {
@@ -469,7 +498,7 @@ export class FlowPart {
         this.tweens.add({ targets: m1, alpha: 1, scale: { from: 1.5, to: 1 }, duration: 260, delay: 220 });
       } });
     }
-    card.setScale(0.85); this.tweens.add({ targets: card, scale: 1, duration: 160, ease: 'Back.out', onUpdate: () => av && av.syncMask(), onComplete: () => av && av.syncMask() });
+    card.setScale(0.85 * fitS); this.tweens.add({ targets: card, scale: fitS, duration: 160, ease: 'Back.out', onUpdate: () => av && av.syncMask(), onComplete: () => av && av.syncMask() });
     k.setAlpha(0); this.tweens.add({ targets: k, alpha: 1, duration: 150 });
     this.resultBox = k;
     // L2 kazanılınca bir kez: eşlikçi ismini sorar (X = geç); kaydedilirse hemen isimle hitap eder

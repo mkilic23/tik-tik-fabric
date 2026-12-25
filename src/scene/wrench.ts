@@ -1,7 +1,7 @@
 import { isCold } from '../sim/core';
 import { buzz, sfx, SET } from '../audio';
 import { WRENCH_COST } from '../data/rewards';
-import { RULES } from '../data/rules';
+import { RULES, WRENCH_FROM } from '../data/rules';
 import { META, saveMeta, state } from '../state';
 import { D, FONT, UI } from '../theme';
 import { icon as uiIcon } from '../ui';
@@ -64,7 +64,9 @@ export class WrenchPart {
   updateWrench() {
     const b = this.wrB; if (!b) return;
     const run = state.phase === 'run';
-    b.k.setVisible(run);
+    const show = run && state.round >= WRENCH_FROM;   // ilk zor levele kadar gizli
+    b.k.setVisible(show);
+    if (show) this.btnIntro('wrench', WRENCH_FROM, b.k, b.r, yazi('anahtar.ilk'));
     if (!run) { this.wrenchSel = false; this.clearWrMarks(); }
     const n = META.wrench || 0, key = [run, n, this.wrenchUsed, this.wrenchSel, this.wrenchHave()].join();
     if (key === b.key) return; b.key = key;

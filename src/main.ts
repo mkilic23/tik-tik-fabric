@@ -60,7 +60,7 @@ function boot() {
 Promise.race([
   loadFonts(),
   new Promise(r => setTimeout(r, 1500)),
-]).catch(() => {}).then(() => preloadAssets(META.seenIntro ? 600 : 0)).then(boot);   // ilk açılışta görsel beklenmez
+]).catch(() => {}).then(() => preloadAssets(META.seenIntro ? 600 : 2500)).then(boot);   // ilk açılış doğrudan Level 1: makineler görselleriyle gelsin
 
 // Çevrimdışı açılış ve yeni sürüme geçiş (önizleme linkinde kapalı): sadece menüde, açık pencere yokken yenilenir
 window.addEventListener('load', () => initUpdate(() => {

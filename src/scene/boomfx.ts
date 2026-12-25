@@ -6,6 +6,14 @@ import { D } from '../theme';
 export const boomId = () => (META.cos && META.cos.boom) || 'smoke';
 const CLOUD = { confetti: 'fx_confetti', foam: 'fx_foam' };
 
+// son level geçildi: bütün ekrana tek seferlik konfeti (tek tween yürütür)
+export function confettiRain(scene, depth = 105) {
+  const W = scene.scale.width, H = scene.scale.height, cols = [0xff7ab8, 0x4fd6e0, 0xffd84a, 0x5fd38a], rnd = (a, b) => a + Math.random() * (b - a);
+  const list = Array.from({ length: 56 }, (_, k) => ({ x: rnd(0, W), y: rnd(-0.7, -0.03) * H, v: rnd(0.55, 0.85) * H, sw: rnd(8, 22) * D, f: rnd(2, 4), sp: rnd(-300, 300), r: scene.add.rectangle(-99, -99, 7 * D, 11 * D, cols[k % 4]).setDepth(depth) }));
+  const o = { t: 0 };
+  scene.tweens.add({ targets: o, t: 3, duration: 3000, onUpdate: () => list.forEach(p => p.r.setPosition(p.x + Math.sin(o.t * p.f) * p.sw, p.y + p.v * o.t).setAngle(p.sp * o.t)), onComplete: () => list.forEach(p => p.r.destroy()) });
+}
+
 // (x, y) = patlamanın çıktığı yer, w = kazanın genişliği. Efekt 0,8 sn sürer ve kazanın çevresinde kalır, ızgaraya inmez. top: parçalar bu çizginin üstünde görünmez. Vidalı varsayılan patlamada false döner
 export function boomBurst(scene, id, x, y, w, depth = 95, top = -Infinity) {
   const im = assetImage(scene, CLOUD[id] || 'fx_boom', w * 1.7);

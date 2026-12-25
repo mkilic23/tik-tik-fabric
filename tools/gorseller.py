@@ -20,7 +20,7 @@ MAP = {
   'ikon_takvim': 'ic_calendar', 'ikon_kalem': 'ic_pencil', 'ikon_termometre': 'ic_thermo', 'ikon_kazan_gosterge': 'ic_gauge', 'ikon_enerjiyok': 'ic_unplug',
   'el_rehber': 'ic_hand', 'patlama': 'fx_boom', 'konfeti_efekt': 'fx_confetti', 'urun_branda': 'shop_tarp', 'etiket_fiyat': 'shop_tag',
   'mg_cark': 'mg_wheel', 'mg_bicak': 'mg_bolt', 'mg_kalip': 'mg_mold', 'mg_dugmeler': 'mg_buttons', 'parca_halka': 'ic_ring', 'parca_plaka': 'ic_plate',
-  'ayar_ses': 'set_sound', 'ayar_muzik': 'set_music', 'ayar_titresim': 'set_vib', 'ayar_bildirim': 'set_bell', 'ayar_kolay': 'set_easy', 'ayar_renkkoru': 'set_cb', 'ayar_solak': 'set_left',
+  'ayar_ses': 'set_sound', 'ayar_muzik': 'set_music', 'ayar_titresim': 'set_vib', 'ayar_kolay': 'set_easy', 'ayar_renkkoru': 'set_cb', 'ayar_solak': 'set_left',
   'ikon_buzkup': 'ic_ice', 'ikon_tren': 'ic_train', 'ikon_tren2': 'ic_train2', 'ikon_zincir': 'ic_chain', 'ikon_seker': 'ic_candy', 'ikon_kupa': 'ic_trophy', 'ikon_pascark': 'ic_rustgear',
   'parca_yalitim': 'm_wall', 'kare_buz': 'tile_ice', 'kare_ray': 'tile_rail', 'tren_loko': 'train_loco', 'tren_vagon': 'train_wagon', 'dugme_yuvarlak': 'btn_round',
   'hud_kazan': 'hud_boiler', 'hud_level': 'hud_level', 'hud_sayac': 'hud_timer',

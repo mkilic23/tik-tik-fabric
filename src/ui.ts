@@ -37,6 +37,15 @@ export function fit(t: any, room, lines = 1) {
 export const EMOJI = { '🔩': 'scrap', '❤': 'heart', '❤️': 'heart', '❄': 'snow', '⏱': 'clock', '☠': 'skull', '💎': 'gem', '📋': 'clipboard', '💨': 'steam', '🏁': 'flag', '✨': 'sparkle', '🔥': 'flame', '⚡': 'bolt', '🧩': 'puzzle', '🎁': 'gift', '🔧': 'wrench', '✓': 'check', '★': 'star', '⏸': 'pause', '👑': 'crown', '🧊': 'ice', '⏩': 'fast', '🚂': 'train', '🚋': 'train2', '⛓': 'chain' };
 // görseli olmayan ikonun yerine geçen başka görsel (ör. kumbara)
 const ALIAS = { piggy: 'shop_bank', boom: 'fx_boom' };
+// 🌀 pervane: Fan'ın soğuttuğu makine ve Fan alanı (❄ yalnız serin kare ile soğutma düğmesinde kalır)
+export function pervane(g, r, col = 0x9fd8ff, x = 0, y = 0) {
+  g.fillStyle(col, 1);
+  for (let n = 0; n < 3; n++) {
+    const a = n * Math.PI * 2 / 3 - Math.PI / 2;
+    g.fillPoints([[0, 0], [-0.28, 0.5], [-0.12, 0.84], [0.22, 0.92], [0.62, 0.76], [0.7, 0.44]].map(([b, d]) => V(x + Math.cos(a + b) * r * d, y + Math.sin(a + b) * r * d)), true);
+  }
+  g.fillStyle(0xffffff, 1).fillCircle(x, y, r * 0.17);
+}
 export function icon(scene, name, s, grey = false) {
   { const nm = EMOJI[name] || name, im = assetImage(scene, 'ic_' + nm, s) || (ALIAS[nm] ? assetImage(scene, ALIAS[nm], s) : null); if (im) { const c: any = scene.add.container(0, 0); if (grey) im.setTint(0x8a8fa0).setAlpha(0.6); c.add(im); return c; } }   // B7: PNG varsa
   if (EMOJI[name]) name = EMOJI[name];
@@ -55,6 +64,7 @@ export function icon(scene, name, s, grey = false) {
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * r * 0.55, y = Math.sin(a) * r * 0.55; g.lineBetween(x, y, x + Math.cos(a + 0.8) * r * 0.25, y + Math.sin(a + 0.8) * r * 0.25).lineBetween(x, y, x + Math.cos(a - 0.8) * r * 0.25, y + Math.sin(a - 0.8) * r * 0.25); }
     }
     g.fillStyle(0xffffff, 1).fillCircle(0, 0, r * 0.14);
+  } else if (name === 'pervane') { pervane(g, r * 1.12, ink); pervane(g, r * 0.92, G(0x8fe0ff));
   } else if (name === 'fast') {   // hızlı: sağa bakan iki köşeli ok (ana hattın şimşeğinden ayrı)
     for (const [w, c] of [[s * 0.34, ink], [s * 0.2, G(0x5ad672)]] as any) [-0.55, 0.12].forEach(x => { g.lineStyle(w, c, 1).beginPath().moveTo(x * r, -r * 0.55).lineTo((x + 0.5) * r, 0).lineTo(x * r, r * 0.55).strokePath(); g.fillStyle(c, 1); [[x, -0.55], [x + 0.5, 0], [x, 0.55]].forEach(([a, b]) => g.fillCircle(a * r, b * r, w / 2)); });
   } else if (name === 'ice') {   // buz küpü: ön, üst ve sağ yüz
