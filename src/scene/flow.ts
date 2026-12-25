@@ -117,7 +117,8 @@ export class FlowPart {
       // süre yıldızı hedefin tutulduğu ana göre (göreve devam etmek onu kaybettirmez)
       // "Hepsini koy" kullanıldıysa süre yıldızı yok (level en fazla 2 yıldız)
       R.took = tookSecs(levelTime(), state.goalHitT ?? state.time) + (state.contUsed ? CONT_SECS : 0);   // hedefe varış süresi; Devam et: +15 sn gerçek süreye eklenir
-      R.starTime = inPar(LEVELS[n], R.took) && state.helpAuto !== n && !state.contUsed;   // Devam et: süre yıldızı gider
+      R.helpP = LCLASS[n] === 'P' && !!(state.help && state.help[n]);   // bulmacada düzen levelin kendisi: gösterildiyse süre yıldızı yok
+      R.starTime = inPar(LEVELS[n], R.took) && state.helpAuto !== n && !R.helpP && !state.contUsed;   // Devam et: süre yıldızı gider
       R.starTask = taskState(LEVELS[n].task, state.task).ok && !state.task.boomed;
       R.nearBoom = !!state.task.boomed;
       // level rekoru
@@ -379,7 +380,7 @@ export class FlowPart {
       t2 = { height: ss, width: sp * 3 };
       on.forEach((o, j) => inner.add(uiIcon(this, o ? 'star' : 'starOff', ss).setPosition(ox + (j - 1) * sp, y + ss / 2)));
       const by = y + ss + 18 * D;
-      if (!on[1]) missed.push({ x: ox, ic: 'clock', tip: R.helpAuto ? yazi('sonuc.hepsiniKoydun') : state.contUsed ? yazi('sonuc.devamEttin', { n: CONT_SECS }) : yazi('sonuc.sureYetmedi', { a: R.took, n: LEVELS[R.round].par }) });
+      if (!on[1]) missed.push({ x: ox, ic: 'clock', tip: R.helpAuto ? yazi('sonuc.hepsiniKoydun') : R.helpP ? yazi('sonuc.yardimAldin') : state.contUsed ? yazi('sonuc.devamEttin', { n: CONT_SECS }) : yazi('sonuc.sureYetmedi', { a: R.took, n: LEVELS[R.round].par }) });
       if (!on[2]) {
         const t = LEVELS[R.round].task, ts = state.task || {};
         if (R.nearBoom) missed.push({ x: ox + sp, ic: 'flame', red: true, tip: yazi('sonuc.basincCikti') });
@@ -442,6 +443,7 @@ export class FlowPart {
     const GOLD_BTN = { base: 0xf2c94c, dark: 0x9a7424, text: '#3a2205' };
     if (offerHelp) {
       card.add(makeButton(this, 0, y + bh / 2, cw * 0.72, bh, yazi('yardim.dugme'), GOLD_BTN, () => { state.help = state.help || {}; state.help[R.round] = true; state.helpVent = R.round; this.afterResult('retry'); }));
+      if (LCLASS[R.round] === 'P') card.add(noTimeBadge(this, cw * 0.36 - 6 * D, y + 4 * D, 26 * D));   // bedeli: süre yıldızı yok
       y += bh + 14 * D;
       const sw = cw * 0.38;
       card.add(makeButton(this, -sw / 2 - 9 * D, y + 28 * D, sw, 56 * D, yazi('sonuc.tekrar'), BTN_GO, () => this.afterResult('retry')));

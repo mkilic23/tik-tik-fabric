@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SET } from '../audio';
 import { AUTO_LV, LEVELS } from '../data/levels';
-import { RULES } from '../data/rules';
+import { RULES, WRENCH_FROM } from '../data/rules';
 import { guideHandIcon } from '../draw';
 import { META, levelTime, saveMeta, state } from '../state';
 import { isCold } from '../sim/core';
@@ -216,6 +216,10 @@ export class EgitimPart {
     state.grid.forEach((t, i) => { const h = state.heat[i] || 0; if (t && h >= RULES.needAt) { nh++; if (h > hh) { hh = h; hot = i; } } });
     if (n === 3 && state.task && state.task.vents) this.egOgren('vana');
     if (n === 3 && (hh >= 0.85 || nh > 1) && state.res.money >= this.ventCost() && !this.egBildi('vana')) return { key: 'vent', adim: 'vana', tap: { x: this.ventBtn.x, y: this.ventBtn.y }, say: yazi('egitim.vana') };
+    // 🔧 ilk kez: önce düğme, sonra ısınan makine. Harcamak istemeyen için süreli
+    if (n === WRENCH_FROM && hot >= 0 && !this.wrenchUsed && this.wrenchHave() && !this.egBildi('anahtar') && this.egSure('anahtar', 12000))
+      return this.wrenchSel ? { key: 'anahtarHedef' + hot, adim: 'anahtar', tap: this.cellCenter(hot), cells: [hot], say: yazi('egitim.anahtarHedef') }
+        : { key: 'anahtar', adim: 'anahtar', tap: { x: this.wrB.k.x, y: this.wrB.k.y }, say: yazi('egitim.anahtar') };
     if (n === 5 && state.pressure >= 30 && this.egSure('kazan', 4500)) return { key: 'boil', adim: 'kazan', tap: { x: this.fac.x + this.fac.w * 0.4, y: this.fac.y + this.fac.h * 0.75 }, up: true, say: yazi('egitim.kazan') };
     if (hot >= 0 && n <= 1) {
       const adim = !this.egBildi('dokun') ? 'dokun' : !this.egBildi('orta') ? 'orta' : null;

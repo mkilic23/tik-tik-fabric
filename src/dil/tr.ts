@@ -312,6 +312,8 @@ export const TR = {
   'egitim.fanCevir': '*Dokun*, maviyi makinelere çevir',
   'egitim.basici': '*Basıcı* 💎 üretir',
   'egitim.vana': '💎 harca, *❄* hepsini soğutur',
+  'egitim.anahtar': '*Anahtar* makineyi hemen tamir eder',
+  'egitim.anahtarHedef': 'Şimdi *ısınan* makineye dokun',
   'egitim.halka': '*Halka* komşu makineleri hızlandırır',
   'egitim.plaka': '*Plaka* takılan makine yavaş ısınır',
   'egitim.basiliTut': 'Makineye *basılı tut*, bilgisi açılır',
@@ -359,7 +361,6 @@ export const TR = {
 
   // İngiliz anahtarı
   'anahtar.dokun': 'Makineye dokun',
-  'anahtar.ilk': 'Bir makineyi anında tamir eder',
 
   // Duraklatma penceresi
   'durak.baslik': 'Duraklatıldı',
@@ -397,6 +398,7 @@ export const TR = {
   'sonuc.sinirsizCan': '∞ {n} dk',
   'sonuc.sonrakiLevel': 'Sonraki level  ▶',
   'sonuc.hepsiniKoydun': '🧩 Hepsini koy',
+  'sonuc.yardimAldin': '💡 Yardım aldın',
   'sonuc.devamEttin': '⏱ Devam et +{n} sn',
   'sonuc.sureYetmedi': '⏱ {a} sn → {n} sn',
   'sonuc.basincCikti': '🔥 Basınç 100\'e çıktı',

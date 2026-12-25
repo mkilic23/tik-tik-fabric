@@ -314,6 +314,8 @@ export const EN: Record<Anahtar, string> = {
   'egitim.fanCevir': '*Tap* to turn blue onto machines',
   'egitim.basici': 'The *Mint* makes 💎',
   'egitim.vana': 'Spend 💎, *❄* cools everything',
+  'egitim.anahtar': 'The *wrench* fixes a machine instantly',
+  'egitim.anahtarHedef': 'Now tap the *hot* machine',
   'egitim.halka': 'A *Ring* speeds up its neighbors',
   'egitim.plaka': 'A *Plate* makes a machine heat slowly',
   'egitim.basiliTut': '*Hold* a machine to read about it',
@@ -361,7 +363,6 @@ export const EN: Record<Anahtar, string> = {
 
   // İngiliz anahtarı
   'anahtar.dokun': 'Tap a machine',
-  'anahtar.ilk': 'Fixes one machine instantly',
 
   // Duraklatma penceresi
   'durak.baslik': 'Paused',
@@ -399,6 +400,7 @@ export const EN: Record<Anahtar, string> = {
   'sonuc.sinirsizCan': '∞ {n} min',
   'sonuc.sonrakiLevel': 'Next level  ▶',
   'sonuc.hepsiniKoydun': '🧩 Place all',
+  'sonuc.yardimAldin': '💡 Used help',
   'sonuc.devamEttin': '⏱ Continue +{n} s',
   'sonuc.sureYetmedi': '⏱ {a} s → {n} s',
   'sonuc.basincCikti': '🔥 Pressure hit 100',

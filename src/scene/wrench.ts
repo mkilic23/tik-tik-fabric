@@ -66,7 +66,7 @@ export class WrenchPart {
     const run = state.phase === 'run';
     const show = run && state.round >= WRENCH_FROM;   // ilk zor levele kadar gizli
     b.k.setVisible(show);
-    if (show) this.btnIntro('wrench', WRENCH_FROM, b.k, b.r, yazi('anahtar.ilk'));
+    if (show) this.btnIntro('wrench', WRENCH_FROM, b.k, b.r);
     if (!run) { this.wrenchSel = false; this.clearWrMarks(); }
     const n = META.wrench || 0, key = [run, n, this.wrenchUsed, this.wrenchSel, this.wrenchHave()].join();
     if (key === b.key) return; b.key = key;
@@ -83,7 +83,7 @@ export class WrenchPart {
     if (this.wrenchUsed || !this.wrenchHave()) { sfx.bad(); return; }
     this.wrenchSel = !this.wrenchSel;
     sfx.tap();
-    if (this.wrenchSel && !META.wrenchHint) {   // ilk kullanımda tek seferlik alt yazı
+    if (this.wrenchSel && !META.wrenchHint && !(this.lev && this.lev.adim === 'anahtar')) {   // ilk kullanımda tek seferlik alt yazı
       META.wrenchHint = true; saveMeta();
       this.popWord(yazi('anahtar.dokun'), '#ffffff', '#5a6378', 900);
     }
@@ -109,7 +109,7 @@ export class WrenchPart {
   useWrench(i) {
     const v = this.cells[i];
     if (!v || isCold(v.type) || (state.heat[i] || 0) < RULES.tapAt) return false;
-    this.wrenchSel = false; this.wrenchUsed = true; this.clearWrMarks();
+    this.wrenchSel = false; this.wrenchUsed = true; this.clearWrMarks(); this.egOgren('anahtar');
     if ((META.wrench || 0) > 0) META.wrench--; else META.scrap -= WRENCH_COST;
     saveMeta();
     const c = this.cellCenter(i), b = this.wrB;

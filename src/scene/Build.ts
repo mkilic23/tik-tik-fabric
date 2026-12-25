@@ -36,7 +36,7 @@ import { DailyPart } from './daily';
 import { gridStyle, hasPlates, plate, stud } from './gridart';
 import { WrenchPart, wrenchSide } from './wrench';
 import { drawHall } from './hallbg';
-import { button as uiButton, icon as uiIcon, ribbon as uiRibbon, roundBtn as uiRoundBtn, tip as uiTip, txt as uiTxt } from '../ui';
+import { button as uiButton, icon as uiIcon, ribbon as uiRibbon, roundBtn as uiRoundBtn, txt as uiTxt } from '../ui';
 import { ContPart } from './cont';
 import { CYAN, drawCalendar } from './dailyui';
 import { dayLabel, monthShort } from '../data/daily';
@@ -1017,20 +1017,14 @@ export class Build extends Phaser.Scene {
     const up = cost > 0 && state.ventN > 0, pk = cost ? `${cost}💎` : yazi('kosu.bedava'), key = pk + up;
     if (key !== this.ventPk) { this.ventPk = key; this.ventUp = up; this.ventTxt = pk; this.ventBtn.setPill(pk, { up }); }
   }
-  // yeni düğme ilk göründüğü levelde bir kez: küçük büyüme + amber halka. say: ne işe yaradığı
-  btnIntro(key, from, k, r, say = null) {
+  // yeni düğme ilk göründüğü levelde bir kez: küçük büyüme + amber halka
+  btnIntro(key, from, k, r) {
     const seen = META.btnSeen = META.btnSeen || {}; if (seen[key]) return;
     seen[key] = 1; saveMeta();
     if (state.round !== from) return;   // eski oyuncu düğmeyi zaten tanıyor
     k.setScale(0.3); this.tweens.add({ targets: k, scale: 1, duration: 300, ease: 'Back.out' });
     const h = this.add.graphics().setPosition(k.x, k.y).setDepth(7).lineStyle(4 * D, PAL.warn, 1).strokeCircle(0, 0, r + 6 * D);
     this.tweens.add({ targets: h, alpha: 0, delay: 3000, duration: 300, onComplete: () => h.destroy() });
-    const tell = () => {   // mini oyun ya da başka balon varken bekler
-      if (state.phase !== 'run' || !k.visible) return;
-      if (this.mg || this.dialog || this.taskBub) { this.time.delayedCall(400, tell); return; }
-      uiTip(this, k.x, k.y - r - 6 * D, say, 600, false, 3000);
-    };
-    if (say) this.time.delayedCall(600, tell);
   }
   // fiyat arttı: rakam hemen değişir (hızlı basan eski fiyatı görmesin), ❄ efektinden sonra hap bir kez büyür ve parlar (300 ms, döngü yok)
   ventPulse() {
