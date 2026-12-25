@@ -68,7 +68,7 @@ export class ContPart {
     const give = makeButton(this, 0, can ? 6 * D : 26 * D, 120 * D, 36 * D, yazi('devam.birak'), BTN_BRASS, () => { sfx.tap(); api.close(); });
     give.label.setFontSize(Math.round(16 * D));
     ex.add(give);
-    ex.add(noTimeBadge(this, 118 * D, can ? 6 * D : 26 * D, 26 * D));   // süre yıldızı gider
+    ex.add(noTimeBadge(this, 100 * D, can ? 6 * D : 26 * D, 26 * D));   // süre yıldızı gider
     api = alertCard(this, {
       title: yazi('devam.baslik'), depth: 120,
       art: (sc, s) => artWatch(sc, s, now / tgt, now, tgt),

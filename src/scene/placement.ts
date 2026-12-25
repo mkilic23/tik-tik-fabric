@@ -34,6 +34,11 @@ export class PlacementPart {
     if (L && SET.motion !== false) this.tweens.add({ targets: o, k: 1.15, duration: 60, yoyo: true, onUpdate: () => { if (L.scene) L.setScale(o.k).setPosition(lx * (1 - o.k), ly * (1 - o.k)); } });
     if (!META.waitSeen && !this.mg && !this.dialog && !this.lev) { META.waitSeen = true; saveMeta(); this.waitTip = uiTip(this, v.x + lx, v.y + ly - r, yazi('kurulum.enerjiSirasi')); }
   }
+  // okunmadan mini oyun ya da eğitim levhası açıldı: balon onu örtmesin, sonraki beklemede yine çıksın (toplam en fazla 3 kez)
+  dropWaitTip() {
+    if (this.waitTip && this.waitTip.scene) { this.waitTip.destroy(); META.waitN = (META.waitN || 0) + 1; META.waitSeen = META.waitN >= 3; saveMeta(); }
+    this.waitTip = null;
+  }
   drawHeat(v, i) {
     if (v.type === 'wall') return;   // bölme ısınmaz: lamba ve çubuk yok
     const g = v.heatG; if (!g) return;

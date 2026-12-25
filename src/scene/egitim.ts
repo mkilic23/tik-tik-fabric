@@ -287,6 +287,7 @@ export class EgitimPart {
     const same = old && say && old.adim === g.adim && !old.ok;
     if (old) { this.lev = null; this.levhaKapat(old, !!same); }
     if (!say) return;
+    this.dropWaitTip();
     const W = this.W, m = 16 * D, w = W - m * 2, top = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 6 * D;
     const alt = this.gy - top < 90 * D ? 19 * D : 28 * D, h = Phaser.Math.Clamp(this.gy - alt - top, 44 * D, 72 * D), y = this.gy - alt - h,   // kısa ekranda çerçeveye yanaşır, üst bilgiyi örtmez
       ps = Math.min(56 * D, h);
