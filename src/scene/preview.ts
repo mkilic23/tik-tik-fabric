@@ -129,11 +129,12 @@ export class PreviewPart {
       k.add(this.add.text(x0 + 3 * D, y0 + w - 2 * D, '💡', { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px' }).setOrigin(0, 1));
     });
     if (!this.helpBtn) {
-      const bw = 108 * D, bh = 22 * D;
+      const bw = 126 * D, bh = 22 * D;
       const rx = this.goBtn.x + bw / 2;   // Başlat'ın üstünde ortalı
       const y = this.goBtn.y - this.goBh / 2 - 6 * D - bh / 2;
       this.helpBtn = makeButton(this, rx - bw / 2, y, bw, bh, yazi('yardim.hepsiniKoy'), { base: 0xffd84a, dark: 0xb8860b, text: '#3a2a00' }, () => this.placeAllHelp()).setDepth(28);
-      this.helpBtn.add(noTimeBadge(this, bw / 2 - 4 * D, -bh / 2 + 2 * D, 16 * D));   // bedeli: süre yıldızı yok
+      this.helpBtn.label.x -= 10 * D;   // sağda bedel rozetine yer
+      this.helpBtn.add(noTimeBadge(this, bw / 2 - 4 * D, 0, 22 * D));   // bedeli: süre yıldızı yok
     }
     this.helpBtn.setVisible(left > 0 && ((META.loseRow || {})[state.round] || 0) >= 6);
   }
