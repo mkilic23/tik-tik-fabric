@@ -217,7 +217,7 @@ export class EgitimPart {
     if (n === 3 && state.task && state.task.vents) this.egOgren('vana');
     if (n === 3 && (hh >= 0.85 || nh > 1) && state.res.money >= this.ventCost() && !this.egBildi('vana')) return { key: 'vent', adim: 'vana', tap: { x: this.ventBtn.x, y: this.ventBtn.y }, say: yazi('egitim.vana') };
     // 🔧 ilk kez: önce düğme, sonra ısınan makine. Harcamak istemeyen için süreli
-    if (n === WRENCH_FROM && hot >= 0 && !this.wrenchUsed && this.wrenchHave() && !this.egBildi('anahtar') && this.egSure('anahtar', 12000))
+    if (n === WRENCH_FROM && yeni && hot >= 0 && !this.wrenchUsed && this.wrenchHave() && !this.egBildi('anahtar') && this.egSure('anahtar', 12000))
       return this.wrenchSel ? { key: 'anahtarHedef' + hot, adim: 'anahtar', tap: this.cellCenter(hot), cells: [hot], say: yazi('egitim.anahtarHedef') }
         : { key: 'anahtar', adim: 'anahtar', tap: { x: this.wrB.k.x, y: this.wrB.k.y }, say: yazi('egitim.anahtar') };
     if (n === 5 && state.pressure >= 30 && this.egSure('kazan', 4500)) return { key: 'boil', adim: 'kazan', tap: { x: this.fac.x + this.fac.w * 0.4, y: this.fac.y + this.fac.h * 0.75 }, up: true, say: yazi('egitim.kazan') };
@@ -287,6 +287,7 @@ export class EgitimPart {
     const same = old && say && old.adim === g.adim && !old.ok;
     if (old) { this.lev = null; this.levhaKapat(old, !!same); }
     if (!say) return;
+    this.dropWaitTip();
     const W = this.W, m = 16 * D, w = W - m * 2, top = Math.max(this.bar.y + this.bar.h, this.fac ? this.fac.y + this.fac.h : 0) + 6 * D;
     const alt = this.gy - top < 90 * D ? 19 * D : 28 * D, h = Phaser.Math.Clamp(this.gy - alt - top, 44 * D, 72 * D), y = this.gy - alt - h,   // kısa ekranda çerçeveye yanaşır, üst bilgiyi örtmez
       ps = Math.min(56 * D, h);

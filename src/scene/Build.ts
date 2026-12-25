@@ -997,9 +997,11 @@ export class Build extends Phaser.Scene {
   showTaskBubble(ms) {
     const c = this.tc; if (!c) return;
     if (this.taskBub) { this.taskBub.destroy(); this.taskBub = null; }
-    const t = LEVELS[state.round].task;
-    const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: this.W - this.pad * 2 - 28 * D } }).setOrigin(0, 1);
-    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = Phaser.Math.Clamp(c.k.x, 8 * D, Math.max(8 * D, this.W - bw - 8 * D)), by = c.k.y - c.h / 2 - 10 * D, ax = Phaser.Math.Clamp(c.k.x - bx, 0, bw - 50 * D);   // Solak modda çip sağda: balon ekrandan taşmasın
+    // "Hepsini koy" görünüyorsa balon onunla ekran kenarı arasında kalır, sığmayan yazı alt satıra iner
+    const t = LEVELS[state.round].task, hb = this.helpBtn && this.helpBtn.visible ? this.helpBtn : null, hw = hb ? hb.width / 2 + 12 * D : 0;
+    const x0 = hb && hb.x < this.W / 2 ? hb.x + hw : 8 * D, x1 = hb && hb.x >= this.W / 2 ? hb.x - hw : this.W - 8 * D;
+    const txt = this.add.text(0, 0, taskText(t), { fontFamily: FONT, fontSize: Math.round(FS.s) + 'px', fontStyle: '700', color: '#2a1a05', wordWrap: { width: (hb ? x1 - Math.max(x0, hb.x < this.W / 2 ? 0 : c.k.x) : this.W - this.pad * 2) - 28 * D } }).setOrigin(0, 1);
+    const bw = txt.width + 24 * D, bh = txt.height + 16 * D, bx = Phaser.Math.Clamp(c.k.x, x0, Math.max(x0, x1 - bw)), by = c.k.y - c.h / 2 - 10 * D, ax = Phaser.Math.Clamp(c.k.x - bx, 0, bw - 50 * D);   // Solak modda çip sağda: balon ekrandan taşmasın
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.3).fillRoundedRect(0, -bh + 3 * D, bw, bh, 14 * D);
     g.fillStyle(0xfff3d6, 1).fillRoundedRect(0, -bh, bw, bh, 14 * D).fillTriangle(ax + 16 * D, -1, ax + 34 * D, -1, ax + 22 * D, 9 * D);

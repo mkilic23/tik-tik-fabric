@@ -444,15 +444,17 @@ export function taskIcon(scene, type, x, y, s, grey = false) {
 // bedel rozeti: gri ⏱ yıldız + kırmızı çapraz çizgi (süre yıldızı yok)
 export function noTimeBadge(scene, x, y, s = 16 * D) {
   const k = scene.add.container(x, y), g = scene.add.graphics();
-  const st = emptyStar(scene, s * 0.62);
-  if (st) k.add(st); else drawTaskStar(g, 0, 0, s * 0.62, 'grey');
+  g.fillStyle(0x1c1440, 1).fillCircle(0, 0, s * 0.72).fillStyle(0xfff3d6, 1).fillCircle(0, 0, s * 0.62);   // krem zemin: koyu düğmede ve küçük boyda da seçilir
+  k.add(g);
+  const st = emptyStar(scene, s * 0.5);
+  if (st) k.add(st); else drawTaskStar(g, 0, 0, s * 0.5, 'grey');
   // küçük saat (çizim): beyaz kadran + iki akrep
-  const r = s * 0.2, cy = s * 0.06;
-  g.fillStyle(0xffffff, 1).fillCircle(0, cy, r).lineStyle(1.2 * D, 0x2a2f40, 1).strokeCircle(0, cy, r);
-  g.lineBetween(0, cy, 0, cy - r * 0.7).lineBetween(0, cy, r * 0.55, cy);
-  g.fillStyle(0x2a2f40, 1).fillRect(-r * 0.3, cy - r - 2 * D, r * 0.6, 1.5 * D);
-  const l = scene.add.graphics().lineStyle(2 * D, 0xe0564a, 1).lineBetween(-s * 0.55, s * 0.4, s * 0.55, -s * 0.4);
-  k.add([g, l]);
+  const r = s * 0.2, cy = s * 0.04, c = scene.add.graphics();
+  c.fillStyle(0xffffff, 1).fillCircle(0, cy, r).lineStyle(1.2 * D, 0x2a2f40, 1).strokeCircle(0, cy, r);
+  c.lineBetween(0, cy, 0, cy - r * 0.7).lineBetween(0, cy, r * 0.55, cy);
+  c.fillStyle(0x2a2f40, 1).fillRect(-r * 0.3, cy - r - 2 * D, r * 0.6, 1.5 * D);
+  const l = scene.add.graphics().lineStyle(2.5 * D, 0xe0564a, 1).lineBetween(-s * 0.5, s * 0.36, s * 0.5, -s * 0.36);
+  k.add([c, l]);
   return k;
 }
 // kazanılmamış yıldız: kazan ekranındaki yıldızla aynı görsel, soluk mor-gri; görsel yoksa null

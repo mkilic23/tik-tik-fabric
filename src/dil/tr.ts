@@ -145,7 +145,7 @@ export const TR = {
   'gorev.mukemmel': 'En az {n} Mükemmel tamir yap',
   'gorev.para': 'Bu levelde en az {n} 💎 üret',
   'gorev.kizmasin': 'Hiçbir makine tamamen kızmasın',
-  'gorev.basinc': 'Basınç %{n}\'i hiç geçmesin',
+  'gorev.basinc': 'Basınç en fazla %{n} olsun',
   'gorev.tamir': 'En fazla {n} tamirle bitir',
   'gorev.kizmasin.kisa': 'kimse kızmasın',
   'gorev.basinc.kisa': '≤ %{n}',
